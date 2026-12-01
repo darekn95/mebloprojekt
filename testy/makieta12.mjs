@@ -185,7 +185,9 @@ await start('szczegolowa', CIAG, { ...WSZYSTKO, kolory: false });
 { const k = await page.evaluate(() => { const f = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).fill : ''; };
     const drzwi = [...document.querySelectorAll('[data-el="makieta-szafka"] rect')].map((r) => r.getAttribute('fill')).filter((c) => /^#/.test(c || ''));
     return [...new Set(drzwi.map((c) => c.toLowerCase()))]; });
-  ok('„Kolory płyt” wyłączone: szare płyty i fronty, brązowy blat roboczy', k.includes('#f1f1f0') && !k.includes('#f3f0eb') && !k.includes('#fbfaf8') && (await page.locator('[data-el="mak-plotno"] svg [fill="#8b6f56"]').count()) >= 1, k.join(',')); }
+  // 2026-12-01: wylaczone = kolory jak w technicznym (wczesniej szarosc MAK_SZARE z brazowym blatem — wycofana), plecy niekolorowane
+  ok('„Kolory płyt” wyłączone: kolory jak w technicznym, bez szarości i jasnej palety, plecy niekolorowane', !k.includes('#f1f1f0') && !k.includes('#f3f0eb') && !k.includes('#fbfaf8')
+    && (await page.locator('[data-el="makieta-szafka"] [data-el="plecy-z-przodu"]').count()) === 0, k.join(',')); }
 for (const [z, karty] of [['ciag', ['Ciąg meblowy']], ['korpus', ['Korpus']], ['cokol', ['Cokół', 'Nóżki']], ['drzwi', ['Struktura wnętrza']], ['szuflady', ['Struktura wnętrza']]]) {
   await zakl(z);
   await page.locator('[data-el="mak-pelne-otworz"]').click(); await page.waitForTimeout(500);

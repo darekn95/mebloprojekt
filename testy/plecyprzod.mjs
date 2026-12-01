@@ -1,7 +1,8 @@
 // Plecy widziane z przodu (uzytkownik 2026-12-01: „tak było, że w otwartych szafkach kolor plecówki nam się nie zmieniał?”;
 // decyzja: „z włączonymi kolorami płyt [kolor pleców], bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami,
-// a co bokiem czy półką”; po zrzutach wariant A — przyciemnione): tlo otwartego wnetrza w kolorze plecow o 35 % ciemniej w trybie
-// technicznym i w makiecie, bez „Kolorów płyt” wyraznie szare, bez plecow — brak.
+// a co bokiem czy półką”; po zrzutach wariant A — przyciemnione; potem: „plecy nie mogą być jak lustro, mogą być białe jak kiedyś …
+// kolory z wyłączonymi kolorami płyt mają być tak, jak były wcześniej w technicznym, tylko włączanie miało dodatkowo kolorować plecy”):
+// plecy w kolorze o 35 % ciemniej tylko z „Kolorami płyt” w makiecie szczegolowej; bez nich, w prostej i w technicznym — jasne tlo.
 import pw from './pw.mjs';
 const { chromium } = pw;
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -21,13 +22,13 @@ const SZ = (name, o = {}) => ({ cab: { name, W: 600, H: 1800, D: 400, legs: { on
   levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [null, null] }] }], ...o },
   mat: { board: { name: 'Płyta', thickness: 18, color: KORPUS }, back: { name: 'HDF', thickness: 3, color: HDF, kolorOk: true } }, runId: 'c1', offset: 0 });
 const RUN = { id: 'c1', name: 'Ściana 1', wallW: null, gap: 0, mountY: 0, H: 1800, D: 400, plinth: PL, worktop: false, corner: null };
-const seed = async (tryb, kolory = true, items = [SZ('Regał'), SZ('Bez pleców', { back: 'none' })]) => {
-  await page.evaluate(({ items, runs, tryb, kolory }) => {
+const seed = async (tryb, kolory = true, items = [SZ('Regał'), SZ('Bez pleców', { back: 'none' })], fronty = true) => {
+  await page.evaluate(({ items, runs, tryb, kolory, fronty }) => {
     localStorage.clear();
     localStorage.setItem('szafki:projekt', JSON.stringify({ name: 'P', active: 0, prices: {}, runs, items }));
     localStorage.setItem('mp-tryb', tryb);
-    localStorage.setItem('mp-mak-przel', JSON.stringify({ zgory: false, gorny: true, dolny: true, fronty: true, kolory, wymiary: true }));
-  }, { items, runs: [RUN], tryb, kolory });
+    localStorage.setItem('mp-mak-przel', JSON.stringify({ zgory: false, gorny: true, dolny: true, fronty, kolory, wymiary: true }));
+  }, { items, runs: [RUN], tryb, kolory, fronty });
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
 };
@@ -39,24 +40,24 @@ await page.goto(URL, { waitUntil: 'networkidle' });
 console.log('\n== techniczny: rysunek szafki z przodu ==');
 await seed('techniczny');
 let p = await plecy('#rysunek');
-ok(`otwarty regał: plecy HDF w swoim kolorze przyciemnionym o 35 % (${HDF_C}) za półkami`, p.length >= 1 && p.every((q) => q.f === HDF_C) && p.some((q) => q.w > 500 && q.h > 1500), JSON.stringify(p));
-// swiatla polek rysuja sie w widoku otwartym
-{ const b = page.getByRole('button', { name: 'Otw.', exact: true }); if (await b.count()) { await b.first().click(); await page.waitForTimeout(500); } }
-const obw = await page.evaluate(() => [...document.querySelectorAll('#rysunek text[data-obwodka]')].length);
-ok('wymiary we wnętrzu z jasną obwódką', obw >= 1, String(obw));
+ok('techniczny: plecy niekolorowane — jasne tło wnętrza jak dawniej', p.length === 0, JSON.stringify(p));
 
 console.log('\n== makieta szczegółowa ==');
 await seed('szczegolowa', true);
 p = await plecy('[data-el=makieta-rysunek]');
-ok('„Kolory płyt” włączone: plecy w kolorze HDF przyciemnionym, tylko szafka z plecami', p.length === 1 && p[0].f === HDF_C, JSON.stringify(p));
+ok(`„Kolory płyt” włączone: plecy w kolorze HDF o 35 % ciemniej (${HDF_C}), tylko szafka z plecami`, p.length === 1 && p[0].f === HDF_C && p[0].w > 500 && p[0].h > 1500, JSON.stringify(p));
+// wymiary wnetrza (swiatla) rysuja sie przy wylaczonych frontach, przy zaznaczonej szafce
+await seed('szczegolowa', true, undefined, false);
+const obw = await page.evaluate(() => [...document.querySelectorAll('[data-el=makieta-rysunek] text[data-obwodka]')].length);
+ok('wymiary we wnętrzu z jasną obwódką (czytelne na ciemnych plecach)', obw >= 1, String(obw));
 await seed('szczegolowa', false);
 p = await plecy('[data-el=makieta-rysunek]');
-ok('„Kolory płyt” wyłączone: plecy wyraźnie szare (#aab3bb), bez dodatkowego cienia', p.length === 1 && p[0].f === '#aab3bb', JSON.stringify(p));
+ok('„Kolory płyt” wyłączone: plecy niekolorowane (białe jak dawniej)', p.length === 0, JSON.stringify(p));
 const boki = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-el=makieta-rysunek] rect')].map((r) => r.getAttribute('fill')))]);
-ok('w szarej palecie boki / półki jasne (#f1f1f0), plecy ciemniejsze', boki.includes('#f1f1f0') && boki.includes('#aab3bb'), boki.join(','));
+ok('„Kolory płyt” wyłączone: boki i półki w kolorze płyty jak w technicznym, bez szarości', boki.includes(KORPUS) && !boki.includes('#f1f1f0') && !boki.includes('#aab3bb'), boki.join(','));
 await seed('prosta');
 p = await plecy('[data-el=makieta-rysunek]');
-ok('makieta prosta: plecy ciemniejsze od jasnych boków (#c4baab)', p.length === 1 && p[0].f === '#c4baab', JSON.stringify(p));
+ok('makieta prosta: plecy niekolorowane (jak dawniej)', p.length === 0, JSON.stringify(p));
 
 console.log('\n== plecy z płyty ==');
 await seed('szczegolowa', true, [SZ('Plecy z płyty', { back: 'board' })]);

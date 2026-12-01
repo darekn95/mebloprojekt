@@ -11011,8 +11011,8 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
   return (
     <g>
       <rect x="0" y="0" width={W} height={H} fill="#fafaf9" stroke="#e7e5e4" strokeWidth="1" />
-      {/* plecy przez otwarte wnetrze (2026-12-01); od tylu rysuja sie nizej, na wierzchu */}
-      {!rear && plecyZPrzodu(cab, geo, mat, fy)}
+      {/* plecy przez otwarte wnetrze — tylko z „Kolorami płyt” w makiecie (2026-12-01); od tylu rysuja sie nizej, na wierzchu */}
+      {!rear && cab.plecyRys && plecyZPrzodu(cab, geo, mat, fy)}
 
       {/* boki, wieniec, dno. Od strony ramienia boku nie ma — korpus przechodzi
           w ramie, a rog trzyma katownik stojacy 150 mm od plecow, wiec od czola
@@ -13952,8 +13952,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
       <PrzejscieDefs />
       <rect x="0" y="0" width={W} height={H} fill="#fafaf9" stroke="#e7e5e4" strokeWidth="1" />
-      {/* plecy przez otwarte wnetrze (2026-12-01) */}
-      {plecyZPrzodu(cab, geo, mat, fy)}
+      {/* plecy przez otwarte wnetrze — tylko z „Kolorami płyt” w makiecie (2026-12-01) */}
+      {cab.plecyRys && plecyZPrzodu(cab, geo, mat, fy)}
 
       {/* Ramie w rozwinieciu: pas drugiej sciany dostawiony do korpusu. Rysujemy
           je pod korpusem, zeby wszystko, co przy narozu, zostalo na wierzchu. */}
@@ -16474,11 +16474,12 @@ const plecyBryly = (cab, geo) => {
 };
 /* Plecy widziane z przodu przez otwarte wnetrze (uzytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”;
    decyzja: wnetrze w kolorze plecow — HDF, przy plecach z plyty kolor tej plyty, jak w bryle 3D; bez plecow jasne tlo zostaje;
-   bez „Kolorów płyt” w makiecie plecy jasne, ale innym odcieniem niz boki i polki — `MAK_JASNE` / `MAK_SZARE`). Rysowane zaraz
+   pierwsza wersja z jasnymi plecami bez „Kolorów płyt” wycofana tego samego dnia — nizej). Rysowane zaraz
    nad jasnym tlem korpusu, pod plytami i frontami — widac je tylko tam, gdzie z przodu widac wnetrze.
-   Wariant A (uzytkownik 2026-12-01 po zrzutach propozycji: „w kolorze zlewa się plecówka z szafkami”, „bez kolorów płyt wszystko
-   blade”): plecy w swoim kolorze przyciemnione o `PLECY_CIEN` (jak w glebi szafki); palety makiety maja plecy juz gotowe
-   (`bezCienia`), wyraznie ciemniejsze od bokow i polek. Kolor nie-hex (sloje — `url(#…)`) — czarna nakladka o tej samej sile. */
+   Wariant A (uzytkownik 2026-12-01 po zrzutach propozycji: „w kolorze zlewa się plecówka z szafkami”): plecy w swoim kolorze
+   przyciemnione o `PLECY_CIEN` (jak w glebi szafki). Kolor nie-hex (sloje — `url(#…)`) — czarna nakladka o tej samej sile.
+   Tylko z „Kolorami płyt” w makiecie (`cab.plecyRys`, uzytkownik 2026-12-01: „plecy nie mogą być jak lustro, mogą być białe jak
+   kiedyś … włączanie miało dodatkowo kolorować plecy”) — bez nich, w prostej i w technicznym jasne tlo jak dawniej. */
 const PLECY_CIEN = 0.35;
 const przyciemnij = (hex, f) => {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || ""));
@@ -16489,8 +16490,7 @@ const przyciemnij = (hex, f) => {
 };
 const plecyZPrzodu = (cab, geo, mat, fy, mx = (x) => x) => plecyBryly(cab, geo).map((pb, k) => {
   const kol = pb.plyta ? (pb.zPolek ? shelfColorOf(cab, mat) : mat.board.color) : mat.back.color;
-  const gotowe = !pb.plyta && mat.back && mat.back.bezCienia;
-  const ciemny = gotowe ? kol : przyciemnij(kol, PLECY_CIEN);
+  const ciemny = przyciemnij(kol, PLECY_CIEN);
   const r = { x: mx(pb.x0, pb.x1 - pb.x0), y: fy(pb.y1), width: Math.max(0, pb.x1 - pb.x0), height: Math.max(0, pb.y1 - pb.y0) };
   return ciemny ? <rect key={"plz" + k} data-el="plecy-z-przodu" {...r} fill={ciemny} />
     : <g key={"plz" + k}><rect data-el="plecy-z-przodu" {...r} fill={kol} /><rect {...r} fill="#000" fillOpacity={PLECY_CIEN} data-el="plecy-cien" /></g>;
@@ -23499,17 +23499,15 @@ const MAK_PRZEL = [["zgory", "Z góry"], ["gorny", "Ciąg górny"], ["dolny", "C
 /* Kolory rysunku makiety (uzytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już
    z kolorami płyt jak w technicznym, na przełączniku”): prosta — jasne jak makieta „Dodaj” (--board, --top), bez slojow;
    szczegolowa — przelacznik „Kolory płyt” (domyslnie wlaczony). Zmienia tylko rysunek (kopia `mat` z kolorami), nie dane. */
-// plecy (2026-12-01: „bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”; po zrzutach — wariant A,
-// „bez kolorów płyt wszystko blade”) — wyraznie ciemniejsze od bokow, polek i frontow; na rysunku z przodu bez dodatkowego cienia (`bezCienia`)
-const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#c4baab", worktop: "#8b6f56" };
-/* Szczegolowa z wylaczonymi „Kolorami płyt” (decyzja uzytkownika 2026-11-11: „neutralny szary, tylko blat roboczy bym
-   zostawił brązowy — od razu rzuca się w oczy, że to blat roboczy; wieniec jako blat tak jak kolory reszty”). */
-const MAK_SZARE = { board: "#f1f1f0", front: "#dfdfdd", back: "#aab3bb", worktop: "#8b6f56" };
+const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#ece7e1", worktop: "#8b6f56" };
+/* Szczegolowa z wylaczonymi „Kolorami płyt” — kolory jak w trybie technicznym (uzytkownik 2026-12-01: „kolory z wyłączonymi kolorami
+   płyt mają być tak, jak były wcześniej w technicznym, tylko włączanie miało dodatkowo kolorować plecy”; wczesniej, od 2026-11-11 —
+   neutralna szarosc `MAK_SZARE`, wycofana). Plecy wtedy niekolorowane — jasne tlo wnetrza jak dawniej. */
 const makJasneMat = (mat, pal = MAK_JASNE) => {
   if (!mat) return mat;
   const k = (o, c) => (o ? { ...o, color: c } : o);
   return { ...mat, board: k(mat.board, pal.board), shelf: k(mat.shelf || mat.board, pal.board), front: k(mat.front, pal.front),
-    back: mat.back ? { ...mat.back, color: pal.back, bezCienia: true } : mat.back, worktop: k(mat.worktop, pal.worktop) };
+    back: k(mat.back, pal.back), worktop: k(mat.worktop, pal.worktop) };
 };
 /* Przyblizanie rysunku makiety (uzytkownik 2026-11-09: „powiększ jako domyślny i brakuje jak w technicznym jeszcze
    większego powiększenia, dopasowania i pełnego ekranu”): „Powiększ” (domyslnie wlaczone) — widok z przodu na wysokosc
@@ -27542,8 +27540,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const kolory = tryb === "szczegolowa" && przel.kolory !== false;
   /* „Kolory płyt” wlaczone = prawdziwe kolory plyt z projektu (uzytkownik 2026-11-11: „zaznaczone kolory płyt powinny
      pokazywać realne kolory”) — rysunek jak z `cab.realColors` (front w kolorze plyty, bez przyciemnienia), bez zmiany danych */
-  const projRys = useMemo(() => (kolory ? { ...project, items: project.items.map((it) => (it.cab.realColors ? it : { ...it, cab: { ...it.cab, realColors: true } })) } : { ...project,
-    items: project.items.map((it) => ({ ...it, cab: it.cab.texture ? { ...it.cab, texture: false } : it.cab, mat: makJasneMat(it.mat, tryb === "szczegolowa" ? MAK_SZARE : MAK_JASNE) })) }), [project, kolory, tryb]);
+  /* „Kolory płyt” (2026-12-01): wlaczone — realne kolory i dodatkowo plecy w kolorze na rysunku z przodu (`cab.plecyRys` → `plecyZPrzodu`);
+     wylaczone w szczegolowej — rysunek jak w technicznym (kolory z projektu, plecy jasne jak dawniej); prosta — jasna paleta makiety */
+  const projRys = useMemo(() => (kolory ? { ...project, items: project.items.map((it) => ({ ...it, cab: { ...it.cab, realColors: true, plecyRys: true } })) }
+    : tryb === "szczegolowa" ? project : { ...project,
+    items: project.items.map((it) => ({ ...it, cab: it.cab.texture ? { ...it.cab, texture: false } : it.cab, mat: makJasneMat(it.mat, MAK_JASNE) })) }), [project, kolory, tryb]);
   useEffect(() => { try { localStorage.setItem("mp-mak-przel", JSON.stringify(przel)); } catch (e) { /* bez pamieci */ } }, [przel]);
   // przyblizanie: { pow — „Powiększ” (na wysokosc okna), z — krok z MAK_ZOOM }; pamieta przegladarka
   const [zoomM, setZoomM] = useState(() => { try { return { pow: true, z: 1, ...JSON.parse(localStorage.getItem("mp-mak-zoom") || "{}") }; } catch (e) { return { pow: true, z: 1 }; } });
