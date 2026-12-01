@@ -56,6 +56,7 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 |---|---|
 | „Z góry” + „Z przodu” razem; Z boku, 3D, 45° | jest |
 | Maskownica boku „do lica frontów” w rzucie z góry: napis „gł. 620 (600 + 20)”, uchwyt głębokości i ramka zaznaczenia przy przedniej krawędzi płyty (nie na linii korpusu) | poprawione 26.11 (zgłoszenie użytkownika; `lakier`) |
+| Maskownica boku domyślnie do lica korpusu („gł. 600”), „do lica frontów” do wyboru w karcie (zakładka Szafka i Wzmocnienia) | 01.12 — decyzja użytkownika (`lakier`) |
 | „Tylko zaznaczona szafka” przy szafce w L: Z boku / Z góry / 3D z kontekstem rogu (front 285, nie 896), 3D z ramieniem, maskownicami i kątownikiem | poprawione 26.11 (`geoZProjektu`, `brylyRamienia3D`; `funkcje`, `bryla3d`) |
 | Przełączniki: Z góry, Ciąg górny, Ciąg dolny, Fronty, Blat, Wyposażenie, Kolory płyt, Wymiary | jest |
 | **Start „Co projektujesz?”** (użytkownik 21.11: „bardzo dobry pomysł”) — przy „Nowy projekt”: rodzaj, ściana, sufit → ciąg i pierwsza szafka, makieta | dorobione 22.11 (`start-rodzaj`, `makieta19`) |

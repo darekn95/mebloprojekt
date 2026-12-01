@@ -1799,9 +1799,15 @@ console.log('\n== 2026-11-26: lakierowanie — MDF lakierowany przy szafce, poza
     && gr('Blenda nad szafką') === 'opaski' && gr('Maskownica boku') === 'opaski' && gr('Maskownica kątownika — nachodząca') === 'opaski' && gr('Wstawka w rogu') === 'opaski'
     && gr('Cokół', { rola: 'cokol' }) === 'cokol' && gr('Cokół ciągu') === 'cokol' && gr('Półka') === 'polki' && gr('Półka ramienia') === 'polki'
     && ['Bok lewy', 'Dno', 'Wieniec', 'Przegroda pionowa', 'Dno / wieniec'].every((n) => gr(n) === 'korpus'));
-  ok('niewidoczne zostają z płyty: wzmocnienia, kątowniki w środku, listwy, skrzynki szuflad, plecy HDF, blat roboczy',
-    ['Wzmocnienie czołowe', 'Wzmocnienie tylne', 'Kątownik narożnika — doczołowy', 'Kątownik przy ramieniu — bok', 'Listwa wstawki', 'Bok szuflady', 'Tył szuflady', 'Dno szuflady', 'Przód skrzynki'].every((n) => gr(n) === null)
+  ok('niewidoczne w osobnej grupie („ukryte”): wzmocnienia, kątowniki w środku, listwy, skrzynki szuflad; plecy HDF i blat roboczy nigdy',
+    ['Wzmocnienie czołowe', 'Wzmocnienie tylne', 'Kątownik narożnika — doczołowy', 'Kątownik przy ramieniu — bok', 'Listwa wstawki', 'Bok szuflady', 'Tył szuflady', 'Dno szuflady', 'Przód skrzynki'].every((n) => gr(n) === 'ukryte')
     && gr('Plecy HDF', { matKey: 'back' }) === null && gr('Blat ciągu', { matKey: 'worktop' }) === null);
+  {
+    const wz = [{ name: 'Wzmocnienie czołowe', matKey: 'board', qty: 1, a: 564, b: 100, edges: { a1: true, a2: false, b1: false, b2: false } }];
+    const lak = (l) => G.jestLakier(G.zLakierem({ lakier: l }, M0, wz)[0]);
+    ok('przełącznik „niewidoczne też z MDF” (decyzja 2026-12-01): tylko przy lakierowanym korpusie; domyślnie z płyty',
+      !lak({ korpus: true }) && lak({ korpus: true, ukryte: true }) && !lak({ fronty: true, ukryte: true }));
+  }
   const cab0 = G.migrateCab({ name: 'S', W: 600, H: 720, D: 550, plinth: { on: true, height: 100, mode: 'under' }, legs: { on: false },
     levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] }, M0);
   const g0 = G.computeGeo(cab0, M0), g1 = G.computeGeo({ ...cab0, lakier: { fronty: true, kolor: 'RAL 9016' } }, M0);
@@ -1826,6 +1832,9 @@ console.log('\n== 2026-11-26: lakierowanie — MDF lakierowany przy szafce, poza
   const cokCiagu = (P) => G.projectParts(P).flatMap((x) => x.panels).find((p) => p.name === 'Cokół ciągu');
   ok('cokół ciągu: jedna szafka bez lakierowanego cokołu — z płyty; obie — MDF lakierowany', !G.jestLakier(cokCiagu(Pc(null))) && !G.jestLakier(cokCiagu(Pc({ fronty: true })))
     && G.jestLakier(cokCiagu(Pc({ cokol: true }))), JSON.stringify([cokCiagu(Pc(null)), cokCiagu(Pc({ cokol: true }))].map((p) => p && p.zPlyty)));
+  ok('maskownica boku domyślnie do lica korpusu (2026-12-01); „do lica frontów” tylko wybrane (glWyb) — stare bez wyboru wracają do korpusu',
+    G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica' } }).gl === 'korpus' && G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica', gl: 'front' } }).gl === 'korpus'
+    && G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica', gl: 'front', glWyb: true } }).gl === 'front');
   ok('maskownica boku: przód 20 mm przed korpusem przy „do lica frontów”, 0 przy „do lica korpusu” i dla zwykłej szafki',
     G.przodMaskownicy({ sprzetCiagu: { maskownica: true, przod: 20 } }) === 20 && G.przodMaskownicy({ sprzetCiagu: { maskownica: true, przod: 0 } }) === 0 && G.przodMaskownicy(g0) === 0);
 }

@@ -1509,3 +1509,6 @@ hurtowni — POMYSLY „Propozycje z przeglądu 2026-11-24”).
 DEFAULT_PRICES (przed `computeGeo` — `computeGeo` woła je przez `geoZLakierem`); formatki lakierowane mają `zPlyty = { name: "MDF lakierowany",
 lakier: true, kolorLakieru }` i puste `edges`. Każde nowe miejsce, które buduje rozkrój albo tabelę płyt z formatek, MUSI pomijać `jestLakier(p)`
 (dziś: `wierszeRozkroju`, `ReportCutPlan`, tabele w App i PDF); lista lakierni — `TabelaLakierni`. Maskownica boku: `przodMaskownicy(geo)`.
+[CLAUDE-CHANGE] 2026-12-01 (decyzje użytkownika): maskownica boku domyślnie `gl: "korpus"`; „front” liczy się tylko z `glWyb` (jak `kolorWyb`
+przy kolorze) — normalizacja w `sprzetCiagu`. Lakier: `lakier.ukryte` (grupa „ukryte” z `grupaLakieru` — wzmocnienia, kątowniki, listwy,
+skrzynki szuflad) lakierowana tylko przy `korpus && ukryte`.

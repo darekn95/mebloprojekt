@@ -258,7 +258,8 @@ const OBRZEZE_ZAPAS = 90;
    polki, kolor, hex }`. */
 const LAKIER_GRUPY = [["fronty", "Fronty"], ["opaski", "Opaski"], ["cokol", "Cokół"], ["korpus", "Korpus"], ["polki", "Półki"]];
 const LAKIER_OPIS = { fronty: "drzwi, fronty szuflad, klapy, fixy", opaski: "blendy, maskownice, wstawka w rogu", cokol: "cokół szafki (wspólny cokół ciągu — gdy wszystkie jego szafki)",
-  korpus: "boki, dno, wieniec, przegrody, plecy z płyty", polki: "półki" };
+  korpus: "boki, dno, wieniec, przegrody, plecy z płyty", polki: "półki",
+  ukryte: "wzmocnienia, kątowniki w środku, listwy, skrzynki szuflad z płyty — przy lakierowanym korpusie" };
 const LAKIER_SKROTY = [["fronty-opaski", "Fronty i opaski", { fronty: true, opaski: true }], ["korpus", "+ korpus", { fronty: true, opaski: true, korpus: true }],
   ["wszystko", "Wszystko", { fronty: true, opaski: true, cokol: true, korpus: true, polki: true }], ["brak", "Bez lakieru", {}]];
 const LAKIER_NAZWA = "MDF lakierowany";
@@ -271,8 +272,8 @@ const grupaLakieru = (p) => {
   if (/^(Drzwi|Front|Klapa|Element stały|Wypełnienie drzwi przesuwnych)/.test(n)) return "fronty";
   if (/^(Blenda|Pas blendy|Maskownica|Wstawka w rogu)/.test(n)) return "opaski";
   if (/^Półka/.test(n)) return "polki";
-  // niewidoczne — zostaja z plyty
-  if (/^(Wzmocnienie|Kątownik|Listwa|Bok szuflady|Tył szuflady|Dno szuflady|Przód skrzynki)/.test(n)) return null;
+  // niewidoczne — z plyty, chyba ze przy lakierowanym korpusie wlaczono „niewidoczne też z MDF” (`lakier.ukryte`, uzytkownik 2026-12-01)
+  if (/^(Wzmocnienie|Kątownik|Listwa|Bok szuflady|Tył szuflady|Dno szuflady|Przód skrzynki)/.test(n)) return "ukryte";
   return "korpus";
 };
 const lakierOn = (cab) => !!(cab && cab.lakier && LAKIER_GRUPY.some(([k]) => cab.lakier[k]));
@@ -283,7 +284,8 @@ const BEZ_OKLEINY = { a1: false, a2: false, b1: false, b2: false };
 // formatki grup lakierowanych — na MDF lakierowany, bez okleiny (krawedzie lakierowane)
 const zLakierem = (cab, mat, panels) => (!lakierOn(cab) ? panels : panels.map((p) => {
   const g = grupaLakieru(p);
-  if (!g || !cab.lakier[g] || jestLakier(p)) return p;
+  const wl = g === "ukryte" ? !!(cab.lakier.korpus && cab.lakier.ukryte) : !!(g && cab.lakier[g]);
+  if (!wl || jestLakier(p)) return p;
   const m = p.zPlyty || (mat || {})[p.matKey] || {};
   const pl = plytaLakieru(cab.lakier, Math.round(Number(m.thickness) || 18));
   return { ...p, zPlyty: pl, lakier: g, edges: BEZ_OKLEINY,
@@ -531,7 +533,9 @@ const sprzetCiagu = (cab) => {
   /* kolor domyslnie jak korpus (uzytkownik 2026-11-22: „domyślnie powinna być w kolorze korpusu, a nie frontów”; potem znowu:
      „kolor maskownicy domyślnie jak korpus nie fronty”) — maskownice zapisane przed ta zmiana maja `kolor: "front"` ze starego
      domyslnego, wiec „jak fronty” liczy sie tylko, gdy wybrano je przyciskiem (`kolorWyb`) */
-  if (typ === "maskownica") { out.gl = sp.gl === "korpus" ? "korpus" : "front"; out.kolor = sp.kolor === "front" && sp.kolorWyb ? "front" : "korpus"; }
+  /* glebokosc domyslnie do lica korpusu (uzytkownik 2026-12-01: „korpus 600 i maskownica 600” — opcja „do lica korpusu”, z mozliwoscia
+     zmiany); „do lica frontów” tylko wybrane przyciskiem (`glWyb`) — maskownice ze starym domyslnym `gl: "front"` wracaja do korpusu */
+  if (typ === "maskownica") { out.gl = sp.gl === "front" && sp.glWyb ? "front" : "korpus"; out.kolor = sp.kolor === "front" && sp.kolorWyb ? "front" : "korpus"; }
   if (typ === "lodowka" && out.drzwi !== "prawe") out.drzwi = "lewe";
   if (typ === "lodowka") {
     const pusty = (k) => sp[k] == null || sp[k] === "";
@@ -3547,7 +3551,7 @@ const geoZLakierem = (cab, mat, g) => {
   if (!lak.length) return g;
   const lk = cab.lakier;
   return { ...g, panels, msgs: [...g.msgs, { level: "info", text: `Lakierowane z MDF${lk.kolor ? ` (${String(lk.kolor).trim()})` : ""}: `
-    + `${LAKIER_GRUPY.filter(([k]) => lk[k]).map(([, l]) => l.toLowerCase()).join(", ")} — ${(() => { const n = lak.reduce((a, p) => a + p.qty, 0);
+    + `${LAKIER_GRUPY.filter(([k]) => lk[k]).map(([, l]) => l.toLowerCase()).join(", ")}${lk.korpus && lk.ukryte ? " (z niewidocznymi)" : ""} — ${(() => { const n = lak.reduce((a, p) => a + p.qty, 0);
       return `${n} ${n === 1 ? "formatka" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "formatki" : "formatek"}`; })()}, `
     + `${String(m2Formatek(lak)).replace(".", ",")} m². Poza rozkrojem i okleiną — osobna lista „Do lakierni” w formatkach do zamówienia.` }] };
 };
@@ -22463,6 +22467,13 @@ function LakierUstawienia({ it, onItem, el = "lakier" }) {
             <MiniBtn tone={lk[k] ? "on" : "plain"} title={LAKIER_OPIS[k]} onClick={() => onItem((x) => lakierUstaw(x, { [k]: !((x.cab.lakier || {})[k]) }))}>{l}</MiniBtn>
           </span>))}
       </div>
+      {lk.korpus && (
+        <div className="flex flex-wrap items-center gap-1.5" data-el="lakier-ukryte" data-on={lk.ukryte ? "1" : "0"}>
+          <span className="text-[11px] text-stone-500">Niewidoczne ({LAKIER_OPIS.ukryte.replace(/ — .*$/, "")}):</span>
+          <MiniBtn tone={!lk.ukryte ? "on" : "plain"} onClick={() => onItem((x) => lakierUstaw(x, { ukryte: false }))}>z płyty</MiniBtn>
+          <MiniBtn tone={lk.ukryte ? "on" : "plain"} onClick={() => onItem((x) => lakierUstaw(x, { ukryte: true }))}>też z MDF</MiniBtn>
+        </div>
+      )}
       {on && (<>
         <label className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-stone-500">Kolor lakieru</span>
@@ -25557,7 +25568,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       const sp = sprzetCiagu(cab), ustaw = (patch) => zmien(idx, (c) => { c.sprzetCiagu = { ...c.sprzetCiagu, ...patch }; });
       return [
         wiersz("mkg", "głębokość maskownicy", [["front", "do lica frontów"], ["korpus", "do lica korpusu"]].map(([v, l]) =>
-          <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v })}>{l}</Btn>), "mak-maskownica-gl-w"),
+          <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v, glWyb: true })}>{l}</Btn>), "mak-maskownica-gl-w"),
         wiersz("mkk", "kolor maskownicy", [["korpus", "jak korpus"], ["front", "jak fronty"]].map(([v, l]) =>
           <Btn key={v} el="mak-maskownica-kolor" v={v} on={sp.kolor === v} onClick={() => ustaw({ kolor: v, kolorWyb: true })}>{l}</Btn>), "mak-maskownica-kolor-w"),
         hint("maskownica", (() => { const g = geoKarty && geoKarty.sprzetCiagu, dM = g && g.bryla ? g.bryla.d : Math.round(cab.D), pr = g ? g.przod || 0 : 0;
@@ -26243,7 +26254,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         wiersz("wmkk", "kolor maskownicy", [["korpus", "jak korpus"], ["front", "jak fronty"]].map(([v, l]) =>
           <Btn key={v} el="mak-maskownica-kolor" v={v} on={sp.kolor === v} onClick={() => ustaw({ kolor: v, kolorWyb: true })}>{l}</Btn>), "mak-maskownica-kolor-w"),
         wiersz("wmkg", "głębokość maskownicy", [["front", "do lica frontów"], ["korpus", "do lica korpusu"]].map(([v, l]) =>
-          <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v })}>{l}</Btn>), "mak-maskownica-gl-w"),
+          <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v, glWyb: true })}>{l}</Btn>), "mak-maskownica-gl-w"),
         <p key="wmkh" className="text-[11px] text-stone-500">Maskownica boku: wysokość i głębokość jak szafka obok. Usuniesz ją w zakładce Szafka („Usuń szafkę”) albo przyciskiem przy szafce obok.</p>];
     } else tresc = [<p key="wbez" className="text-[11px] text-stone-500">Ta pozycja nie ma korpusu — bez wzmocnień.</p>];
   }
@@ -26260,7 +26271,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         const ten = p.items[idx], sas = st === "lewa" ? LL[kk - 1] : LL[kk + 1];
         if (sas && maskownicaCab(sas.it.cab)) { const items = p.items.filter((_, j) => j !== sas.i); return { ...p, items, active: Math.max(0, items.indexOf(ten)) }; }
         const nowy = JSON.parse(JSON.stringify(ten));
-        nowy.cab = { ...nowy.cab, name: "Maskownica boku", W: Math.round(Number(((ten.mat || {}).board || {}).thickness) || 18), sprzetCiagu: { typ: "maskownica", gl: "front", kolor: "korpus" },
+        nowy.cab = { ...nowy.cab, name: "Maskownica boku", W: Math.round(Number(((ten.mat || {}).board || {}).thickness) || 18), sprzetCiagu: { typ: "maskownica", gl: "korpus", kolor: "korpus" },
           topFiller: { on: false, height: 100 }, corner: { ...(nowy.cab.corner || {}), on: false }, naBlacie: [], blatWyciecia: [], slupek: false,
           plinth: { ...(nowy.cab.plinth || {}), on: false }, legs: { ...(nowy.cab.legs || {}), on: false } };
         ["dolGorny", "biurkoWiszace", "dnoCof", "frontPodDnem"].forEach((k) => { delete nowy.cab[k]; }); delete nowy.wallGap; nowy.offset = 0;

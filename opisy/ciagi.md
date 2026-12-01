@@ -196,8 +196,8 @@ Zakres „Ciąg” ma widok „Z boku” — przekrój ściany: od ściany głę
 Zakładka „Wzmocnienia” (makieta szczegółowa) przy szafce w ciągu: „maskownica boku — z lewej / z prawej” (użytkownik: „płyta na zewnątrz
 od dołu do góry mebla na całą głębokość”; „nie musi być przy ścianie — do wyboru bok szafki, może być między meblami”). To pozycja ciągu
 bez korpusu (`sprzetCiagu.typ = "maskownica"`) przy boku szafki: płyta grubości płyty (18 mm), od podłogi do góry wyższej z szafek obok
-(z cokołem / nóżkami), głębokość jak głębsza z nich (`maskowniceZaCiagiem`); w swojej karcie — głębokość do lica frontów (domyślnie) albo
-korpusu i kolor jak korpus (domyślnie, użytkownik 2026-11-22) albo jak fronty (tylko wybrane przyciskiem — `kolorWyb`; maskownice zapisane przed zmianą domyślnego wracają do korpusu) — także przy przyciskach maskownicy w zakładce Wzmocnienia („kolor maskownic”). Formatka „Maskownica boku” (okleina z przodu i u góry), wkręty 4 × 30 od środka
+(z cokołem / nóżkami), głębokość jak głębsza z nich (`maskowniceZaCiagiem`); w swojej karcie — głębokość do lica korpusu (domyślnie od 2026-12-01, decyzja użytkownika: „korpus 600 i maskownica 600”) albo do lica
+frontów (tylko wybrane przyciskiem — `glWyb`; maskownice zapisane wcześniej z domyślnym `gl: "front"` wracają do korpusu) i kolor jak korpus (domyślnie, użytkownik 2026-11-22) albo jak fronty (tylko wybrane przyciskiem — `kolorWyb`; maskownice zapisane przed zmianą domyślnego wracają do korpusu) — także przy przyciskach maskownicy w zakładce Wzmocnienia („kolor maskownic”). Formatka „Maskownica boku” (okleina z przodu i u góry), wkręty 4 × 30 od środka
 szafki obok w dwóch rzędach co ok. 400 mm — przykręcić, zanim wejdą półki i szuflady. Głębokość „do lica frontów” = głębokość korpusu + grubość frontu + 2 mm luzu (np. 600 + 20 = 620): tyle ma formatka i tyle
 pokazuje rzut z góry w makiecie — napis „gł. 620 (600 + 20)”, uchwyt i ramka zaznaczenia przy przedniej krawędzi płyty (2026-11-26; wcześniej
 napis mówił 600, a płyta była rysowana do lica drzwi — zgłoszenie użytkownika). Stoi na podłodze jak lodówka wolnostojąca

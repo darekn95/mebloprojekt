@@ -75,8 +75,8 @@ Do pobrania i dopisania do `instrukcje/` (karty z katalogu Blum 2024–2025), za
   nachodzą (`runLayout`).
 
 - ~~**Lakierowanie formatek**~~ — zrobione 2026-11-26 (przy każdej szafce: fronty / opaski / cokół / korpus / półki z MDF lakierowanego, poza
-  rozkrojem, lista „Do lakierni”, 400 zł/m² formatki z płytą; `opisy/formatki.md`). Do ewentualnej decyzji: czy niewidoczne elementy
-  (wzmocnienia, skrzynki szuflad) przy lakierowanym korpusie też z MDF — dziś z płyty.
+  rozkrojem, lista „Do lakierni”, 400 zł/m² formatki z płytą; `opisy/formatki.md`); niewidoczne elementy przy lakierowanym korpusie —
+  przełącznik przy szafce (decyzja 2026-12-01).
 
 - ~~**Plecy HDF za duże na arkusz**~~ — zrobione 2026-11-22: przycisk „Plecy z kawałków” (kawałki na kolumnę i poziom, łączenia na
   przegrodach i półkach). Do rozważenia: mniej kawałków (łączyć tylko tam, gdzie trzeba), „bez pleców” w zabudowie przy ścianie.

@@ -46,8 +46,9 @@ wstawka w rogu), **Cokół**, **Korpus** (boki, dno, wieniec, przegrody, plecy z
   osobna lista **„MDF lakierowany — do lakierni”** z m² każdej formatki i sumą; tabela płyt i jej suma ich nie zawierają.
 - **Grubość** domyślnie jak płyta grupy (fronty — płyta frontów albo korpusu, korpus, półki); wybór grubości w bloku zmienia tę płytę,
   więc i geometrię. Fronty / półki „z tej samej płyty co korpus” odłączają się wtedy od korpusu z jego dotychczasową grubością.
-- Zostają z płyty (niewidoczne): wzmocnienia, kątowniki w środku narożnika i przy ramieniu, listwy (dystansowa, wstawki), skrzynki
-  szuflad, plecy HDF, blat roboczy.
+- Niewidoczne — wzmocnienia, kątowniki w środku narożnika i przy ramieniu, listwy (dystansowa, wstawki), skrzynki szuflad z płyty —
+  domyślnie z płyty (rozkrój); przy lakierowanym korpusie przełącznik „Niewidoczne: z płyty / też z MDF” (`lakier.ukryte`, decyzja
+  użytkownika 2026-12-01 — wybór przy każdej szafce). Plecy HDF i blat roboczy nigdy.
 - Wspólne płyty ciągu (cokół, wieniec, dno ciągu) z MDF tylko wtedy, gdy **wszystkie** szafki pod nimi mają tę grupę lakierowaną.
 - W uwagach informacja „Lakierowane z MDF (kolor): grupy — N formatek, X m². Poza rozkrojem i okleiną…”.
 

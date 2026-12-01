@@ -85,12 +85,26 @@ ok('jedna szafka bez lakierowanego cokołu — „Cokół ciągu” z płyty', !
 await seed([CAB('S1', 600, lak()), CAB('S2', 500, lak())], [RUN]);
 tP = await projLak();
 ok('obie z lakierowanym cokołem — „Cokół ciągu” w liście do lakierni projektu', /Cokół ciągu/.test(tP), tP.slice(0, 200));
-await seed([CAB('S1', 600, lak({ korpus: true, polki: true }))], [RUN]);
+// para wzmocnien pod blat (jak w kuchni) — elementy niewidoczne do przelacznika ponizej
+const PARA = [{ orient: 'shelf', pos: 'top', side: 'left', h: 70, depth: 70, atDepth: 0, fromBack: false, reducesDoor: false, paraPodBlat: true },
+  { orient: 'front', pos: 'top', side: 'left', h: 70, depth: 70, atDepth: 0, fromBack: true, reducesDoor: false, paraPodBlat: true }];
+await seed([CAB('S1', 600, { ...lak({ korpus: true, polki: true }), levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null], rails: PARA }] }] })], [RUN]);
 P = await proj();
 await page.waitForTimeout(1500);
 const rk2 = await page.evaluate(() => window.__audytRozkroj);
-ok('„wszystko” lakierowane: w rozkroju zostają plecy HDF (i niewidoczne wzmocnienia)', !!rk2 && rk2.groups.every((g) => !/MDF lakierowany/.test(g.matLabel)) && rk2.groups.some((g) => /HDF/.test(g.matLabel)),
+ok('„wszystko” lakierowane: w rozkroju zostają plecy HDF i niewidoczne wzmocnienia (płyta)', !!rk2 && rk2.groups.every((g) => !/MDF lakierowany/.test(g.matLabel)) && rk2.groups.some((g) => /HDF/.test(g.matLabel))
+  && rk2.groups.some((g) => !/HDF|Blat/.test(g.matLabel)),
   rk2 ? rk2.groups.map((g) => g.matLabel).join(' | ') : 'brak');
+
+await page.locator('#karta-plyty button').first().click(); await page.waitForTimeout(400);
+const uk = page.locator('[data-el=lakier-karta] [data-el=lakier-ukryte]');
+ok('przy lakierowanym korpusie przełącznik „Niewidoczne: z płyty / też z MDF” (domyślnie z płyty)', (await uk.count()) === 1 && (await uk.getAttribute('data-on')) === '0');
+await uk.getByRole('button', { name: 'też z MDF', exact: true }).click();
+await page.waitForTimeout(1800);
+const rk3 = await page.evaluate(() => window.__audytRozkroj);
+const listaU = (await page.locator('[data-el=lakiernia]').first().innerText().catch(() => '')).replace(/\s+/g, ' ');
+ok('„też z MDF”: wzmocnienia w liście do lakierni, w rozkroju tylko HDF (i blat)', /Wzmocnienie/.test(listaU) && !!rk3 && rk3.groups.every((g) => /HDF|Blat/.test(g.matLabel)),
+  rk3 ? rk3.groups.map((g) => g.matLabel).join(' | ') : 'brak');
 
 console.log('\n== makieta: lakier w karcie szafki (zakładka Szafka) ==');
 await seed([CAB('S1', 600), CAB('S2', 500)], [RUN], 'prosta');
@@ -106,14 +120,27 @@ if (await mk.count()) {
   ok('„Wszystko” — wszystkie grupy w zaznaczonej szafce', ['fronty', 'opaski', 'cokol', 'korpus', 'polki'].every((k) => l2[k]), JSON.stringify(l2));
 }
 
-console.log('\n== maskownica boku „do lica frontów” — napis głębokości z całą płytą ==');
-const MASK = { cab: { name: 'Maskownica boku', W: 18, H: 2600, D: 600, plinth: PL, legs: { on: false }, levels: [{ h: null, cols: [{ kind: 'open', w: null }] }],
-  sprzetCiagu: { typ: 'maskownica', gl: 'front', kolor: 'korpus' } }, runId: 'c1', offset: 0 };
+console.log('\n== maskownica boku: domyślnie do lica korpusu (600), wybrana „do lica frontów” — napis z całą płytą (620) ==');
+const MASK = (sp) => ({ cab: { name: 'Maskownica boku', W: 18, H: 2600, D: 600, plinth: PL, legs: { on: false }, levels: [{ h: null, cols: [{ kind: 'open', w: null }] }],
+  sprzetCiagu: { typ: 'maskownica', kolor: 'korpus', ...sp } }, runId: 'c1', offset: 0 });
 const SLUP = CAB('Słupek', 600, { H: 2500, D: 600 });
-await seed([SLUP, MASK, CAB('S2', 600, { D: 600 })], [{ ...RUN, D: 600, H: 2500, worktop: false }], 'prosta', 1);
-const zak2 = page.locator('[data-el="makieta"] nav [data-zakl="szafka"]');
-if ((await zak2.count()) && (await zak2.getAttribute('aria-pressed')) !== 'true') { await zak2.click(); await page.waitForTimeout(400); }
-const napisy = await page.evaluate(() => [...document.querySelectorAll('[data-el=mak-zgory] text')].map((t) => t.textContent).filter((t) => /^gł\./.test(t)));
+const RUN6 = [{ ...RUN, D: 600, H: 2500, worktop: false }];
+const naSzafke = async () => { const z = page.locator('[data-el="makieta"] nav [data-zakl="szafka"]');
+  if ((await z.count()) && (await z.getAttribute('aria-pressed')) !== 'true') { await z.click(); await page.waitForTimeout(400); } };
+const napisyGl = () => page.evaluate(() => [...document.querySelectorAll('[data-el=mak-zgory] text')].map((t) => t.textContent).filter((t) => /^gł\./.test(t)));
+// domyslnie (decyzja uzytkownika 2026-12-01) i stara maskownica z `gl: "front"` bez wyboru — do lica korpusu, 600
+await seed([SLUP, MASK({ gl: 'front' }), CAB('S2', 600, { D: 600 })], RUN6, 'prosta', 1);
+await naSzafke();
+let nGl = await napisyGl();
+ok('domyślnie (i stara bez wyboru): maskownica do lica korpusu — „gł. 600”', nGl.includes('gł. 600') && !nGl.some((t) => /620/.test(t)), nGl.join(' | '));
+ok('podpowiedź: głęb. 600 mm — do lica korpusu', /głęb\. 600 mm — do lica korpusu/.test(await page.evaluate(() => (document.querySelector('[data-el=mak-sz-maskownica]') || {}).textContent || '')));
+await page.locator('[data-el=mak-maskownica-gl][data-v=front]').first().click();
+await czekajZapis();
+P = await proj();
+ok('przycisk „do lica frontów” zapamiętuje wybór (glWyb)', P.items[1].cab.sprzetCiagu.gl === 'front' && P.items[1].cab.sprzetCiagu.glWyb === true, JSON.stringify(P.items[1].cab.sprzetCiagu));
+await seed([SLUP, MASK({ gl: 'front', glWyb: true }), CAB('S2', 600, { D: 600 })], RUN6, 'prosta', 1);
+await naSzafke();
+const napisy = await napisyGl();
 ok('rzut z góry: „gł. 620 (600 + 20)” przy maskownicy (płyta do lica frontów), nie „gł. 600”', napisy.includes('gł. 620 (600 + 20)') && !napisy.includes('gł. 600'), napisy.join(' | '));
 const podp = await page.evaluate(() => (document.querySelector('[data-el=mak-sz-maskownica]') || {}).textContent || '');
 ok('podpowiedź w karcie maskownicy: 620 = 600 korpusu + 20 do lica frontów', /głęb\. 620 mm — 600 korpusu \+ 20 do lica frontów/.test(podp), podp.slice(0, 160));
