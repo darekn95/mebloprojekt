@@ -429,8 +429,8 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   dodatkowo kolorować plecy”; wcześniej, od 2026-11-11 — neutralna szarość `MAK_SZARE`, wycofana). Makieta prosta — jasna paleta `MAK_JASNE`.
 - **Plecy z przodu** (użytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”): tylko z włączonymi
   „Kolorami płyt” — wszędzie, gdzie z przodu widać wnętrze (otwarte kolumny, wyłączone „Fronty”), tło w kolorze pleców (HDF, przy
-  plecach z płyty kolor tej płyty; `plecyZPrzodu` z `plecyBryly`, jak w 3D) o 35 % ciemniej (`PLECY_CIEN`, wariant A wybrany po
-  zrzutach: „w kolorze zlewa się plecówka z szafkami”), wymiary we wnętrzu z jasną obwódką. Bez „Kolorów płyt”, w prostej
+  plecach z płyty kolor tej płyty; `plecyZPrzodu` z `plecyBryly`, jak w 3D) o 10 % ciemniej (`PLECY_CIEN`, wariant A wybrany po
+  zrzutach: „w kolorze zlewa się plecówka z szafkami”; najpierw 35 %, po drugich zrzutach 0–35 % użytkownik wybrał 10 %), wymiary we wnętrzu z jasną obwódką. Bez „Kolorów płyt”, w prostej
   i w trybie technicznym plecy białe jak dawniej („plecy nie mogą być jak lustro, mogą być białe jak kiedyś”). Znacznik
   `cab.plecyRys` ustawia `projRys` w makiecie.
 

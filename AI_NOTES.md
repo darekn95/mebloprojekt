@@ -1533,3 +1533,4 @@ wyglądu rysunku najpierw na zrzutach (użytkownik: „zrób screeny propozycji,
 [CLAUDE-CHANGE] 2026-12-01 (poprawka użytkownika): „Kolory płyt” w makiecie szczegółowej — wyłączone = rysunek jak w technicznym (projekt bez
 zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu przyciemnione). `MAK_SZARE` usunięte (decyzja z 2026-11-11 wycofana),
 `bezCienia` usunięte, `MAK_JASNE` jak dawniej (plecy #ece7e1). `plecyZPrzodu` rysuje się tylko przy `cab.plecyRys` — tryb techniczny i prosta bez kolorowania.
+[CLAUDE-CHANGE] 2026-12-01: `PLECY_CIEN` 0,35 → 0,10 (użytkownik po zrzutach 0–35 %: „trochę jaśniejsze”). Skrypt zrzutów poziomów: scratchpad `an/propCien.mjs`.

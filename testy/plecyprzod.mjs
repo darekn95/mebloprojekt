@@ -2,7 +2,7 @@
 // decyzja: „z włączonymi kolorami płyt [kolor pleców], bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami,
 // a co bokiem czy półką”; po zrzutach wariant A — przyciemnione; potem: „plecy nie mogą być jak lustro, mogą być białe jak kiedyś …
 // kolory z wyłączonymi kolorami płyt mają być tak, jak były wcześniej w technicznym, tylko włączanie miało dodatkowo kolorować plecy”):
-// plecy w kolorze o 35 % ciemniej tylko z „Kolorami płyt” w makiecie szczegolowej; bez nich, w prostej i w technicznym — jasne tlo.
+// plecy w kolorze o 10 % ciemniej tylko z „Kolorami płyt” w makiecie szczegolowej; bez nich, w prostej i w technicznym — jasne tlo.
 import pw from './pw.mjs';
 const { chromium } = pw;
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -14,8 +14,8 @@ const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  
 const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html';
 
 const HDF = '#5b4636', KORPUS = '#e8e6e1';
-// wariant A (2026-12-01, po zrzutach): plecy w swoim kolorze o 35 % ciemniej; palety makiety bez kolorow — gotowe, bez cienia
-const ciemniej = (hex, f = 0.35) => { const n = parseInt(hex.slice(1), 16); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * (1 - f)).toString(16).padStart(2, '0')).join(''); };
+// wariant A (2026-12-01, po zrzutach): plecy w swoim kolorze o 10 % ciemniej (najpierw 35 %, uzytkownik: „trochę jaśniejsze”)
+const ciemniej = (hex, f = 0.10) => { const n = parseInt(hex.slice(1), 16); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * (1 - f)).toString(16).padStart(2, '0')).join(''); };
 const HDF_C = ciemniej(HDF), KORPUS_C = ciemniej(KORPUS);
 const PL = { on: true, height: 100, mode: 'under', setback: 0 };
 const SZ = (name, o = {}) => ({ cab: { name, W: 600, H: 1800, D: 400, legs: { on: false }, plinth: PL, back: 'hdf',
@@ -45,7 +45,7 @@ ok('techniczny: plecy niekolorowane — jasne tło wnętrza jak dawniej', p.leng
 console.log('\n== makieta szczegółowa ==');
 await seed('szczegolowa', true);
 p = await plecy('[data-el=makieta-rysunek]');
-ok(`„Kolory płyt” włączone: plecy w kolorze HDF o 35 % ciemniej (${HDF_C}), tylko szafka z plecami`, p.length === 1 && p[0].f === HDF_C && p[0].w > 500 && p[0].h > 1500, JSON.stringify(p));
+ok(`„Kolory płyt” włączone: plecy w kolorze HDF o 10 % ciemniej (${HDF_C}), tylko szafka z plecami`, p.length === 1 && p[0].f === HDF_C && p[0].w > 500 && p[0].h > 1500, JSON.stringify(p));
 // wymiary wnetrza (swiatla) rysuja sie przy wylaczonych frontach, przy zaznaczonej szafce
 await seed('szczegolowa', true, undefined, false);
 const obw = await page.evaluate(() => [...document.querySelectorAll('[data-el=makieta-rysunek] text[data-obwodka]')].length);

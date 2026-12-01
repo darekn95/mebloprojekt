@@ -16460,10 +16460,11 @@ const plecyBryly = (cab, geo) => {
    pierwsza wersja z jasnymi plecami bez „Kolorów płyt” wycofana tego samego dnia — nizej). Rysowane zaraz
    nad jasnym tlem korpusu, pod plytami i frontami — widac je tylko tam, gdzie z przodu widac wnetrze.
    Wariant A (uzytkownik 2026-12-01 po zrzutach propozycji: „w kolorze zlewa się plecówka z szafkami”): plecy w swoim kolorze
-   przyciemnione o `PLECY_CIEN` (jak w glebi szafki). Kolor nie-hex (sloje — `url(#…)`) — czarna nakladka o tej samej sile.
+   przyciemnione o `PLECY_CIEN` (jak w glebi szafki; najpierw 35 %, potem 10 %). Kolor nie-hex (sloje — `url(#…)`) — czarna nakladka o tej samej sile.
    Tylko z „Kolorami płyt” w makiecie (`cab.plecyRys`, uzytkownik 2026-12-01: „plecy nie mogą być jak lustro, mogą być białe jak
    kiedyś … włączanie miało dodatkowo kolorować plecy”) — bez nich, w prostej i w technicznym jasne tlo jak dawniej. */
-const PLECY_CIEN = 0.35;
+// 10 % (uzytkownik 2026-12-01 po zrzutach 0–35 %: „plecy może jednak trochę jaśniejsze, nie aż 35 %” → 10 %)
+const PLECY_CIEN = 0.10;
 const przyciemnij = (hex, f) => {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || ""));
   if (!m) return null;
