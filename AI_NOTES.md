@@ -1537,3 +1537,5 @@ zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu
 [CLAUDE-CHANGE] 2026-12-01 (makieta „Z góry”, wariant B po zrzutach): `CabTop` dostaje `wnetrze` tylko w makiecie (`onPick`): „kryje” przy
 `blatKryje` (wieniec pełny 0,97), „widac” bez niego (wieniec 0,55 + grupa `wnetrze-z-gory` nad nim). Przełącznik `przel.blat` bez blatu roboczego
 ma etykietę „Wieniec” (`maBlatRob`); „Wyposażenie” tylko przy `maAgd` (`maWyposazenie`). Skrypt zrzutów wariantów: scratchpad `an/zgory.mjs`, `an/zgory2.mjs`.
+[AI-INFO] 2026-12-01: scalenie PR #44 do `main` (zgoda użytkownika: „jak wszystko będzie zielone po wszystkich testach — publikujemy”). Przed scaleniem:
+pełny przebieg 179 suit / 6142 OK / 0 błędów (z `losowe`), audyt projektu użytkownika v55 — 84 OK / 0 w obu wersjach. Gałąź robocza od nowa od `main`.
