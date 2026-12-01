@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -1811,6 +1811,23 @@ console.log('\n== 2026-12-01: wyrównanie szafek w ciągu — korpusy / fronty /
     && G.offsetSzafki(P('front', its2()), 2) === 20 && G.offsetSzafki(P(null, its2()), 2) === 0, JSON.stringify(f2));
   const Q = P('plecy', its()); Q.items[1].offset = 15;
   ok('własne wysunięcie z karty dodaje się do wyrównania', G.offsetSzafki(Q, 1) === 15 && G.offsetSzafki(Q, 0) === -20);
+  // zgloszenie 2026-12-01: maskownice przy biurku 620 miedzy slupkami 600 braly 620 od biurka i odsuwaly slupki od sciany
+  const MASK = (sp, D = 620) => ({ cab: { name: 'Maskownica boku', W: 18, H: 2100, D, legs: { on: false }, plinth: { on: true, height: 100, mode: 'under', setback: 0 },
+    levels: [{ h: null, cols: [{ kind: 'open', w: null }] }], sprzetCiagu: { typ: 'maskownica', kolor: 'korpus', ...sp } }, runId: 'c1' });
+  const zM = (w, m1, m2) => G.naprawProjekt(P(w, [SZ('Słupek', 600), MASK(m1), SZ('Biurko', 620, { frontMode: 'inset', H: 250 }), MASK(m2), SZ('Słupek 2', 600)]), null);
+  const uM = (Q) => { const n = G.projectLayout(Q).info.get('c1');
+    return n.g.cabs.map((c) => { const sc = c.geo.sprzetCiagu, pr = sc && sc.maskownica ? sc.przod : c.cab.frontMode === 'inset' ? 0 : c.geo.tf + 2;
+      return { D: c.cab.D, tyl: Math.round(n.depth + c.offset - c.geo.glebOdSciany), lico: Math.round(n.depth + c.offset + pr) }; }); };
+  const m1 = uM(zM('front', { gl: 'front', glWyb: true }, { gl: 'front', glWyb: true }));
+  ok('maskownice biorą głębokość od słupka (600, nie 620 od biurka); fronty w linii — wszystko tyłem do ściany, lica 623', m1[1].D === 600 && m1[3].D === 600
+    && m1.every((q) => q.tyl === 0) && m1.every((q) => q.lico === 623), JSON.stringify(m1));
+  const m2 = uM(zM('front', { gl: 'front', glWyb: true }, { gl: 'korpus' }));
+  ok('maskownice różnie (frontów / korpusu): ta do korpusu kończy się na licu korpusu słupka (603), nic się nie odsuwa', m2.every((q) => q.tyl === 0) && m2[1].lico === 623 && m2[3].lico === 603, JSON.stringify(m2));
+  const Qs = P(null, [{ ...SZ('Słupek', 600), offset: 20 }, MASK({ gl: 'korpus' }, 600), SZ('S2', 600)]);
+  ok('maskownica idzie za wysunięciem słupka, który maskuje (+20)', G.offsetSzafki(Qs, 1) === 20 && G.offsetSzafki(Qs, 2) === 0);
+  const Qr = G.naprawProjekt(P(null, [SZ('Słupek', 600), MASK({ gl: 'korpus', dReczna: true }, 580), SZ('S2', 600)]), null);
+  ok('głębokość maskownicy wpisana ręcznie (dReczna) zostaje — bez niej wraca do słupka', Qr.items[1].cab.D === 580
+    && G.naprawProjekt(P(null, [SZ('Słupek', 600), MASK({ gl: 'korpus' }, 580), SZ('S2', 600)]), null).items[1].cab.D === 600);
   ok('wczytanie projektu zachowuje wyrównanie (front / plecy), inne wartości — korpusy', P('front', its()).runs[0].wyrownanie === 'front' && !('wyrownanie' in P('xx', its()).runs[0]));
 }
 

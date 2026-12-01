@@ -65,6 +65,40 @@ const po = await tyly();
 ok('„fronty w linii” zapisane, rzut się zmienia (słupki wracają do ściany)', P.runs[0].wyrownanie === 'front' && JSON.stringify(przed) !== JSON.stringify(po),
   `przed ${przed.join(',')} po ${po.join(',')}`);
 
+console.log('\n== maskownice przy biurku (zgłoszenie 2026-12-01): głębokość od słupka, różne ustawienia, ręczna głębokość ==');
+const MASK = (sp, D = 620) => ({ cab: { name: 'Maskownica boku', W: 18, H: 2100, D, legs: { on: false }, plinth: PL,
+  levels: [{ h: null, cols: [{ kind: 'open', w: null }] }], sprzetCiagu: { typ: 'maskownica', kolor: 'korpus', ...sp } }, runId: 'c1', offset: 0 });
+await page.evaluate(({ items, runs }) => { localStorage.clear(); localStorage.setItem('szafki:projekt', JSON.stringify({ name: 'W', active: 3, prices: {}, runs, items }));
+  localStorage.setItem('mp-tryb', 'prosta'); },
+  { items: [SZ('Słupek', 600), MASK({ gl: 'front', glWyb: true }), SZ('Biurko', 620, { frontMode: 'inset', H: 250 }), MASK({ gl: 'korpus' }), SZ('Słupek 2', 600)], runs: [{ ...RUN, wyrownanie: 'front' }] });
+await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1600);
+P = await proj();
+ok('po wczytaniu maskownice mają głębokość słupka (600), nie biurka (620)', P.items[1].cab.D === 600 && P.items[3].cab.D === 600, `${P.items[1].cab.D} / ${P.items[3].cab.D}`);
+const zakS = page.locator('[data-el="makieta"] nav [data-zakl="szafka"]');
+if ((await zakS.count()) && (await zakS.getAttribute('aria-pressed')) !== 'true') { await zakS.click(); await page.waitForTimeout(400); }
+const uwM = await page.evaluate(() => (document.body.innerText.match(/Maskownice w tym ciągu mają różną głębokość[^\n]*/) || [''])[0]);
+ok('uwaga: maskownice w ciągu mają różną głębokość', /ta do lica korpusu, druga do lica frontów/.test(uwM), uwM.slice(0, 160));
+const takSamo = page.locator('[data-el=mak-maskownica-tak-samo]');
+ok('przycisk „tak samo w całym ciągu”', (await takSamo.count()) >= 1);
+if (await takSamo.count()) {
+  await takSamo.first().click(); await page.waitForTimeout(1300);
+  P = await proj();
+  ok('po kliknięciu obie maskownice tak samo (do lica korpusu)', P.items[1].cab.sprzetCiagu.gl === 'korpus' && P.items[3].cab.sprzetCiagu.gl === 'korpus',
+    `${P.items[1].cab.sprzetCiagu.gl} / ${P.items[3].cab.sprzetCiagu.gl}`);
+}
+// reczna glebokosc: pole Glebokosc w karcie maskownicy
+const poleD = page.locator('input[data-pole="D"]').first();
+ok('pole głębokości w karcie maskownicy', (await poleD.count()) === 1);
+if (await poleD.count()) {
+  await poleD.fill('580'); await poleD.blur(); await page.waitForTimeout(1300);
+  P = await proj();
+  ok('głębokość wpisana ręcznie zostaje (580, „wpisana ręcznie”)', P.items[3].cab.D === 580 && P.items[3].cab.sprzetCiagu.dReczna === true, `${P.items[3].cab.D}`);
+  const auto = page.locator('[data-el=mak-maskownica-dauto]');
+  ok('przycisk powrotu „jak „Słupek 2””', (await auto.count()) === 1 && /Słupek 2/.test(await auto.innerText()));
+  if (await auto.count()) { await auto.click(); await page.waitForTimeout(1300); P = await proj();
+    ok('po powrocie głębokość jak słupek (600)', P.items[3].cab.D === 600 && !P.items[3].cab.sprzetCiagu.dReczna, String(P.items[3].cab.D)); }
+}
+
 console.log('\nBLEDY:', errors.length ? errors.join('; ') : '(brak)');
 if (errors.length) bledy++;
 await browser.close();

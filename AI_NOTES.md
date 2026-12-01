@@ -1516,3 +1516,7 @@ skrzynki szuflad) lakierowana tylko przy `korpus && ukryte`.
 (własne `it.offset` + przesunięcie z `wyrownanieOffsety`, pamięć na projekt). Każde nowe miejsce, które liczy lico / blat / położenie z wysunięcia,
 MA brać `offsetSzafki` (albo `c.offset` z `assemblyParts` / `c.off` z `worktopLevel`), nie `it.offset`. `cabDoGeo(project, it, true)` — bez wyrównania
 (tylko do liczenia samego wyrównania, inaczej zapętlenie).
+[CLAUDE-CHANGE] 2026-12-01 (zgłoszenie maskownic): maskownica boku dziedziczy głębokość i wysunięcie po szafce maskowanej (`maskowanaSzafka` —
+wyższa z sąsiadów) — w `maskowniceZaCiagiem` (D, chyba że `sprzetCiagu.dReczna`) i w `wyrownanieOffsety` (offset = final offset sąsiada; liczone
+we wszystkich ciągach z maskownicą, także „korpus”). Normalizacja działa w `naprawProjekt` (wczytanie, każda zmiana) — skrypty w node muszą
+wołać `naprawProjekt(loadProject(...))`, inaczej widzą starą głębokość z zapisu.

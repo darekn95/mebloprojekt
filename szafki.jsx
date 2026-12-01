@@ -518,7 +518,8 @@ const sprzetCiagu = (cab) => {
      domyslnego, wiec „jak fronty” liczy sie tylko, gdy wybrano je przyciskiem (`kolorWyb`) */
   /* glebokosc domyslnie do lica korpusu (uzytkownik 2026-12-01: „korpus 600 i maskownica 600” — opcja „do lica korpusu”, z mozliwoscia
      zmiany); „do lica frontów” tylko wybrane przyciskiem (`glWyb`) — maskownice ze starym domyslnym `gl: "front"` wracaja do korpusu */
-  if (typ === "maskownica") { out.gl = sp.gl === "front" && sp.glWyb ? "front" : "korpus"; out.kolor = sp.kolor === "front" && sp.kolorWyb ? "front" : "korpus"; }
+  if (typ === "maskownica") { out.gl = sp.gl === "front" && sp.glWyb ? "front" : "korpus"; out.kolor = sp.kolor === "front" && sp.kolorWyb ? "front" : "korpus";
+    if (sp.dReczna) out.dReczna = true; }
   if (typ === "lodowka" && out.drzwi !== "prawe") out.drzwi = "lewe";
   if (typ === "lodowka") {
     const pusty = (k) => sp[k] == null || sp[k] === "";
@@ -2253,18 +2254,29 @@ const blendyScianyZaCiagiem = (p) => {
 };
 /* Maskownica boku — wysokosc od podlogi do gory wyzszej z szafek obok (z cokolem / nozkami / zawieszeniem), glebokosc jak glebsza z nich,
    szerokosc = grubosc plyty (2026-11-22) */
+/* Gora szafki od podlogi i szafka, ktora maskownica maskuje: wyzsza z sasiadow (przy rownych — glebsza). Od niej maskownica bierze
+   glebokosc i polozenie (wysuniecie, wyrownanie ciagu) — uzytkownik 2026-12-01: przy biurku 620 miedzy slupkami 600 maskownice braly
+   620 od biurka, wyznaczaly lico ciagu i odsuwaly slupki od sciany. */
+const goraOdPodlogi = (c) => Math.round(Math.max(c.plinth && c.plinth.on && c.plinth.mode !== "inbody" && c.plinth.mode !== "between" ? Number(c.plinth.height) || 0 : 0,
+  c.legs && c.legs.on ? Number(c.legs.height) || 0 : 0) + (Number(c.H) || 0) + dolGornej(c));
+const maskowanaSzafka = (L, k) => {
+  const obok = [L[k - 1], L[k + 1]].filter((q) => q && !maskownicaCab(q.it.cab) && !wolneCiagu(q.it.cab));
+  if (!obok.length) return null;
+  return obok.slice().sort((a, b) => goraOdPodlogi(b.it.cab) - goraOdPodlogi(a.it.cab) || (Number(b.it.cab.D) || 0) - (Number(a.it.cab.D) || 0))[0];
+};
 const maskowniceZaCiagiem = (p) => {
   if (!p.items.some((it) => maskownicaCab(it.cab))) return p;
   let items = null;
-  const gora = (c) => Math.round(Math.max(c.plinth && c.plinth.on && c.plinth.mode !== "inbody" && c.plinth.mode !== "between" ? Number(c.plinth.height) || 0 : 0,
-    c.legs && c.legs.on ? Number(c.legs.height) || 0 : 0) + (Number(c.H) || 0) + dolGornej(c));
   (p.runs || []).forEach((run) => {
     const L = runItems(p, run.id);
     L.forEach(({ it, i }, k) => {
       if (!maskownicaCab(it.cab)) return;
       const obok = [L[k - 1], L[k + 1]].filter((q) => q && !maskownicaCab(q.it.cab) && !wolneCiagu(q.it.cab));
       if (!obok.length) return;
-      const H = Math.max(...obok.map((q) => gora(q.it.cab))), D = Math.max(...obok.map((q) => Math.round(Number(q.it.cab.D) || 0)));
+      const mq = maskowanaSzafka(L, k);
+      // wysokosc — do gory wyzszej z szafek obok; glebokosc — jak szafka maskowana, chyba ze wpisana recznie (`dReczna`)
+      const H = Math.max(...obok.map((q) => goraOdPodlogi(q.it.cab)));
+      const D = (it.cab.sprzetCiagu || {}).dReczna ? Math.round(Number(it.cab.D) || 0) : Math.round(Number(mq.it.cab.D) || 0);
       const W = Math.round(Number(((it.mat || {}).board || {}).thickness) || 18);
       if (Math.round(it.cab.H) === H && Math.round(it.cab.D) === D && Math.round(it.cab.W) === W) return;
       items = items || p.items.slice(); items[i] = { ...it, cab: { ...it.cab, H, D, W } };
@@ -9844,6 +9856,8 @@ const assemblyParts = (project, runs, ref) =>
         wallGap: wallGapOf(run, it),
         // wysuniecie (+) albo cofniecie (-) z lica ciagu
         offset: offsetSzafki(project, index),
+        // wlasne wysuniecie z karty (bez wyrownania ciagu) — do opisow
+        offsetWlasny: Math.round(Number(it.offset) || 0),
         base: mount + Math.max(plinthH, legBelow) + dolGornej(it.cab),
         name: (it.cab.name || "").trim(),
         frontColor: it.cab.realColors && it.cab.frontSameAsBoard !== false
@@ -9890,10 +9904,20 @@ const wyrownanieOffsety = (project) => {
   const m = new Map();
   wyrCache.set(project, m);
   (project.runs || []).forEach((run) => {
-    if (wyrownanieCiagu(run) === "korpus") return;
-    const list = runItems(project, run.id).map(({ it, i }) => ({ cab: it.cab, index: i, offset: 0, wallGap: wallGapOf(run, it),
+    const L = runItems(project, run.id);
+    const maMask = L.some(({ it }) => maskownicaCab(it.cab));
+    if (wyrownanieCiagu(run) === "korpus" && !maMask) return;
+    const list = L.map(({ it, i }) => ({ cab: it.cab, index: i, offset: 0, wallGap: wallGapOf(run, it),
       geo: computeGeo(cabDoGeo(project, it, true), it.mat) }));
-    wyrownajCiag(run, list);
+    if (wyrownanieCiagu(run) !== "korpus") wyrownajCiag(run, list.filter((c) => !maskownicaCab(c.cab)));
+    /* maskownica stoi jak szafka, ktora maskuje: to samo wysuniecie (wlasne + z wyrownania), wiec ten sam tyl i lico korpusu */
+    L.forEach(({ it }, k) => {
+      if (!maskownicaCab(it.cab)) return;
+      const mq = maskowanaSzafka(L, k);
+      if (!mq) return;
+      const kq = list.find((c) => c.index === mq.i);
+      list[k].offset = Math.round(Number(mq.it.offset) || 0) + (kq ? kq.offset : 0) - Math.round(Number(it.offset) || 0);
+    });
     list.forEach((c) => { if (c.offset) m.set(c.index, c.offset); });
   });
   return m;
@@ -12847,7 +12871,8 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
                   return <g key={"wd" + i} data-el="mak-wym-zgory-szafka">
                     <DimV y1={0} y2={y1c} x={x} left label={fmt(y1c)} c={MAK_AKCENT} obwodka />
                     {c.offset ? <text x={n.lead + c.x + c.geo.W / 2} y={y1c - 24} textAnchor="middle" fontSize="22" fill={MAK_AKCENT} className="wym"
-                      stroke="#fff" strokeWidth="5" paintOrder="stroke" fontFamily="ui-monospace, monospace">{`${c.offset > 0 ? "wysunięty" : "cofnięty"} ${fmt(Math.abs(c.offset))}`}</text> : null}
+                      stroke="#fff" strokeWidth="5" paintOrder="stroke" fontFamily="ui-monospace, monospace">{`${c.offset > 0 ? "wysunięty" : "cofnięty"} ${fmt(Math.abs(c.offset))}`
+                        + (c.offset !== c.offsetWlasny && !maskownicaCab(c.cab) ? ` (${(WYROWNANIA.find(([v]) => v === wyrownanieCiagu(g.run)) || [, ""])[1]})` : "")}</text> : null}
                   </g>;
                 })}
               </g>;
@@ -20093,6 +20118,13 @@ const odScianyMsgs = (project, i) => {
 const runCabMsgs = (run, c, inne = [], poz = null) => {   // poz: { idx, offset, rt } — pozycja w projekcie (slupek glebszy niz ciag)
   const out = [];
   if (!run) return out;
+  /* maskownice jednego ciagu z rozna glebokoscia (do lica frontow / korpusu) — uzytkownik 2026-12-01: „jedna maskownica jest dobrze,
+     druga źle” */
+  if (maskownicaCab(c)) {
+    const gl = sprzetCiagu(c).gl, inna = inne.find((x) => maskownicaCab(x) && sprzetCiagu(x).gl !== gl);
+    if (inna) out.push({ level: "warn", text: `Maskownice w tym ciągu mają różną głębokość: ta ${gl === "front" ? "do lica frontów" : "do lica korpusu"}, `
+      + `druga ${gl === "front" ? "do lica korpusu" : "do lica frontów"} — z przodu nie będą równo. Ustaw obie tak samo (karta maskownicy: „tak samo w całym ciągu”).` });
+  }
   /* Lodowka wolnostojaca stoi w ciagu na wlasnych wymiarach (bez cokolu, wyzsza, glebsza) —
      uwagi o niej daje `geoSprzetuCiagu` i `worktopMsgs`, nie zgodnosc z ciagiem. */
   if (naPodlodzeCiagu(c)) return out;
@@ -23776,7 +23808,9 @@ function makWylicz(cab, geo, d, p) {
       zmien: (c) => { if (!dy) return; const nd = Math.max(0, dolGornej(c) + dy); if (nd) c.dolGorny = nd; else delete c.dolGorny; } };
   }
   if (d.u === "gleb") { const pr = przodMaskownicy(geo); const nD = Math.max(150, Math.min(1200, r10(cab.D + p.y - geo.carcassDepth - pr))); const yy = geo.carcassDepth + pr + nD - cab.D;
-    return { wartosc: nD, napis: `gł. ${nD + pr}${pr ? ` (${nD} + ${pr} do lica frontów)` : ""}`, linia: [0, yy, geo.W, yy], zmien: (c) => { c.D = nD; } }; }
+    return { wartosc: nD, napis: `gł. ${nD + pr}${pr ? ` (${nD} + ${pr} do lica frontów)` : ""}`, linia: [0, yy, geo.W, yy],
+      // maskownica: glebokosc wpisana recznie zostaje (bez niej automat wracal do szafki obok — „wymiaru maskownicy nie da się zmienić”)
+      zmien: (c) => { c.D = nD; if (maskownicaCab(c)) c.sprzetCiagu = { ...c.sprzetCiagu, dReczna: true }; } }; }
   if (d.u === "poziom") {
     const a = (geo.levels || [])[d.k], b = (geo.levels || [])[d.k + 1]; if (!a || !b) return null;
     /* nad linia stoi sprzet (slupek): jego wneka zostaje, a roznice bierze najwyzszy poziom — linia przesuwa sprzet
@@ -25257,6 +25291,23 @@ function MakPlanKolizji({ cab, zapisz }) {
   );
 }
 
+/* Karta maskownicy boku (2026-12-01, „jedna maskownica jest dobrze, druga źle… wymiaru maskownicy nie da się zmienić”): glebokosc
+   jak szafka maskowana (auto) albo wpisana recznie — przycisk powrotu; druga maskownica tego ciagu inaczej — „tak samo w całym ciągu”. */
+const maskownicaWiersze = (project, idx, cab, sp, wiersz, Btn, zmienProjekt, klucz) => {
+  const it = project.items[idx], run = it && it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
+  const L = run ? runItems(project, run.id) : [], k = L.findIndex((q) => q.i === idx), mq = k >= 0 ? maskowanaSzafka(L, k) : null;
+  const inne = L.filter((q) => q.i !== idx && maskownicaCab(q.it.cab));
+  const rozne = inne.some((q) => sprzetCiagu(q.it.cab).gl !== sp.gl);
+  const out = [wiersz(`${klucz}-d`, `głębokość korpusu ${fmt(Math.round(cab.D))} mm`, sp.dReczna
+    ? [<span key="r" className="text-[11px] text-amber-700">wpisana ręcznie</span>,
+      <Btn key="a" el="mak-maskownica-dauto" onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => (i === idx
+        ? { ...x, cab: { ...x.cab, sprzetCiagu: (({ dReczna, ...r }) => r)(x.cab.sprzetCiagu || {}) } } : x)) }))}>jak „{mq ? (mq.it.cab.name || "szafka obok") : "szafka obok"}”</Btn>]
+    : [<span key="a" className="text-[11px] text-stone-500">jak „{mq ? (mq.it.cab.name || "szafka obok") : "szafka obok"}” — zmienisz polem Głębokość albo uchwytem z góry</span>], "mak-maskownica-d-w")];
+  if (rozne) out.push(wiersz(`${klucz}-t`, "druga maskownica w ciągu ma inną głębokość", [
+    <Btn key="t" el="mak-maskownica-tak-samo" onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => (inne.some((q) => q.i === i)
+      ? { ...x, cab: { ...x.cab, sprzetCiagu: { ...x.cab.sprzetCiagu, gl: sp.gl, glWyb: true } } } : x)) }))}>tak samo w całym ciągu ({sp.gl === "front" ? "do lica frontów" : "do lica korpusu"})</Btn>], "mak-maskownica-tak-samo-w"));
+  return out;
+};
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke }) {
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
@@ -25299,7 +25350,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       <input type="number" step="10" defaultValue={cab[k]} key={`${idx}-${k}-${cab[k]}`} data-pole={k}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
         onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (!(v > 0) || v === cab[k]) return;
-          if (k === "H" && zmienWys) zmienWys(idx, v); else zmien(idx, (c) => { c[k] = v; }); }}
+          if (k === "H" && zmienWys) zmienWys(idx, v); else zmien(idx, (c) => { c[k] = v; if (k === "D" && maskownicaCab(c)) c.sprzetCiagu = { ...c.sprzetCiagu, dReczna: true }; }); }}
         className="w-24 rounded border border-stone-300 px-1.5 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />
     </label>
   );
@@ -25612,6 +25663,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       return [
         wiersz("mkg", "głębokość maskownicy", [["front", "do lica frontów"], ["korpus", "do lica korpusu"]].map(([v, l]) =>
           <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v, glWyb: true })}>{l}</Btn>), "mak-maskownica-gl-w"),
+        ...maskownicaWiersze(project, idx, cab, sp, wiersz, Btn, zmienProjekt, "mkg"),
         wiersz("mkk", "kolor maskownicy", [["korpus", "jak korpus"], ["front", "jak fronty"]].map(([v, l]) =>
           <Btn key={v} el="mak-maskownica-kolor" v={v} on={sp.kolor === v} onClick={() => ustaw({ kolor: v, kolorWyb: true })}>{l}</Btn>), "mak-maskownica-kolor-w"),
         hint("maskownica", (() => { const g = geoKarty && geoKarty.sprzetCiagu, dM = g && g.bryla ? g.bryla.d : Math.round(cab.D), pr = g ? g.przod || 0 : 0;
@@ -25747,6 +25799,10 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
           onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value) || 0); if (v !== Math.round(Number(it.offset) || 0)) zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => (i === idx ? { ...x, offset: v } : x)) })); }}
           className="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" /><span className="text-stone-500">mm</span></span></label>
+      {(() => { const dW = offsetSzafki(project, idx) - Math.round(Number(it.offset) || 0); return dW ? (
+        <p className="mt-0.5 text-[11px] font-medium text-teal-800" data-el="mak-wysuniecie-wyr">{maskownicaCab(cab)
+          ? `Maskownica stoi jak szafka, którą maskuje: ${dW > 0 ? "wysunięta" : "cofnięta"} o ${fmt(Math.abs(dW))} mm.`
+          : `Do tego ${dW > 0 ? "wysunięta" : "cofnięta"} o ${fmt(Math.abs(dW))} mm przez wyrównanie ciągu („${(WYROWNANIA.find(([v]) => v === wyrownanieCiagu(run)) || [, ""])[1]}”, zakładka Ciąg) — razem ${fmt(offsetSzafki(project, idx))} mm.`}</p>) : null; })()}
       <p className="mt-0.5 text-[11px] text-stone-500">Ta szafka wyjdzie przed pozostałe o tyle (np. głębszy słupek); cały ciąg odsuniesz od ściany w zakładce Ciąg — „Odsunięcie od ściany” ({fmt(Math.round(wallGapOf(run, null).bottom || 0))} mm). Wymiary od ściany — rzut z góry.</p>
     </div>] : []),
     ...(run ? [zCiagu] : []),
@@ -26301,6 +26357,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           <Btn key={v} el="mak-maskownica-kolor" v={v} on={sp.kolor === v} onClick={() => ustaw({ kolor: v, kolorWyb: true })}>{l}</Btn>), "mak-maskownica-kolor-w"),
         wiersz("wmkg", "głębokość maskownicy", [["front", "do lica frontów"], ["korpus", "do lica korpusu"]].map(([v, l]) =>
           <Btn key={v} el="mak-maskownica-gl" v={v} on={sp.gl === v} onClick={() => ustaw({ gl: v, glWyb: true })}>{l}</Btn>), "mak-maskownica-gl-w"),
+        ...maskownicaWiersze(project, idx, cab, sp, wiersz, Btn, zmienProjekt, "wmkg"),
         <p key="wmkh" className="text-[11px] text-stone-500">Maskownica boku: wysokość i głębokość jak szafka obok. Usuniesz ją w zakładce Szafka („Usuń szafkę”) albo przyciskiem przy szafce obok.</p>];
     } else tresc = [<p key="wbez" className="text-[11px] text-stone-500">Ta pozycja nie ma korpusu — bez wzmocnień.</p>];
   }

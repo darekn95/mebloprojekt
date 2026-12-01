@@ -211,7 +211,11 @@ rzut, 3D, blat, wspólne dno, cofnięcie nóżek pod cokołem i kontrole. Pozycj
 Zakładka „Wzmocnienia” (makieta szczegółowa) przy szafce w ciągu: „maskownica boku — z lewej / z prawej” (użytkownik: „płyta na zewnątrz
 od dołu do góry mebla na całą głębokość”; „nie musi być przy ścianie — do wyboru bok szafki, może być między meblami”). To pozycja ciągu
 bez korpusu (`sprzetCiagu.typ = "maskownica"`) przy boku szafki: płyta grubości płyty (18 mm), od podłogi do góry wyższej z szafek obok
-(z cokołem / nóżkami), głębokość jak głębsza z nich (`maskowniceZaCiagiem`); w swojej karcie — głębokość do lica korpusu (domyślnie od 2026-12-01, decyzja użytkownika: „korpus 600 i maskownica 600”) albo do lica
+(z cokołem / nóżkami), głębokość i położenie jak szafka, którą maskuje — wyższa z sąsiadów, przy równych głębsza (`maskowanaSzafka`,
+`maskowniceZaCiagiem`; od 2026-12-01 — wcześniej głębsza z sąsiadów: przy biurku 620 między słupkami 600 maskownice brały 620, wyznaczały lico
+ciągu i odsuwały słupki od ściany); stoi z tym samym wysunięciem co ona (własnym i z wyrównania ciągu); głębokość wpisana ręcznie (pole
+Głębokość, uchwyt z góry) zostaje (`sprzetCiagu.dReczna`), przycisk „jak „…”” wraca do automatu; maskownice jednego ciągu z różną głębokością
+(do lica frontów / korpusu) — ostrzeżenie i przycisk „tak samo w całym ciągu”; w swojej karcie — głębokość do lica korpusu (domyślnie od 2026-12-01, decyzja użytkownika: „korpus 600 i maskownica 600”) albo do lica
 frontów (tylko wybrane przyciskiem — `glWyb`; maskownice zapisane wcześniej z domyślnym `gl: "front"` wracają do korpusu) i kolor jak korpus (domyślnie, użytkownik 2026-11-22) albo jak fronty (tylko wybrane przyciskiem — `kolorWyb`; maskownice zapisane przed zmianą domyślnego wracają do korpusu) — także przy przyciskach maskownicy w zakładce Wzmocnienia („kolor maskownic”). Formatka „Maskownica boku” (okleina z przodu i u góry), wkręty 4 × 30 od środka
 szafki obok w dwóch rzędach co ok. 400 mm — przykręcić, zanim wejdą półki i szuflady. Głębokość „do lica frontów” = głębokość korpusu + grubość frontu + 2 mm luzu (np. 600 + 20 = 620): tyle ma formatka i tyle
 pokazuje rzut z góry w makiecie — napis „gł. 620 (600 + 20)”, uchwyt i ramka zaznaczenia przy przedniej krawędzi płyty (2026-11-26; wcześniej
