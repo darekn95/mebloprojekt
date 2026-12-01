@@ -133,7 +133,8 @@ i klapy”, pod frontami wybranej kolumny / poziomu:
 
 Użytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już z kolorami płyt jak
 w technicznym, na przełączniku”:
-- **prosta** — jasne jak makieta „Dodaj” (płyta #fbfaf8, front #f3f0eb, plecy #ece7e1, blat #8b6f56), bez słojów;
+- **prosta** — jasne jak makieta „Dodaj” (płyta #fbfaf8, front #f3f0eb, plecy #e0d9cf — od 2026-12-01 ciemniejsze, żeby odróżnić
+  plecy od boków i półek; było #ece7e1; blat #8b6f56), bez słojów;
 - **szczegółowa** — przełącznik „Kolory płyt” (domyślnie włączony): kolory materiałów jak w trybie technicznym,
   wyłączony — jasne;
 - **wybór płyty** (użytkownik 2026-11-10: tylko w szczegółowej): w karcie „Szafka” wzornik płyty korpusu i frontów
@@ -426,6 +427,12 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   i szuflady; płyty i luzy drzwi zostają w technicznym).
 - **„Kolory płyt” wyłączone** (szczegółowa): neutralna szarość (`MAK_SZARE`), blat roboczy zostaje brązowy, wieniec
   i blat z płyty jak reszta korpusu (decyzja użytkownika 2026-11-11). Makieta prosta — jasna paleta `MAK_JASNE`.
+- **Plecy z przodu** (użytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”; decyzja: „z włączonymi
+  kolorami płyt [kolor pleców], bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”):
+  wszędzie, gdzie z przodu widać wnętrze (otwarte kolumny, wyłączone „Fronty”), tło w kolorze pleców — HDF, przy plecach z płyty
+  kolor tej płyty (`plecyZPrzodu`, z `plecyBryly` — jak w 3D); bez „Kolorów płyt” plecy jasnoszare z niebieskim odcieniem
+  (`MAK_SZARE.back` #d3d8dc), w prostej #e0d9cf; szafka bez pleców — jasne tło jak dotąd. Wymiary we wnętrzu (światła półek,
+  „wnętrze N”) z jasną obwódką, czytelne na ciemnym HDF. To samo w trybie technicznym (szafka, ciąg, druk).
 
 - **Sprzęt upuszczony na słupek** (szafka wyższa niż 1500 albo `slupek`; 2026-11-11): dostaje własny poziom szafki
   o wysokości swojej wnęki (środek zakresu z karty albo front − 9 mm) — nad sprzętem, na który go upuszczono, albo na

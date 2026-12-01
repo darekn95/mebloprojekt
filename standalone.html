@@ -11011,6 +11011,8 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
   return (
     <g>
       <rect x="0" y="0" width={W} height={H} fill="#fafaf9" stroke="#e7e5e4" strokeWidth="1" />
+      {/* plecy przez otwarte wnetrze (2026-12-01); od tylu rysuja sie nizej, na wierzchu */}
+      {!rear && plecyZPrzodu(cab, geo, mat, fy)}
 
       {/* boki, wieniec, dno. Od strony ramienia boku nie ma — korpus przechodzi
           w ramie, a rog trzyma katownik stojacy 150 mm od plecow, wiec od czola
@@ -11225,14 +11227,14 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
             .filter((op) => op.h > 30 && !(c.openings.length === 1 && Math.round(op.h) === Math.round(lv.h)))
             .map((op) => (
               <DimV key={`op${lv.i}-${c.j}-${op.k}`} y1={fy(op.to)} y2={fy(op.from)}
-                x={c.x0 + 46} label={fmt(op.h)} left={false} c={DIMC} />
+                x={c.x0 + 46} label={fmt(op.h)} left={false} c={DIMC} obwodka={cab.back !== "none"} />
             ))
           )
       )}
       {/* wysokosc calego poziomu przy lewej krawedzi — jak w widoku szafki */}
       {levelDims && !rear && geo.levels.map((lv) => (makieta
         ? lv.cols.every((q) => q.kind === "drawers") ? null : <DimV key={"lvh" + lv.i} y1={fy(lv.y1)} y2={fy(lv.y0)} x={W - geo.t - 30} labelY={fy(lv.y0) - 70}
-            label={W > 400 ? `wnętrze ${fmt(lv.h)}` : fmt(lv.h)} c={DIMC} />
+            label={W > 400 ? `wnętrze ${fmt(lv.h)}` : fmt(lv.h)} c={DIMC} obwodka={cab.back !== "none"} />
         : <DimV key={"lvh" + lv.i} y1={fy(lv.y1)} y2={fy(lv.y0)} x={-46}
             label={fmt(lv.h)} c={DIMC} />
       ))}
@@ -13950,6 +13952,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
       <PrzejscieDefs />
       <rect x="0" y="0" width={W} height={H} fill="#fafaf9" stroke="#e7e5e4" strokeWidth="1" />
+      {/* plecy przez otwarte wnetrze (2026-12-01) */}
+      {plecyZPrzodu(cab, geo, mat, fy)}
 
       {/* Ramie w rozwinieciu: pas drugiej sciany dostawiony do korpusu. Rysujemy
           je pod korpusem, zeby wszystko, co przy narozu, zostalo na wierzchu. */}
@@ -14759,7 +14763,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
                     /* w druku konczy sie najdalej na przegrodzie — w waskiej kolumnie „333” wchodzil
                        na opisy szyn kolumny obok */
                     kd={kz > 1 ? kNapisu(kw, fmt(op.h), 22, c.x1 + geo.t - dimColX(c) - 16) : undefined} wewn
-                    label={`${fmt(op.h)}`} left={false} c={DIMC} />
+                    label={`${fmt(op.h)}`} left={false} c={DIMC} obwodka={cab.back !== "none"} />
                 ))
             )
         )}
@@ -16468,6 +16472,14 @@ const plecyBryly = (cab, geo) => {
   const zPolek = cab.back === "board" && (geo.backPos !== "outside" || cab.backBoardMat === "shelf");
   return pb ? [{ ...pb, plyta: cab.back === "board", zPolek }] : [];
 };
+/* Plecy widziane z przodu przez otwarte wnetrze (uzytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”;
+   decyzja: wnetrze w kolorze plecow — HDF, przy plecach z plyty kolor tej plyty, jak w bryle 3D; bez plecow jasne tlo zostaje;
+   bez „Kolorów płyt” w makiecie plecy jasne, ale innym odcieniem niz boki i polki — `MAK_JASNE` / `MAK_SZARE`). Rysowane zaraz
+   nad jasnym tlem korpusu, pod plytami i frontami — widac je tylko tam, gdzie z przodu widac wnetrze. */
+const plecyZPrzodu = (cab, geo, mat, fy, mx = (x) => x) => plecyBryly(cab, geo).map((pb, k) => (
+  <rect key={"plz" + k} data-el="plecy-z-przodu" x={mx(pb.x0, pb.x1 - pb.x0)} y={fy(pb.y1)} width={Math.max(0, pb.x1 - pb.x0)} height={Math.max(0, pb.y1 - pb.y0)}
+    fill={pb.plyta ? (pb.zPolek ? shelfColorOf(cab, mat) : mat.board.color) : mat.back.color} />
+));
 
 const rotAboutY = (p, ang, ox, oz) => {
   const c = Math.cos(ang), s2 = Math.sin(ang);
@@ -23472,10 +23484,11 @@ const MAK_PRZEL = [["zgory", "Z góry"], ["gorny", "Ciąg górny"], ["dolny", "C
 /* Kolory rysunku makiety (uzytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już
    z kolorami płyt jak w technicznym, na przełączniku”): prosta — jasne jak makieta „Dodaj” (--board, --top), bez slojow;
    szczegolowa — przelacznik „Kolory płyt” (domyslnie wlaczony). Zmienia tylko rysunek (kopia `mat` z kolorami), nie dane. */
-const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#ece7e1", worktop: "#8b6f56" };
+// plecy (2026-12-01: „bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”) — ciemniejsze od bokow i frontow
+const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#e0d9cf", worktop: "#8b6f56" };
 /* Szczegolowa z wylaczonymi „Kolorami płyt” (decyzja uzytkownika 2026-11-11: „neutralny szary, tylko blat roboczy bym
    zostawił brązowy — od razu rzuca się w oczy, że to blat roboczy; wieniec jako blat tak jak kolory reszty”). */
-const MAK_SZARE = { board: "#f1f1f0", front: "#dfdfdd", back: "#e8e8e6", worktop: "#8b6f56" };
+const MAK_SZARE = { board: "#f1f1f0", front: "#dfdfdd", back: "#d3d8dc", worktop: "#8b6f56" };
 const makJasneMat = (mat, pal = MAK_JASNE) => {
   if (!mat) return mat;
   const k = (o, c) => (o ? { ...o, color: c } : o);

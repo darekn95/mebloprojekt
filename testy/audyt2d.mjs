@@ -169,13 +169,10 @@ const scenariusz = async (tytul, cab) => {
     const rs = wszystkie.filter((r) => r.f !== '#fafaf9' && !OKUCIA_2D.has(r.f) && !ZNACZNIKI_2D.has(r.f) && !prowadnica(r)
       && !(r.f === 'none' && (!r.s || r.s === 'none')));
     const baza = w.otwarte ? otw : zamk;
-    /* Z przodu plecy sa tlem wnetrza (jasny prostokat korpusu) — przy
-       otwartych drzwiach widac je przez caly otwor, ale rysunek nie maluje ich
-       osobno. Plecy = najdalej w glebi, cienkie w glab. */
-    // najglebiej wsrod bryl wysokich — blat wysuniety do tylu lezy glebiej niz plecy
-    const zMax = Math.max(...baza.filter((q) => q.p[4] - q.p[1] > 100).map((q) => q.p[5]));
-    const plecy = (q) => q.p[5] >= zMax - 0.5 && q.p[5] - q.p[2] <= 18.5 && (q.p[3] - q.p[0]) > 100 && (q.p[4] - q.p[1]) > 100;
-    const rz = baza.filter((q) => !(w.X[0] === 0 && w.Y[0] === 1 && w.blizej[1] < 0 && plecy(q))).map((s) => rzut(s, w));
+    /* Z przodu plecy sa tlem wnetrza w swoim kolorze (2026-12-01, `plecyZPrzodu`; wczesniej jasny prostokat korpusu bez pleców,
+       wiec bryle pleców tu pomijalismy) — teraz kazde plecy z bryly maja swoj prostokat i odwrotnie (przy zamknietych drzwiach
+       plecy sa zasloniete frontami, a prostokat pod frontami musi byc rzutem pleców). */
+    const rz = baza.map((s) => rzut(s, w));
     const rzZamk = zamk.map((s) => rzut(s, w));
     const [dx, dy] = przesuniecie(rz, rs);
     /* Bez „pasa” (kilka frontow jednym prostokatem): z boku zlane fronty szuflad

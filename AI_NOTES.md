@@ -1524,3 +1524,6 @@ wołać `naprawProjekt(loadProject(...))`, inaczej widzą starą głębokość z
 TANDEMBOX, 30 / 65 kg) → otwieranie (cichy domyk / push). Stałe `SZUF_BOKI`, `SZUF_PROWADNICE`, `SZUF_NOSNOSC`, `SZUF_PUSH` przy
 `ustawSystemIPush`; wartości dalej z `MAK_SYSTEMY_SZUF` (10 — akcja `sysszuf` i testy). Nowy system dla tej samej listy dopisuj do
 `MAK_SYSTEMY_SZUF`, do grupy w `SZUF_PROWADNICE` i do `<optgroup>` w technicznym (`szuflada-system`).
+[CLAUDE-CHANGE] 2026-12-01 (decyzja użytkownika): plecy z przodu — `plecyZPrzodu(cab, geo, mat, fy, mx)` rysuje plecy (`plecyBryly`) zaraz nad
+jasnym tłem korpusu `#fafaf9` w `CabElevation` (bez `rear`) i `FrontView`. Tło `#fafaf9` zostaje (testy szukają po nim korpusów), a prostokąty pleców
+mają `data-el="plecy-z-przodu"` — testy, które liczą prostokąty w kolorze płyty / frontu na rysunku z przodu, muszą je pomijać albo dopasowywać do pleców.
