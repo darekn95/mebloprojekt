@@ -101,7 +101,7 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 - **Pion od spodu prowadnicy**:
   - dół boku na +17 mm;
   - spód dna i tyłu na +27 mm, więc boki schodzą 10 mm poniżej dna;
-  - najniższa prowadnica stoi 2 mm nad dnem szafki;
+  - najniższa prowadnica stoi 2 mm nad dnem szafki (instrukcja Sevroll „2 (min.)”; 2026-11-24 rano było 0, tego samego dnia decyzja użytkownika: wracamy na 2 mm **z notatką montażową** „przykręcaj do kreski, nie kładź prowadnicy na dnie”); przy froncie wpuszczanym nie niżej niż dół frontu;
   - front zawsze sięga spodu prowadnicy (27 mm poniżej spodu dna) i ją zasłania.
 - **Bok**: auto jak wyżej (najwyższy z luzem 5 mm) albo ręcznie w mm. Puste pole pokazuje „auto N”. Przy froncie obniżonym podfrezem (także górnym pod płytą) bok auto kończy się równo z górą frontu — nie wystaje w szczelinie nad nim (2026-10-25); ręcznie wpisany wyższy — ostrzeżenie z „Zmień bok szuflady na N mm”.
 - **Tył**: auto = bok − 10, góra równo z bokami. Ręcznie można niżej; wyżej daje ostrzeżenie z przyciskiem powrotu, a ponad to, co jest nad szufladą (wieniec, półka, szuflada wyżej, z luzem 5 mm) — błąd „skrzynki nie da się złożyć ani wsunąć” z przyciskiem (audyt GPT N128).
@@ -142,16 +142,26 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 
 - **Obliczenia**: `computeGeo`, kolumna szuflad (gałąź V-BOX, `szufladaDxs`); stałe `VBOX`, `DXS`, `SZUFLADA_ZAPAS`, `BACK_CLEAR`, `MIN_DOCIECIE`.
 - **Interfejs**: `setColKind`, `addDrawer`, `setDrawerSystem`; przyciski w `NoteLine` (`fixh`, `fixnl`, `fixback`, `szufmniej`, `szufdxs`, `szufsys`, `reling…`, `zwieksz60`) i `przyciskiSzuflad` w `App`.
+- **Wybór systemu w krokach** (użytkownik 2026-12-01: „rozgraniczyć prowadnice na te z metalowymi bokami i z płyty i te, które są na cichy
+  domyk, i te push to open”; „TANDEMBOX zwykły czy 65 kg to późniejszy wybór … a nie od razu jako kolejny typ”). Makieta szczegółowa,
+  zakładka Szuflady, dla całej kolumny: **boki szuflad** metalowe / z płyty (`mak-szuf-boki`; zmiana grupy — pierwsza prowadnica grupy,
+  otwieranie zostaje) → **prowadnice** z grupy: V-BOX / TANDEMBOX albo DXS-3D / TANDEM (`mak-szuf-system`) → **nośność** tylko przy
+  TANDEMBOX: lekkie (do 30 kg, 578) / ciężkie (do 65 kg, 576) (`mak-szuf-nosnosc`) → **otwieranie** cichy domyk / push to open
+  z nazwą wersji push (V-BOX PUSH II, TIP-ON BLUMOTION, DXP-3D PUSH, TIP-ON; `mak-szuf-otwieranie`). W technicznym lista przy szufladzie
+  w grupach „Boki metalowe / Skrzynka z płyty — cichy domyk / push to open”, przy TANDEMBOX osobne pole „nośność”
+  (`szuflada-nosnosc`). Stałe `SZUF_BOKI`, `SZUF_PROWADNICE`, `SZUF_NOSNOSC`, `SZUF_PUSH`; `grupaSystemu`, `rodzinaSystemu`,
+  `podstawaSystemu`; zapis jak dotąd przez `ustawSystemIPush` (wartości z `MAK_SYSTEMY_SZUF`). Przejście z TANDEMBOX na inny system
+  zdejmuje `nosnosc` i zestaw TIP-ON (`tiponJ`) — wcześniej zostawały przy DXS-3D.
 - **Push to open** (użytkownik 2026-11-23; katalog Sevroll 2026 w `instrukcje/`): przy szufladzie (technicznie) albo dla całej kolumny
-  w makiecie szczegółowej (zakładka Szuflady, „prowadnice”, `mak-szuf-system`) wybór „V-BOX PUSH II” albo „DXP-3D PUSH”
+  w makiecie szczegółowej (zakładka Szuflady, „otwieranie” — „push to open”, `mak-szuf-otwieranie`) wybór „V-BOX PUSH II” albo „DXP-3D PUSH”
   (`drawer.push`, `ustawPushSzuflady` — zdejmuje uchwyt, przy DXP NL > 550 wraca na auto; powrót do cichego domyku oddaje uchwyt).
   Skrzynka i wiercenia jak w wersji z cichym domykiem; DXP-3D tylko NL 250–550 (`nlSystemu(sys, push)`). Zamówienie: prowadnice PUSH II /
   DXP-3D PUSH, przy V-BOX PUSH II z frontem szerszym niż 500 mm drążek synchronizujący (LS = LW − 106 z 1100 mm, 11 zł) i 2 kpl. mocowań
   na drążek (10 zł) — użytkownik 2026-11-23: „przy 550 był problem, także powyżej 500”. Uwaga: front co najmniej
   4 mm od korpusu (DXP 3–5 mm) — w programie tylko w uwadze, rysunek bez szczeliny. Osobnego odbojnika tip-on przy szufladach nie ma:
   z cichym domykiem nie działa („miękki domyk **lub** system PUSH”).
-- **Blum TANDEMBOX antaro** (użytkownik 2026-11-23; `instrukcje/blum/`, odczyt w `instrukcje/SPIS.md`): system „TANDEMBOX” / „TANDEMBOX 65 kg”
-  przy szufladzie (technicznie) i dla kolumny w makiecie szczegółowej. Liczy się jak V-BOX (`boxSystemu` — te same obliczenia, tabela `TBX`):
+- **Blum TANDEMBOX antaro** (użytkownik 2026-11-23; `instrukcje/blum/`, odczyt w `instrukcje/SPIS.md`): system „TANDEMBOX” (nośność 30 / 65 kg —
+  osobne pole po wyborze TANDEMBOX, 2026-12-01) przy szufladzie (technicznie) i dla kolumny w makiecie szczegółowej. Liczy się jak V-BOX (`boxSystemu` — te same obliczenia, tabela `TBX`):
   - wysokości N / M / K / C / D — klasa = najmniejszy front (góra boku, przy C i D góra tyłu — decyzja użytkownika): 79,5 / 95,5 / 127,5 / 176 / 208;
     góra skrzynki nad dołem szyny 79,5 / 95,5 / 127,5 / 189 / 221 (przestrzeń Blum 82,5 … 224 minus 3), luz nad nią 3 mm (Blum);
   - spód dna i tyłu 9 mm nad dołem szyny (użytkownik); tył z płyty 69 / 84 / 116 / 167 / 199 mm, dno LW − 75 × NL − 24, tył LW − 87;
@@ -160,13 +170,15 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
   - nośność 30 kg (prowadnica 578, NL 270–600; N tylko 400–550 — błąd z przyciskiem) albo 65 kg (576, NL 450–650, bez N) — `drawer.nosnosc`;
   - plan wierceń: dolna krawędź prowadnicy, wkręty w osi 33 mm, otwory z tabeli Blum (`TBX.otwory`, 19 — opcjonalny);
   - zamówienie: „Szuflada Blum TANDEMBOX antaro” — komplet (prowadnice, boki, mocowania frontu i tyłu), 205 zł; bez relingu bocznego V-BOX,
-    bez kątownika pod dno; push (TIP-ON BLUMOTION) — jeszcze nie.
+    bez kątownika pod dno; push — TIP-ON BLUMOTION (niżej).
+  - **TIP-ON BLUMOTION** (push, 2026-11-24; katalog Blum 2027/2028 s. 407–409): systemy „TANDEMBOX TIP-ON” / „TANDEMBOX 65 kg TIP-ON” — bez uchwytu, te same prowadnice; prowadnica najniższej szuflady **3 mm nad dnem** / przegrodą („min 36” do osi wkrętów zamiast 33 — decyzja użytkownika); w zamówieniu „Zestaw Blum TIP-ON BLUMOTION do TANDEMBOX” wg NL i wagi szuflady — **„udźwig”** przy szufladzie (`drawer.tiponJ`): NL 270–300 S0 do 10 kg / S1 10–20 kg, NL 350–600 L1 do 20 kg / L3 15–30 kg, 65 kg — L5; domyślnie S1 / L1 („do 20 kg”); synchronizacja na szufladę: wnętrze od 287 mm — reling T60.1125W dociąć LW − 240, 238–286 — T60.300D (LW − 214), węższe — błąd z „Zmień na TANDEMBOX”; najniższa szuflada w korpusie od 750 mm — uchwyt relingu T60B000H i kątownik pod dno Z96.2011 (po 1); informacja „front 2,5 mm od korpusu (FS)” i notatka montażowa. Ceny — do ustalenia z użytkownikiem (Allegro).
 - **Blum TANDEM 17–19 mm (560F)** (użytkownik 2026-11-23; katalog Blum 2026 s. 454–461 w `instrukcje/blum/`): wybór „TANDEM (17–19 mm)”
   przy szufladzie i „TANDEM” w makiecie szczegółowej. Ta sama budowa co DXS-3D, więc w programie to DXS-3D z flagą `drawer.blum`
-  (`dxsParam`, tabela `TANDEM`): prowadnica najniższej szuflady **na dnie szafki** (Blum nie pokazuje odstępu; DXS-3D — 2 mm),
+  (`dxsParam`, tabela `TANDEM`): prowadnica najniższej szuflady **na dnie szafki** (Blum nie pokazuje odstępu; DXS-3D — 2 mm, z notatką montażową),
   **spód dna 27,5** mm nad dołem szyny, **boki 12** mm poniżej dna (rysunek 12–15), luz nad skrzynką **min. 7** mm, wkręty prowadnicy
   w osi 37 mm nad dołem szyny, pierwszy 37 mm od przedniej krawędzi; NL 250, 270, 300 … 600; skrzynka i front jak DXS-3D (pełna skrzynka
   z płyty 18, front od środka 4 × 30); zamówienie „Prowadnica Blum TANDEM 560F” — komplet 100 zł.
+  - **TANDEM z TIP-ON** (push, 2026-11-24; katalog Blum s. 536–537): wybór „TANDEM TIP-ON (17–19 mm)” — `drawer.blum` + `drawer.push`, bez uchwytu; prowadnica 560F{NL}T (110 zł) zamiast 560F BLUMOTION; spód dna 28,5 nad dołem szyny (zwykły 27,5), boki 16,5, wkręt w osi 38; przy froncie wpuszczanym korpus NL + X + 7 (zwykły + 3); synchronizacja — profil T57.1140S docięty na LW − 39 (do LW 1179, 17 zł); informacja „front co najmniej 3,5 mm od korpusu”.
 - **Rysunki i 3D** (uchwyt tylko przy `d.handle`, bez uchwytu front bez żadnego znaku — `palce`): `szufladaOdCzola`, `szufladaZGory`, `szerWnetrzaSzuflady`; bryła 3D `skrzynkaBryly`, wysuw `wysuwSzuflady`.
   - Z przodu (otwarte) skrzynka DXS ma boki, tył i dno; przy uchwycie frezowanym skrzynkę widać też przy zamkniętych frontach (pod frezem).
   - Z przodu (otwarte) front szuflady zostaje przygaszony; przy szufladzie wewnętrznej za drzwiami przesuwnymi pod nim widać prowadnice także bez „wyposażenia” (`SkrzynkaZaPrzesuwnymi`, 2026-11-17). Prowadnice V-BOX z przodu od `dr.bx0` / `dr.bx1` (bok zabudowy, wspornik fixu).

@@ -1304,7 +1304,7 @@ wneka (szuflada nad lodowka 520 nie miesci sie pod wzmocnieniem pod blatem). Aud
 `lodowkaPodblat` (boki do podlogi, bez dna, cokol miedzy bokami) WYCOFANY — „cokół trzyma się nóżek na spinki, nie boków”. Rodzaj „szafka”
 w `MAK_LOD_RODZ` robi `lodowkaMalaUstaw`. Zostala poprawka wneki lodowki do spodu wzmocnienia (`nadL`). Zielone ramki: legenda
 `mak-legenda` jest zawsze (min. wysokosc) — pojawiala sie przy chwyceniu i przesuwala rysunek pod ramkami (widok „Z góry”).
-[CHECK] Uzytkownik podal zlacze Sevroll Blendo 07025 do cokolu i blend (zamiast klipsow na nozki) — instrukcji brak (strony sklepu
+[AI-INFO] (bylo [CHECK]; zrobione 2026-11-15 — film i zrzuty od uzytkownika, BLEDY 2026-11-15) Uzytkownik podal zlacze Sevroll Blendo 07025 do cokolu i blend (zamiast klipsow na nozki) — instrukcji brak (strony sklepu
 i sevroll.pl nie otwieraja sie z sesji; wyszukiwarka: niewidoczne, rozbieralne zlacze do blend / cokolow, znacznik 07024) — do ustalenia.
 [AI-INFO] 2026-11-14 zgloszenia z projektu v46 / v47: ramki (legenda stala), kolizja skrzydlo–szuflada (skrzydlo widzi szuflade zamknieta,
 wysunieta = info), 3D w zakladkach z wnetrzem — szuflady zamkniete (`szuflady`), nowy ciag gorny za slupkami (`gornyZaSlupkami`, przycisk
@@ -1368,7 +1368,9 @@ zwezone o boki, `listwyPrz` (2 wpisy na kolumne — formatki, rysunki, plan wier
 poza symulacja wysuwu. Karta Szuflady i klocek „N szuflad”: w wysokiej szafie z przegroda szuflady na dol kolumny (`makSzufladyNaDoleKolumny`).
 [CHECK] 2026-11-16: pozycjoner gorny 1 na skrzydlo, wieniec zabudowy (konfirmat od boku, trojkaty od przegrody), bok V-BOX (auto, 127 opcja) —
 potwierdzone; waga profili 0,5 kg/mb (bez karty) — nie pytane. Polki przelotowe przy podwojnych bokach: boki wewnetrzne dzielone na poziomy,
-konfirmaty polki przelotowej w boki wewnetrzne — jeszcze nie w planie wiercen (rzadkie: wzor ma jeden poziom).
+konfirmaty polki przelotowej w boki wewnetrzne — jeszcze nie w planie wiercen (rzadkie: wzor ma jeden poziom). [AI-INFO] Sprawdzone 2026-11-24
+(przeglad „mamy jakieś błędy”): nieaktualne — polka przelotowa siega bokow zewnetrznych (konfirmaty przez bok zewnetrzny), boki wewnetrzne
+sa dzielone na poziomy (1400 + 846 przy dwoch poziomach) i przykrecone wkretami 4 × 30 do zewnetrznych; kolki polek na kazdej czesci — komplet.
 [CLAUDE-CHANGE] 2026-11-16 (7 zdjec szafy uzytkownika — tylko w czacie): podwojne boki szafy do zabudowy — `przesuwne.podwBoki = { L, R }` ->
 `cab.__bokWewn` w `computeGeoLiczy` (kolumny od `interior.x0 + bwL`, `colFree − bwL − bwR`; `panelsOfCol` j = 0 / ostatnia -> „Bok wewnetrzny …”
 z baza `lv.y0`; dno / wieniec bez `przezBok` po tej stronie, konfirmaty `wBokWewn` od spodu dna / od gory wienca). `geoPrzesuwne`: formatki
@@ -1415,7 +1417,7 @@ miedzy szafkami (skrzynka ok. 250 mm z szufladami, dno cofniete, fronty zaslania
 Maskownica boku (zgloszona „na już”) — do wyboru bok szafki, takze miedzy meblami (nie tylko przy scianie) — jeszcze nie zrobiona.
 [CLAUDE-CHANGE] 2026-11-22: biurko wiszace (`biurkoWiszace`, `dnoCof`, `frontPodDnem`, `dolGorny` w ciagu dolnym — projectLayout bierze
 `dolGornej` do `base`), maskownica boku (`sprzetCiagu.typ = "maskownica"`), kolor cokolu (`plinth.kolor`), biurko w ciagu (`wCiag`).
-[AI-TODO] Biurko wiszace: mimosrody wienca (blatu) z bokami w planie wiercen (dzis konfirmaty + uwaga), tip-on szuflad, makieta prosta —
+[AI-INFO] (stan 2026-11-24) mimosrody — zrobione 2026-11-23, tip-on — decyzja: nie (uchwyt / front ponizej dna / PUSH). Zrobione 2026-11-24 (podloga i wymiar w `SideView`): makieta prosta —
 rysunek skrzynki na wysokosci w widoku „Z boku” pojedynczej szafki (rysowana od podlogi).
 [CLAUDE-CHANGE] 2026-11-22 (po wznowieniu limitu — „dokończ bieżące i rób po kolei z listy”): kafelek „Płyty i kolory”, maskownica
 domyslnie jak korpus (`kolorWyb`), osobne zwijanie panelu makiety (pomieszczenie i zabudowa / widoki), zoom w widokach z boku, z gory,
@@ -1439,14 +1441,14 @@ stojacym wzmocnieniu w rogu) zamkniety — zgodne z zalozeniem (BLEDY 2026-11-23
 [AI-INFO] Odpowiedzi uzytkownika 2026-11-23: tip-on przy cichym domyku — nie (zostaja uchwyt / front ponizej dna / PUSH); drazek
 synchronizujacy V-BOX PUSH II przy froncie > 500 mm; ceny: drazek 11 zl, mocowania 10 zl (DXP = DXS 50 zl, PUSH II = V-BOX — zostaja);
 Blum — OBA systemy (najpierw TANDEMBOX antaro, potem TANDEM). Szczelina 4 mm przed frontem tylko w uwadze (rysunek bez niej).
-[AI-TODO] Blum TANDEMBOX antaro / TANDEM jako nowe systemy szuflad — po decyzji uzytkownika (kolejnosc, wysokosci, ceny).
+[AI-INFO] (bylo AI-TODO; zrobione 2026-11-23) Blum TANDEMBOX antaro / TANDEM jako nowe systemy szuflad.
 
 [AI-INFO] 2026-11-23 Blum — szukanie wysokosci dna TANDEMBOX antaro (uzytkownik: „szukaj dalej”, potem „Model CAD Blum”): przejrzane — dokument
 zamowien i planowania (w `instrukcje/blum/`), katalog techniczny 2024–2025 (publications.blum.com, URL 312–318, 328, 333–336; numer
 drukowany = URL + 4), instrukcje montazu (4 str., same obrazki), „Standard applications” (s. 7 — otwory prowadnic, w `instrukcje/blum/`).
 Boki: 83,6 (M), 115,6 (K); przestrzen, gora boku, formatki — w `instrukcje/SPIS.md`. Polozenia spodu dna i dolu boku nad prowadnica — BRAK.
 Model CAD / rysunki 2D sa tylko w portalu Blum E-SERVICES (konto: e-services.blum.com/registration; gosc — „basic services”) — bez dostepu.
-[AI-TODO] TANDEMBOX antaro / TANDEM — czeka na decyzje uzytkownika (konto Blum i rysunek / pomiar szuflady / przyjac jak V-BOX).
+[AI-INFO] (bylo AI-TODO; rozstrzygniete 2026-11-23 — odczyt rysunkow z uzytkownikiem, nizej) TANDEMBOX antaro / TANDEM — dane z rysunkow.
 [AI-INFO] 2026-11-23 TANDEMBOX antaro — ustalenia z uzytkownikiem: spod dna 9 mm nad dolem szyny (rysunek „Front installation dimensions”,
 „9” — uzytkownik), tyl z plyty na tej samej wysokosci (gora tylu 1,5–2,5 pod gora boku — zgadza sie z rysunkami); najmniejszy front =
 gora boku (N 79,5 / M 95,5 / K 127,5; C, D — gora tylu 9 + 167 / 199); wysokosci N, M, K, C, D; nosnosc 30 kg (578, NL 270–600) albo
@@ -1458,8 +1460,80 @@ tylko 16 mm (szukane: dokument planowania, katalog 2024–2025, standard applica
 liczy teraz przez `BX = boxSystemu(d)` (te same wzory, tabela wysokosci / NL / tylu / gory skrzynki z systemu). Ostrzezenie `staly` —
 nie da sie go odhaczyc (warnsNowe, licznik, brak ✓). Push przy TANDEMBOX (TIP-ON BLUMOTION) — nie ma; TANDEM (prowadnice pod dno) — nastepny.
 [CLAUDE-CHANGE] 2026-11-23: Blum TANDEM 17–19 (560F) — DXS-3D z flaga `drawer.blum` (`dxsParam` w `szufladaDxs`: nadDnem 0, dnoOd 27,5,
-bokPodDnem 12, zapas 7, NL z 270; zamowienie `TANDEM_NAME` 100 zl). [CHECK] uzytkownik oglada rysunek DXS-3D (Sevroll s. 112, „2 (min.)”
-od dna szafki do spodu prowadnicy) — „może czeka nad korekta” DXS; czekam na decyzje.
+bokPodDnem 12, zapas 7, NL z 270; zamowienie `TANDEM_NAME` 100 zl). [AI-INFO] rysunek DXS-3D (Sevroll s. 112, „2 (min.)” od dna szafki do spodu prowadnicy) — decyzja 2026-11-24 nizej.
 
 [AI-INFO] 2026-11-23: PELNY PRZEBIEG przed scaleniem (bbb136b, prosba uzytkownika „jak wszystko będzie dobrze to testy audyty i na git”):
 175 suit, 6007 OK, 0 bledow (22 min); `losowe` 66 krokow / 0; audyt projektu uzytkownika (v53, 4 pomieszczenia) 84 OK / 0.
+
+[CLAUDE-CHANGE] 2026-11-24: decyzja uzytkownika „dla dxs zrób też na 0 na dnie” — `DXS.nadDnem` 2 → 0 (najnizsza prowadnica DXS-3D / DXP-3D
+na dnie szafki, jak TANDEM). Front wpuszczany nadal podnosi prowadnice do dolu frontu (2 mm luzu) — `Math.max(lv.y0 + nadDnem, y, …)`.
+
+[CLAUDE-CHANGE] 2026-11-24 (przegląd „co mamy dalej”): blok „Cały projekt — rozkrój płyt” w Uwagach (`rozkrojTu`, `ostrzNowe`, `data-el=uwagi-rozkroj`;
+`audytprojektu` czyta uwagi szafki bez niego, a blok raz na pomieszczenie); `wstawWzor` — wzór dolny przy wolnostojącej do ostatniego ciągu tego rodzaju
+w pokoju; `runLayout` — osobne łańcuchy ciągów obok siebie (`nastX`, `nastWall`, WALL_SEP), pierwszy bez zmian; otwór przesuwnych > 6000 — błąd
+z `przesdziel` (tory po 1 szt.); `TBX.otwory65` / `otwory65Opc` (katalog s. 345); `polkiPozaZawiasami` = `wzorBezUwag(cab, mat, true)`, akcja `polkizaw:<idx>`
+dokładana w `przyciskPolekZawiasy` (tylko gdy próba na kopii coś zmienia). Jeden bok V-BOX na kolumnę — zrobione i WYCOFANE (decyzja użytkownika).
+[AI-INFO] 2026-11-24 TIP-ON BLUMOTION do TANDEMBOX (katalog Blum s. 407–409, `instrukcje/blum/katalog-2027-2028/04_szuflady…`, PDF 411–413): prowadnice
+te same (578.xx01M 30 kg, 576.xx01M 65 kg); zestaw T60B wg NL i wagi szuflady: NL 270–300 — S0 ≤ 10 kg T60B3030 / S1 > 10–20 kg T60B3130; NL 350–600 —
+L1 ≤ 20 kg T60B3330 / L3 15–30 kg T60B3530 (oba tylko z 578); NL 450–650, 576 — L5 > 30–65 kg T60B3560; synchronizacja: LW ≥ 287 — reling T60.1125W
+(dociąć LW − 240) + 2 × adapter T60.000D (w zestawie), LW 238–286 — T60.300D (LW − 214); LW < 238 — nie; odległość drzwi FS 2,5 mm; wymiar „min 33”
+(oś wkrętów prowadnicy nad wieńcem) rośnie do „min 36” — prowadnica najniższej szuflady ≥ 3 mm nad dnem (Y w tabeli wszędzie + 3); przy 36–39 mm
+i KB ≥ 750 — uchwyt relingu T60B000H + kątownik pod dno Z96.2011; stabilizacja frontu/dna Z96.10E1 (KB < 750: 1, ≥ 750: 2). [AI-INFO] wdrożone 2026-11-24
+(decyzje: prowadnica 3 mm + dodatki przy KB ≥ 750, domyślnie „do 20 kg” S1 / L1, udźwig przy szufladzie; ceny 0 zł — lista z Allegro u użytkownika).
+[AI-INFO] 2026-11-24 GTV: „Prostownica” A-SN-SDP-TU (płyta 16–22 mm) — katalog GTV 2023 s. 542, dział górnego układu jezdnego (drzwi przesuwne);
+czy do drzwi na zawiasach ponad 2500 mm — pytanie do użytkownika.
+[CLAUDE-CHANGE] 2026-11-24 (pozniej): DXS-3D wrocone na 2 mm nad dnem (decyzja uzytkownika) + notatka montazowa (`dxsNadDnem` -> `montazKolejnosc`).
+[CLAUDE-CHANGE] 2026-11-24: TANDEMBOX TIP-ON BLUMOTION (`TIPON_TBX`, `tiponJ`, systemy tbx-push / tbx-65-push, akcja `sysszuf`); 6 zawiasów ponad 2500 mm
+(`ZAWIASY_PONAD_TABELA`); `runLayout` — odsuwa tylko łańcuchy, które w pionie kolidują (stary zapis górnego z samym mountY zostaje nad dolnym, `ciag6`).
+[AI-INFO] 2026-11-24 Blum CLIP top BLUMOTION 110° (katalog s. 69–70, PDF 73–74): nakładany 71B3550, bliźniaczy 71B3650, wpuszczany 71B3750 (wkręty), INSERTA
+71B3590 / 3690 / 3790; prowadnik krzyżakowy 37/32 (np. 173L6100, 0 mm); liczba zawiasów — wykres „Ilość zawiasów” (waga FG i wysokość FH, FB 600) — do odczytu z obrazka, gdy użytkownik zdecyduje.
+[CLAUDE-CHANGE] 2026-11-24: ceny TIP-ON (70 / 16 / 5 / 1 / 5 zł — decyzja użytkownika), zawiasy Blum CLIP top BLUMOTION (`cab.zawiasyBlum`, `ZAWIASY_BLUM`,
+`ZAWIAS_BLUM`; cena 14 + 1 zł przyjęta ze średniej Allegro — użytkownik może zmienić w cenniku). Porównanie: tabela Blum = GTV, tylko 5 zawiasów do 22 kg.
+[AI-INFO] 2026-11-24: PELNY PRZEBIEG po calej serii (f0846e6): 175 suit, 6032 OK, 0 bledow (24 min); `losowe` 66 / 0; audyt projektu uzytkownika (v53) 84 OK / 0.
+Zmiany na galezi roboczej — do `main` tylko na prosbe uzytkownika.
+[CLAUDE-CHANGE] 2026-11-24: TANDEM z TIP-ON (`tandem-push`, `TANDEM_TIPON`); ramię L — zawiasy Blum. Narożnik L z palety: korpus 900 ma jedne drzwi 896 × 714
+(bez fixa — kątownik i maskownice 60 mm w rogu), front ramienia 568; ostrzeżenie „poza tabelą” + „Dwoje drzwi po 447” — decyzja użytkownika, co we wzorze.
+[CHECK] 2026-11-26 POPRAWKA powyższego: 896 × 714 to wynik `computeGeo` BEZ kontekstu rogu (skrypt analizy). W aplikacji (z `armCtxOf`) front korpusu
+L ma 285 × 714 (2 zawiasy), front ramienia 568 × 714 — tak też w zamówieniu. Bez kontekstu liczyła jednak makieta (karta, podgląd samej szafki,
+przeciąganie, `makOdPodlogi`, `runFix`) i „Półki poza zawiasami” — teraz `geoZProjektu(project, i)` / ctx. Każde nowe `computeGeo(cabDoGeo(...))`
+w kodzie UI dla dowolnej szafki: przez `geoZProjektu`, inaczej szafka w L wyjdzie z drzwiami na całą szerokość.
+[CLAUDE-CHANGE] 2026-11-26: 3D samej szafki w L z ramieniem — `brylyRamienia3D` (wydzielone z `Assembly3D`), `Scene3D` prop `arm` (technicznie
+`cornerNode.arm`, makieta `ramieSzafki`), przeliczenie układu ciągu ramienia → szafka bez odbicia (`naSzafke`), blat nad ramieniem z `blat.ramie`.
+[AI-INFO] 2026-11-24 przegląd błędów: audyty 17 projektów testowych z analizy (an/*.json) — bez błędów poza (a) zamierzonymi błędami za dużych zabudów
+(z przyciskami) i (b) szafką w L: w 3D zakresu „Szafka” brak ramienia (BLEDY „Do naprawy”). Projekt użytkownika v53 — 84 OK / 0.
+
+[AI-TODO] 2026-11-26 kolejność następnych zadań (użytkownik): najpierw lakierowanie formatek (koncepcja do uzgodnienia — pytanie z opcjami
+2026-11-26: lakier przy płycie grupy / jeden wybór na projekt / przy formatce; wycena; płyta pod lakier), potem eksport formatek (CSV dla piły /
+hurtowni — POMYSLY „Propozycje z przeglądu 2026-11-24”).
+[CLAUDE-CHANGE] 2026-11-26: lakierowanie MDF — `cab.lakier` (fronty / opaski / cokol / korpus / polki, kolor, hex); stałe i `zLakierem` stoją przy
+DEFAULT_PRICES (przed `computeGeo` — `computeGeo` woła je przez `geoZLakierem`); formatki lakierowane mają `zPlyty = { name: "MDF lakierowany",
+lakier: true, kolorLakieru }` i puste `edges`. Każde nowe miejsce, które buduje rozkrój albo tabelę płyt z formatek, MUSI pomijać `jestLakier(p)`
+(dziś: `wierszeRozkroju`, `ReportCutPlan`, tabele w App i PDF); lista lakierni — `TabelaLakierni`. Maskownica boku: `przodMaskownicy(geo)`.
+[CLAUDE-CHANGE] 2026-12-01 (decyzje użytkownika): maskownica boku domyślnie `gl: "korpus"`; „front” liczy się tylko z `glWyb` (jak `kolorWyb`
+przy kolorze) — normalizacja w `sprzetCiagu`. Lakier: `lakier.ukryte` (grupa „ukryte” z `grupaLakieru` — wzmocnienia, kątowniki, listwy,
+skrzynki szuflad) lakierowana tylko przy `korpus && ukryte`.
+[CLAUDE-CHANGE] 2026-12-01: wyrównanie szafek w ciągu `run.wyrownanie` (korpus — domyślnie / front / plecy). Położenie szafki = `offsetSzafki(project, i)`
+(własne `it.offset` + przesunięcie z `wyrownanieOffsety`, pamięć na projekt). Każde nowe miejsce, które liczy lico / blat / położenie z wysunięcia,
+MA brać `offsetSzafki` (albo `c.offset` z `assemblyParts` / `c.off` z `worktopLevel`), nie `it.offset`. `cabDoGeo(project, it, true)` — bez wyrównania
+(tylko do liczenia samego wyrównania, inaczej zapętlenie).
+[CLAUDE-CHANGE] 2026-12-01 (zgłoszenie maskownic): maskownica boku dziedziczy głębokość i wysunięcie po szafce maskowanej (`maskowanaSzafka` —
+wyższa z sąsiadów) — w `maskowniceZaCiagiem` (D, chyba że `sprzetCiagu.dReczna`) i w `wyrownanieOffsety` (offset = final offset sąsiada; liczone
+we wszystkich ciągach z maskownicą, także „korpus”). Normalizacja działa w `naprawProjekt` (wczytanie, każda zmiana) — skrypty w node muszą
+wołać `naprawProjekt(loadProject(...))`, inaczej widzą starą głębokość z zapisu.
+[CLAUDE-CHANGE] 2026-12-01 (użytkownik): wybór systemu szuflad w krokach — boki (metalowe / z płyty) → prowadnica z grupy → nośność (tylko
+TANDEMBOX, 30 / 65 kg) → otwieranie (cichy domyk / push). Stałe `SZUF_BOKI`, `SZUF_PROWADNICE`, `SZUF_NOSNOSC`, `SZUF_PUSH` przy
+`ustawSystemIPush`; wartości dalej z `MAK_SYSTEMY_SZUF` (10 — akcja `sysszuf` i testy). Nowy system dla tej samej listy dopisuj do
+`MAK_SYSTEMY_SZUF`, do grupy w `SZUF_PROWADNICE` i do `<optgroup>` w technicznym (`szuflada-system`).
+[CLAUDE-CHANGE] 2026-12-01 (decyzja użytkownika): plecy z przodu — `plecyZPrzodu(cab, geo, mat, fy, mx)` rysuje plecy (`plecyBryly`) zaraz nad
+jasnym tłem korpusu `#fafaf9` w `CabElevation` (bez `rear`) i `FrontView`. Tło `#fafaf9` zostaje (testy szukają po nim korpusów), a prostokąty pleców
+mają `data-el="plecy-z-przodu"` — testy, które liczą prostokąty w kolorze płyty / frontu na rysunku z przodu, muszą je pomijać albo dopasowywać do pleców.
+[CLAUDE-CHANGE] 2026-12-01 (wariant A wybrany po zrzutach): plecy z przodu przyciemnione o `PLECY_CIEN` 0,35 (`przyciemnij`). Propozycje
+wyglądu rysunku najpierw na zrzutach (użytkownik: „zrób screeny propozycji, zanim wdrożysz”) — skrypt nakładający warianty na DOM: scratchpad
+`an/propPlecy.mjs`. (Palety z gotowymi plecami `bezCienia` — wycofane, niżej.)
+[CLAUDE-CHANGE] 2026-12-01 (poprawka użytkownika): „Kolory płyt” w makiecie szczegółowej — wyłączone = rysunek jak w technicznym (projekt bez
+zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu przyciemnione). `MAK_SZARE` usunięte (decyzja z 2026-11-11 wycofana),
+`bezCienia` usunięte, `MAK_JASNE` jak dawniej (plecy #ece7e1). `plecyZPrzodu` rysuje się tylko przy `cab.plecyRys` — tryb techniczny i prosta bez kolorowania.
+[CLAUDE-CHANGE] 2026-12-01: `PLECY_CIEN` 0,35 → 0,10 (użytkownik po zrzutach 0–35 %: „trochę jaśniejsze”). Skrypt zrzutów poziomów: scratchpad `an/propCien.mjs`.
+[CLAUDE-CHANGE] 2026-12-01 (makieta „Z góry”, wariant B po zrzutach): `CabTop` dostaje `wnetrze` tylko w makiecie (`onPick`): „kryje” przy
+`blatKryje` (wieniec pełny 0,97), „widac” bez niego (wieniec 0,55 + grupa `wnetrze-z-gory` nad nim). Przełącznik `przel.blat` bez blatu roboczego
+ma etykietę „Wieniec” (`maBlatRob`); „Wyposażenie” tylko przy `maAgd` (`maWyposazenie`). Skrypt zrzutów wariantów: scratchpad `an/zgory.mjs`, `an/zgory2.mjs`.

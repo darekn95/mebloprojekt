@@ -18,6 +18,9 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Założenie (makieta) | Stan w aplikacji |
 |---|---|
 | Sprzęt / klocek / wzór z palety przeciągany na rysunek; zielone ramki tam, gdzie może stanąć | jest (`makieta4`, `makieta5`) |
+| Wzór z palety przy szafce wolnostojącej (zaznaczonej albo upuszczony na nią) — na koniec ciągu tego rodzaju w pokoju (szafa / kuchnia), nowa ściana tylko bez takiego ciągu | jest (24.11, `makieta19`, `opisy/makieta.md`) |
+| Zakładka Drzwi: „Zawiasy (cała szafka)” — GTV / Blum CLIP top BLUMOTION (jak karta „Zawiasy” w technicznym) | jest (24.11, `opisy/drzwi.md`) |
+| Widok z boku szafki wiszącej — podłoga i wymiar od podłogi | jest (24.11, `makieta19`) |
 | „Dotknij, potem miejsce” (telefon); pasek „Wybrany” | jest (13.11, `makieta16`) |
 | Postawiony sprzęt przesuwany przeciąganiem (w słupku, na blacie, wycięcia), też w widoku „Z góry” | jest (`makieta12`, `makieta16`) |
 | „Przesuń” w karcie (przesuwanie dotknięciem) | jest (`agd-przesun`) |
@@ -52,10 +55,15 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Założenie | Stan |
 |---|---|
 | „Z góry” + „Z przodu” razem; Z boku, 3D, 45° | jest |
-| Przełączniki: Z góry, Ciąg górny, Ciąg dolny, Fronty, Blat, Wyposażenie, Kolory płyt, Wymiary | jest |
+| Maskownica boku „do lica frontów” w rzucie z góry: napis „gł. 620 (600 + 20)”, uchwyt głębokości i ramka zaznaczenia przy przedniej krawędzi płyty (nie na linii korpusu) | poprawione 26.11 (zgłoszenie użytkownika; `lakier`) |
+| Wyrównanie szafek o różnej głębokości w zakładce Ciąg: korpusy w linii / fronty w linii (bez uskoku przy wpuszczanych) / plecy przy ścianie | 01.12 — decyzja użytkownika (`wyrownanie`) |
+| Maskownica boku domyślnie do lica korpusu („gł. 600”), „do lica frontów” do wyboru w karcie (zakładka Szafka i Wzmocnienia) | 01.12 — decyzja użytkownika (`lakier`) |
+| „Tylko zaznaczona szafka” przy szafce w L: Z boku / Z góry / 3D z kontekstem rogu (front 285, nie 896), 3D z ramieniem, maskownicami i kątownikiem | poprawione 26.11 (`geoZProjektu`, `brylyRamienia3D`; `funkcje`, `bryla3d`) |
+| Przełączniki: Z góry, Ciąg górny, Ciąg dolny, Fronty, Blat, Wyposażenie, Kolory płyt, Wymiary | jest; 1.12: bez blatu roboczego „Blat” → „Wieniec” (włączony — wieniec zasłania wszystko, wyłączony — z góry widać przegrody między szufladami, skrzynki i prowadnice), „Wyposażenie” tylko przy wyposażeniu (`maWyposazenie`) |
+| Plecy widać z przodu przez otwarte wnętrze (użytkownik 1.12: „z włączonymi kolorami płyt [kolor pleców], bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”) | jest 1.12 (`plecyZPrzodu`, `data-el="plecy-z-przodu"`, `cab.plecyRys`): tylko z „Kolorami płyt” — kolor pleców o 10 % ciemniej (wariant A po zrzutach, „zlewa się plecówka z szafkami”; 35 % → 10 % po drugich zrzutach: „trochę jaśniejsze”), wymiary we wnętrzu z obwódką; bez nich plecy białe jak dawniej, a kolory płyt jak w technicznym (użytkownik 1.12: „plecy nie mogą być jak lustro … kolory z wyłączonymi kolorami płyt mają być tak, jak były wcześniej w technicznym, tylko włączanie miało dodatkowo kolorować plecy”; szarość `MAK_SZARE` z 11.11 wycofana) |
 | **Start „Co projektujesz?”** (użytkownik 21.11: „bardzo dobry pomysł”) — przy „Nowy projekt”: rodzaj, ściana, sufit → ciąg i pierwsza szafka, makieta | dorobione 22.11 (`start-rodzaj`, `makieta19`) |
 | **Przegrody pionowe cofnięte od frontu** (użytkownik 22.11: „brak możliwości manipulowania głębokościami przegród”) — pole i przyciski w zakładce Przegroda; biurko wiszące — o grubość frontu, fronty przed przegrodami z luzem | dorobione 22.11 (`przegrody-cof`, `makieta19`, `funkcje`) |
-| **System szuflad w szczegółowej** (użytkownik 23.11: wybór „też w szczegółowej”) — zakładka Szuflady, wiersz „prowadnice”: V-BOX / V-BOX PUSH II / DXS-3D / DXP-3D PUSH dla wszystkich szuflad kolumny (jak lista przy szufladzie w technicznym); Blum dojdzie do tej samej listy | dorobione 23.11 (`mak-szuf-system`, `MAK_SYSTEMY_SZUF`, `ustawSystemIPush`, `makieta19`) |
+| **System szuflad w szczegółowej** (użytkownik 23.11: wybór „też w szczegółowej”) — zakładka Szuflady, wiersz „prowadnice”: V-BOX / V-BOX PUSH II / DXS-3D / DXP-3D PUSH dla wszystkich szuflad kolumny (jak lista przy szufladzie w technicznym); Blum dojdzie do tej samej listy | dorobione 23.11 (`mak-szuf-system`, `MAK_SYSTEMY_SZUF`, `ustawSystemIPush`, `makieta19`); **1.12 w krokach** (użytkownik: „rozgraniczyć … metalowe boki i z płyty … cichy domyk i push to open”; „TANDEMBOX zwykły czy 65 kg to późniejszy wybór”): „boki szuflad” metalowe / z płyty → „prowadnice” z grupy (V-BOX / TANDEMBOX, DXS-3D / TANDEM) → „nośność” lekkie 30 / ciężkie 65 kg (tylko TANDEMBOX) → „otwieranie” cichy domyk / push to open (z nazwą wersji push) — `mak-szuf-boki`, `mak-szuf-nosnosc`, `mak-szuf-otwieranie` |
 | **Biurko wiszące przesuwane w górę / w dół na rysunku** (użytkownik 22.11: „wyrównać do półki szafki obok”) — dolna krawędź przesuwa całe biurko, łapie półki; 23.11: „nie przyciąga się do półek szafki obok i nie pokazuje tej linii jak w szafkach górnych” — łapie też półkę między poziomami (szafa z szufladami na dole), obie krawędzie każdej półki, złapane — długa linia jak przy szafkach górnych | dorobione 22.11, poprawione 23.11 (`data-u="pion"`, `makLapaniePion`, `makieta19`, `funkcje`) |
 | **Panel nad rysunkiem zwijany jak paski w technicznym** (użytkownik 17.11: „zasłania rysunek”) — „▼”, jedna linia ze streszczeniem, zoom zostaje, pamięta przeglądarka | dorobione 17.11 (`mak-panel-zwin`, `makieta19`); 22.11 osobno „Pomieszczenie i zabudowa” i „Widoki” (`mak-widoki-zwin`) — „jak w technicznej” |
 | Blat z góry zasłania szafki dolne, podział na kawałki | jest (13.11) |
@@ -70,6 +78,7 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 
 | Założenie | Stan |
 |---|---|
+| Lakierowanie (MDF) w zakładce Szafka (prosta i szczegółowa): fronty / opaski / cokół / korpus / półki, skróty, kolor, grubość MDF | jest (26.11, `lakier`) |
 | Wzory (1 drzwi 450, 2 drzwi 800, szuflady 600, zlewowa 800, słupek 600, szafa, komoda, biurko, biurko z kontenerem) | jest |
 | Szerokość (chipy), front, wnętrze (półki, przegroda, drążek), wzmocnienia (para pod blat), „Co zrobi program”, „Przesuń w ciągu”, „Usuń” | jest (runda 3, `makieta15`) |
 | Listy „Ciąg dolny / Ciąg górny” | jest |

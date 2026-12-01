@@ -147,6 +147,8 @@ w technicznym, na przełączniku”:
 Jak „Rodzaj zabudowy” w makiecie „Dodaj”, ale **na ciąg** (użytkownik 2026-11-09), `run.zabudowa`:
 - przełącznik „Kuchnia / Szafa (bez blatu) / Wolnostojąca” w nagłówku ciągu (`mak-rodzaj`); ciąg górny — jak dolny;
   szafka bez ciągu — wolnostojąca;
+- wzór dolny z palety przy zaznaczonej szafce wolnostojącej (albo upuszczony na nią) dokleja się na koniec ostatniego ciągu tego rodzaju
+  w pomieszczeniu (szafa / kuchnia); nowa ściana tylko, gdy takiego ciągu nie ma (2026-11-24, `wstawWzor`);
 - **Kuchnia**: blat roboczy ciągu włączony (ciąg stojący), w „Dodaj” jest AGD, paleta zaczyna od „Kuchnia — dół / góra”,
   szerokości do kliknięcia 300–900 (słupek 400–600);
 - **Szafa**: blat ciągu wyłączony, nagłówek „Zabudowa „…””, paleta od „Szafa w zabudowie”, szerokości 400–1200,
@@ -384,6 +386,13 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   z płyty) jak jej widok z przodu.
 - **Z góry**: wieniec / blat z płyty rysowany na wierzchu (półprzezroczysty, pełny obrys) — wcześniej leżał pod
   półkami i przegrodami i wyglądał jak osobny w każdej kolumnie, a blat biurka jak pod spodem.
+  **2026-12-01** (użytkownik: „widok z góry jest nieprawdziwy — nie ma widocznych … podziałów szuflad”, chodziło o przegrody między
+  szufladami; po zrzutach wariant B): przełącznik **„Blat”** w ciągu bez blatu roboczego nazywa się **„Wieniec”** i działa jak przy
+  blacie — włączony: wieniec pełny, zasłania wszystko (widać, że to jeden ciągły wieniec szafki, a nie kilka); wyłączony: wieniec
+  półprzezroczysty, a nad nim wzmocnienia, przegrody (między szufladami) i skrzynki szuflad z prowadnicami jak w technicznym widoku
+  z góry (`CabTop` `wnetrze` „kryje” / „widac”, `wnetrze-z-gory`, `przegroda-z-gory`, `szuflada-z-gory`). Przełącznik
+  **„Wyposażenie”** tylko, gdy w rysowanych szafkach jest wyposażenie (`maWyposazenie`: sprzęt we wnęce, zmywarka / lodówka / okap
+  w ciągu, wycięcia w blacie, rzeczy na blacie, okap) — „w przypadku braku wyposażenia nie powinno być przycisku”.
 
 ## Uwagi 2026-11-11 (wymiary, ciąg, zamówienie)
 
@@ -422,8 +431,15 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   i „Korpus”; Korpus i plecy → „Korpus”; Cokół i nóżki → „Cokół” i „Nóżki”; Szuflady / Półki / Drzwi / Przegroda /
   Wzmocnienia → „Struktura wnętrza”. Decyzja użytkownika 2026-11-11 (dołożyć: ciąg, korpus / cokół / nóżki, drzwi
   i szuflady; płyty i luzy drzwi zostają w technicznym).
-- **„Kolory płyt” wyłączone** (szczegółowa): neutralna szarość (`MAK_SZARE`), blat roboczy zostaje brązowy, wieniec
-  i blat z płyty jak reszta korpusu (decyzja użytkownika 2026-11-11). Makieta prosta — jasna paleta `MAK_JASNE`.
+- **„Kolory płyt” wyłączone** (szczegółowa): kolory jak w trybie technicznym — płyty, fronty i blat z projektu, plecy niekolorowane
+  (użytkownik 2026-12-01: „kolory z wyłączonymi kolorami płyt mają być tak, jak były wcześniej w technicznym, tylko włączanie miało
+  dodatkowo kolorować plecy”; wcześniej, od 2026-11-11 — neutralna szarość `MAK_SZARE`, wycofana). Makieta prosta — jasna paleta `MAK_JASNE`.
+- **Plecy z przodu** (użytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”): tylko z włączonymi
+  „Kolorami płyt” — wszędzie, gdzie z przodu widać wnętrze (otwarte kolumny, wyłączone „Fronty”), tło w kolorze pleców (HDF, przy
+  plecach z płyty kolor tej płyty; `plecyZPrzodu` z `plecyBryly`, jak w 3D) o 10 % ciemniej (`PLECY_CIEN`, wariant A wybrany po
+  zrzutach: „w kolorze zlewa się plecówka z szafkami”; najpierw 35 %, po drugich zrzutach 0–35 % użytkownik wybrał 10 %), wymiary we wnętrzu z jasną obwódką. Bez „Kolorów płyt”, w prostej
+  i w trybie technicznym plecy białe jak dawniej („plecy nie mogą być jak lustro, mogą być białe jak kiedyś”). Znacznik
+  `cab.plecyRys` ustawia `projRys` w makiecie.
 
 - **Sprzęt upuszczony na słupek** (szafka wyższa niż 1500 albo `slupek`; 2026-11-11): dostaje własny poziom szafki
   o wysokości swojej wnęki (środek zakresu z karty albo front − 9 mm) — nad sprzętem, na który go upuszczono, albo na
@@ -592,6 +608,7 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
     wymiary zaznaczonego wycięcia; „Fronty” znikają, jest **„Blat”** — blat zasłania szafki od góry, widać podział na kawałki
     („blat 1: N”, linia styku — `kawalkiBlatu`), zaznaczona szafka (obrys i znaczki) nad blatem; wyłączony — przezroczysty.
     Z boku, 45° i 3D — podgląd (zaznaczanie z boku i w 45°).
+    Widok „Z boku” pojedynczej szafki wiszącej (górna, biurko, RTV) — **podłoga i wymiar „N od podłogi”** (2026-11-24; `SideView` `odPodlogi` z `makOdPodlogi`, `data-el="podloga-bok"`); odstęp dłuższy niż 220 mm rysowany z przerwą (zygzak), ściana do podłogi. To samo w technicznym.
   - **Nazwa zaznaczonej szafki** przy wymiarach wzmocnień (szczegółowa, otwarte) — pod wzmocnieniami u góry (była chowana;
     zgłoszenie: „czemu szafka 1 c2 nie jest opisana?”).
   - **Wycięcie w blacie**: od końca blatu co najmniej 30 mm blatu (`WYCIECIE_KONIEC`; użytkownik: „30 mm wystarczy”), przy łączeniu,

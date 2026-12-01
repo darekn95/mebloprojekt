@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -1463,7 +1463,7 @@ console.log('\n== 2026-11-16: drzwi przesuwne GTV NOVO S (wzory z instrukcji, fo
   ok('skrzydła na torach: 2 — tylne z lewej; 3 — środkowe z tyłu; zakładka 34', w2.skrzydla[0].tor === 1 && w2.skrzydla[1].tor === 0 && w2.skrzydla[0].x1 - w2.skrzydla[1].x0 === 30
     && w3.skrzydla.map((q) => q.tor).join() === '0,1,0', JSON.stringify(w2.skrzydla));
   ok('liczba skrzydeł sama: do 2000 — 2, do 3000 — 3, wyżej — 4', G.przesuwneLiczba(1964) === 2 && G.przesuwneLiczba(2500) === 3 && G.przesuwneLiczba(3600) === 4 && G.przesuwneLiczba(3600, 3) === 3);
-  ok('tor GTV: 1964 → 2350, 2400 → 3000, 7000 → 6000 (dwa kawałki)', G.przesuwneTor(1964) === 2350 && G.przesuwneTor(2400) === 3000 && G.przesuwneTor(7000) === 6000);
+  ok('tor GTV: 1964 → 2350, 2400 → 3000, 7000 → 6000 (najdłuższy; otwór ponad 6000 — błąd „podziel”)', G.przesuwneTor(1964) === 2350 && G.przesuwneTor(2400) === 3000 && G.przesuwneTor(7000) === 6000);
   const szafa = (o = {}, cols) => G.migrateCab({ name: 'Szafa', W: 2000, H: 2400, D: 600, plinth: { on: true, height: 100 }, legs: { on: false }, przesuwne: { on: true, ...o },
     levels: [{ h: null, cols: cols || [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null, null] }, { kind: 'doors', doors: 1, w: null, shelfTargets: [null, 300], drazki: [0] }] }] }, M0);
   const g = G.computeGeo(szafa(), M0), ile = (n) => g.hardware.filter((h) => h.name === n).reduce((a, h) => a + h.qty, 0);
@@ -1672,6 +1672,243 @@ console.log('\n== 2026-11-22: 5 i 6 skrzydeł (6 jak 4 — dwie połowy po 3; 5 
   ok('6000 mm na 6 skrzydłach: bez uwagi o szerokim skrzydle, 12 wózków, 12 rączek', !g.msgs.some((m) => /Skrzydło drzwi przesuwnych ma/.test(m.text))
     && g.hardware.some((h) => h.name === 'Wózek dolny EVO' && h.qty === 12) && g.hardware.some((h) => h.name === 'Rączka NOVO S' && h.qty === 12));
   ok('przegrody na stykach 6 skrzydeł: 957, 997, 966, 966, 997, reszta', JSON.stringify(G.przesuwneKolumny(cab, g, 18)) === '[957,997,966,966,997,null]', JSON.stringify(G.przesuwneKolumny(cab, g, 18)));
+  // otwor ponad 6000 — torow nie laczymy (uzytkownik 2026-11-24): blad z „Podziel na dwie szafy”, w zamowieniu po 1 torze
+  const g65 = G.computeGeo({ ...JSON.parse(JSON.stringify(cab)), W: 6500 }, M0), e65 = g65.msgs.find((m) => /tor GTV ma najwyżej 6000 mm/.test(m.text));
+  ok('otwór 6464 mm: błąd „tor GTV ma najwyżej 6000 mm — torów nie łączymy” z przyciskiem podziału; tory po 1 szt.', !!e65 && e65.level === 'error' && /\|przesdziel$/.test(e65.text)
+    && ['Tor górny GTV', 'Tor dolny EVO', 'Maskownica toru dolnego EVO'].every((n) => g65.hardware.some((h) => h.name === n && h.qty === 1)), e65 && e65.text);
+  ok('… 6000 mm (otwór 5964): bez tego błędu', !g.msgs.some((m) => /tor GTV ma najwyżej/.test(m.text)));
+}
+
+console.log('\n== 2026-11-24: TANDEMBOX TIP-ON BLUMOTION (katalog Blum s. 407–409; decyzje użytkownika: prowadnica 3 mm nad dnem, zestaw do 20 kg domyślnie) ==');
+{
+  const M0 = G.defaultMaterials;
+  const sz = (W, ext = {}) => G.migrateCab({ name: 'T', W, H: 720, D: 560, levels: [{ h: null, cols: [{ kind: 'drawers', w: null,
+    drawers: [0, 1, 2].map(() => ({ h: 'auto', front: null, handle: false, system: 'tbx', push: true, ...ext })) }] }] }, M0);
+  const hw = (g, re) => (g.hardware || []).filter((h) => re.test(h.name));
+  const g8 = G.computeGeo(sz(800), M0), d8 = g8.levels[0].cols[0].drawers;
+  ok('najniższa prowadnica 3 mm nad dnem; push bez uchwytu; zestaw L1 (do 20 kg) × 3', Math.abs(d8[0].rail.y0 - g8.interior.y0 - 3) < 0.01 && d8.every((d) => d.push && d.tiponJ === 'L1')
+    && hw(g8, /^Zestaw Blum TIP-ON BLUMOTION/).reduce((a, h) => a + h.qty, 0) === 3 && hw(g8, /^Zestaw Blum TIP-ON/).every((h) => /T60B3330/.test(h.spec)), JSON.stringify(hw(g8, /TIP-ON/).map((h) => [h.qty, h.spec])));
+  ok('korpus 800: reling T60.1125W na LW − 240 = 524 × 3, uchwyt T60B000H i kątownik Z96.2011 przy najniższej (po 1)', hw(g8, /^Reling synchronizacji/).some((h) => h.qty === 3 && /524 mm/.test(h.spec))
+    && hw(g8, /^Uchwyt relingu/).some((h) => h.qty === 1) && hw(g8, /^Kątownik podpierający dno/).some((h) => h.qty === 1));
+  ok('… info „front 2,5 mm od korpusu”, notatka montażowa TIP-ON', g8.msgs.some((m) => /TIP-ON BLUMOTION \(3\): front 2,5 mm od korpusu/.test(m.text)) && (g8.montazKolejnosc || []).some((t) => /TIP-ON BLUMOTION: prowadnica najniższej szuflady 3 mm nad dnem/.test(t)));
+  const g6 = G.computeGeo(sz(600), M0), g3 = G.computeGeo(sz(300), M0), g2 = G.computeGeo(sz(260), M0);
+  ok('korpus 600: bez uchwytu relingu; 300: synchronizacja kwadratowa T60.300D (LW − 214 = 50); 260: błąd LW < 238 z przyciskiem TANDEMBOX', !hw(g6, /^Uchwyt relingu/).length
+    && hw(g3, /kwadratowa/).some((h) => /50 mm/.test(h.spec) && h.qty === 3) && g2.msgs.some((m) => m.level === 'error' && /od szerokości wnętrza 238 mm/.test(m.text) && /\|sysszuf:0:0:0:tbx$/.test(m.text)));
+  ok('ceny (użytkownik 2026-11-24): zestaw TIP-ON 70 zł, reling 16, T60.300D 5, uchwyt 1, kątownik 5', [['Zestaw Blum TIP-ON BLUMOTION do TANDEMBOX', 70], ['Reling synchronizacji TIP-ON BLUMOTION', 16],
+    ['Synchronizacja TIP-ON BLUMOTION (kwadratowa)', 5], ['Uchwyt relingu synchronizacji TIP-ON BLUMOTION', 1], ['Kątownik podpierający dno TANDEMBOX', 5]].every(([n, c]) => G.hwDefaultPrice({ name: n }) === c));
+  const gL3 = G.computeGeo(sz(600, { tiponJ: 'L3' }), M0), g65 = G.computeGeo(sz(800, { nosnosc: 65 }), M0);
+  ok('udźwig L3 (15–30 kg) → T60B3530; 65 kg → L5 T60B3560', hw(gL3, /^Zestaw Blum TIP-ON/).every((h) => /T60B3530/.test(h.spec)) && hw(g65, /^Zestaw Blum TIP-ON/).every((h) => /T60B3560/.test(h.spec)));
+  const w = G.ustawSystemIPush({ h: 'auto', handle: true, nl: 450 }, 'tbx-65-push'), w2 = G.ustawSystemIPush({ ...w, tiponJ: 'L5' }, 'tbx');
+  ok('wybór „TANDEMBOX 65 kg TIP-ON”: tbx, 65 kg, push, bez uchwytu; powrót na „TANDEMBOX” — uchwyt wraca, bez tiponJ', w.system === 'tbx' && w.nosnosc === 65 && w.push === true && w.handle === false
+    && !w2.push && w2.handle === true && !('tiponJ' in w2) && !('nosnosc' in w2) && G.MAK_SYSTEMY_SZUF.length === 10, JSON.stringify([w, w2]));
+  // 2026-12-01: wybór w krokach — boki → prowadnica → nośność (TANDEMBOX) → otwieranie
+  ok('grupy prowadnic: metalowe V-BOX / TANDEMBOX, z płyty DXS-3D / TANDEM; nośność tylko TANDEMBOX (30 / 65)',
+    JSON.stringify(G.SZUF_PROWADNICE.metal.map((x) => x[0])) === '["vbox","tbx"]' && JSON.stringify(G.SZUF_PROWADNICE.plyta.map((x) => x[0])) === '["dxs","tandem"]'
+    && JSON.stringify(G.SZUF_NOSNOSC.map((x) => x[0])) === '["tbx","tbx-65"]'
+    && G.MAK_SYSTEMY_SZUF.every(([v]) => G.grupaSystemu(v) === (/^(dxs|tandem)/.test(v) ? 'plyta' : 'metal'))
+    && G.rodzinaSystemu('tbx-65-push') === 'tbx' && G.podstawaSystemu('tbx-65-push') === 'tbx-65' && G.rodzinaSystemu('tandem-push') === 'tandem');
+  const w3 = G.ustawSystemIPush({ system: 'tbx', nosnosc: 65, push: true, handle: false, tiponJ: 'L5', nl: 500 }, 'dxs');
+  ok('TANDEMBOX 65 kg TIP-ON → DXS-3D: bez nośności i zestawu TIP-ON, uchwyt wraca', w3.system === 'dxs' && !('nosnosc' in w3) && !('tiponJ' in w3) && !w3.push && w3.handle === true, JSON.stringify(w3));
+}
+
+console.log('\n== 2026-11-24: Blum TANDEM 560F z TIP-ON (katalog s. 536–537) ==');
+{
+  const M0 = G.defaultMaterials;
+  const szD = (ext = {}, o = {}) => G.migrateCab({ name: 'T', W: 600, H: 720, D: 560, ...o, levels: [{ h: null, cols: [{ kind: 'drawers', w: null,
+    drawers: [0, 1, 2].map(() => ({ h: 'auto', front: null, handle: false, system: 'dxs', blum: true, push: true, ...ext })) }] }] }, M0);
+  const g = G.computeGeo(szD(), M0), dr = g.levels[0].cols[0].drawers, hw = (re) => (g.hardware || []).filter((h) => re.test(h.name));
+  ok('TANDEM TIP-ON: spód dna 28,5 nad szyną (zwykły 27,5), boki 16,5, push, bez błędów', dr.every((d) => d.dnoOd === 28.5 && d.bokOd === 16.5 && d.tipon && d.push)
+    && !(g.msgs || []).some((m) => m.level === 'error'), JSON.stringify(dr.map((d) => [d.dnoOd, d.bokOd, d.tipon])));
+  ok('zamówienie: „Prowadnica Blum TANDEM 560F z TIP-ON” 560F{NL}T × 3 (110 zł), reling T57.1140S na LW − 39 = 525 × 3 (17 zł), bez zwykłego TANDEM', hw(/^Prowadnica Blum TANDEM 560F z TIP-ON$/).reduce((a, h) => a + h.qty, 0) === 3
+    && hw(/^Prowadnica Blum TANDEM 560F z TIP-ON$/).every((h) => /^560F\d{4}T, NL/.test(h.spec)) && hw(/^Reling synchronizacji TIP-ON do TANDEM$/).some((h) => h.qty === 3 && /525 mm/.test(h.spec))
+    && !hw(/^Prowadnica Blum TANDEM 560F$/).length && G.hwDefaultPrice({ name: 'Prowadnica Blum TANDEM 560F z TIP-ON' }) === 110 && G.hwDefaultPrice({ name: 'Reling synchronizacji TIP-ON do TANDEM' }) === 17,
+    JSON.stringify(hw(/TANDEM/).map((h) => [h.name, h.qty, h.spec.slice(0, 40)])));
+  const plan = (g.drillPlan || []).flatMap((p) => p.rows || []).map((r) => r.note || '');
+  ok('info „front co najmniej 3,5 mm od korpusu”, plan wierceń: TANDEM 560F z TIP-ON, wkręty w osi 38', g.msgs.some((m) => /TANDEM z TIP-ON \(3\): front co najmniej 3,5 mm/.test(m.text))
+    && plan.some((n) => /prowadnicy Blum TANDEM 560F z TIP-ON, NL \d+; wkręty w osi 38 mm/.test(n)), plan.find((n) => /TANDEM/.test(n)) || '');
+  const w = G.ustawSystemIPush({ h: 'auto', handle: true, nl: 270 }, 'tandem-push'), w2 = G.ustawSystemIPush(w, 'tandem');
+  ok('wybór „TANDEM TIP-ON”: dxs + blum + push, bez uchwytu, NL 270 zostaje; powrót na „TANDEM” — uchwyt wraca', w.system === 'dxs' && w.blum && w.push && w.handle === false && w.nl === 270
+    && w2.blum && !w2.push && w2.handle === true, JSON.stringify([w, w2]));
+  // wpuszczany: korpus NL + X + 7 — przy glebokosci 560 i froncie 18 NL 500 (500 + 18 + 7 = 525), zwykly TANDEM tez 500 (550 + 18 + 3 = 571 > 557)
+  const gW = G.computeGeo(szD({}, { frontMode: 'inset', D: 548 }), M0), gWz = G.computeGeo(szD({ push: false }, { frontMode: 'inset', D: 548 }), M0);
+  ok('wpuszczany, korpus 548: TIP-ON NL 500 (500 + 18 + 7 ≤ 530), zwykły TANDEM NL 500 — oba bez błędów', gW.levels[0].cols[0].drawers.every((d) => d.nl === 500) && !gW.msgs.some((m) => m.level === 'error')
+    && gWz.levels[0].cols[0].drawers.every((d) => d.nl === 500), JSON.stringify([gW.levels[0].cols[0].drawers.map((d) => d.nl), gWz.levels[0].cols[0].drawers.map((d) => d.nl)]));
+}
+
+console.log('\n== 2026-11-24: zawiasy Blum CLIP top BLUMOTION 110° (wybór GTV / Blum, katalog Blum s. 69–70) ==');
+{
+  const M0 = G.defaultMaterials;
+  const sz = (o = {}, H = 720, doors = 2) => G.migrateCab({ name: 'D', W: 800, H, D: 560, ...o, levels: [{ h: null, cols: [{ kind: 'doors', doors, w: null, shelfTargets: [null] }] }] }, M0);
+  const zaw = (g) => (g.hardware || []).filter((h) => /^Zawias|^Prowadnik krzyżakowy/.test(h.name)).map((h) => [h.name, h.qty, h.spec.split(' — ')[0]]);
+  const gG = G.computeGeo(sz(), M0), gB = G.computeGeo(sz({ zawiasyBlum: true }), M0);
+  ok('domyślnie GTV: „Zawias” nakładany × 4, bez prowadnika Blum', JSON.stringify(zaw(gG)) === JSON.stringify([['Zawias', 4, 'nakładany, liczba wg tabeli GTV (waga frontu)']]), JSON.stringify(zaw(gG)));
+  ok('Blum: „Zawias Blum CLIP top BLUMOTION 110°” 71B3550 × 4 + prowadnik 173L6100 × 4', JSON.stringify(zaw(gB)) === JSON.stringify([['Zawias Blum CLIP top BLUMOTION 110°', 4, '71B3550'], ['Prowadnik krzyżakowy Blum CLIP 0 mm', 4, '173L6100']]), JSON.stringify(zaw(gB)));
+  const gW = G.computeGeo(sz({ zawiasyBlum: true, frontMode: 'inset' }), M0);
+  ok('Blum wpuszczany: 71B3750', zaw(gW).some(([n, q, k]) => /^Zawias Blum/.test(n) && k === '71B3750'), JSON.stringify(zaw(gW)));
+  ok('tabela Blum: 5 zawiasów do 22 kg (GTV do 20) — front 2400 mm 21 kg', G.zawiasyGtv(2400, 600, 18, false, 2.5, true).n === 5 && G.zawiasyGtv(2400, 600, 18, false, 2.5, true).prod === 'Blum'
+    && !G.zawiasyGtv(2400, 600, 18, false, 2.5, true).poza && G.zawiasyGtv(2400, 600, 18, false, 2.5).poza, JSON.stringify(G.zawiasyGtv(2400, 600, 18, false, 2.5, true)));
+  // ramie szafki w L: front ramienia tez na zawiasach Blum, gdy szafka ma Blum (2026-11-24)
+  { const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+    const RUN = (id, name, o = {}) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: true, corner: null, ...o });
+    const Lc = (o = {}) => ({ name: 'L', W: 900, H: 720, D: 560, plinth: PL, legs: { on: true, height: 100 }, corner: { on: true, arm: 640, doors: 'wsporniki' }, ...o,
+      levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] });
+    const P = (o) => G.loadProject({ name: 'P', active: 1, prices: {}, runs: [RUN('c1', 'Ściana 1'), RUN('c2', 'Ściana 2', { corner: { of: 'c1', at: 'end', owner: 'self', clear: 0 } })],
+      items: [{ cab: { ...Lc(), name: 'A1', corner: undefined }, runId: 'c1' }, { cab: Lc(o), runId: 'c2' }] });
+    const ram = (Q) => { const n = [...G.projectLayout(Q).info.values()].find((x) => x.arm); return n ? G.cornerArmParts(n.arm).hardware.map((h) => h.name) : []; };
+    ok('ramię szafki w L z zawiasami Blum: „Zawias Blum CLIP top BLUMOTION 110°” + prowadnik (GTV — „Zawias”)', ram(P({ zawiasyBlum: true })).includes('Zawias Blum CLIP top BLUMOTION 110°')
+      && ram(P({ zawiasyBlum: true })).includes('Prowadnik krzyżakowy Blum CLIP 0 mm') && ram(P({})).includes('Zawias'), JSON.stringify([ram(P({ zawiasyBlum: true })), ram(P({}))])); }
+  ok('ceny: zawias Blum 14 zł, prowadnik 1 zł', G.hwDefaultPrice({ name: 'Zawias Blum CLIP top BLUMOTION 110°' }) === 14 && G.hwDefaultPrice({ name: 'Prowadnik krzyżakowy Blum CLIP 0 mm' }) === 1);
+}
+
+console.log('\n== 2026-11-24 (#46, krok przed układem ścian): osobne ciągi w jednym pokoju obok siebie, nie w jednym miejscu ==');
+{
+  const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+  const RUN = (id, name, o = {}) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: true, corner: null, ...o });
+  const sz = (name, W) => ({ name, W, H: 720, D: 560, plinth: PL, legs: { on: true, height: 100 }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] });
+  const P = G.loadProject({ name: 'P', active: 0, prices: {}, runs: [RUN('c1', 'Ściana 1'), RUN('c2', 'Ściana 2'), RUN('c3', 'Ściana 3', { wallW: 3000 })],
+    items: [{ cab: sz('A', 1200), runId: 'c1' }, { cab: sz('B', 600), runId: 'c2' }, { cab: sz('C', 800), runId: 'c3' }] });
+  const n = [...G.projectLayout(P).info.values()], po = (id) => n.find((x) => x.run.id === id);
+  ok('ciąg 1 na 0, ciąg 2 za nim (1200 + 260), ciąg 3 za ciągiem 2 (1460 + 600 + 260); każdy na swojej ścianie',
+    po('c1').f.ox === 0 && po('c2').f.ox === 1460 && po('c3').f.ox === 2320 && new Set(n.map((x) => x.wall)).size === 3,
+    JSON.stringify(n.map((x) => [x.run.id, x.f.ox, x.wall, x.ex])));
+  // stary zapis ciagu gornego (sam mountY 1450, bez tier „gorny”) — nad dolnym, nie obok (ciag6)
+  const Q = G.loadProject({ name: 'T', active: 0, prices: {}, runs: [RUN('c1', 'Dolne'), RUN('c2', 'Górne', { mountY: 1450, H: 600, D: 320, plinth: { on: false } })],
+    items: [{ cab: sz('d1', 800), runId: 'c1' }, { cab: { ...sz('g1', 800), H: 600, D: 320, plinth: { on: false }, legs: { on: false } }, runId: 'c2' }] });
+  const q = [...G.projectLayout(Q).info.values()];
+  ok('… ciąg z samym mountY 1450 (stary zapis górnego) zostaje nad dolnym: ox 0, ta sama ściana', q.every((x) => x.f.ox === 0 && x.wall === 0), JSON.stringify(q.map((x) => [x.run.id, x.f.ox, x.wall])));
+}
+
+console.log('\n== 2026-11-24: „Półki poza zawiasami” — przycisk przy ostrzeżeniu „zawias przesunięty” (szafa 1200 × 2761, 5 półek, 6 zawiasów) ==');
+{
+  const M0 = G.defaultMaterials;
+  const cab = G.migrateCab({ name: 'Szafa', W: 1200, H: 2761, D: 600, legs: { on: false }, plinth: { on: true, height: 100, mode: 'inbody' },
+    levels: [{ h: null, cols: [{ kind: 'doors', doors: 2, w: null, shelfTargets: [null, null, null, null, null] }] }] }, M0);
+  const g = G.computeGeo(cab, M0), przes = (gg) => gg.msgs.filter((m) => /: zawias przesunięty z /.test(m.text));
+  const zP = G.przyciskPolekZawiasy(g.msgs, 3, cab, M0).filter((m) => /: zawias przesunięty z /.test(m.text));
+  ok('8 zawiasów przesuniętych przez półki — przy każdym przycisk „polkizaw:3”', przes(g).length === 8 && zP.length === 8 && zP.every((m) => /\|polkizaw:3$/.test(m.text)), String(przes(g).length));
+  const c2 = JSON.parse(JSON.stringify(cab)), zm = G.polkiPozaZawiasami(c2, M0), g2 = G.computeGeo(c2, M0);
+  ok('po kliknięciu: półki nad / pod zawiasami, żaden zawias nie jest przesunięty, bez błędów', zm && !przes(g2).length && !g2.msgs.some((m) => m.level === 'error'),
+    JSON.stringify(c2.levels[0].cols[0].shelfTargets));
+  // front 2655 mm (ponad tabelę GTV do 2500) — 6 zawiasów (użytkownik 2026-11-24), ostrzeżenie „poza tabelą” zostaje
+  const drz = g.doors.filter((d) => d.type === 'door');
+  ok('front 597 × 2655 mm: 6 zawiasów na skrzydło (ponad 2500 mm), ostrzeżenie „poza tabelą zawiasów GTV” zostaje', drz.length === 2 && drz.every((d) => d.hinges === 6)
+    && g.msgs.some((m) => /poza tabelą zawiasów GTV/.test(m.text)) && G.zawiasyGtv(2500, 597).n === 5, JSON.stringify(drz.map((d) => [Math.round(d.h), d.hinges])));
+  const c3 = JSON.parse(JSON.stringify(cab)); c3.levels[0].cols[0].shelfTargets = [null, null, null, null];
+  const g3 = G.computeGeo(c3, M0);
+  ok('bez kolizji (4 półki): bez przycisku', !G.przyciskPolekZawiasy(g3.msgs, 3, c3, M0).some((m) => /polkizaw/.test(m.text)));
+}
+
+console.log('\n== 2026-12-01: wyrównanie szafek w ciągu — korpusy / fronty / plecy (wybór użytkownika) ==');
+{
+  const M0 = G.defaultMaterials;
+  const kol = (o = {}) => ({ kind: 'doors', doors: 1, w: null, shelfTargets: [null], ...o });
+  const SZ = (name, D, o = {}) => ({ cab: { name, W: 600, H: 2000, D, legs: { on: false }, plinth: { on: true, height: 100, mode: 'under', setback: 0 }, levels: [{ h: null, cols: [kol()] }], ...o }, runId: 'c1' });
+  const P = (w, items) => G.loadProject({ name: 'W', active: 0, prices: {}, items,
+    runs: [{ id: 'c1', name: 'Ściana', wallW: null, gap: 0, mountY: 0, H: 2000, D: 600, plinth: { on: true, height: 100, mode: 'under', setback: 0 }, worktop: false, corner: null, ...(w ? { wyrownanie: w } : {}) }] });
+  const uklad = (Q) => { const n = G.projectLayout(Q).info.get('c1');
+    return n.g.cabs.map((c) => ({ tyl: Math.round(n.depth + c.offset - c.geo.glebOdSciany), lico: Math.round(n.depth + c.offset + (c.cab.frontMode === 'inset' ? 0 : c.geo.tf + 2)) })); };
+  const its = () => [SZ('Słupek', 600), SZ('Biurko', 620, { frontMode: 'inset' }), SZ('Słupek 2', 600)];
+  const k = uklad(P(null, its())), f = uklad(P('front', its())), pl = uklad(P('plecy', its()));
+  ok('korpusy w linii (domyślnie, jak dotąd): głębsze biurko odsuwa słupki 20 mm od ściany', G.wyrownanieCiagu({}) === 'korpus' && k[0].tyl === 20 && k[1].tyl === 0 && k[2].tyl === 20, JSON.stringify(k));
+  ok('fronty w linii: biurko z frontem wpuszczanym wychodzi o 20 — wszystko tyłem do ściany, lica 623 bez uskoku', f.every((q) => q.tyl === 0) && f.every((q) => q.lico === 623), JSON.stringify(f));
+  ok('plecy przy ścianie: każda szafka tyłem do ściany', pl.every((q) => q.tyl === 0), JSON.stringify(pl));
+  const its2 = () => [SZ('A', 600), SZ('B', 500), SZ('C', 600, { frontMode: 'inset' })];
+  const p2 = uklad(P('plecy', its2())), f2 = uklad(P('front', its2()));
+  ok('plecy: płytsza (500) cofnięta frontem o 100, tył przy ścianie', p2.every((q) => q.tyl === 0) && p2[0].lico - p2[1].lico === 100, JSON.stringify(p2));
+  ok('fronty: korpusy 600 nakładana i wpuszczana — wpuszczana wysunięta o 20 (lico równe), tył 20 dalej od ściany', f2[0].lico === f2[2].lico && f2[2].tyl - f2[0].tyl === 20
+    && G.offsetSzafki(P('front', its2()), 2) === 20 && G.offsetSzafki(P(null, its2()), 2) === 0, JSON.stringify(f2));
+  const Q = P('plecy', its()); Q.items[1].offset = 15;
+  ok('własne wysunięcie z karty dodaje się do wyrównania', G.offsetSzafki(Q, 1) === 15 && G.offsetSzafki(Q, 0) === -20);
+  // zgloszenie 2026-12-01: maskownice przy biurku 620 miedzy slupkami 600 braly 620 od biurka i odsuwaly slupki od sciany
+  const MASK = (sp, D = 620) => ({ cab: { name: 'Maskownica boku', W: 18, H: 2100, D, legs: { on: false }, plinth: { on: true, height: 100, mode: 'under', setback: 0 },
+    levels: [{ h: null, cols: [{ kind: 'open', w: null }] }], sprzetCiagu: { typ: 'maskownica', kolor: 'korpus', ...sp } }, runId: 'c1' });
+  const zM = (w, m1, m2) => G.naprawProjekt(P(w, [SZ('Słupek', 600), MASK(m1), SZ('Biurko', 620, { frontMode: 'inset', H: 250 }), MASK(m2), SZ('Słupek 2', 600)]), null);
+  const uM = (Q) => { const n = G.projectLayout(Q).info.get('c1');
+    return n.g.cabs.map((c) => { const sc = c.geo.sprzetCiagu, pr = sc && sc.maskownica ? sc.przod : c.cab.frontMode === 'inset' ? 0 : c.geo.tf + 2;
+      return { D: c.cab.D, tyl: Math.round(n.depth + c.offset - c.geo.glebOdSciany), lico: Math.round(n.depth + c.offset + pr) }; }); };
+  const m1 = uM(zM('front', { gl: 'front', glWyb: true }, { gl: 'front', glWyb: true }));
+  ok('maskownice biorą głębokość od słupka (600, nie 620 od biurka); fronty w linii — wszystko tyłem do ściany, lica 623', m1[1].D === 600 && m1[3].D === 600
+    && m1.every((q) => q.tyl === 0) && m1.every((q) => q.lico === 623), JSON.stringify(m1));
+  const m2 = uM(zM('front', { gl: 'front', glWyb: true }, { gl: 'korpus' }));
+  ok('maskownice różnie (frontów / korpusu): ta do korpusu kończy się na licu korpusu słupka (603), nic się nie odsuwa', m2.every((q) => q.tyl === 0) && m2[1].lico === 623 && m2[3].lico === 603, JSON.stringify(m2));
+  const Qs = P(null, [{ ...SZ('Słupek', 600), offset: 20 }, MASK({ gl: 'korpus' }, 600), SZ('S2', 600)]);
+  ok('maskownica idzie za wysunięciem słupka, który maskuje (+20)', G.offsetSzafki(Qs, 1) === 20 && G.offsetSzafki(Qs, 2) === 0);
+  const Qr = G.naprawProjekt(P(null, [SZ('Słupek', 600), MASK({ gl: 'korpus', dReczna: true }, 580), SZ('S2', 600)]), null);
+  ok('głębokość maskownicy wpisana ręcznie (dReczna) zostaje — bez niej wraca do słupka', Qr.items[1].cab.D === 580
+    && G.naprawProjekt(P(null, [SZ('Słupek', 600), MASK({ gl: 'korpus' }, 580), SZ('S2', 600)]), null).items[1].cab.D === 600);
+  ok('wczytanie projektu zachowuje wyrównanie (front / plecy), inne wartości — korpusy', P('front', its()).runs[0].wyrownanie === 'front' && !('wyrownanie' in P('xx', its()).runs[0]));
+}
+
+console.log('\n== 2026-11-26: lakierowanie — MDF lakierowany przy szafce, poza rozkrojem i okleiną ==');
+{
+  const M0 = G.defaultMaterials;
+  const gr = (name, o = {}) => G.grupaLakieru({ name, matKey: 'board', ...o });
+  ok('grupy: drzwi / front szuflady / klapa / fix → fronty; blenda, maskownice, wstawka → opaski; cokół; półka; bok, dno, wieniec, przegroda → korpus',
+    gr('Drzwi nakładane') === 'fronty' && gr('Front szuflady') === 'fronty' && gr('Klapa') === 'fronty' && gr('Element stały (fix)') === 'fronty' && gr('Front ramienia') === 'fronty'
+    && gr('Blenda nad szafką') === 'opaski' && gr('Maskownica boku') === 'opaski' && gr('Maskownica kątownika — nachodząca') === 'opaski' && gr('Wstawka w rogu') === 'opaski'
+    && gr('Cokół', { rola: 'cokol' }) === 'cokol' && gr('Cokół ciągu') === 'cokol' && gr('Półka') === 'polki' && gr('Półka ramienia') === 'polki'
+    && ['Bok lewy', 'Dno', 'Wieniec', 'Przegroda pionowa', 'Dno / wieniec'].every((n) => gr(n) === 'korpus'));
+  ok('niewidoczne w osobnej grupie („ukryte”): wzmocnienia, kątowniki w środku, listwy, skrzynki szuflad; plecy HDF i blat roboczy nigdy',
+    ['Wzmocnienie czołowe', 'Wzmocnienie tylne', 'Kątownik narożnika — doczołowy', 'Kątownik przy ramieniu — bok', 'Listwa wstawki', 'Bok szuflady', 'Tył szuflady', 'Dno szuflady', 'Przód skrzynki'].every((n) => gr(n) === 'ukryte')
+    && gr('Plecy HDF', { matKey: 'back' }) === null && gr('Blat ciągu', { matKey: 'worktop' }) === null);
+  {
+    const wz = [{ name: 'Wzmocnienie czołowe', matKey: 'board', qty: 1, a: 564, b: 100, edges: { a1: true, a2: false, b1: false, b2: false } }];
+    const lak = (l) => G.jestLakier(G.zLakierem({ lakier: l }, M0, wz)[0]);
+    ok('przełącznik „niewidoczne też z MDF” (decyzja 2026-12-01): tylko przy lakierowanym korpusie; domyślnie z płyty',
+      !lak({ korpus: true }) && lak({ korpus: true, ukryte: true }) && !lak({ fronty: true, ukryte: true }));
+  }
+  const cab0 = G.migrateCab({ name: 'S', W: 600, H: 720, D: 550, plinth: { on: true, height: 100, mode: 'under' }, legs: { on: false },
+    levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] }, M0);
+  const g0 = G.computeGeo(cab0, M0), g1 = G.computeGeo({ ...cab0, lakier: { fronty: true, kolor: 'RAL 9016' } }, M0);
+  const drz = (g) => g.panels.find((p) => /^Drzwi/.test(p.name));
+  ok('fronty lakierowane: drzwi na MDF lakierowanym 18 mm (grubość jak płyta), bez okleiny; geometria bez zmian', G.jestLakier(drz(g1)) && drz(g1).zPlyty.thickness === 18
+    && Object.values(drz(g1).edges).every((v) => !v) && drz(g0).a === drz(g1).a && drz(g0).b === drz(g1).b && g1.tf === g0.tf && !G.jestLakier(g1.panels.find((p) => /^Bok/.test(p.name))));
+  ok('etykieta „MDF lakierowany 18 mm — RAL 9016”, tożsamość płyty z kolorem lakieru', G.matLabelOf(drz(g1).zPlyty, 'board') === 'MDF lakierowany 18 mm — RAL 9016'
+    && G.tozsamoscPlyty(drz(g1).zPlyty) !== G.tozsamoscPlyty({ ...drz(g1).zPlyty, kolorLakieru: 'RAL 7016' }));
+  ok('informacja w uwagach o lakierze (1 formatka)', g1.msgs.some((m) => m.level === 'info' && /^Lakierowane z MDF \(RAL 9016\): fronty — 1 formatka, /.test(m.text)) && !g0.msgs.some((m) => /Lakierowane z MDF/.test(m.text)));
+  ok('m² formatek: drzwi 2000 × 500 = 1 m² (przykład użytkownika), cena domyślna 400 zł/m²', G.m2Formatek([{ qty: 1, a: 2000, b: 500 }]) === 1 && G.LAKIER_CENA === 400);
+  // grubosc MDF — domyslnie jak plyta, zmiana odlacza grupe od plyty korpusu (geometria z nowej grubosci)
+  const it = { cab: { ...cab0, lakier: { fronty: true } }, mat: M0 };
+  const it22 = G.lakierGrubosc(it, 'fronty', 22), g22 = G.computeGeo(it22.cab, it22.mat);
+  ok('grubość MDF frontów 22: fronty z własnej płyty 22, korpus 18, w geometrii tf 22, w lakierni 22 mm', G.gruboscGrupyLakieru(it.cab, M0, 'fronty') === 18
+    && it22.cab.frontSameAsBoard === false && it22.mat.front.thickness === 22 && it22.mat.board.thickness === 18 && g22.tf === 22 && drz(g22).zPlyty.thickness === 22);
+  const itK = G.lakierGrubosc({ cab: { ...cab0, lakier: { korpus: true } }, mat: M0 }, 'korpus', 19);
+  ok('grubość MDF korpusu 19: fronty i półki odłączone ze starą grubością 18 (nielakierowane się nie zmieniają)', itK.mat.board.thickness === 19
+    && itK.cab.frontSameAsBoard === false && itK.mat.front.thickness === 18 && itK.cab.shelfSameAsBoard === false && itK.mat.shelf.thickness === 18);
+  // cokol ciagu — z MDF tylko, gdy wszystkie szafki ciagu maja lakierowany cokol
+  const RUNc = { id: 'c1', name: 'Ś', wallW: null, gap: 0, mountY: 0, H: 720, D: 550, plinth: { on: true, height: 100, mode: 'under', setback: 0 }, worktop: true, corner: null };
+  const Pc = (l2) => G.loadProject({ name: 'P', active: 0, prices: {}, runs: [RUNc], items: [{ cab: { ...cab0, lakier: { cokol: true } }, runId: 'c1' }, { cab: { ...cab0, name: 'S2', lakier: l2 }, runId: 'c1' }] });
+  const cokCiagu = (P) => G.projectParts(P).flatMap((x) => x.panels).find((p) => p.name === 'Cokół ciągu');
+  ok('cokół ciągu: jedna szafka bez lakierowanego cokołu — z płyty; obie — MDF lakierowany', !G.jestLakier(cokCiagu(Pc(null))) && !G.jestLakier(cokCiagu(Pc({ fronty: true })))
+    && G.jestLakier(cokCiagu(Pc({ cokol: true }))), JSON.stringify([cokCiagu(Pc(null)), cokCiagu(Pc({ cokol: true }))].map((p) => p && p.zPlyty)));
+  ok('maskownica boku domyślnie do lica korpusu (2026-12-01); „do lica frontów” tylko wybrane (glWyb) — stare bez wyboru wracają do korpusu',
+    G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica' } }).gl === 'korpus' && G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica', gl: 'front' } }).gl === 'korpus'
+    && G.sprzetCiagu({ sprzetCiagu: { typ: 'maskownica', gl: 'front', glWyb: true } }).gl === 'front');
+  ok('maskownica boku: przód 20 mm przed korpusem przy „do lica frontów”, 0 przy „do lica korpusu” i dla zwykłej szafki',
+    G.przodMaskownicy({ sprzetCiagu: { maskownica: true, przod: 20 } }) === 20 && G.przodMaskownicy({ sprzetCiagu: { maskownica: true, przod: 0 } }) === 0 && G.przodMaskownicy(g0) === 0);
+}
+
+console.log('\n== 2026-11-26: szafka w L poza widokiem technicznym — z kontekstem rogu (makieta liczyła drzwi 896 zamiast 285) ==');
+{
+  const M0 = G.defaultMaterials;
+  const RUNL = (id, name, o = {}) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 550, plinth: { on: false }, worktop: true, corner: null, ...o });
+  const kolL = { kind: 'doors', doors: 1, w: null, shelfTargets: [null] };
+  const L0 = { name: 'L', W: 900, H: 720, D: 550, legs: { on: true, height: 100 }, corner: { on: true, arm: 650, doors: 'wsporniki' }, levels: [{ h: null, cols: [kolL] }] };
+  const L = { ...L0, ...G.bezWienca(G.migrateCab(L0, M0)) };   // pod blat (para wzmocnien), jak szablon „Narożnik L”
+  const P = G.loadProject({ name: 'P', active: 1, prices: {},
+    runs: [RUNL('c1', 'Ściana 1'), RUNL('c2', 'Ściana 2', { corner: { of: 'c1', at: 'end', owner: 'of', clear: 0 } })],
+    items: [{ cab: { name: 'S2', W: 800, H: 720, D: 550, legs: { on: true, height: 100 }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 2, w: null, shelfTargets: [null] }] }] }, runId: 'c1' },
+      { cab: L, runId: 'c1' }] });
+  const drz = (g) => g.doors.filter((d) => d.type === 'door').map((d) => `${Math.round(d.w)}×${Math.round(d.h)}/${d.hinges}`);
+  const bez = G.computeGeo(G.cabDoGeo(P, P.items[1]), P.items[1].mat), z = G.geoZProjektu(P, 1), a = G.ramieSzafki(P, 1);
+  ok('bez kontekstu rogu drzwi na całą szerokość korpusu (tak liczyła makieta) — z `geoZProjektu` front od tej strony, jak w zamówieniu',
+    drz(bez)[0] !== drz(z)[0] && a && drz(z).length === 1 && Math.round(z.doors.find((d) => d.type === 'door').w) === a.front, `${drz(bez)} → ${drz(z)}, ramię front ${a && a.front}`);
+  ok('front korpusu 285 × 714 na 2 zawiasach, ramię 650 po prawej (`ramieSzafki`), zwykła szafka bez ramienia', drz(z)[0] === '285×714/2'
+    && a.len === 650 && a.side === 'right' && G.ramieSzafki(P, 0) === null && drz(G.geoZProjektu(P, 0)).join() === drz(G.computeGeo(G.cabDoGeo(P, P.items[0]), P.items[0].mat)).join());
+  // zawias przesuniety przez stojace wzmocnienie czolowe w L — przesuniecie polek nic nie da, wiec bez przycisku
+  const ctx = G.armCtxOf(G.projectLayout(P), 1), zw = z.msgs.filter((m) => /: zawias przesunięty z .* kolizja z wzmocnieniem/.test(m.text));
+  ok('„zawias przesunięty — kolizja z wzmocnieniem”: bez przycisku „Półki poza zawiasami” (jest tylko przy kolizji z półką)', zw.length > 0
+    && !G.przyciskPolekZawiasy(z.msgs, 1, P.items[1].cab, P.items[1].mat, ctx).some((m) => /polkizaw/.test(m.text)), String(zw.length));
 }
 
 console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru jak korpus ==');
@@ -1796,6 +2033,9 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
     const g65 = geo(szT({ nosnosc: 65 }, 700)), d65 = g65.levels[0].cols[0].drawers;
     ok('TANDEMBOX 65 kg w korpusie 700: NL 650, bez wysokości N, w zamówieniu 576', d65.every((d) => d.nl === 650 && d.hClass !== 79.5 && d.nosnosc === 65)
       && (g65.hardware || []).some((h) => h.name === 'Szuflada Blum TANDEMBOX antaro' && /65 kg \(prowadnica 576\)/.test(h.spec)), JSON.stringify(d65.map((d) => [d.hClass, d.nl, d.nosnosc])));
+    // 576 — otwory z katalogu Blum s. 345 (2026-11-24): NL 650 — 19, 28, 37, 115, 261, 293; 28 tylko 4 × 15, 293 tylko EURO; opcjonalny 549
+    const n65 = (g65.drillPlan || []).flatMap((p) => p.rows || []).map((r) => r.note || '').find((n) => /prowadnicy Blum 576/.test(n)) || '';
+    ok('plan wierceń 576 (NL 650): otwory 19, 28, 37, 115, 261, 293; 28 — wkręt 4 × 15, 293 — EURO; opcjonalnie 549', /19, 28, 37, 115, 261, 293 mm od przedniej krawędzi \(28 — tylko wkręt do płyty wiórowej 4 × 15, 293 — tylko wkręt EURO Ø6 × 14,5\); opcjonalnie dla stabilności 549 mm/.test(n65), n65);
     const gN = geo(szT({ h: 79.5, nl: 300 })), eN = (gN.msgs || []).find((m) => /TANDEMBOX N ma prowadnice tylko NL/.test(m.text));
     ok('TANDEMBOX N z NL 300: błąd z przyciskiem NL 400', !!eN && /\|fixnl:0:0:\d:400$/.test(eN.text), eN && eN.text);
     /* Blum TANDEM 17–19 (560F): jak DXS-3D z liczbami Blum (uzytkownik 2026-11-23) */
@@ -1804,7 +2044,9 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
     const gT = geo(szD({ blum: true })), gX = geo(szD()), dT = gT.levels[0].cols[0].drawers, dX = gX.levels[0].cols[0].drawers;
     const errT = (gT.msgs || []).filter((m) => m.level === 'error').map((m) => m.text.slice(0, 100));
     ok('TANDEM: bez błędów; najniższa prowadnica na dnie (DXS-3D 2 mm wyżej), spód dna 27,5 nad szyną, boki 12 pod dnem', !errT.length
-      && dT.every((d) => d.blum && d.dnoOd === 27.5 && d.bokOd === 15.5) && Math.abs((dX[0].rail.y0 - dT[0].rail.y0) - 2) < 0.01, JSON.stringify({ errT, y: [dT[0].rail.y0, dX[0].rail.y0], d: dT.map((d) => [d.dnoOd, d.bokOd]) }));
+      && dT.every((d) => d.blum && d.dnoOd === 27.5 && d.bokOd === 15.5) && Math.abs((dX[0].rail.y0 - dT[0].rail.y0) - 2) < 0.01 && Math.abs(dX[0].rail.y0 - gX.interior.y0 - 2) < 0.01, JSON.stringify({ errT, y: [dT[0].rail.y0, dX[0].rail.y0, gX.interior.y0], d: dT.map((d) => [d.dnoOd, d.bokOd]) }));
+    ok('DXS-3D: notatka montażowa „dolna prowadnica 2 mm nad dnem” (2026-11-24); TANDEM bez niej', (gX.montazKolejnosc || []).some((t) => /Szuflady DXS-3D \(1 — najniższe w kolumnach\): dolna prowadnica 2 mm nad dnem szafki/.test(t))
+      && !(gT.montazKolejnosc || []).some((t) => /dolna prowadnica 2 mm nad dnem/.test(t)), (gX.montazKolejnosc || []).join(' / '));
     const hT = (gT.hardware || []).filter((h) => h.name === 'Prowadnica Blum TANDEM 560F');
     ok('TANDEM w zamówieniu: „Prowadnica Blum TANDEM 560F” 3 kpl., 100 zł; bez kompletów DXS-3D', hT.reduce((a, h) => a + h.qty, 0) === 3
       && G.hwDefaultPrice({ name: 'Prowadnica Blum TANDEM 560F' }) === 100 && !(gT.hardware || []).some((h) => /^Prowadnica Sevroll DXS/.test(h.name)), JSON.stringify(hT.map((h) => h.spec)));

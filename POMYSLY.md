@@ -58,26 +58,44 @@ Do pobrania i dopisania do `instrukcje/` (karty z katalogu Blum 2024–2025), za
 
 ### Pomysły
 
-- **Lakierowanie formatek** (użytkownik 2026-11-22, „na przyszłość, nie na dzisiaj”): opcja lakierowania frontów, korpusów i półek —
-  do przemyślenia (które formatki, z obu stron czy z jednej, krawędzie, cena za m², osobna pozycja w zamówieniu / wycenie).
+- **Propozycje z przeglądu 2026-11-24** (do wyboru przez użytkownika):
+  - ~~szafka w L — ramię także w 3D pojedynczej szafki~~ — zrobione 2026-11-26 (`brylyRamienia3D`);
+  - Blum AVENTOS (podnośniki klap: HK-XS, HK top, HF, HL, HS) jako alternatywa dla GTV — katalog w `instrukcje/blum/katalog-2027-2028/02_…`;
+  - kolejne systemy szuflad z katalogu Blum: LEGRABOX (boki stalowe proste), MERIVOBOX — jak TANDEMBOX (tabele z katalogu);
+  - eksport listy formatek do pliku dla piły / hurtowni (CSV: nazwa, wymiary, okleina, usłojenie, płyta) — mniej przepisywania przy zamawianiu cięcia;
+    **na liście następnych zadań** (użytkownik 2026-11-26: „eksport też musimy dodać na listę następnych zadań, ale to później” — po lakierowaniu);
+  - kosztorys z robocizną i marżą (dziś: materiały i okucia), osobno dla klienta;
+  - wcześniej ustalone na później: szafa z modułów z jednym kompletem drzwi, lakierowanie formatek, szafka narożna skośna, wizualizacja pokoju.
+
+- **Wizualizacja projektu (kierunek, #46 — użytkownik 2026-11-24)**: zamiast sztywnych ścian A–D — osobny kafelek „Wizualizacja” albo
+  dodatkowy widok na bieżącym rysunku, gdy meble są już zaprojektowane. Pokój z **dowolną liczbą ścian** (nie zawsze 4), na ściany nanosi
+  się zabudowy (ciągi), a do tego **drzwi, okna, podejścia wody, otwory wentylacyjne, zabudowę WC** — „prawdziwa wizualizacja projektu
+  meblowego, ale uproszczona”. Do przemyślenia: osobny rysunek czy warstwa na obecnym; jak przypisać ciąg do ściany (odległość od rogu);
+  kontrole (szafka na oknie, zawór za szafką, wentylacja zasłonięta). Na razie (24.11): osobne ciągi w pokoju stoją obok siebie, nie
+  nachodzą (`runLayout`).
+
+- ~~**Lakierowanie formatek**~~ — zrobione 2026-11-26 (przy każdej szafce: fronty / opaski / cokół / korpus / półki z MDF lakierowanego, poza
+  rozkrojem, lista „Do lakierni”, 400 zł/m² formatki z płytą; `opisy/formatki.md`); niewidoczne elementy przy lakierowanym korpusie —
+  przełącznik przy szafce (decyzja 2026-12-01).
 
 - ~~**Plecy HDF za duże na arkusz**~~ — zrobione 2026-11-22: przycisk „Plecy z kawałków” (kawałki na kolumnę i poziom, łączenia na
   przegrodach i półkach). Do rozważenia: mniej kawałków (łączyć tylko tam, gdzie trzeba), „bez pleców” w zabudowie przy ścianie.
-- **Osobne ciągi w jednym pokoju** (np. szafa przy jednej ścianie, regał przy drugiej) — w widoku „Zabudowa” 3D stoją w tym samym
+- **Osobne ciągi w jednym pokoju** — 2026-11-24 krok pośredni: stoją obok siebie z odstępem, każdy na swojej ścianie (już nie nachodzą); pełny układ ścian (#46) — do ustalenia z użytkownikiem. (np. szafa przy jednej ścianie, regał przy drugiej) — w widoku „Zabudowa” 3D stoją w tym samym
   miejscu i nachodzą na siebie (audyt pokoju), bo pokój nie ma układu ścian. Pomysł: ściany pokoju (A–D z długościami) i ciągi
   przypisane do ścian; na razie choćby rozstawić osobne ciągi obok siebie z odstępem.
-- **Regał / szafa z palety „Szafa w zabudowie” przy zaznaczonej szafce wolnostojącej** zakłada nowy ciąg („Ściana 2”), zamiast dołożyć
+- ~~**Regał / szafa z palety „Szafa w zabudowie” przy zaznaczonej szafce wolnostojącej**~~ — zrobione 2026-11-24 (na koniec ciągu tego rodzaju w pokoju). Dawny opis: zakłada nowy ciąg („Ściana 2”), zamiast dołożyć
   się do istniejącej zabudowy w pokoju — do rozważenia: dokładać do ostatniego ciągu „szafa” w pokoju.
 - ~~**Wzory bez uwag od razu po wstawieniu**~~ — zrobione 2026-11-22 (`wzorBezUwag`: półki poza zawiasami, luz frontów szuflad).
-  Zostaje „Narożnik L” (dół 896 / góra 646 mm — jedne drzwi poza tabelą zawiasów GTV; jest przycisk „Dwoje drzwi”) — do decyzji.
-- **Szafa na zawiasach w wysokim pokoju** (1200 × 2761, 4 półki): fronty 2755 mm są poza tabelą zawiasów GTV (do 2500 mm) —
+  „Narożnik L” — sprawdzone 2026-11-26: w rogu drzwi korpusu mają 285 mm (dół) i 2 zawiasy; 896 / 646 wychodziło z liczenia bez kontekstu rogu
+  (makieta i ta kontrola) — w szafce takich drzwi nie ma. Zostaje tylko ostrzeżenie „zawias 614 → 600” przez stojące wzmocnienie czołowe.
+- **Szafa na zawiasach w wysokim pokoju** — 2026-11-24: przycisk „Półki poza zawiasami” i 6 zawiasów ponad 2500 mm (decyzja użytkownika); prostownica — nie. Dawny opis: (1200 × 2761, 4 półki): fronty 2755 mm są poza tabelą zawiasów GTV (do 2500 mm) —
   jest ostrzeżenie, a 3 z 5 zawiasów na skrzydło przesuwa się przez półki (6 ostrzeżeń „zawias przesunięty”). Pomysł: przycisk
   „Półki poza zawiasami” (przesuwa półki o kilka centymetrów zamiast zawiasów); do sprawdzenia w katalogu — prostownik do wysokich
   drzwi (fronty z płyty powyżej ok. 2,2 m lubią się wyginać).
-- **Szuflady V-BOX w jednej kolumnie z różnymi bokami** (127 i 178 — „auto” dobiera osobno dla każdej szuflady): jeden bok dla całej
+- ~~**Szuflady V-BOX w jednej kolumnie z różnymi bokami**~~ — **nie robimy** (użytkownik 2026-11-24: „nie zawsze tak musi być, to raczej są rzadkie przypadki”; „auto” zostaje osobno dla każdej szuflady). Dawny opis: (127 i 178 — „auto” dobiera osobno dla każdej szuflady): jeden bok dla całej
   kolumny wygląda równo i to jedna pozycja w zamówieniu.
 - ~~**Start nowego projektu**~~ (zrobione 2026-11-22 — okno „Nowy projekt — co projektujesz?”): otwierał się tryb Techniczny z jedną szafką 600 × 720 poza ciągiem. Pomysł: na start pytanie „Co
   projektujesz?” (kuchnia / szafa w zabudowie / pokój) z szerokością i wysokością ściany — od razu makieta z właściwą paletą
   i znanym sufitem (wtedy działają kontrole sufitu).
-- **Uwaga o odpadzie rozkroju** („Arkusz N wykorzystany tylko w X %”) powtarza się przy każdej szafce — wystarczy raz, w projekcie.
-- **Tor dłuższy niż 6000 mm** (ściana 6,5 m): zamówienie bierze 2 tory, ale bez informacji, gdzie i jak je łączyć.
+- ~~**Uwaga o odpadzie rozkroju**~~ — zrobione 2026-11-24 (blok „Cały projekt — rozkrój płyt” w Uwagach). Dawny opis: („Arkusz N wykorzystany tylko w X %”) powtarza się przy każdej szafce — wystarczy raz, w projekcie.
+- ~~**Tor dłuższy niż 6000 mm**~~ — decyzja użytkownika 2026-11-24: „max 6 m i koniec, i następna szafa” — błąd z „Podziel na dwie szafy”. Dawny opis: (ściana 6,5 m) zamówienie bierze 2 tory, ale bez informacji, gdzie i jak je łączyć.

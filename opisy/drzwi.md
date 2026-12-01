@@ -12,13 +12,16 @@ więcej drzwi (skrzydeł); przy jednych można zamiast skrzydła dać klapę (`o
   - u góry i u dołu 3 mm;
   - dookoła frontu wpuszczanego 2 mm;
   - nałożenie na przegrodę 7 mm z każdej strony.
+- **Producent zawiasów** (szafka, 2026-11-24): GTV (domyślnie) albo **Blum CLIP top BLUMOTION 110°** z cichym domykiem (`cab.zawiasyBlum`; karta „Zawiasy” w technicznym, wiersz „Zawiasy (cała szafka)” w zakładce Drzwi makiety). Blum: tabela z katalogu Blum s. 69 (`ZAWIASY_BLUM`) — 2 do 6 kg / 750 mm, 3 do 12 / 1500, 4 do 17 / 2100, **5 do 22 kg** / 2500 (GTV 20 kg) — więc 2 zawiasy Blum nie zastąpią 3 GTV; w zamówieniu „Zawias Blum CLIP top BLUMOTION 110°” (nakładany 71B3550, bliźniaczy 71B3650, wpuszczany 71B3750, 14 zł) i „Prowadnik krzyżakowy Blum CLIP 0 mm” 173L6100 (37/32, 1 zł) do każdego zawiasu. Front ramienia szafki w L — też Blum (z prowadnikami). Skrzydła łamane szafki narożnej zostają na zawiasie 165°.
 - **Liczba zawiasów** (tabela GTV, `ZAWIASY_GTV`): z wagi frontu — 2 do 6 kg, 3 do 12, 4 do 17, 5 do 20 kg.
+  - **Front wyższy niż 2500 mm** (koniec tabeli GTV) — **6 zawiasów** (`ZAWIASY_PONAD_TABELA`, użytkownik 2026-11-24: szafa na zawiasach w wysokim pokoju); ostrzeżenie „poza tabelą zawiasów GTV” zostaje jako przypomnienie, przy wpisanych 5 — „za mało … Front wyższy niż 2500 mm — 6 zawiasów”.
   - Wysokość nie dokłada zawiasów, gdy waga mieści się w mniejszej liczbie (użytkownik 2026-10-24: „nie ma sensu dawać 3 zawiasów, jak z wagi 2 wystarczą”). Wysokość (do 2500 mm) zostaje granicą tabeli — wyżej „liczba orientacyjna”.
   - Tabela obowiązuje dla frontu do 600 mm szerokości. Szafka narożna ze skrzydłami łamanymi ma ostrzejszą tabelę (do 450 mm, do 15 kg).
   - Waga: płyta frontu 680 kg/m³ plus lustro (szkło 2500 kg/m³).
 - **Rozstaw zawiasów**: środek 100 mm od górnej i dolnej krawędzi frontu, reszta równo.
   - Gdy przy 100 mm zawiasy wypadłyby bliżej niż ich wysokość (55 mm) — przy dwóch zawiasach front niższy niż ok. 255 mm — rozkładają się na całą wysokość frontu (środek 27,5 mm od krawędzi).
   - Zawias, który trafia na półkę albo wzmocnienie przy licu, jest przesuwany nad nią lub pod nią z luzem 30 mm.
+  - Przy ostrzeżeniu „zawias przesunięty” jest przycisk **„Półki poza zawiasami”** (2026-11-24, np. szafa 2761 mm z 4 półkami — 6 przesuniętych zawiasów): półki w strefach zawiasów idą nad albo pod zawias (bliżej), światła min. 120 mm, a zawiasy wracają na zwykłe miejsca (`polkiPozaZawiasami` — to samo co przy wzorach z palety, `wzorBezUwag`; przycisk tylko, gdy próba coś zmienia — `przyciskPolekZawiasy`). Tylko przy kolizji **z półką** — przy zawiasie przesuniętym przez wzmocnienie (np. stojące czołowe w szafce w L: 614 → 600) przesuwanie półek nic nie da, przycisku nie ma; szafka w L liczona z kontekstem rogu (2026-11-26).
   - Przesunięte zawiasy idą do notatki montażowej w PDF.
 - **Strona zawiasów** przy jednych drzwiach, po kolei:
   1. ustawiona przy kolumnie („zawias”);
