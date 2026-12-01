@@ -1534,3 +1534,6 @@ wyglądu rysunku najpierw na zrzutach (użytkownik: „zrób screeny propozycji,
 zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu przyciemnione). `MAK_SZARE` usunięte (decyzja z 2026-11-11 wycofana),
 `bezCienia` usunięte, `MAK_JASNE` jak dawniej (plecy #ece7e1). `plecyZPrzodu` rysuje się tylko przy `cab.plecyRys` — tryb techniczny i prosta bez kolorowania.
 [CLAUDE-CHANGE] 2026-12-01: `PLECY_CIEN` 0,35 → 0,10 (użytkownik po zrzutach 0–35 %: „trochę jaśniejsze”). Skrypt zrzutów poziomów: scratchpad `an/propCien.mjs`.
+[CLAUDE-CHANGE] 2026-12-01 (makieta „Z góry”, wariant B po zrzutach): `CabTop` dostaje `wnetrze` tylko w makiecie (`onPick`): „kryje” przy
+`blatKryje` (wieniec pełny 0,97), „widac” bez niego (wieniec 0,55 + grupa `wnetrze-z-gory` nad nim). Przełącznik `przel.blat` bez blatu roboczego
+ma etykietę „Wieniec” (`maBlatRob`); „Wyposażenie” tylko przy `maAgd` (`maWyposazenie`). Skrypt zrzutów wariantów: scratchpad `an/zgory.mjs`, `an/zgory2.mjs`.

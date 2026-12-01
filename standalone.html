@@ -11367,7 +11367,12 @@ const WycieciaWzmocnienia = ({ r, cd }) => (!(r.otwory || []).length ? null : (
   </g>
 ));
 
-function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeBlat = null }) {
+/* `wnetrze` — makieta „Z góry” (uzytkownik 2026-12-01: „widok z góry jest nieprawdziwy — nie ma widocznych … podziałów szuflad”,
+   chodzilo o przegrody miedzy szufladami; po zrzutach — wariant B i przelacznik „Blat” / „Wieniec”: „albo zasłania wszystko, albo
+   nie — wtedy wiadomo, że szafka ma jeden ciągły blat / wieniec, a nie jest ich kilka”):
+   „kryje” — wieniec pelny (jak blat przy wlaczonym przelaczniku), pod nim nic nie widac; „widac” — wieniec polprzezroczysty,
+   a wzmocnienia, przegrody i skrzynki szuflad z prowadnicami (jak w technicznym `TopView`) narysowane nad nim. null — jak dotad. */
+function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeBlat = null, wnetrze = null }) {
   if (geo.bezKorpusu && geo.sprzetCiagu && geo.sprzetCiagu.wolne) return (
     <g data-el="wolne-miejsce-z-gory"><rect x="0" y="0" width={geo.W} height={geo.carcassDepth} fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="14 9" /></g>);
   if (geo.bezKorpusu && geo.sprzetCiagu && geo.sprzetCiagu.maskownica) {
@@ -11606,10 +11611,26 @@ function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeB
           każdego elementu, a w biurku, jakby blat był pod, a nie nad”): lezy nad wszystkim, wiec rysowany ostatni,
           polprzezroczysty (widac, co pod nim), z pelnym obrysem; kawalki tylko tam, gdzie wieniec naprawde jest dzielony. */}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} data-el="gora-z-gory" x={q.x0} y={geo.isBlat ? -geo.blat.overBack : 0}
+        <rect key={"wk" + k} data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -geo.blat.overBack : 0}
           width={q.x1 - q.x0} height={geo.isBlat ? geo.blatDepth : cd}
-          fill={bf} fillOpacity={geo.isBlat ? 0.7 : 0.55} stroke={INK} strokeWidth={geo.isBlat ? 3 : 2.5} />
+          fill={bf} fillOpacity={wnetrze === "kryje" ? 0.97 : geo.isBlat ? 0.7 : 0.55} stroke={INK} strokeWidth={geo.isBlat ? 3 : 2.5} />
       ))}
+      {/* „widac”: wzmocnienia, przegrody (miedzy szufladami) i skrzynki szuflad z prowadnicami nad wiencem */}
+      {wnetrze === "widac" && <g data-el="wnetrze-z-gory" pointerEvents="none">
+        {geo.levels.flatMap((lv) => lv.cols.flatMap((c) => (c.rails || []).map((r, ri) => (
+          <rect key={`wrail${lv.i}-${c.j}-${ri}`} data-el="wzmocnienie-z-gory" x={r.x0} y={cd - (r.z0 + r.zLen)} width={r.x1 - r.x0} height={r.zLen}
+            fill={bf} stroke={INK} strokeWidth="1.5" />))))}
+        {geo.dividers.map((d, i) => <rect key={"wdv" + i} data-el="przegroda-z-gory" x={d.x} y={geo.backIntrusion} width={t} height={geo.dividerDepth}
+          fill={bf} stroke={INK} strokeWidth="2" />)}
+        {cols.filter((c) => (c.drawers || []).length).flatMap((c) => {
+          // z gory widac szuflade o najdluzszej prowadnicy (V-BOX: pasy prowadnic, DXS: boki i tyl skrzynki) — jak w technicznym
+          const dr = c.drawers.reduce((m, d) => ((d.rail.d || 0) > (m.rail.d || 0) ? d : m), c.drawers[0]);
+          if (!dr || !dr.rail.d) return [];
+          return szufladaZGory(c, dr).map((q, si) => (
+            <rect key={`wsz${c.j}-${si}`} data-el="szuflada-z-gory" x={q.x} y={cd - q.z - q.d} width={q.w} height={q.d}
+              fill={q.rodzaj === "prowadnica" ? "#8b8b93" : shelfColorOf(cab, mat)} stroke={INK} strokeWidth="1.5" />));
+        })}
+      </g>}
     </g>
   );
 }
@@ -12780,7 +12801,7 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
                 {...(onPick ? { onClick: () => onPick(c.index), style: { cursor: "pointer" }, "data-el": "makieta-szafka", "data-idx": c.index } : {})}>
                 <CabTop cab={c.cab} geo={c.geo} mat={c.mat} ghost={upper}
                   arm={armOf.get(c.index)} wystajeBlat={c.cab.sprzetCiagu && c.geo.sprzetCiagu && c.geo.sprzetCiagu.lodowka ? (lodowkaWystaje(project, c.index) || {}).blat ?? null : null}
-                  showShelves={showShelves} showHardware={showHardware} />
+                  showShelves={showShelves} showHardware={showHardware} wnetrze={onPick ? (blatKryje ? "kryje" : "widac") : null} />
                 {/* jak w makiecie „Dodaj”: slupek podpisany na rzucie z gory (na blacie go nie ma) */}
                 {onPick && !upper && (c.cab.slupek || c.cab.H > 1500) && !c.cab.sprzetCiagu && <text pointerEvents="none" data-el="slupek-z-gory" x={c.geo.W / 2} y={c.geo.carcassDepth / 2 + 8}
                   textAnchor="middle" fontSize="24" fill="#78716c" fontFamily="ui-monospace, monospace">słupek</text>}
@@ -23496,6 +23517,11 @@ const MAK_ZAKLADKI_SZCZ = [["korpus", "Korpus i plecy"], ["plyty", "Płyty i kol
    domyslnie wlaczony (`przel.agd !== false`) */
 /* „Blat” (uzytkownik 2026-11-13: „z góry nie powinny być fronty, tylko blat, żeby zasłaniał szafki od góry, tak żeby było widać jego
    podział”) — na rzucie z gory blat pelny z podzialem na kawalki; wylaczony — przezroczysty, widac szafki pod nim */
+/* Wyposazenie szafki (AGD) — sprzet we wnece, zmywarka / lodowka / okap w ciagu, wyciecia w blacie, rzeczy na blacie, okap nad
+   szafka; maskownica, blenda i wolne miejsce to nie wyposazenie. Przelacznik „Wyposażenie” tylko wtedy (2026-12-01). */
+const SPRZET_NIE_AGD = new Set(["wolne", "blenda", "maskownica"]);
+const maWyposazenie = (cab) => !!cab && ((cab.levels || []).some((lv) => (lv.cols || []).some((k) => k && k.sprzet))
+  || (!!cab.sprzetCiagu && !SPRZET_NIE_AGD.has(cab.sprzetCiagu.typ)) || (cab.naBlacie || []).length > 0 || (cab.blatWyciecia || []).length > 0 || !!cab.okap);
 const MAK_PRZEL = [["zgory", "Z góry"], ["gorny", "Ciąg górny"], ["dolny", "Ciąg dolny"], ["fronty", "Fronty"], ["blat", "Blat"], ["agd", "Wyposażenie"], ["kolory", "Kolory płyt"], ["wymiary", "Wymiary"]];
 /* Kolory rysunku makiety (uzytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już
    z kolorami płyt jak w technicznym, na przełączniku”): prosta — jasne jak makieta „Dodaj” (--board, --top), bez slojow;
@@ -27625,6 +27651,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const wymiaryRys = tryb === "szczegolowa" && MAK_WYM.some(([k]) => wym[k] !== false);
   // ciag gorny / dolny — ktore pietra rysowac
   const rysowane = wybrane.filter((r) => (r.tier === "gorny" ? przel.gorny : przel.dolny));
+  /* przelaczniki zalezne od zabudowy (uzytkownik 2026-12-01): „Blat” bez blatu roboczego nazywa sie „Wieniec” (to samo dzialanie —
+     zaslania wszystko albo widac wnetrze), „Wyposażenie” tylko, gdy w rysowanych szafkach jest jakies wyposazenie */
+  const idRys = new Set(rysowane.map((r) => r.id));
+  const maBlatRob = rysowane.some((r) => r.worktop);
+  const maAgd = project.items.some((it) => idRys.has(it.runId) && maWyposazenie(it.cab)) || wolne.some(({ it }) => maWyposazenie(it.cab));
   const maPietra = wybrane.some((r) => r.tier === "gorny");
   // rysunek miesci sie w oknie pod paskiem (jak w makiecie — dol z szufladami nie moze uciekac)
   const maxH = "calc(100vh - 210px)";
@@ -27931,9 +27962,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             className="flex h-6 w-6 items-center justify-center rounded text-stone-500 hover:bg-stone-100 hover:text-stone-800"><span className="text-[10px]">▼</span></button>
           {MAK_PRZEL.filter(([k]) => (maPietra || (k !== "gorny" && k !== "dolny")) && ((k !== "kolory" && k !== "wymiary") || tryb === "szczegolowa")
             // „Fronty” — w widoku z przodu, 45° i 3D; „Blat” — gdy jest rzut z gory (nad widokiem z przodu albo widok „Z góry”)
-            && (k !== "fronty" || widokM !== "gora") && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory))).map(([k, l]) => (k === "wymiary"
+            && (k !== "fronty" || widokM !== "gora") && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory)) && (k !== "agd" || maAgd)).map(([k, l]) => (k === "wymiary"
             ? <MakWymiaryMenu key={k} wym={wym} ustaw={(v) => setPrzel((p) => ({ ...p, wymiary: true, wym: v }))} />
-            : <Przelacznik key={k} k={k} l={l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
+            : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
           ))}
           <Rozwijana el="mak-widoki" etykieta="Widok" wartosc={widokM}
             opcje={[{ v: "przod", l: "Z przodu", opis: "makieta — przeciąganie po rysunku" }, { v: "bok", l: "Z boku" }, { v: "gora", l: "Z góry" },
@@ -27951,7 +27982,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           <p data-el="mak-legenda" className="mb-1 flex min-h-[1rem] flex-wrap items-center gap-x-4 gap-y-0.5 text-[11px] text-stone-500">
             {ramki && ramki.lista.length > 0 && <span className="flex items-center gap-1"><i className="inline-block h-3 w-3 rounded-sm border-2 border-green-600" />tu może stanąć wybrany sprzęt albo klocek</span>}
             {przel.zgory && widokM === "przod" && rysowane.length > 0 && <span>góra: blat z góry · dół: widok z przodu</span>}
-            {przel.agd === false && <span>„Wyposażenie” wyłączone — wycięcia i puste wnęki</span>}
+            {przel.agd === false && maAgd && <span>„Wyposażenie” wyłączone — wycięcia i puste wnęki</span>}
           </p>)}
         <div data-el="mak-plotno" data-agd={przel.agd === false ? "0" : "1"} ref={plotno} className={`overflow-auto ${lg || pelny ? "min-h-0 flex-1" : ""}`}
           onClick={(e) => {

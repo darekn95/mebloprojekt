@@ -386,6 +386,13 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   z płyty) jak jej widok z przodu.
 - **Z góry**: wieniec / blat z płyty rysowany na wierzchu (półprzezroczysty, pełny obrys) — wcześniej leżał pod
   półkami i przegrodami i wyglądał jak osobny w każdej kolumnie, a blat biurka jak pod spodem.
+  **2026-12-01** (użytkownik: „widok z góry jest nieprawdziwy — nie ma widocznych … podziałów szuflad”, chodziło o przegrody między
+  szufladami; po zrzutach wariant B): przełącznik **„Blat”** w ciągu bez blatu roboczego nazywa się **„Wieniec”** i działa jak przy
+  blacie — włączony: wieniec pełny, zasłania wszystko (widać, że to jeden ciągły wieniec szafki, a nie kilka); wyłączony: wieniec
+  półprzezroczysty, a nad nim wzmocnienia, przegrody (między szufladami) i skrzynki szuflad z prowadnicami jak w technicznym widoku
+  z góry (`CabTop` `wnetrze` „kryje” / „widac”, `wnetrze-z-gory`, `przegroda-z-gory`, `szuflada-z-gory`). Przełącznik
+  **„Wyposażenie”** tylko, gdy w rysowanych szafkach jest wyposażenie (`maWyposazenie`: sprzęt we wnęce, zmywarka / lodówka / okap
+  w ciągu, wycięcia w blacie, rzeczy na blacie, okap) — „w przypadku braku wyposażenia nie powinno być przycisku”.
 
 ## Uwagi 2026-11-11 (wymiary, ciąg, zamówienie)
 
