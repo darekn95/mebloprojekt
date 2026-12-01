@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -1701,6 +1701,14 @@ console.log('\n== 2026-11-24: TANDEMBOX TIP-ON BLUMOTION (katalog Blum s. 407–
   const w = G.ustawSystemIPush({ h: 'auto', handle: true, nl: 450 }, 'tbx-65-push'), w2 = G.ustawSystemIPush({ ...w, tiponJ: 'L5' }, 'tbx');
   ok('wybór „TANDEMBOX 65 kg TIP-ON”: tbx, 65 kg, push, bez uchwytu; powrót na „TANDEMBOX” — uchwyt wraca, bez tiponJ', w.system === 'tbx' && w.nosnosc === 65 && w.push === true && w.handle === false
     && !w2.push && w2.handle === true && !('tiponJ' in w2) && !('nosnosc' in w2) && G.MAK_SYSTEMY_SZUF.length === 10, JSON.stringify([w, w2]));
+  // 2026-12-01: wybór w krokach — boki → prowadnica → nośność (TANDEMBOX) → otwieranie
+  ok('grupy prowadnic: metalowe V-BOX / TANDEMBOX, z płyty DXS-3D / TANDEM; nośność tylko TANDEMBOX (30 / 65)',
+    JSON.stringify(G.SZUF_PROWADNICE.metal.map((x) => x[0])) === '["vbox","tbx"]' && JSON.stringify(G.SZUF_PROWADNICE.plyta.map((x) => x[0])) === '["dxs","tandem"]'
+    && JSON.stringify(G.SZUF_NOSNOSC.map((x) => x[0])) === '["tbx","tbx-65"]'
+    && G.MAK_SYSTEMY_SZUF.every(([v]) => G.grupaSystemu(v) === (/^(dxs|tandem)/.test(v) ? 'plyta' : 'metal'))
+    && G.rodzinaSystemu('tbx-65-push') === 'tbx' && G.podstawaSystemu('tbx-65-push') === 'tbx-65' && G.rodzinaSystemu('tandem-push') === 'tandem');
+  const w3 = G.ustawSystemIPush({ system: 'tbx', nosnosc: 65, push: true, handle: false, tiponJ: 'L5', nl: 500 }, 'dxs');
+  ok('TANDEMBOX 65 kg TIP-ON → DXS-3D: bez nośności i zestawu TIP-ON, uchwyt wraca', w3.system === 'dxs' && !('nosnosc' in w3) && !('tiponJ' in w3) && !w3.push && w3.handle === true, JSON.stringify(w3));
 }
 
 console.log('\n== 2026-11-24: Blum TANDEM 560F z TIP-ON (katalog s. 536–537) ==');

@@ -522,15 +522,40 @@ console.log('\n== system szuflad w szczegółowej ==');
 { await start(`p.items[p.active].cab.levels = [{ h: null, cols: [{ kind: 'drawers', w: null, drawers: [0, 1, 2].map(() => ({ h: 'auto', front: null, handle: true })) }] }];`);
   await page.evaluate(() => localStorage.setItem('mp-tryb', 'szczegolowa')); await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1000);
   await zakl('szuflady');
-  const b = page.locator('[data-el="mak-szuf-system"]');
-  ok('zakładka Szuflady: „prowadnice” — V-BOX / V-BOX PUSH II / DXS-3D / DXP-3D PUSH / TANDEMBOX / TANDEMBOX TIP-ON / TANDEMBOX 65 kg / TANDEMBOX 65 kg TIP-ON / TANDEM / TANDEM TIP-ON, zaznaczony V-BOX', (await b.count()) === 10
-    && (await page.locator('[data-el="mak-szuf-system"][data-v="vbox"]').getAttribute('aria-pressed').catch(() => null)) !== 'false', String(await b.count()));
-  await page.locator('[data-el="mak-szuf-system"][data-v="vbox-push"]').click();
-  let p = await czekaj("p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.push && d.handle === false)");
-  ok('„V-BOX PUSH II” — wszystkie szuflady kolumny push, bez uchwytu', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.push && d.handle === false));
-  await page.locator('[data-el="mak-szuf-system"][data-v="dxs"]').click();
-  p = await czekaj("p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'dxs' && !d.push)");
-  ok('„DXS-3D” — skrzynka z płyty, cichy domyk (uchwyt wraca)', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'dxs' && !d.push && d.handle === true)); }
+  /* 2026-12-01: wybór w krokach — boki szuflad (metalowe / z płyty) → prowadnica z grupy → nośność (tylko TANDEMBOX) → otwieranie */
+  const teksty = async (el) => (await page.locator(`[data-el="${el}"]`).allInnerTexts()).map((t) => t.trim());
+  const wcisniety = async (el, v) => (await page.locator(`[data-el="${el}"][data-v="${v}"]`).getAttribute('aria-pressed').catch(() => null)) !== 'false';
+  const kol = "p.items[p.active].cab.levels[0].cols[0].drawers";
+  ok('„boki szuflad”: metalowe / z płyty, zaznaczone metalowe', JSON.stringify(await teksty('mak-szuf-boki')) === JSON.stringify(['metalowe', 'z płyty']) && await wcisniety('mak-szuf-boki', 'metal'),
+    JSON.stringify(await teksty('mak-szuf-boki')));
+  ok('„prowadnice” przy metalowych: V-BOX / TANDEMBOX (bez osobnego „65 kg”), zaznaczony V-BOX', JSON.stringify(await teksty('mak-szuf-system')) === JSON.stringify(['V-BOX', 'TANDEMBOX'])
+    && await wcisniety('mak-szuf-system', 'vbox'), JSON.stringify(await teksty('mak-szuf-system')));
+  ok('„nośność” ukryta przy V-BOX', (await page.locator('[data-el="mak-szuf-nosnosc"]').count()) === 0);
+  ok('„otwieranie”: cichy domyk / push to open (V-BOX PUSH II)', JSON.stringify(await teksty('mak-szuf-otwieranie')) === JSON.stringify(['cichy domyk', 'push to open (V-BOX PUSH II)'])
+    && await wcisniety('mak-szuf-otwieranie', 'domyk'), JSON.stringify(await teksty('mak-szuf-otwieranie')));
+  await page.locator('[data-el="mak-szuf-otwieranie"][data-v="push"]').click();
+  let p = await czekaj(`${kol}.every((d) => d.push && d.handle === false)`);
+  ok('push to open — wszystkie szuflady kolumny V-BOX PUSH II, bez uchwytu', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.push && d.handle === false && !d.system));
+  await page.locator('[data-el="mak-szuf-system"][data-v="tbx"]').click();
+  p = await czekaj(`${kol}.every((d) => d.system === 'tbx')`);
+  ok('TANDEMBOX — push zostaje (TIP-ON), lekkie 30 kg', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'tbx' && d.push && !d.nosnosc));
+  ok('przy TANDEMBOX „nośność”: lekkie (do 30 kg) / ciężkie (do 65 kg), zaznaczone lekkie', JSON.stringify(await teksty('mak-szuf-nosnosc')) === JSON.stringify(['lekkie (do 30 kg)', 'ciężkie (do 65 kg)'])
+    && await wcisniety('mak-szuf-nosnosc', 'tbx'), JSON.stringify(await teksty('mak-szuf-nosnosc')));
+  await page.locator('[data-el="mak-szuf-nosnosc"][data-v="tbx-65"]').click();
+  p = await czekaj(`${kol}.every((d) => d.nosnosc === 65)`);
+  ok('„ciężkie” — TANDEMBOX 65 kg, push dalej', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'tbx' && d.nosnosc === 65 && d.push)
+    && await wcisniety('mak-szuf-system', 'tbx'));
+  await page.locator('[data-el="mak-szuf-otwieranie"][data-v="domyk"]').click();
+  p = await czekaj(`${kol}.every((d) => !d.push)`);
+  ok('cichy domyk — 65 kg zostaje, uchwyt wraca', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.nosnosc === 65 && !d.push && d.handle === true));
+  await page.locator('[data-el="mak-szuf-boki"][data-v="plyta"]').click();
+  p = await czekaj(`${kol}.every((d) => d.system === 'dxs')`);
+  ok('„z płyty” — DXS-3D, cichy domyk (uchwyt), bez nośności', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'dxs' && !d.push && d.handle === true && !d.nosnosc && !d.blum));
+  ok('„prowadnice” przy płycie: DXS-3D / TANDEM', JSON.stringify(await teksty('mak-szuf-system')) === JSON.stringify(['DXS-3D', 'TANDEM']), JSON.stringify(await teksty('mak-szuf-system')));
+  await page.locator('[data-el="mak-szuf-system"][data-v="tandem"]').click();
+  p = await czekaj(`${kol}.every((d) => d.blum)`);
+  ok('TANDEM — skrzynka z płyty Blum', p.items[p.active].cab.levels[0].cols[0].drawers.every((d) => d.system === 'dxs' && d.blum));
+  ok('push przy TANDEM: „push to open (TIP-ON)”', (await teksty('mak-szuf-otwieranie'))[1] === 'push to open (TIP-ON)', JSON.stringify(await teksty('mak-szuf-otwieranie'))); }
 
 /* 2026-11-24 (z przeglądu): wzór z palety przy zaznaczonej szafce wolnostojącej dokłada się na koniec ciągu „szafa” w pokoju,
    a nie zakłada nowej ściany */

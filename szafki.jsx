@@ -2962,6 +2962,18 @@ const naSystemSzuflad = (cab, sys) => {
 };
 /* lista systemow do wyboru (karta szuflady w technicznym, makieta szczegolowa) — wartosc `vbox` / `dxs`, z „-push” — wersja PUSH */
 const MAK_SYSTEMY_SZUF = [["vbox", "V-BOX"], ["vbox-push", "V-BOX PUSH II"], ["dxs", "DXS-3D"], ["dxs-push", "DXP-3D PUSH"], ["tbx", "TANDEMBOX"], ["tbx-push", "TANDEMBOX TIP-ON"], ["tbx-65", "TANDEMBOX 65 kg"], ["tbx-65-push", "TANDEMBOX 65 kg TIP-ON"], ["tandem", "TANDEM"], ["tandem-push", "TANDEM TIP-ON"]];
+/* Wybor prowadnic w dwoch krokach (uzytkownik 2026-12-01: „trzeba rozgraniczyć prowadnice na te z metalowymi bokami i z płyty i te,
+   które są na cichy domyk, i te push to open”): boki szuflady (metalowe / skrzynka z plyty) → prowadnica z grupy → otwieranie (cichy
+   domyk / push to open). Wartosci jak w `MAK_SYSTEMY_SZUF` (podstawa + „-push”). TANDEMBOX 30 / 65 kg to nie osobny typ, tylko
+   nosnosc wybierana po TANDEMBOX (uzytkownik 2026-12-01: „czy ma być na te lekkie rzeczy, czy ciężkie, a nie od razu jako kolejny typ”). */
+const SZUF_BOKI = [["metal", "metalowe"], ["plyta", "z płyty"]];
+const SZUF_PROWADNICE = { metal: [["vbox", "V-BOX", "Sevroll V-BOX 3D Slim — boki stalowe"], ["tbx", "TANDEMBOX", "Blum TANDEMBOX antaro — boki stalowe; nośność 30 albo 65 kg wybierasz niżej"]],
+  plyta: [["dxs", "DXS-3D", "Sevroll DXS-3D — skrzynka z płyty na prowadnicach pod dnem"], ["tandem", "TANDEM", "Blum TANDEM 560F — skrzynka z płyty 17–19 mm na prowadnicach pod dnem"]] };
+const SZUF_NOSNOSC = [["tbx", "lekkie (do 30 kg)", "Blum 578 — NL 270–600"], ["tbx-65", "ciężkie (do 65 kg)", "Blum 576 — NL 450–650, bez wersji N"]];
+const SZUF_PUSH = { vbox: "V-BOX PUSH II", tbx: "TIP-ON BLUMOTION", "tbx-65": "TIP-ON BLUMOTION", dxs: "DXP-3D PUSH", tandem: "TIP-ON" };
+const podstawaSystemu = (v) => String(v || "vbox").replace(/-push$/, "");
+const grupaSystemu = (v) => (/^(dxs|tandem)/.test(podstawaSystemu(v)) ? "plyta" : "metal");
+const rodzinaSystemu = (v) => podstawaSystemu(v).replace(/^tbx-65$/, "tbx");
 const ustawSystemIPush = (d, wybor) => {
   const sys = /^(dxs|tandem)/.test(wybor) ? "dxs" : /^tbx/.test(wybor) ? "tbx" : "vbox", push = /-push$/.test(wybor);
   const out = systemSzuflady(d) === sys ? { ...d } : zmienSystemSzuflady(d, sys);
@@ -2996,7 +3008,8 @@ const ustawPushSzuflady = (d, push) => {
 };
 const zmienSystemSzuflady = (d, sys) => {
   const out = { ...d, h: "auto", backHeight: null, tallBack: false };
-  if (sys === "dxs") { out.system = "dxs"; out.reling = false; out.bezRelingu = false; } else if (sys === "tbx") { out.system = "tbx"; out.reling = false; out.bezRelingu = false; delete out.push; delete out.blum; } else { delete out.system; delete out.nosnosc; delete out.blum; }
+  // nosnosc i zestaw TIP-ON to pola tylko TANDEMBOX — przy innym systemie znikaja (2026-12-01: zostawaly po przejsciu na DXS-3D)
+  if (sys === "dxs") { out.system = "dxs"; out.reling = false; out.bezRelingu = false; delete out.nosnosc; delete out.tiponJ; } else if (sys === "tbx") { out.system = "tbx"; out.reling = false; out.bezRelingu = false; delete out.push; delete out.blum; } else { delete out.system; delete out.nosnosc; delete out.blum; delete out.tiponJ; }
   if (out.nl != null && !nlSystemu(sys).includes(Number(out.nl))) out.nl = null;
   return out;
 };
@@ -26001,11 +26014,29 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       k.c.kind === "drawers" ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, "drzwi-1")) : frontOdc(k, "drzwi-1"))}>usuń szuflady</Btn>] : []), "mak-kolumna"),
       /* system szuflad kolumny w szczegolowej (uzytkownik 2026-11-23: wybor systemu „też w szczegółowej”) — wszystkie szuflady kolumny;
          jak lista przy szufladzie w technicznym (`setDrawerSystem`) */
-      tryb === "szczegolowa" && k.nr == null && k.c.kind === "drawers" && (k.c.drawers || []).length > 0 && wiersz(`sys${k.li}-${k.jA}`, "prowadnice",
-        MAK_SYSTEMY_SZUF.map(([v, l]) => {
-          const ds = k.c.drawers || [], jest = ds.every((d) => wartoscSystemu(d) === v);
-          return <Btn key={v} el="mak-szuf-system" v={v} on={jest} onClick={() => !jest && zmienKol(k.li, k.j, (kk) => { kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); })}>{l}</Btn>;
-        }), "mak-kolumna"),
+      ...(tryb === "szczegolowa" && k.nr == null && k.c.kind === "drawers" && (k.c.drawers || []).length > 0 ? (() => {
+        /* trzy kroki (2026-12-01): boki szuflad → prowadnica z grupy → otwieranie; wszystkie szuflady kolumny naraz */
+        const ds = k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
+        const wszystkie = (pred) => ds.every((d) => pred(wartoscSystemu(d)));
+        const ustaw = (v) => zmienKol(k.li, k.j, (kk) => { kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+        return [
+          wiersz(`sysb${k.li}-${k.jA}`, "boki szuflad", SZUF_BOKI.map(([g, l]) => {
+            const jest = wszystkie((v) => grupaSystemu(v) === g);
+            return <Btn key={g} el="mak-szuf-boki" v={g} on={jest} onClick={() => !jest && ustaw(SZUF_PROWADNICE[g][0][0] + (push0 ? "-push" : ""))}>{l}</Btn>;
+          }), "mak-kolumna"),
+          wiersz(`sys${k.li}-${k.jA}`, "prowadnice", SZUF_PROWADNICE[g0].map(([b, l, opis]) => {
+            const jest = wszystkie((x) => rodzinaSystemu(x) === b);
+            return <span key={b} title={opis}><Btn el="mak-szuf-system" v={b} on={jest} onClick={() => !jest && ustaw(b + (push0 ? "-push" : ""))}>{l}</Btn></span>;
+          }), "mak-kolumna"),
+          rodzinaSystemu(v0) === "tbx" && wiersz(`sysn${k.li}-${k.jA}`, "nośność", SZUF_NOSNOSC.map(([b, l, opis]) => {
+            const jest = wszystkie((x) => podstawaSystemu(x) === b);
+            return <span key={b} title={opis}><Btn el="mak-szuf-nosnosc" v={b} on={jest} onClick={() => !jest && ustaw(b + (push0 ? "-push" : ""))}>{l}</Btn></span>;
+          }), "mak-kolumna"),
+          wiersz(`syso${k.li}-${k.jA}`, "otwieranie", [[false, "cichy domyk"], [true, `push to open (${SZUF_PUSH[b0] || "push"})`]].map(([pu, l]) => {
+            const jest = wszystkie((x) => /-push$/.test(x) === pu);
+            return <Btn key={String(pu)} el="mak-szuf-otwieranie" v={pu ? "push" : "domyk"} on={jest} onClick={() => !jest && ustaw(b0 + (pu ? "-push" : ""))}>{l}</Btn>;
+          }), "mak-kolumna")];
+      })() : []),
       frontyW(k)].filter(Boolean));
     /* „Szuflada + drzwi” (makieta „Dodaj”): jednym przyciskiem; w ukladzie — szuflada u gory / na dole, drzwi 1 / 2,
        „Szuflada typowa” wraca do 170 / 200 mm frontu */
@@ -30688,21 +30719,39 @@ export default function App() {
                               <div key={dr.i} className="flex flex-wrap items-center gap-2" data-el="szuflada-wiersz">
                                 {/* system szuflady: V-BOX (boki metalowe) albo DXS-3D (skrzynka z plyty
                                     na prowadnicach dolnego montazu) — uzytkownik 2026-10-21 */}
-                                <select value={dr.system === "tbx" ? `tbx${dr.nosnosc === 65 ? "-65" : ""}${dr.push ? "-push" : ""}` : dr.system === "dxs" && dr.blum ? (dr.push ? "tandem-push" : "tandem") : `${dr.system || "vbox"}${dr.push ? "-push" : ""}`} data-el="szuflada-system"
+                                <select value={dr.system === "tbx" ? `tbx${dr.push ? "-push" : ""}` : dr.system === "dxs" && dr.blum ? (dr.push ? "tandem-push" : "tandem") : `${dr.system || "vbox"}${dr.push ? "-push" : ""}`} data-el="szuflada-system"
                                   title="System szuflady: V-BOX — boki metalowe, DXS-3D — skrzynka z płyty na prowadnicach pod dnem; PUSH — push to open (bez uchwytu): V-BOX 3D Slim PUSH II, DXP-3D Synchro (NL do 550)"
-                                  onChange={(e) => setDrawerSystem(lv.i, jA, dr.i, e.target.value)}
+                                  onChange={(e) => setDrawerSystem(lv.i, jA, dr.i, /^tbx/.test(e.target.value) && dr.system === "tbx" && dr.nosnosc === 65 ? e.target.value.replace(/^tbx/, "tbx-65") : e.target.value)}
                                   className="rounded border border-stone-300 bg-white px-1 py-1 text-[11px] focus:border-teal-600 focus:outline-none">
-                                  <option value="vbox">V-BOX</option>
-                                  <option value="vbox-push">V-BOX PUSH II</option>
-                                  <option value="dxs">DXS-3D</option>
-                                  <option value="dxs-push">DXP-3D PUSH</option>
-                                  <option value="tbx">TANDEMBOX</option>
-                                  <option value="tbx-push">TANDEMBOX TIP-ON</option>
-                                  <option value="tbx-65">TANDEMBOX 65 kg</option>
-                                  <option value="tbx-65-push">TANDEMBOX 65 kg TIP-ON</option>
-                                  <option value="tandem">TANDEM (17–19 mm)</option>
-                                  <option value="tandem-push">TANDEM TIP-ON (17–19 mm)</option>
+                                  {/* grupy (2026-12-01): boki metalowe / skrzynka z plyty × cichy domyk / push to open */}
+                                  <optgroup label="Boki metalowe — cichy domyk">
+                                    <option value="vbox">V-BOX</option>
+                                    <option value="tbx">TANDEMBOX</option>
+                                  </optgroup>
+                                  <optgroup label="Boki metalowe — push to open">
+                                    <option value="vbox-push">V-BOX PUSH II</option>
+                                    <option value="tbx-push">TANDEMBOX TIP-ON</option>
+                                  </optgroup>
+                                  <optgroup label="Skrzynka z płyty — cichy domyk">
+                                    <option value="dxs">DXS-3D</option>
+                                    <option value="tandem">TANDEM (17–19 mm)</option>
+                                  </optgroup>
+                                  <optgroup label="Skrzynka z płyty — push to open">
+                                    <option value="dxs-push">DXP-3D PUSH</option>
+                                    <option value="tandem-push">TANDEM TIP-ON (17–19 mm)</option>
+                                  </optgroup>
                                 </select>
+                                {/* TANDEMBOX: nosnosc po wyborze systemu (2026-12-01) — 30 kg (578) albo 65 kg (576, NL od 450) */}
+                                {dr.system === "tbx" && (
+                                  <label className="flex shrink-0 items-center gap-1" data-el="szuflada-nosnosc" title="Nośność prowadnic TANDEMBOX: lekkie — Blum 578 (do 30 kg), ciężkie — Blum 576 (do 65 kg, NL od 450)">
+                                    <span className="text-[11px] text-stone-500">nośność</span>
+                                    <select value={dr.nosnosc === 65 ? "65" : "30"} onChange={(e) => setDrawerSystem(lv.i, jA, dr.i, `tbx${e.target.value === "65" ? "-65" : ""}${dr.push ? "-push" : ""}`)}
+                                      className="rounded border border-stone-300 bg-white px-1 py-1 text-[11px] focus:border-teal-600 focus:outline-none">
+                                      <option value="30">lekkie — do 30 kg</option>
+                                      <option value="65">ciężkie — do 65 kg</option>
+                                    </select>
+                                  </label>
+                                )}
                                 {/* TANDEMBOX TIP-ON BLUMOTION: zestaw wg wagi szuflady (katalog Blum s. 408) — domyslnie do 20 kg (2026-11-24) */}
                                 {dr.system === "tbx" && dr.push && dr.tiponJ && (
                                   <label className="flex shrink-0 items-center gap-1" data-el="tipon-udzwig"

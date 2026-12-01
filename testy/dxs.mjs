@@ -236,6 +236,29 @@ const vb = (o = {}) => ({ h: 'auto', front: null, handle: true, ...o });
 await seed(projekt([[szafka('V', { levels: [{ h: null, cols: [szuf([vb(), vb()])] }] })]]));
 ok('wiersz szuflady ma wybór systemu (domyślnie V-BOX)', await page.locator('[data-el="szuflada-system"]').count() === 2
   && (await page.locator('[data-el="szuflada-system"]').first().inputValue()) === 'vbox');
+/* 2026-12-01: lista w grupach boki × otwieranie, TANDEMBOX bez osobnego „65 kg” — nośność osobnym polem */
+{ const grupy = await page.locator('[data-el="szuflada-system"]').first().locator('optgroup').evaluateAll((g) => g.map((x) => x.label + ': ' + [...x.querySelectorAll('option')].map((o) => o.textContent).join(', ')));
+  ok('lista systemów w grupach: boki metalowe / skrzynka z płyty × cichy domyk / push to open, bez „TANDEMBOX 65 kg”', JSON.stringify(grupy) === JSON.stringify([
+    'Boki metalowe — cichy domyk: V-BOX, TANDEMBOX', 'Boki metalowe — push to open: V-BOX PUSH II, TANDEMBOX TIP-ON',
+    'Skrzynka z płyty — cichy domyk: DXS-3D, TANDEM (17–19 mm)', 'Skrzynka z płyty — push to open: DXP-3D PUSH, TANDEM TIP-ON (17–19 mm)']), JSON.stringify(grupy));
+  ok('pole „nośność” tylko przy TANDEMBOX (V-BOX — brak)', (await page.locator('[data-el="szuflada-nosnosc"]').count()) === 0);
+  const sz0 = () => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers;
+  const ostatnia = () => page.locator('[data-el="szuflada-system"]').last();
+  await ostatnia().selectOption('tbx'); await page.waitForTimeout(600);
+  await czekajZapis(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers[0].system === 'tbx');
+  ok('TANDEMBOX — pole „nośność”: lekkie — do 30 kg / ciężkie — do 65 kg (zaznaczone lekkie)', (await page.locator('[data-el="szuflada-nosnosc"]').count()) === 1
+    && (await page.locator('[data-el="szuflada-nosnosc"] select').inputValue()) === '30'
+    && JSON.stringify(await page.locator('[data-el="szuflada-nosnosc"] option').allInnerTexts()) === JSON.stringify(['lekkie — do 30 kg', 'ciężkie — do 65 kg']));
+  await page.locator('[data-el="szuflada-nosnosc"] select').selectOption('65'); await page.waitForTimeout(600);
+  await czekajZapis(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers[0].nosnosc === 65);
+  ok('„ciężkie” — TANDEMBOX 65 kg, lista dalej pokazuje „TANDEMBOX”', (await page.evaluate(sz0))[0].nosnosc === 65 && (await ostatnia().inputValue()) === 'tbx');
+  await ostatnia().selectOption('tbx-push'); await page.waitForTimeout(600);
+  await czekajZapis(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers[0].push === true);
+  ok('TANDEMBOX TIP-ON z listy — nośność 65 zostaje', (await page.evaluate(sz0))[0].nosnosc === 65 && (await page.evaluate(sz0))[0].push === true, JSON.stringify((await page.evaluate(sz0))[0]));
+  await ostatnia().selectOption('vbox'); await page.waitForTimeout(600);
+  await czekajZapis(() => !JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers[0].system);
+  ok('powrót na V-BOX — bez nośności i push, pole „nośność” znika', !('nosnosc' in (await page.evaluate(sz0))[0]) && !(await page.evaluate(sz0))[0].push
+    && (await page.locator('[data-el="szuflada-nosnosc"]').count()) === 0); }
 await page.locator('[data-el="szuflada-system"]').first().selectOption('dxs'); await page.waitForTimeout(600);
 await czekajZapis(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0].drawers.some((d) => d.system === 'dxs'));
 z = await zapis();

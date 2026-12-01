@@ -142,16 +142,26 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 
 - **Obliczenia**: `computeGeo`, kolumna szuflad (gałąź V-BOX, `szufladaDxs`); stałe `VBOX`, `DXS`, `SZUFLADA_ZAPAS`, `BACK_CLEAR`, `MIN_DOCIECIE`.
 - **Interfejs**: `setColKind`, `addDrawer`, `setDrawerSystem`; przyciski w `NoteLine` (`fixh`, `fixnl`, `fixback`, `szufmniej`, `szufdxs`, `szufsys`, `reling…`, `zwieksz60`) i `przyciskiSzuflad` w `App`.
+- **Wybór systemu w krokach** (użytkownik 2026-12-01: „rozgraniczyć prowadnice na te z metalowymi bokami i z płyty i te, które są na cichy
+  domyk, i te push to open”; „TANDEMBOX zwykły czy 65 kg to późniejszy wybór … a nie od razu jako kolejny typ”). Makieta szczegółowa,
+  zakładka Szuflady, dla całej kolumny: **boki szuflad** metalowe / z płyty (`mak-szuf-boki`; zmiana grupy — pierwsza prowadnica grupy,
+  otwieranie zostaje) → **prowadnice** z grupy: V-BOX / TANDEMBOX albo DXS-3D / TANDEM (`mak-szuf-system`) → **nośność** tylko przy
+  TANDEMBOX: lekkie (do 30 kg, 578) / ciężkie (do 65 kg, 576) (`mak-szuf-nosnosc`) → **otwieranie** cichy domyk / push to open
+  z nazwą wersji push (V-BOX PUSH II, TIP-ON BLUMOTION, DXP-3D PUSH, TIP-ON; `mak-szuf-otwieranie`). W technicznym lista przy szufladzie
+  w grupach „Boki metalowe / Skrzynka z płyty — cichy domyk / push to open”, przy TANDEMBOX osobne pole „nośność”
+  (`szuflada-nosnosc`). Stałe `SZUF_BOKI`, `SZUF_PROWADNICE`, `SZUF_NOSNOSC`, `SZUF_PUSH`; `grupaSystemu`, `rodzinaSystemu`,
+  `podstawaSystemu`; zapis jak dotąd przez `ustawSystemIPush` (wartości z `MAK_SYSTEMY_SZUF`). Przejście z TANDEMBOX na inny system
+  zdejmuje `nosnosc` i zestaw TIP-ON (`tiponJ`) — wcześniej zostawały przy DXS-3D.
 - **Push to open** (użytkownik 2026-11-23; katalog Sevroll 2026 w `instrukcje/`): przy szufladzie (technicznie) albo dla całej kolumny
-  w makiecie szczegółowej (zakładka Szuflady, „prowadnice”, `mak-szuf-system`) wybór „V-BOX PUSH II” albo „DXP-3D PUSH”
+  w makiecie szczegółowej (zakładka Szuflady, „otwieranie” — „push to open”, `mak-szuf-otwieranie`) wybór „V-BOX PUSH II” albo „DXP-3D PUSH”
   (`drawer.push`, `ustawPushSzuflady` — zdejmuje uchwyt, przy DXP NL > 550 wraca na auto; powrót do cichego domyku oddaje uchwyt).
   Skrzynka i wiercenia jak w wersji z cichym domykiem; DXP-3D tylko NL 250–550 (`nlSystemu(sys, push)`). Zamówienie: prowadnice PUSH II /
   DXP-3D PUSH, przy V-BOX PUSH II z frontem szerszym niż 500 mm drążek synchronizujący (LS = LW − 106 z 1100 mm, 11 zł) i 2 kpl. mocowań
   na drążek (10 zł) — użytkownik 2026-11-23: „przy 550 był problem, także powyżej 500”. Uwaga: front co najmniej
   4 mm od korpusu (DXP 3–5 mm) — w programie tylko w uwadze, rysunek bez szczeliny. Osobnego odbojnika tip-on przy szufladach nie ma:
   z cichym domykiem nie działa („miękki domyk **lub** system PUSH”).
-- **Blum TANDEMBOX antaro** (użytkownik 2026-11-23; `instrukcje/blum/`, odczyt w `instrukcje/SPIS.md`): system „TANDEMBOX” / „TANDEMBOX 65 kg”
-  przy szufladzie (technicznie) i dla kolumny w makiecie szczegółowej. Liczy się jak V-BOX (`boxSystemu` — te same obliczenia, tabela `TBX`):
+- **Blum TANDEMBOX antaro** (użytkownik 2026-11-23; `instrukcje/blum/`, odczyt w `instrukcje/SPIS.md`): system „TANDEMBOX” (nośność 30 / 65 kg —
+  osobne pole po wyborze TANDEMBOX, 2026-12-01) przy szufladzie (technicznie) i dla kolumny w makiecie szczegółowej. Liczy się jak V-BOX (`boxSystemu` — te same obliczenia, tabela `TBX`):
   - wysokości N / M / K / C / D — klasa = najmniejszy front (góra boku, przy C i D góra tyłu — decyzja użytkownika): 79,5 / 95,5 / 127,5 / 176 / 208;
     góra skrzynki nad dołem szyny 79,5 / 95,5 / 127,5 / 189 / 221 (przestrzeń Blum 82,5 … 224 minus 3), luz nad nią 3 mm (Blum);
   - spód dna i tyłu 9 mm nad dołem szyny (użytkownik); tył z płyty 69 / 84 / 116 / 167 / 199 mm, dno LW − 75 × NL − 24, tył LW − 87;

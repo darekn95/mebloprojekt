@@ -1520,3 +1520,7 @@ MA brać `offsetSzafki` (albo `c.offset` z `assemblyParts` / `c.off` z `worktopL
 wyższa z sąsiadów) — w `maskowniceZaCiagiem` (D, chyba że `sprzetCiagu.dReczna`) i w `wyrownanieOffsety` (offset = final offset sąsiada; liczone
 we wszystkich ciągach z maskownicą, także „korpus”). Normalizacja działa w `naprawProjekt` (wczytanie, każda zmiana) — skrypty w node muszą
 wołać `naprawProjekt(loadProject(...))`, inaczej widzą starą głębokość z zapisu.
+[CLAUDE-CHANGE] 2026-12-01 (użytkownik): wybór systemu szuflad w krokach — boki (metalowe / z płyty) → prowadnica z grupy → nośność (tylko
+TANDEMBOX, 30 / 65 kg) → otwieranie (cichy domyk / push). Stałe `SZUF_BOKI`, `SZUF_PROWADNICE`, `SZUF_NOSNOSC`, `SZUF_PUSH` przy
+`ustawSystemIPush`; wartości dalej z `MAK_SYSTEMY_SZUF` (10 — akcja `sysszuf` i testy). Nowy system dla tej samej listy dopisuj do
+`MAK_SYSTEMY_SZUF`, do grupy w `SZUF_PROWADNICE` i do `<optgroup>` w technicznym (`szuflada-system`).
