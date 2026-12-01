@@ -191,6 +191,21 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
 
 Zakres „Ciąg” ma widok „Z boku” — przekrój ściany: od ściany głębokość, od podłogi wysokość. Każdy inny profil szafki (głębokość, wysokość, zawieszenie) rysuje się raz, wyższe pod spodem; szafki stoją licem równo (lico ciągu jak przy blacie), fronty nakładane 2 mm przed korpusem. Do tego cokół, nóżki, blat roboczy, ciąg górny i ściana (przełączniki „Ukryj blat” / „Ukryj ścianę”). Wymiary: „z frontem” każdego piętra, „blat N (M przed frontem)”, łańcuch wysokości i wysokość całkowita. Zabudowa z rogami tego widoku nie ma (nie ma jednego boku).
 
+## Wyrównanie szafek o różnej głębokości (2026-12-01)
+
+Przy ciągu do wyboru (karta „Ciąg meblowy” — „Wyrównanie szafek o różnej głębokości”; makieta, zakładka Ciąg — „Wyrównanie szafek”;
+`run.wyrownanie`). Użytkownik: „a kto powiedział, że mają mieć wspólne lico, a nie plecy?”, „do wyboru … czy korpusy mają być równo,
+czy fronty — jak w jednej mamy fronty wewnętrzne, a w innej zewnętrzne, to przy równym licu nie może być uskoków”.
+- **korpusy w linii** (domyślnie, jak dotąd) — lica korpusów w jednej linii; głębsza szafka odsuwa pozostałe od ściany (ostrzeżenie
+  z przyciskami); fronty nakładane wystają 20 mm przed wpuszczane. Słupek głębszy — wyjątek „tył przy ścianie” jak dotąd.
+- **fronty w linii** — lica frontów w jednej linii: szafka z frontami wpuszczanymi wychodzi do przodu o strefę drzwi nakładanych
+  (grubość frontu + 2 mm luzu), bez uskoku. Np. słupki 600 z drzwiami nakładanymi i biurko 620 z wpuszczanymi — wszystko tyłem do ściany,
+  fronty równo na 623 mm.
+- **plecy przy ścianie** — każda szafka tyłem do ściany (odstęp ciągu albo własny), głębsza wystaje frontem, płytsza jest cofnięta;
+  przy szafce innej głębokości informacja (bez ostrzeżenia o odsuwaniu).
+Liczone jako wysunięcie szafki (`offsetSzafki` = własne wysunięcie z karty + wyrównanie ciągu, `wyrownajCiag`) — z niego biorą położenie
+rzut, 3D, blat, wspólne dno, cofnięcie nóżek pod cokołem i kontrole. Pozycje bez korpusu (maskownica, zmywarka) się nie przesuwają.
+
 ## Maskownica boku (2026-11-22)
 
 Zakładka „Wzmocnienia” (makieta szczegółowa) przy szafce w ciągu: „maskownica boku — z lewej / z prawej” (użytkownik: „płyta na zewnątrz

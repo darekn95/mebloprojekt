@@ -69,6 +69,7 @@ Narożnik · Cokół · Blat · Wieszanie. Pusta podsekcja się nie pokazuje.
 | Należy do ciągu | `item.runId` |
 | Wysunięcie tej szafki z lica | `item.offset` |
 | Odsunięcie tej szafki od ściany (dół / blat) | `item.wallGap = { bottom, top }`; `null` = jak ciąg; rozwiązuje `wallGapOf(run, item)` |
+| Wyrównanie szafek o różnej głębokości: korpusy w linii / fronty w linii / plecy przy ścianie (2026-12-01; makieta — zakładka Ciąg, `mak-wyrownanie`) | `run.wyrownanie` (`"front"` / `"plecy"`, brak = korpusy), `data-el="wyrownanie-ciagu"`; `wyrownanieCiagu(run)`, przesunięcia `wyrownajCiag` → `offsetSzafki(project, i)` (własne + z wyrównania; w `assemblyParts`, `worktopLevel` — `c.off`, `cabDoGeo` — nóżki, `runBottom`) |
 | Odsunięcie od ściany (dół / blat) | `run.wallGap = { bottom, top }`; `top: null` = jak na dole; wchodzi do `runFrontDepth` (rzut, 3D, róg); widok z boku rysuje ścianę (`data-el="sciana"`), uwagi: `wallGapMsgs`; szafka w L odsuwa się od ściany sąsiada o jego odstęp (`pair.odSasiada`) |
 | Nazwa ciągu | `run.name` |
 | Długość ściany | `run.wallW` (efektywna: `runWallW`) |
@@ -738,6 +739,7 @@ pauzy w teście). Nowy test: `import pw from './pw.mjs';`.
 | `rysrog` | rysunki narożnika: front na bok z luzem, zawiasy, rzut z góry, tył, nóżki ramienia |
 | `blatrog` / `blatrys` / `blat` / `blatciag` | blat roboczy: róg, rysunki, ciąg, wieniec |
 | `okucia3` | liczby okuc z wymiaru: klipsy, trójkąty, fix, zawiasy 165°/90°; tabela GTV dla 165° (skrzydło 579 × 1994 mm: 5, na zwykłym zawiasie 4) |
+| `wyrownanie` | wyrównanie szafek w ciągu (2026-12-01): przełącznik w karcie ciągu (3 opcje, domyślnie korpusy, podpowiedź), zapis `run.wyrownanie`, uwaga przy głębszym biurku przy plecach, powrót zdejmuje pole; makieta: przyciski w zakładce Ciąg, „fronty w linii” cofa słupki do ściany w rzucie |
 | `lakier` | lakierowanie MDF (2026-11-26): karta w „Płyty”, skrót „Fronty i opaski”, kolor, lista „Do lakierni” zamiast drzwi w tabeli płyt, rozkrój bez MDF, uwaga, wycena 0,426 m² × 400 zł, grubość 22 (fronty odłączone od korpusu), cokół ciągu tylko przy wszystkich szafkach, „Wszystko” — w rozkroju HDF; makieta: blok w karcie; maskownica boku „gł. 620 (600 + 20)” i podpowiedź |
 | `bryla3d` | co widać na wierzchu w 45° i 3D: blat, maskownice, uchwyty; nóżki; zero wymuszeń kolejności z ośmiu stron |
 | `wyslij` | przycisk „Wyślij do Claude”: bez magazynu go nie ma, z atrapą zapisuje pełny projekt |

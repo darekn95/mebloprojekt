@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -1788,6 +1788,30 @@ console.log('\n== 2026-11-24: „Półki poza zawiasami” — przycisk przy ost
   const c3 = JSON.parse(JSON.stringify(cab)); c3.levels[0].cols[0].shelfTargets = [null, null, null, null];
   const g3 = G.computeGeo(c3, M0);
   ok('bez kolizji (4 półki): bez przycisku', !G.przyciskPolekZawiasy(g3.msgs, 3, c3, M0).some((m) => /polkizaw/.test(m.text)));
+}
+
+console.log('\n== 2026-12-01: wyrównanie szafek w ciągu — korpusy / fronty / plecy (wybór użytkownika) ==');
+{
+  const M0 = G.defaultMaterials;
+  const kol = (o = {}) => ({ kind: 'doors', doors: 1, w: null, shelfTargets: [null], ...o });
+  const SZ = (name, D, o = {}) => ({ cab: { name, W: 600, H: 2000, D, legs: { on: false }, plinth: { on: true, height: 100, mode: 'under', setback: 0 }, levels: [{ h: null, cols: [kol()] }], ...o }, runId: 'c1' });
+  const P = (w, items) => G.loadProject({ name: 'W', active: 0, prices: {}, items,
+    runs: [{ id: 'c1', name: 'Ściana', wallW: null, gap: 0, mountY: 0, H: 2000, D: 600, plinth: { on: true, height: 100, mode: 'under', setback: 0 }, worktop: false, corner: null, ...(w ? { wyrownanie: w } : {}) }] });
+  const uklad = (Q) => { const n = G.projectLayout(Q).info.get('c1');
+    return n.g.cabs.map((c) => ({ tyl: Math.round(n.depth + c.offset - c.geo.glebOdSciany), lico: Math.round(n.depth + c.offset + (c.cab.frontMode === 'inset' ? 0 : c.geo.tf + 2)) })); };
+  const its = () => [SZ('Słupek', 600), SZ('Biurko', 620, { frontMode: 'inset' }), SZ('Słupek 2', 600)];
+  const k = uklad(P(null, its())), f = uklad(P('front', its())), pl = uklad(P('plecy', its()));
+  ok('korpusy w linii (domyślnie, jak dotąd): głębsze biurko odsuwa słupki 20 mm od ściany', G.wyrownanieCiagu({}) === 'korpus' && k[0].tyl === 20 && k[1].tyl === 0 && k[2].tyl === 20, JSON.stringify(k));
+  ok('fronty w linii: biurko z frontem wpuszczanym wychodzi o 20 — wszystko tyłem do ściany, lica 623 bez uskoku', f.every((q) => q.tyl === 0) && f.every((q) => q.lico === 623), JSON.stringify(f));
+  ok('plecy przy ścianie: każda szafka tyłem do ściany', pl.every((q) => q.tyl === 0), JSON.stringify(pl));
+  const its2 = () => [SZ('A', 600), SZ('B', 500), SZ('C', 600, { frontMode: 'inset' })];
+  const p2 = uklad(P('plecy', its2())), f2 = uklad(P('front', its2()));
+  ok('plecy: płytsza (500) cofnięta frontem o 100, tył przy ścianie', p2.every((q) => q.tyl === 0) && p2[0].lico - p2[1].lico === 100, JSON.stringify(p2));
+  ok('fronty: korpusy 600 nakładana i wpuszczana — wpuszczana wysunięta o 20 (lico równe), tył 20 dalej od ściany', f2[0].lico === f2[2].lico && f2[2].tyl - f2[0].tyl === 20
+    && G.offsetSzafki(P('front', its2()), 2) === 20 && G.offsetSzafki(P(null, its2()), 2) === 0, JSON.stringify(f2));
+  const Q = P('plecy', its()); Q.items[1].offset = 15;
+  ok('własne wysunięcie z karty dodaje się do wyrównania', G.offsetSzafki(Q, 1) === 15 && G.offsetSzafki(Q, 0) === -20);
+  ok('wczytanie projektu zachowuje wyrównanie (front / plecy), inne wartości — korpusy', P('front', its()).runs[0].wyrownanie === 'front' && !('wyrownanie' in P('xx', its()).runs[0]));
 }
 
 console.log('\n== 2026-11-26: lakierowanie — MDF lakierowany przy szafce, poza rozkrojem i okleiną ==');

@@ -2805,6 +2805,8 @@ const migrateRun = (r) => ({
   name: typeof r.name === "string" && r.name.trim() ? r.name : "Ciąg",
   wallW: Number(r.wallW) > 0 ? Math.round(Number(r.wallW)) : null,
   gap: Math.max(0, Math.round(Number(r.gap) || 0)),
+  // wyrownanie szafek o roznej glebokosci (2026-12-01): korpusy (domyslnie) / fronty / plecy
+  ...(r.wyrownanie === "front" || r.wyrownanie === "plecy" ? { wyrownanie: r.wyrownanie } : {}),
   H: Number(r.H) > 0 ? Math.round(Number(r.H)) : null,
   D: Number(r.D) > 0 ? Math.round(Number(r.D)) : null,
   plinth: r.plinth && typeof r.plinth === "object" ? { ...r.plinth } : null,
@@ -9841,7 +9843,7 @@ const assemblyParts = (project, runs, ref) =>
         // odstep od sciany przy podlodze i pod blatem — ciagu albo wlasny szafki
         wallGap: wallGapOf(run, it),
         // wysuniecie (+) albo cofniecie (-) z lica ciagu
-        offset: Math.round(Number(it.offset) || 0),
+        offset: offsetSzafki(project, index),
         base: mount + Math.max(plinthH, legBelow) + dolGornej(it.cab),
         name: (it.cab.name || "").trim(),
         frontColor: it.cab.realColors && it.cab.frontSameAsBoard !== false
@@ -9853,6 +9855,51 @@ const assemblyParts = (project, runs, ref) =>
     });
     return { run, gap, mount, cabs, total: x };
   });
+
+/* Wyrownanie szafek o roznej glebokosci w ciagu (uzytkownik 2026-12-01: „a kto powiedział, że mają mieć wspólne lico, a nie plecy?”
+   — „powinno być do wyboru … czy korpusy mają być równo, czy fronty; jak w jednej mamy fronty wewnętrzne, a w innej zewnętrzne,
+   to przy równym licu nie może być uskoków”). `run.wyrownanie`:
+   - "korpus" (domyslnie, jak dotad) — lica korpusow w linii, glebsza szafka odsuwa reszte od sciany;
+   - "front" — lica frontow w linii: szafka z frontami wpuszczanymi wychodzi do przodu o strefe drzwi nakladanych (grubosc frontu + luz),
+     zeby nie bylo uskoku;
+   - "plecy" — kazda szafka tylem do sciany (odstep ciagu / wlasny), glebsza wystaje frontem.
+   Liczone jako wysuniecie szafki (`c.offset`, do wlasnego wysuniecia z karty) — z niego korzysta wszystko dalej: lico ciagu, rzut, 3D,
+   blat, kolizje otwierania. */
+const WYROWNANIA = [["korpus", "korpusy w linii"], ["front", "fronty w linii"], ["plecy", "plecy przy ścianie"]];
+const wyrownanieCiagu = (run) => (run && (run.wyrownanie === "front" || run.wyrownanie === "plecy") ? run.wyrownanie : "korpus");
+const strefaFrontu = (c) => (c.cab.sprzetCiagu || c.geo.bezKorpusu ? null : c.cab.frontMode === "inset" ? 0 : Math.round((c.geo.tf || 0) + HINGE_PLAY));
+const wyrownajCiag = (run, cabs) => {
+  const w = wyrownanieCiagu(run);
+  if (w === "korpus" || cabs.length < 2) return;
+  if (w === "plecy") {
+    const zSciany = (c) => (c.wallGap ? c.wallGap.bottom : 0) + c.geo.glebOdSciany;
+    const maks = Math.max(...cabs.map(zSciany));
+    cabs.forEach((c) => { c.offset += Math.round(zSciany(c) - maks); c.wyrownanie = Math.round(zSciany(c) - maks); });
+    return;
+  }
+  const strefy = cabs.map(strefaFrontu).filter((v) => v != null);
+  if (!strefy.length) return;
+  const maks = Math.max(...strefy);
+  cabs.forEach((c) => { const sf = strefaFrontu(c); if (sf == null) return; c.offset += maks - sf; c.wyrownanie = maks - sf; });
+};
+/* Przesuniecia z wyrownania ciagu dla calego projektu (szafka → mm), zapamietane przy projekcie. Geometria bez wyrownania
+   (`cabDoGeo(…, true)`), bo samo wyrownanie zmienia tylko polozenie (i cofniecie nozek pod cokolem), nie glebokosc ani front. */
+const wyrCache = new WeakMap();
+const wyrownanieOffsety = (project) => {
+  if (wyrCache.has(project)) return wyrCache.get(project);
+  const m = new Map();
+  wyrCache.set(project, m);
+  (project.runs || []).forEach((run) => {
+    if (wyrownanieCiagu(run) === "korpus") return;
+    const list = runItems(project, run.id).map(({ it, i }) => ({ cab: it.cab, index: i, offset: 0, wallGap: wallGapOf(run, it),
+      geo: computeGeo(cabDoGeo(project, it, true), it.mat) }));
+    wyrownajCiag(run, list);
+    list.forEach((c) => { if (c.offset) m.set(c.index, c.offset); });
+  });
+  return m;
+};
+// wysuniecie szafki z lica ciagu: wlasne (karta) + z wyrownania ciagu
+const offsetSzafki = (project, i) => Math.round(Number(((project.items || [])[i] || {}).offset) || 0) + (wyrownanieOffsety(project).get(i) || 0);
 
 /* Ciag za rogiem bywa pusty — ramie i cokol trzeba narysowac, a koloru plyty
    ani wzoru slojow nie ma z czego wziac. Bierzemy je wtedy z pierwszej szafki,
@@ -18855,7 +18902,7 @@ const worktopLevel = (project, run) => {
   let x = 0;
   const cabs = list.map(({ it, i }, k) => {
     const geo = computeGeo(it.cab, it.mat);
-    const o = { it, idx: i, geo, x0: x, x1: x + geo.W, y: cabTopY(it.cab, geo) };
+    const o = { it, idx: i, geo, x0: x, x1: x + geo.W, y: cabTopY(it.cab, geo), off: offsetSzafki(project, i) };
     x += geo.W;
     if (k < list.length - 1) x += gap;
     return o;
@@ -18917,11 +18964,11 @@ const runTopLiczy = (project, run, bezRogu = false) => {
     const glOd = (c) => c.geo.glebOdSciany ?? c.geo.carcassDepth;
     /* lico liczone od sciany (jak w `projectLayout`): szafka z wlasna szpara (slupek dosuniety do sciany, 2026-11-22) — glebsza o szpare,
        ktorej nie ma, stoi w tym samym licu i nie odsuwa reszty */
-    const licoOdSc = Math.max(...lvl.cabs.map((c) => wallGapOf(run, c.it).top + glOd(c) - (Number(c.it.offset) || 0)));
+    const licoOdSc = Math.max(...lvl.cabs.map((c) => wallGapOf(run, c.it).top + glOd(c) - (c.off ?? (Number(c.it.offset) || 0))));
     lvl.pod.forEach((c) => {
       // od sciany do lica korpusu razem z plecami przybijanymi (szafka stoi o nie dalej)
       const odSciany = wallGapOf(run, c.it).top;
-      const gl = Math.round(licoOdSc - odSciany + (Number(c.it.offset) || 0));
+      const gl = Math.round(licoOdSc - odSciany + (c.off ?? (Number(c.it.offset) || 0)));
       /* Front wpuszczany siedzi w obrysie korpusu — przed korpus nie wychodzi
          ani on, ani szczelina przy zawiasach. Liczone zawsze jak nakladany,
          blat 600 przy D580 robil sie 1200 (audyt GPT N48). Kolumna szuflad
@@ -19657,7 +19704,7 @@ const runBottom = (project, run) => {
   /* Ta sama glebokosc to za malo — szafka wysunieta z lica stoi dalej od sciany, wiec jedno
      prostokatne dno nie jest dnem obu (audyt GPT N133: 1220 × 500 pod szafkami przesunietymi
      o 100 mm, wlasne dna zdjete z zamowienia). */
-  const wys = [...new Set(ujete.map(({ it }) => Math.round(Number(it.offset) || 0)))];
+  const wys = [...new Set(ujete.map(({ i }) => offsetSzafki(project, i)))];
   if (wys.length > 1) return odp(`szafki są różnie wysunięte z lica (${listPl(wys.map(fmt))} mm) — jedno prostokątne dno nie obejmie wszystkich`);
   // pelna tozsamosc plyty — takze dekor (audyt GPT N154: Oak i Ash o tej samej nazwie i kolorze dawaly jedno dno)
   const kl = [...new Set(ujete.map(({ it }) => tozsamoscPlyty(migrateMat(it.mat).board)))];
@@ -19825,12 +19872,15 @@ const NA_PODLODZE = new WeakMap();
 /* Szafka wysunieta z lica (`item.offset`, np. slupek 600 w ciagu 560) w ciagu z cokolem: cokol ciagu idzie prosto po licu
    reszty szafek, wiec jej przedni rzad nozek cofa sie o wysuniecie (`cab.nozkiCofnij` w `computeGeo`) — inaczej nozki
    staly w plycie cokolu (audyt projektu uzytkownika 2026-11-12: „cokół 18 × 100 × 2454 × noga 40 × 40 × 100”). */
-const cabDoGeo = (project, it) => {
+const cabDoGeo = (project, it, bezWyrownania = false) => {
   if (!it || !it.cab) return it && it.cab;
   const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
   const stoi = ciagStoi(run) && !it.cab.naPodlodze;
   const pl = run && (run.plinth || it.cab.plinth);
-  const off = run && Number(it.offset) > 0 && pl && pl.on && it.cab.legs && it.cab.legs.on ? Math.round(Number(it.offset)) : 0;
+  // wysuniecie razem z wyrownaniem ciagu (2026-12-01) — `bezWyrownania` przy liczeniu samego wyrownania (bez zapetlenia)
+  const offIt = !run ? 0 : bezWyrownania || wyrownanieCiagu(run) === "korpus" ? Math.round(Number(it.offset) || 0)
+    : (() => { const ix = (project.items || []).indexOf(it); return ix >= 0 ? offsetSzafki(project, ix) : Math.round(Number(it.offset) || 0); })();
+  const off = run && offIt > 0 && pl && pl.on && it.cab.legs && it.cab.legs.on ? offIt : 0;
   const bl = !!(run && run.worktop && it.cab.sprzetCiagu);   // pozycja ciagu z blatem — „wystaje przed blat” liczy ciag
   if (!stoi && !off && !bl) return it.cab;
   let m = NA_PODLODZE.get(it.cab);
@@ -20093,11 +20143,20 @@ const runCabMsgs = (run, c, inne = [], poz = null) => {   // poz: { idx, offset,
   const dEf = Math.round(c.D) - dSzpary;
   const roznD = run.D != null ? dEf - run.D : 0;
   const slupekGl = roznD > 0 && (c.slupek || c.H > 1500);
-  if (slupekGl && poz && Math.round(Number(poz.offset) || 0) >= roznD) {
+  /* wyrownanie ciagu (2026-12-01): przy „plecach przy ścianie” kazda szafka stoi tylem do sciany — glebsza wystaje frontem,
+     niczego nie odsuwa; przy „frontach w linii” szafka z frontami wpuszczanymi wychodzi o strefe drzwi nakladanych */
+  const wyrC = wyrownanieCiagu(run);
+  if (wyrC === "plecy" && run.D != null && dEf !== run.D && !(slupekGl && poz && poz.rt && poz.rt.worktop)) {
+    out.push({ level: "info", text: dEf > run.D
+      ? `Głębokość ${fmt(c.D)} mm — o ${fmt(dEf - run.D)} mm głębsza niż ciąg (${fmt(run.D)} mm). Ciąg ma plecy przy ścianie, więc ta szafka wystaje frontem o ${fmt(dEf - run.D)} mm przed pozostałe — nic się nie odsuwa od ściany. Fronty w linii — zmień wyrównanie w karcie ciągu.`
+      : `Głębokość ${fmt(c.D)} mm — o ${fmt(run.D - dEf)} mm płytsza niż ciąg (${fmt(run.D)} mm). Ciąg ma plecy przy ścianie, więc jej front jest cofnięty o ${fmt(run.D - dEf)} mm względem pozostałych.` });
+  }
+  // przy plecach przy scianie slupek stoi tylem do sciany jak „wysuniety o roznice”
+  else if (slupekGl && poz && (wyrC === "plecy" || Math.round(Number(poz.offset) || 0) >= roznD)) {
     /* drzwi slupka maja byc na rowno z przednia krawedzia blatu (uzytkownik 2026-11-12: „drzwi słupka wystają przed blat, a powinny
        być równo z nim”) — liczone lico drzwi (lico ciagu + wysuniecie slupka), nie sam korpus; przyciski: plytszy slupek (tyl
        zostaje przy scianie) albo glebszy blat tej sciany */
-    const rt = poz.rt, off = Math.round(Number(poz.offset) || 0);
+    const rt = poz.rt, off = wyrC === "plecy" ? Math.max(roznD, Math.round(Number(poz.offset) || 0)) : Math.round(Number(poz.offset) || 0);
     const wyst = rt && rt.worktop && rt.doLica > 0 ? Math.round(rt.doLica + off - rt.depth) : 0;
     if (wyst > 0)
       out.push({ level: "warn", text: `Za głęboki słupek: jego drzwi wystają ${fmt(wyst)} mm przed blat (blat ${fmt(Math.round(rt.depth))} mm od ściany, drzwi słupka ${fmt(Math.round(rt.doLica + off))} mm) — powinny być z nim na równo. `
@@ -20218,9 +20277,10 @@ const glebszeWLicu = (lvl, run = null) => {
   if (!lvl || !lvl.pod.length) return [];
   /* od sciany: szafka z wlasna szpara (slupek dosuniety do sciany, 2026-11-22) — glebsza o szpare, ktorej nie ma, stoi w tym samym licu */
   const odSc = (c) => (run ? wallGapOf(run, c.it).bottom : 0) + Math.round(c.geo.carcassDepth + (c.geo.plecyZa || 0));
-  const gP = Math.max(...lvl.pod.filter((c) => !(Number(c.it.offset) || 0)).map(odSc), 0);
+  const offC = (c) => c.off ?? (Number(c.it.offset) || 0);
+  const gP = Math.max(...lvl.pod.filter((c) => !offC(c)).map(odSc), 0);
   if (!gP) return [];
-  return lvl.poza.filter((c) => !c.it.cab.sprzetCiagu && !(Number(c.it.offset) > 0))
+  return lvl.poza.filter((c) => !c.it.cab.sprzetCiagu && !(offC(c) > 0))
     .map((c) => ({ c, o: Math.round(odSc(c) - gP) })).filter((q) => q.o > 0).sort((x, y) => y.o - x.o);
 };
 const worktopMsgs = (project, run) => {
@@ -20469,7 +20529,7 @@ const worktopMsgs = (project, run) => {
     const plecySz0 = lvl && lvl.pod.length ? Math.max(...lvl.pod.map((c) => c.geo.plecyZa || 0)) : 0;
     const wysuniecie = Math.max(0, Math.round(rt.doLica - (rt.odSciany || 0) - plecySz0 - glebokosc - (rt.przed ?? HINGE_PLAY + tf)));
     const sugerowana = WORKTOP_DEPTHS[0] - WORKTOP_OVERHANG - (rt.przed ?? HINGE_PLAY + tf) - (rt.odSciany || 0) - plecySz - wysuniecie;
-    const maksOffset = Math.max(0, ...project.items.filter((x) => x.runId === run.id).map((x) => Number(x.offset) || 0));
+    const maksOffset = Math.max(0, ...project.items.map((x, k) => (x.runId === run.id ? offsetSzafki(project, k) : 0)));
     /* Przyczyna — glebsza szafka poza blatem (slupek) w licu ciagu: reszta stoi o roznice od sciany, blat siega za nimi do sciany
        (uzytkownik 2026-11-12: slupek 580 bez wysuniecia, blat 613 — „brakuje 13 mm”). Wtedy najpierw przycisk „To słupek — tył
        przy ścianie”, a nie „Zmniejsz głębokość szafek”. */
@@ -20591,7 +20651,7 @@ const worktopMsgs = (project, run) => {
     /* Wyrownujemy w dol: glebszy pas schodzi do szerokosci plytszego. Poprawka
        moze dotyczyc tego ciagu albo sasiada, wiec nazwa ciagu idzie w akcji. */
     const glOf = (r, l) => (l && l.pod.length
-      ? Math.max(...l.pod.map((c) => Math.round(c.geo.carcassDepth - (Number(c.it.offset) || 0))))
+      ? Math.max(...l.pod.map((c) => Math.round(c.geo.carcassDepth - (c.off ?? (Number(c.it.offset) || 0)))))
       : Math.max(0, Math.round(Number(r.D) || 0)));
     const glebszy = rt.depth > rtI.depth ? run : inny;
     const rtG = rt.depth > rtI.depth ? rt : rtI;
@@ -26074,6 +26134,9 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       liczba("gap", "Luz między korpusami", Math.round(Number(run.gap) || 0), (v) => ciag.setRun(run.id, { gap: v }), 1, 0),
       liczba("odsuniecie", "Odsunięcie od ściany", Math.round(wallGapOf(run, null).bottom || 0),
         (v) => ciag.setRun(run.id, { wallGap: migrateWallGap({ ...(run.wallGap || {}), bottom: v }) }), 5, 0),
+      // wyrownanie szafek o roznej glebokosci (uzytkownik 2026-12-01: „do wyboru … korpusy czy fronty”, albo plecy)
+      wiersz("wyr", "Wyrównanie szafek", WYROWNANIA.map(([v, l]) =>
+        <Btn key={v} el="mak-wyrownanie" v={v} on={wyrownanieCiagu(run) === v} onClick={() => ciag.setRun(run.id, { wyrownanie: v === "korpus" ? undefined : v })}>{l}</Btn>), "mak-wyrownanie-w"),
       ...(!wisi ? [takNie("blat", "Blat roboczy na całym ciągu", run.worktop, (v) => ciag.setRun(run.id, { worktop: v }), "mak-ciag-blat")] : []),
       /* glebokosc blatu tej sciany wpisana recznie (uzytkownik 2026-11-12) — puste: z szafek (lico drzwi + 10 mm, arkusz 600) */
       ...(!wisi && run.worktop ? [(() => { const rtB = runTop(project, run); const auto = rtB && !rtB.reczna ? Math.round(rtB.depth) : null;
@@ -32742,6 +32805,16 @@ export default function App() {
                       <Seg value={runInfo.run.offsetFrom === "right" ? "right" : "left"}
                         onChange={(v) => setRun(runInfo.run.id, { offsetFrom: v })}
                         options={[{ v: "left", l: "Od lewej" }, { v: "right", l: "Od prawej" }]} />
+                    </div>
+                  </Field>
+                  {/* wyrownanie szafek o roznej glebokosci (uzytkownik 2026-12-01) */}
+                  <Field label="Wyrównanie szafek o różnej głębokości"
+                    hint={wyrownanieCiagu(runInfo.run) === "plecy" ? "Każda szafka tyłem do ściany, głębsza wystaje frontem."
+                      : wyrownanieCiagu(runInfo.run) === "front" ? "Fronty w jednej linii: szafka z frontami wpuszczanymi wychodzi o grubość frontu z luzem — bez uskoku."
+                      : "Korpusy w jednej linii (głębsza szafka odsuwa pozostałe od ściany); fronty nakładane wystają przed wpuszczane."}>
+                    <div data-el="wyrownanie-ciagu">
+                      <Seg value={wyrownanieCiagu(runInfo.run)} onChange={(v) => setRun(runInfo.run.id, { wyrownanie: v === "korpus" ? undefined : v })}
+                        options={WYROWNANIA.map(([v, l]) => ({ v, l }))} />
                     </div>
                   </Field>
                   {/* Krzywa sciana albo rura za szafkami: odstep przy podlodze i na

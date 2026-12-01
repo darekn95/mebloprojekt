@@ -1512,3 +1512,7 @@ lakier: true, kolorLakieru }` i puste `edges`. Każde nowe miejsce, które buduj
 [CLAUDE-CHANGE] 2026-12-01 (decyzje użytkownika): maskownica boku domyślnie `gl: "korpus"`; „front” liczy się tylko z `glWyb` (jak `kolorWyb`
 przy kolorze) — normalizacja w `sprzetCiagu`. Lakier: `lakier.ukryte` (grupa „ukryte” z `grupaLakieru` — wzmocnienia, kątowniki, listwy,
 skrzynki szuflad) lakierowana tylko przy `korpus && ukryte`.
+[CLAUDE-CHANGE] 2026-12-01: wyrównanie szafek w ciągu `run.wyrownanie` (korpus — domyślnie / front / plecy). Położenie szafki = `offsetSzafki(project, i)`
+(własne `it.offset` + przesunięcie z `wyrownanieOffsety`, pamięć na projekt). Każde nowe miejsce, które liczy lico / blat / położenie z wysunięcia,
+MA brać `offsetSzafki` (albo `c.offset` z `assemblyParts` / `c.off` z `worktopLevel`), nie `it.offset`. `cabDoGeo(project, it, true)` — bez wyrównania
+(tylko do liczenia samego wyrównania, inaczej zapętlenie).
