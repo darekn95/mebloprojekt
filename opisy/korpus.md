@@ -65,7 +65,8 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
 - **Plecy**:
   - **HDF** nabijany z tyłu — zszywki / gwoździki; kolor HDF domyślnie jak korpus (2026-11-22) i idzie za korpusem przy zmianie jego
     koloru (`hdfZaKorpusem` w `naprawProjekt`); w makiecie szczegółowej wiersz „Plecy HDF” (paleta, „jak korpus”, „cały ciąg”);
-    na rysunkach z przodu plecy widać przez otwarte wnętrze w ich kolorze (2026-12-01, `plecyZPrzodu`; wcześniej stałe jasne tło);
+    na rysunkach z przodu plecy widać przez otwarte wnętrze w ich kolorze o 35 % ciemniej (2026-12-01, `plecyZPrzodu`, wariant A
+    wybrany po zrzutach; wcześniej stałe jasne tło);
   - **HDF we frezie** — wręg od tyłu w bokach, wieńcu i dnie, domyślnie 16 × 3 mm, zlicowany z tyłem; frez równy albo szerszy niż płyta — błąd („równy grubości płyty” / „szerszy niż płyta”) z „Frez 16 mm (domyślny)” (audyt GPT N190);
   - grubość płyty 0 — błąd z „Grubość korpusu / frontów / półek 18 mm”, „Grubość pleców 3 mm” (fronty i półki z płyty korpusu — tylko korpus; audyt GPT N185);
   - **płyta** w środku między bokami albo na zewnątrz — wkręty 3,5 × 30;

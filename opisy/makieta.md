@@ -133,7 +133,7 @@ i klapy”, pod frontami wybranej kolumny / poziomu:
 
 Użytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już z kolorami płyt jak
 w technicznym, na przełączniku”:
-- **prosta** — jasne jak makieta „Dodaj” (płyta #fbfaf8, front #f3f0eb, plecy #e0d9cf — od 2026-12-01 ciemniejsze, żeby odróżnić
+- **prosta** — jasne jak makieta „Dodaj” (płyta #fbfaf8, front #f3f0eb, plecy #c4baab — od 2026-12-01 wyraźnie ciemniejsze, żeby odróżnić
   plecy od boków i półek; było #ece7e1; blat #8b6f56), bez słojów;
 - **szczegółowa** — przełącznik „Kolory płyt” (domyślnie włączony): kolory materiałów jak w trybie technicznym,
   wyłączony — jasne;
@@ -430,8 +430,11 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
 - **Plecy z przodu** (użytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”; decyzja: „z włączonymi
   kolorami płyt [kolor pleców], bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”):
   wszędzie, gdzie z przodu widać wnętrze (otwarte kolumny, wyłączone „Fronty”), tło w kolorze pleców — HDF, przy plecach z płyty
-  kolor tej płyty (`plecyZPrzodu`, z `plecyBryly` — jak w 3D); bez „Kolorów płyt” plecy jasnoszare z niebieskim odcieniem
-  (`MAK_SZARE.back` #d3d8dc), w prostej #e0d9cf; szafka bez pleców — jasne tło jak dotąd. Wymiary we wnętrzu (światła półek,
+  kolor tej płyty (`plecyZPrzodu`, z `plecyBryly` — jak w 3D). **Wariant A** (wybrany przez użytkownika po zrzutach propozycji,
+  „w kolorze zlewa się plecówka z szafkami”, „bez kolorów płyt wszystko blade”): plecy w swoim kolorze o 35 % ciemniej
+  (`PLECY_CIEN`, jak w głębi szafki; słoje — czarna nakładka); bez „Kolorów płyt” plecy wyraźnie szare (`MAK_SZARE.back` #aab3bb),
+  w prostej #c4baab — palety bez dodatkowego cienia (`bezCienia`); boki i półki zostają jasne. Te kolory pleców palet widać też
+  w 3D, z boku i z góry. Szafka bez pleców — jasne tło jak dotąd. Wymiary we wnętrzu (światła półek,
   „wnętrze N”) z jasną obwódką, czytelne na ciemnym HDF. To samo w trybie technicznym (szafka, ciąg, druk).
 
 - **Sprzęt upuszczony na słupek** (szafka wyższa niż 1500 albo `slupek`; 2026-11-11): dostaje własny poziom szafki

@@ -1527,3 +1527,7 @@ TANDEMBOX, 30 / 65 kg) → otwieranie (cichy domyk / push). Stałe `SZUF_BOKI`, 
 [CLAUDE-CHANGE] 2026-12-01 (decyzja użytkownika): plecy z przodu — `plecyZPrzodu(cab, geo, mat, fy, mx)` rysuje plecy (`plecyBryly`) zaraz nad
 jasnym tłem korpusu `#fafaf9` w `CabElevation` (bez `rear`) i `FrontView`. Tło `#fafaf9` zostaje (testy szukają po nim korpusów), a prostokąty pleców
 mają `data-el="plecy-z-przodu"` — testy, które liczą prostokąty w kolorze płyty / frontu na rysunku z przodu, muszą je pomijać albo dopasowywać do pleców.
+[CLAUDE-CHANGE] 2026-12-01 (wariant A wybrany po zrzutach): plecy z przodu przyciemnione o `PLECY_CIEN` 0,35 (`przyciemnij`); palety makiety
+(`makJasneMat`) dają `mat.back.bezCienia` — ich kolor pleców jest już ostateczny (#aab3bb szara, #c4baab jasna). Zmieniasz paletę — plecy
+muszą zostać wyraźnie ciemniejsze od `board` i `front`. Propozycje wyglądu rysunku najpierw na zrzutach (użytkownik: „zrób screeny propozycji,
+zanim wdrożysz”) — skrypt nakładający warianty na DOM: scratchpad `an/propPlecy.mjs`.

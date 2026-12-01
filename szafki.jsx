@@ -16458,11 +16458,26 @@ const plecyBryly = (cab, geo) => {
 /* Plecy widziane z przodu przez otwarte wnetrze (uzytkownik 2026-12-01: „w otwartych szafkach kolor plecówki się nie zmieniał”;
    decyzja: wnetrze w kolorze plecow — HDF, przy plecach z plyty kolor tej plyty, jak w bryle 3D; bez plecow jasne tlo zostaje;
    bez „Kolorów płyt” w makiecie plecy jasne, ale innym odcieniem niz boki i polki — `MAK_JASNE` / `MAK_SZARE`). Rysowane zaraz
-   nad jasnym tlem korpusu, pod plytami i frontami — widac je tylko tam, gdzie z przodu widac wnetrze. */
-const plecyZPrzodu = (cab, geo, mat, fy, mx = (x) => x) => plecyBryly(cab, geo).map((pb, k) => (
-  <rect key={"plz" + k} data-el="plecy-z-przodu" x={mx(pb.x0, pb.x1 - pb.x0)} y={fy(pb.y1)} width={Math.max(0, pb.x1 - pb.x0)} height={Math.max(0, pb.y1 - pb.y0)}
-    fill={pb.plyta ? (pb.zPolek ? shelfColorOf(cab, mat) : mat.board.color) : mat.back.color} />
-));
+   nad jasnym tlem korpusu, pod plytami i frontami — widac je tylko tam, gdzie z przodu widac wnetrze.
+   Wariant A (uzytkownik 2026-12-01 po zrzutach propozycji: „w kolorze zlewa się plecówka z szafkami”, „bez kolorów płyt wszystko
+   blade”): plecy w swoim kolorze przyciemnione o `PLECY_CIEN` (jak w glebi szafki); palety makiety maja plecy juz gotowe
+   (`bezCienia`), wyraznie ciemniejsze od bokow i polek. Kolor nie-hex (sloje — `url(#…)`) — czarna nakladka o tej samej sile. */
+const PLECY_CIEN = 0.35;
+const przyciemnij = (hex, f) => {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].split("").map((c) => c + c).join("") : m[1];
+  const n = parseInt(h, 16);
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => Math.round(c * (1 - f)).toString(16).padStart(2, "0")).join("");
+};
+const plecyZPrzodu = (cab, geo, mat, fy, mx = (x) => x) => plecyBryly(cab, geo).map((pb, k) => {
+  const kol = pb.plyta ? (pb.zPolek ? shelfColorOf(cab, mat) : mat.board.color) : mat.back.color;
+  const gotowe = !pb.plyta && mat.back && mat.back.bezCienia;
+  const ciemny = gotowe ? kol : przyciemnij(kol, PLECY_CIEN);
+  const r = { x: mx(pb.x0, pb.x1 - pb.x0), y: fy(pb.y1), width: Math.max(0, pb.x1 - pb.x0), height: Math.max(0, pb.y1 - pb.y0) };
+  return ciemny ? <rect key={"plz" + k} data-el="plecy-z-przodu" {...r} fill={ciemny} />
+    : <g key={"plz" + k}><rect data-el="plecy-z-przodu" {...r} fill={kol} /><rect {...r} fill="#000" fillOpacity={PLECY_CIEN} data-el="plecy-cien" /></g>;
+});
 
 const rotAboutY = (p, ang, ox, oz) => {
   const c = Math.cos(ang), s2 = Math.sin(ang);
@@ -23467,16 +23482,17 @@ const MAK_PRZEL = [["zgory", "Z góry"], ["gorny", "Ciąg górny"], ["dolny", "C
 /* Kolory rysunku makiety (uzytkownik 2026-11-09: „zależnie od trybu — w prostym jak jest [w makiecie], w szczegółowej już
    z kolorami płyt jak w technicznym, na przełączniku”): prosta — jasne jak makieta „Dodaj” (--board, --top), bez slojow;
    szczegolowa — przelacznik „Kolory płyt” (domyslnie wlaczony). Zmienia tylko rysunek (kopia `mat` z kolorami), nie dane. */
-// plecy (2026-12-01: „bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”) — ciemniejsze od bokow i frontow
-const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#e0d9cf", worktop: "#8b6f56" };
+// plecy (2026-12-01: „bez kolorów płyt jasne, tak żeby dało się rozróżnić, co jest plecami, a co bokiem czy półką”; po zrzutach — wariant A,
+// „bez kolorów płyt wszystko blade”) — wyraznie ciemniejsze od bokow, polek i frontow; na rysunku z przodu bez dodatkowego cienia (`bezCienia`)
+const MAK_JASNE = { board: "#fbfaf8", front: "#f3f0eb", back: "#c4baab", worktop: "#8b6f56" };
 /* Szczegolowa z wylaczonymi „Kolorami płyt” (decyzja uzytkownika 2026-11-11: „neutralny szary, tylko blat roboczy bym
    zostawił brązowy — od razu rzuca się w oczy, że to blat roboczy; wieniec jako blat tak jak kolory reszty”). */
-const MAK_SZARE = { board: "#f1f1f0", front: "#dfdfdd", back: "#d3d8dc", worktop: "#8b6f56" };
+const MAK_SZARE = { board: "#f1f1f0", front: "#dfdfdd", back: "#aab3bb", worktop: "#8b6f56" };
 const makJasneMat = (mat, pal = MAK_JASNE) => {
   if (!mat) return mat;
   const k = (o, c) => (o ? { ...o, color: c } : o);
   return { ...mat, board: k(mat.board, pal.board), shelf: k(mat.shelf || mat.board, pal.board), front: k(mat.front, pal.front),
-    back: k(mat.back, pal.back), worktop: k(mat.worktop, pal.worktop) };
+    back: mat.back ? { ...mat.back, color: pal.back, bezCienia: true } : mat.back, worktop: k(mat.worktop, pal.worktop) };
 };
 /* Przyblizanie rysunku makiety (uzytkownik 2026-11-09: „powiększ jako domyślny i brakuje jak w technicznym jeszcze
    większego powiększenia, dopasowania i pełnego ekranu”): „Powiększ” (domyslnie wlaczone) — widok z przodu na wysokosc
