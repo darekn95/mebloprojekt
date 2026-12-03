@@ -1559,3 +1559,9 @@ HDF kolor #9c7b56 2, HDF Biały mat 2, blat roboczy 2 (arkusz 4100). Porównać 
 [CLAUDE-CHANGE] 2026-12-03 (użytkownik: „w makiecie prostej nie mamy kafelka zamówienie”): kafelek „Zamówienie” także w prostej — w `MakietaWidok`
 z `MAK_ZAKLADKI_SZCZ` bierze się tam tylko `zamowienie`, `zamAkt = !!zam`, w `App` `zamWMak = makieta && makZam`. Wcześniej w prostej karty zamówienia
 były ukryte całkiem (brak formatek i eksportu Korner). Testy: `makieta` (lista zakładek prostej), `makieta12` (kafelek w prostej).
+[CLAUDE-CHANGE] 2026-12-03 (test importu w Kornerze przez sesję lokalną — poprawia wpis wyżej): import formatek w Korner Go działa TYLKO
+przez schowek (okno „Import danych” → przycisk „Schowek”); import z pliku przyjmuje tylko PRO100. Tekst BEZ nagłówka, kropka dziesiętna
+(ułamki przechodzą), polskie litery działają (bez transliteracji), Opis obcinany do 30 znaków (`KORNER_OPIS`; skrót + pełna nazwa w Info2),
+Info1–5 do 50 znaków i niewidoczne w Kornerze, kolumna 14 (obrzeże na wszystkie boki) ignorowana, Grain 1 = słój wzdłuż długości. Zły kod
+płyty / formatka większa niż arkusz — import z czerwonym „!”. Panel: „Kopiuj dla Korner Go” (główny), „Pobierz plik CSV (kopia)”.
+Wcześniejsze [CHECK] o UTF-8, imporcie (dodaje / zastępuje: domyślnie zastępuje, „wyczyść listę” do odznaczenia) i Struktura — rozstrzygnięte.

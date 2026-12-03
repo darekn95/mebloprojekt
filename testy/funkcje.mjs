@@ -2068,21 +2068,26 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   ok('fronty z płyty korpusu: formatka z płyty korpusu (ta sama płyta)', G.cokolKey(same) === 'board');
 }
 
-/* Eksport do Korner Go (2026-12-03): pola tekstowe pliku, kody, zapis w projekcie */
+/* Eksport do Korner Go (2026-12-03): pola tekstu do schowka (import sprawdzony w Kornerze: bez naglowka, kropka, polskie litery,
+   Opis do 30 znakow), kody, zapis w projekcie */
 {
-  console.log('\n== Korner Go: CSV ==');
-  ok('tekst bez polskich liter, × → x, myślnik → -, średnik → przecinek, bez cudzysłowu',
-    G.kornerTekst('Blat ciągu — wycięcie pod płytę 560 × 490; „x”') === 'Blat ciagu - wyciecie pod plyte 560 x 490, x', G.kornerTekst('Blat ciągu — wycięcie pod płytę 560 × 490; „x”'));
-  ok('kod: wielkie litery, bez spacji', G.kornerKod(' wdc wiolam0263 ') === 'WDCWIOLAM0263');
+  console.log('\n== Korner Go: tekst do importu ==');
+  ok('tekst: polskie litery zostają, × → x, myślnik → -, średnik → przecinek, bez cudzysłowu',
+    G.kornerTekst('Blat ciągu — wycięcie pod płytę 560 × 490; „x”') === 'Blat ciągu - wycięcie pod płytę 560 x 490, x', G.kornerTekst('Blat ciągu — wycięcie pod płytę 560 × 490; „x”'));
+  ok('kod: wielkie litery, bez spacji, bez polskich liter', G.kornerKod(' wdc wiolam0263 ') === 'WDCWIOLAM0263' && G.kornerKod('ł1') === 'L1');
   const W = [{ name: 'Bok', a: 720.4, b: 560, qty: 2, edges: { a1: true, a2: false, b1: true, b2: true }, matId: 'P', matName: 'Płyta Biały', matKey: 'board', rotatable: false, szafki: 'Szafka 1' },
-    { name: 'Blat', a: 1800, b: 600, qty: 1, edges: { a1: true, a2: false, b1: false, b2: false }, matId: 'B', matName: 'Blat roboczy', matKey: 'worktop', rotatable: true, szafki: 'Ściana 1' }];
+    { name: 'Blat ciągu — wycięcie pod płytę 560 × 490', a: 1800, b: 600, qty: 1, edges: { a1: true, a2: false, b1: false, b2: false }, matId: 'B', matName: 'Blat roboczy', matKey: 'worktop', rotatable: true, szafki: 'Ściana 1' }];
   const c = G.kornerCsv(W, { P: { kod: 'wdcwiolam0263', obrzeze: 'SIGOBRABS1260' } }).split('\r\n');
-  ok('wiersz: kod, wymiar zaokrąglony, lewy (wzdłuż długości), górny i dolny, Struktura 1, Info1; blat domyślnie poza plikiem',
-    c.length === 3 && c[2] === '' && c[1] === 'WDCWIOLAM0263;720;560;2;Bok;SIGOBRABS1260;;SIGOBRABS1260;SIGOBRABS1260;1;;;0;;0;;Szafka 1;;;;;;;;;;;', c.join(' / '));
+  ok('wiersz bez nagłówka: kod, wymiar z kropką, lewy (wzdłuż długości), górny i dolny, Struktura 1, Info1; blat domyślnie poza tekstem',
+    c.length === 2 && c[1] === '' && c[0] === 'WDCWIOLAM0263;720.4;560;2;Bok;SIGOBRABS1260;;SIGOBRABS1260;SIGOBRABS1260;1;;;0;;0;;Szafka 1;;;;;;;;;;;', c.join(' / '));
   const c2 = G.kornerCsv(W, { B: { plik: true } }).split('\r\n');
-  ok('bez kodu: nazwa z programu i „obrzeze …”; blat zaznaczony — w pliku', c2[1].startsWith('Plyta Bialy;720;560;2;Bok;obrzeze Plyta Bialy;;') && /^Blat roboczy;1800;600;1;Blat;obrzeze Blat roboczy;;;;0;;;0;;0;;Sciana 1;/.test(c2[2]), c2.join(' / '));
-  const u = G.kornerUwagi(W, {});
-  ok('uwagi: płyta bez kodu, bez kodu obrzeża, wymiar z ułamkiem', u.bezKodu.length === 1 && u.bezObrzeza.length === 1 && u.ulamki.length === 1);
+  const b2 = (c2[1] || '').split(';');
+  ok('bez kodu: nazwa z programu i „obrzeże …”; blat zaznaczony — w tekście; nazwa > 30 znaków — skrót w Opis, cała w Info2',
+    c2[0].startsWith('Płyta Biały;720.4;560;2;Bok;obrzeże Płyta Biały;;') && b2.length === 28 && b2[0] === 'Blat roboczy' && b2[4] === 'Blat ciągu - wycięcie pod p...'
+    && b2[4].length === 30 && b2[16] === 'Ściana 1' && b2[17] === 'Blat ciągu - wycięcie pod płytę 560 x 490', c2.join(' / '));
+  ok('pusta lista — pusty tekst', G.kornerCsv([], {}) === '');
+  const u = G.kornerUwagi(W, { B: { plik: true } });
+  ok('uwagi: płyty bez kodu, bez kodu obrzeża, długa nazwa', u.bezKodu.length === 2 && u.bezObrzeza.length === 2 && u.dlugie.length === 1 && u.wierszy === 2 && u.sztuk === 3);
   const P = G.loadProject({ items: [{ cab: { name: 'A', W: 600, H: 720, D: 560 } }], korner: { 'x|y': { kod: ' K1 ', obrzeze: '', plik: false }, zle: 5 } });
   ok('wczytanie projektu: kody Kornera zostają (przycięte), puste i złe wpisy wypadają', JSON.stringify(P.korner) === '{"x|y":{"kod":"K1","plik":false}}', JSON.stringify(P.korner));
   const Q = G.dolaczJakoPomieszczenia({ ...P }, { ...G.loadProject({ items: [{ cab: { name: 'B', W: 600, H: 720, D: 560 } }], korner: { 'x|y': { kod: 'K2' }, 'z': { kod: 'K3' } } }) });

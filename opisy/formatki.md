@@ -52,30 +52,36 @@ wstawka w rogu), **Cokół**, **Korpus** (boki, dno, wieniec, przegrody, plecy z
 - Wspólne płyty ciągu (cokół, wieniec, dno ciągu) z MDF tylko wtedy, gdy **wszystkie** szafki pod nimi mają tę grupę lakierowaną.
 - W uwagach informacja „Lakierowane z MDF (kolor): grupy — N formatek, X m². Poza rozkrojem i okleiną…”.
 
-## Eksport do Korner Go — plik CSV (2026-12-03)
+## Eksport do Korner Go (2026-12-03)
 
-Przycisk **„Eksport do Korner Go (CSV)”** w nagłówku karty „Formatki” otwiera panel nad listą. Plik bierze tę samą listę, którą
-pokazuje karta (Szafka / Pomieszczenie / Projekt), bez MDF lakierowanego (lakiernia).
-- **Układ** jak eksport z konfiguratora rozkroju kornergo.pl („export_pieces_*.csv”, wzór od użytkownika): nagłówek z 28 kolumnami,
-  średnik, koniec linii CRLF (także po ostatnim wierszu), sam ASCII bez BOM, bez cudzysłowów. Jedna formatka = jeden wiersz z ilością.
-- **Kolumny**: Symbol arkusza (kod płyty z katalogu Kornera), Dlugosc i Szerokosc (wymiar gotowej formatki z listy, pełne mm), Ilosc,
-  Opis = nazwa formatki, cztery „Okleina bok …” = kod obrzeża przy oklejanej krawędzi (puste — bez obrzeża), Struktura, Info1 = szafki;
-  Pogrubianie i Kolejnosc oklejania = 0, reszta pusta.
-- **Krawędzie**: „lewy / prawy” to krawędzie wzdłuż długości (nasze `a1` / `a2`), „górny / dolny” — wzdłuż szerokości (`b1` / `b2`).
-  Sprawdzone w Kornerze na formatce 1500 × 500 z obrzeżem na krótkich bokach (górny + dolny).
-- **Struktura** 1, gdy formatka nie obraca się w rozkroju (szafka z „Kierunek usłojenia ma znaczenie”), 0 — dowolnie (też plecy).
-- **Tekst**: bez polskich liter (ą → a …), „×” → „x”, myślnik → „-”, średnik → przecinek — plik Kornera jest czystym ASCII.
-- **Kody z katalogu Kornera** (np. płyta `WDCWIOLAM0263` — „PŁ LAM PB0090 Śnieżna biel 2800 × 2100 18”, obrzeże `SIGOBRABS1260` —
-  „ABS W-0090 Śnieżna biel 22/2”): w tabeli panelu, raz na płytę, zapis w projekcie (`project.korner`, klucz — tożsamość płyty jak
-  w rozkroju). Bez kodu w pliku zostaje nazwa z programu, a przy krawędziach „obrzeze <płyta>” — materiał wybiera się w Kornerze;
-  panel ostrzega, ilu kodów brakuje (decyzja użytkownika 2026-12-03).
-- **W pliku**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
+Przycisk **„Eksport do Korner Go”** w nagłówku karty „Formatki” (tryb techniczny; w makietach — kafelek „Zamówienie”) otwiera
+panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka / Pomieszczenie / Projekt), bez MDF lakierowanego (lakiernia).
+- **Import w Korner Go** (sprawdzony na pustym zamówieniu testowym przez sesję na komputerze użytkownika): Rozkrój → ikona
+  **Import** (czwarta nad listą formatek) → przycisk **Schowek** → sprawdź tabelę → **Importuj** → **Przelicz**. Zaznaczone
+  „wyczyść listę formatek w zamówieniu” zastępuje formatki — odznacz, gdy dopisujesz. Import **z pliku** przyjmuje tylko formaty
+  PRO100, więc plik CSV z programu to kopia (z Notatnika: Ctrl+A, Ctrl+C, potem „Schowek”).
+- **Przyciski**: „Kopiuj dla Korner Go” (schowek; gdy przeglądarka blokuje — tekst w polu, zaznaczony), „Pobierz plik CSV (kopia)”
+  (w artefakcie zamiast pliku tekst), „Pokaż tekst”.
+- **Format** (dokumentacja FastCut „PL_FC2_help_import_csv.pdf” + testy): **bez wiersza nagłówka**, średnik, CRLF, 28 kolumn jak
+  eksport Kornera: Symbol arkusza (kod płyty) · Długość · Szerokość (gotowa formatka, mm, kropka, do 2 miejsc) · Ilość · Opis
+  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót z „...”, cała nazwa w Info2) · obrzeże lewy · prawy · góra · dół
+  (kod obrzeża, puste — bez) · Struktura · 2 kody kreskowe (puste) · Pogrubianie 0 · kolumna 14 pusta (Korner ją pomija) · Kolejność
+  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = pełna nazwa (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
+  w Kornerze niewidoczne, ale zapisane.
+- **Krawędzie**: „lewy / prawy” biegną wzdłuż długości (nasze `a1` / `a2`), „góra / dół” — wzdłuż szerokości (`b1` / `b2`).
+  Przykład: bok 720 × 560 — obrzeże na czole = „lewy”.
+- **Struktura** 1 — słoje zawsze wzdłuż długości, formatka się nie obraca (szafka z „Kierunek usłojenia ma znaczenie”); 0 — Korner
+  może obrócić (też plecy).
+- **Tekst**: polskie litery zostają (UTF-8 działa przez schowek); średnik → przecinek, bez cudzysłowów i końców linii, „×” → „x”,
+  myślnik → „-”. Kody — wielkie litery, bez spacji.
+- **Kody z katalogu Kornera** (np. płyta `WDCWIOLAM0263` — „PŁ LAM PB0090 Śnieżna biel 2800 × 2100 18”, `SGRMDFSUR0009` — MDF surowa
+  2800 × 2070 18, obrzeże `SIGOBRABS1260` — „ABS W-0090 Śnieżna biel 22/2”): w tabeli panelu, raz na płytę, zapis w projekcie
+  (`project.korner`, klucz — tożsamość płyty jak w rozkroju). Bez kodu zostaje nazwa z programu, a przy krawędziach „obrzeże <płyta>”
+  — Korner oznaczy te formatki czerwonym „!”, materiał wybiera się u niego (decyzja użytkownika 2026-12-03).
+- **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
-- **Wymiar z ułamkiem mm** — zaokrąglony, z ostrzeżeniem w panelu.
-- **Pobierz plik CSV** — `formatki-korner-<projekt>.csv`; w artefakcie (ramka bez pobierania) zamiast tego tekst do skopiowania.
-  „Pokaż tekst do skopiowania” działa w obu wersjach.
-- W Kornerze: Rozkrój → pasek ikon nad listą formatek — piąta ikona to eksport (sprawdzone), czwarta najpewniej import; po wczytaniu
-  „Przelicz”. Import naszego pliku i polskie znaki — do sprawdzenia u użytkownika (pliki próbne 2026-12-03).
+- **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
+  krawędź przed oklejaniem, wyżej).
 
 ## Wąskie formatki (reguła 60 / 30 mm)
 
@@ -106,5 +112,5 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 
 - **Obliczenia**: `computeGeo`, koniec — `P(...)` (formatki z `edges`, `noteOf`), `drawerParts` / `dpGroups`; `maleFormatkiMsgs`, `naZamowienie`, `kluczDociecia`, `bezWspolnychFormatek`, `formatkiSzafki`; ciąg — `runPlinthPanels`, `runTopPanels`; narożnik — `cornerArmParts`.
 - **Przyciski**: `dociacpanel:`, `zwieksz60:`, `wstawkadociac`.
-- **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerKod`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`; App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
-- **Testy**: `korner` (plik, kody, zapis, pobranie, zakresy, blat), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
+- **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerAscii`, `kornerSkrot`, `kornerKod`, `kornerLiczba`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`, stałe `KORNER_OPIS` (30), `KORNER_INFO` (50); App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
+- **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.

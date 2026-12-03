@@ -17411,43 +17411,53 @@ const edgeText = (p) => {
 };
 
 /* ---------- Eksport formatek do Korner Go (uzytkownik 2026-12-03) ----------
-   Uklad jak plik „export_pieces_*.csv” z konfiguratora rozkroju kornergo.pl (wzor: eksport uzytkownika, odczytany
-   z dysku przez sesje na jego komputerze): 28 kolumn, srednik, CRLF takze po ostatnim wierszu, sam ASCII bez BOM,
-   bez cudzyslowow; jedna formatka = jeden wiersz z iloscia. Kolumny „Okleina bok lewy / prawy” to krawedzie wzdluz
-   „Dlugosc” (u nas a1 / a2), „gorny / dolny” — wzdluz „Szerokosc” (b1 / b2): sprawdzone na formatce 1500 × 500
-   z obrzezem na krotkich bokach. „Struktura” 1 — formatka nie obraca sie w rozkroju (sloje), 0 — dowolnie.
-   Symbol arkusza i kod obrzeza to kody z katalogu Kornera — wpisuje je uzytkownik w panelu eksportu, zapis
-   w projekcie (`project.korner[tozsamoscPlyty] = { kod, obrzeze, plik }`). Bez kodu idzie nazwa z programu
-   (decyzja uzytkownika 2026-12-03: „nazwa z programu + uwaga”) — material wybiera sie wtedy w Kornerze.
-   Wymiary jak w liscie formatek (gotowa formatka — `opisy/formatki.md`), zaokraglone do pelnych mm. */
-const KORNER_NAGLOWEK = ["Symbol arkusza", "Dlugosc", "Szerokosc", "Ilosc", "Opis", "Okleina bok lewy", "Okleina bok prawy",
-  "Okleina bok gorny", "Okleina bok dolny", "Struktura", "Kod kreskowy 1", "Kod kreskowy 2", "Pogrubianie", "Rodzaj oklejania",
-  "Kolejnosc oklejania", "Cecha", "Info1", "Info2", "Info3", "Info4", "Info5", "Kolor", "Typ powierzchni", "Obrobka", "Parametr1",
-  "Parametr2", "Uchwyt", "Opcje"];
+   Import w konfiguratorze rozkroju kornergo.pl (FastCut, AGMAsoft) — sprawdzony przez sesje na komputerze uzytkownika na pustym
+   zamowieniu testowym: Rozkroj → ikona „Import” (4. nad lista formatek) → przycisk „Schowek” → „Importuj” → „Przelicz”. Import
+   z PLIKU przyjmuje tylko formaty PRO100, wiec plik sluzy za kopie, a do Kornera idzie tekst ze schowka. Format (dokumentacja
+   PL_FC2_help_import_csv.pdf + testy): BEZ wiersza naglowka, srednik, CRLF, kolumny jak w eksporcie Kornera „export_pieces”
+   (28): MaterialSymbol; Length; Width; Quantity; Description; Edge1 (lewy); Edge3 (prawy); Edge2 (gora); Edge4 (dol); Grain;
+   BarCode1; BarCode2; Bolding; EdgesSymbol (pusty — Korner go pomija); EdgeOrder; Description1; Info1..Info5; ... .
+   - Krawedzie: lewy / prawy biegna wzdluz dlugosci (u nas a1 / a2), gora / dol — wzdluz szerokosci (b1 / b2).
+   - Grain 1 — struktura zawsze wzdluz DLUGOSCI (u nas formatka, ktora sie nie obraca: sloje wzdluz `a`), 0 — Korner moze obrocic.
+   - Wymiary z kropka, do 2 miejsc po przecinku (ulamki przechodza). Polskie litery dzialaja (UTF-8), wiec zostaja.
+   - Opis Korner obcina do 30 znakow (`KORNER_OPIS`) — dluzsza nazwa: skrot w Opis, cala w Info2; Info1..5 do 50 znakow
+     (`KORNER_INFO`), w Kornerze niewidoczne, ale zapisane (wracaja w jego eksporcie).
+   Symbol arkusza i kod obrzeza — kody z katalogu Kornera, wpisuje je uzytkownik w panelu, zapis w projekcie
+   (`project.korner[tozsamoscPlyty] = { kod, obrzeze, plik }`). Bez kodu idzie nazwa z programu (decyzja uzytkownika 2026-12-03:
+   „nazwa z programu + uwaga”) — Korner oznaczy wiersz czerwonym „!”, material wybiera sie tam recznie.
+   Wymiary jak w liscie formatek (gotowa formatka — `opisy/formatki.md`). */
+const KORNER_OPIS = 30, KORNER_INFO = 50;
 const KORNER_PL = { "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ó": "o", "ś": "s", "ź": "z", "ż": "z",
   "Ą": "A", "Ć": "C", "Ę": "E", "Ł": "L", "Ń": "N", "Ó": "O", "Ś": "S", "Ź": "Z", "Ż": "Z" };
-// pole tekstowe pliku: bez polskich liter (plik Kornera jest czystym ASCII), bez srednika, cudzyslowu i konca linii
+// pole tekstowe: polskie litery zostaja; bez srednika (separator), cudzyslowu, tabulatora i konca linii; „×” → „x”, myslnik → „-”
 const kornerTekst = (s) => String(s == null ? "" : s)
-  .replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (c) => KORNER_PL[c]).replace(/[–—]/g, "-").replace(/×/g, "x").replace(/„|”|“/g, "")
-  .replace(/;/g, ",").replace(/["\r\n\t]+/g, " ").replace(/[^\x20-\x7e]/g, "").replace(/ {2,}/g, " ").trim();
+  .replace(/[–—]/g, "-").replace(/×/g, "x").replace(/„|”|“/g, "").replace(/…/g, "...")
+  .replace(/;/g, ",").replace(/["\r\n\t]+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").replace(/ {2,}/g, " ").trim();
+const kornerAscii = (s) => kornerTekst(s).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (c) => KORNER_PL[c]).replace(/[^\x20-\x7e]/g, "");
+const kornerSkrot = (s, n) => { const t = kornerTekst(s); return t.length <= n ? t : t.slice(0, n - 3).trimEnd() + "..."; };
 // kod z katalogu (np. WDCWIOLAM0263): wielkie litery, bez spacji
-const kornerKod = (s) => kornerTekst(s).replace(/\s+/g, "").toUpperCase();
+const kornerKod = (s) => kornerAscii(s).replace(/\s+/g, "").toUpperCase();
+// wymiar: kropka, najwyzej 2 miejsca po przecinku
+const kornerLiczba = (v) => String(Math.round((Number(v) || 0) * 100) / 100);
 // blat roboczy zamawia sie zwykle osobno — domyslnie poza plikiem (decyzja uzytkownika 2026-12-03); reszta w pliku
 const kornerWPliku = (kody, w) => { const k = (kody || {})[w.matId]; return k && typeof k.plik === "boolean" ? k.plik : w.matKey !== "worktop"; };
-const kornerObrzeze = (kody, w) => kornerKod(((kody || {})[w.matId] || {}).obrzeze) || kornerTekst(`obrzeze ${w.matName}`);
-/* wiersze: [{ name, a, b, qty, edges, matId, matName, matKey, rotatable, szafki }] — lista formatek karty (bez lakieru) */
+const kornerObrzeze = (kody, w) => kornerKod(((kody || {})[w.matId] || {}).obrzeze) || kornerSkrot(`obrzeże ${w.matName}`, KORNER_INFO);
+/* wiersze: [{ name, a, b, qty, edges, matId, matName, matKey, rotatable, szafki }] — lista formatek karty (bez lakieru).
+   Wynik: tekst do schowka / pliku — wiersze formatek bez naglowka, CRLF takze po ostatnim. */
 const kornerCsv = (wiersze, kody = {}) => {
-  const linie = [KORNER_NAGLOWEK.join(";")];
+  const linie = [];
   wiersze.filter((w) => kornerWPliku(kody, w)).forEach((w) => {
     const k = kody[w.matId] || {};
     const e = w.edges || {};
     const obr = Object.values(e).some(Boolean) ? kornerObrzeze(kody, w) : "";
-    const pola = [kornerKod(k.kod) || kornerTekst(w.matName), Math.round(w.a), Math.round(w.b), Math.max(1, Math.round(w.qty)), kornerTekst(w.name),
-      e.a1 ? obr : "", e.a2 ? obr : "", e.b1 ? obr : "", e.b2 ? obr : "", w.rotatable === false ? 1 : 0, "", "", 0, "", 0, "",
-      kornerTekst(w.szafki), "", "", "", "", "", "", "", "", "", "", ""];
+    const nazwa = kornerTekst(w.name);
+    const pola = [kornerKod(k.kod) || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(w.a), kornerLiczba(w.b), Math.max(1, Math.round(w.qty)),
+      kornerSkrot(nazwa, KORNER_OPIS), e.a1 ? obr : "", e.a2 ? obr : "", e.b1 ? obr : "", e.b2 ? obr : "", w.rotatable === false ? 1 : 0,
+      "", "", 0, "", 0, "", kornerSkrot(w.szafki, KORNER_INFO), nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
+      "", "", "", "", "", "", "", "", "", ""];
     linie.push(pola.join(";"));
   });
-  return linie.join("\r\n") + "\r\n";
+  return linie.length ? linie.join("\r\n") + "\r\n" : "";
 };
 /* plyty w eksporcie (kolejnosc z listy): nazwa, kolor, sztuki, czy ma oklejane krawedzie, w pliku, kody */
 const kornerPlyty = (wiersze, kody = {}) => {
@@ -17461,35 +17471,54 @@ const kornerPlyty = (wiersze, kody = {}) => {
   });
   return [...m.values()];
 };
-// uwagi do pliku: plyty bez kodu, bez kodu obrzeza, wymiary z ulamkiem (zaokraglone)
+// uwagi: plyty bez kodu, bez kodu obrzeza, nazwy dluzsze niz opis w Kornerze
 const kornerUwagi = (wiersze, kody = {}) => {
   const pl = kornerPlyty(wiersze, kody).filter((p) => p.plik);
   const w = wiersze.filter((x) => kornerWPliku(kody, x));
   return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
-    ulamki: w.filter((x) => Math.round(x.a) !== x.a || Math.round(x.b) !== x.b), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0) };
+    dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0) };
 };
-const kornerPlik = (nazwa) => `formatki-korner-${(String(nazwa || "").trim() ? kornerTekst(nazwa) : "projekt").replace(/[\\/:*?<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "projekt"}.csv`;
+const kornerPlik = (nazwa) => `formatki-korner-${(String(nazwa || "").trim() ? kornerAscii(nazwa) : "projekt").replace(/[\\/:*?<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "projekt"}.csv`;
 
 /* Panel „Eksport do Korner Go” w karcie Formatki (szafka / pomieszczenie / projekt — ta sama lista co w karcie).
-   Pobranie pliku; w ramce (artefakt — bez pobierania) i na zyczenie — tekst do skopiowania. */
+   Glowny przycisk kopiuje tekst do schowka (Korner wczytuje go przyciskiem „Schowek” w oknie importu); plik CSV — kopia
+   (z Notatnika: Ctrl+A, Ctrl+C). W ramce (artefakt — bez pobierania) zamiast pliku tekst do skopiowania. */
 const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
   const [tekst, setTekst] = useState(false);
   const [info, setInfo] = useState("");
+  const poleRef = useRef(null);
   const csv = useMemo(() => kornerCsv(wiersze, kody), [wiersze, kody]);
   const plyty = useMemo(() => kornerPlyty(wiersze, kody), [wiersze, kody]);
   const u = useMemo(() => kornerUwagi(wiersze, kody), [wiersze, kody]);
   const plik = kornerPlik(nazwa);
+  const kopiuj = async () => {
+    const ile = `${u.wierszy} ${plural(u.wierszy, "wiersz", "wiersze", "wierszy")}`;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("brak schowka");
+      await navigator.clipboard.writeText(csv);
+      setInfo(`skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz`);
+    } catch (e) {
+      // schowek zablokowany (np. ramka) — tekst w polu, zaznaczony; kopiowanie zwykle przechodzi przez execCommand
+      setTekst(true);
+      setTimeout(() => {
+        const t = poleRef.current;
+        let ok = false;
+        if (t) { t.focus(); t.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
+        setInfo(ok ? `skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz` : "przeglądarka nie pozwala skopiować — tekst jest zaznaczony, naciśnij Ctrl+C");
+      }, 50);
+    }
+  };
   const pobierz = () => {
     let wRamce = false;
     try { wRamce = window.top !== window.self; } catch (e) { wRamce = true; }
-    if (wRamce) { setTekst(true); setInfo("podgląd w ramce nie pobiera plików — skopiuj tekst i zapisz go jako plik .csv"); return; }
+    if (wRamce) { setTekst(true); setInfo("podgląd w ramce nie pobiera plików — skopiuj tekst"); return; }
     try {
-      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url; a.download = plik;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setInfo(`zapisano plik ${plik}`);
+      setInfo(`zapisano plik ${plik} (kopia — do Kornera wklejasz przez schowek)`);
     } catch (e) { setTekst(true); setInfo("przeglądarka nie pobrała pliku — skopiuj tekst"); }
   };
   const pole = (p, k, ph) => (
@@ -17501,14 +17530,16 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
   return (
     <div data-el="korner" className="mb-3 rounded-lg border border-teal-300 bg-teal-50/40 p-3 text-sm">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-teal-900">Eksport do Korner Go — plik CSV</span>
-        <span className="text-xs text-stone-500">{zakres} · {u.sztuk} {plural(u.sztuk, "formatka", "formatki", "formatek")} w pliku</span>
+        <span className="font-semibold text-teal-900">Eksport do Korner Go</span>
+        <span className="text-xs text-stone-500">{zakres} · {u.sztuk} {plural(u.sztuk, "formatka", "formatki", "formatek")} · {u.wierszy} {plural(u.wierszy, "wiersz", "wiersze", "wierszy")}</span>
       </div>
-      <p className="mb-2 text-xs text-stone-600">
-        Plik w układzie Korner Go („export_pieces”): jedna formatka = jeden wiersz z ilością, wymiary gotowej formatki w mm,
-        kod obrzeża przy oklejanych krawędziach. Wczytasz go w konfiguratorze rozkroju na kornergo.pl (ikona importu nad listą
-        formatek), potem „Przelicz”. Kody płyt i obrzeży z katalogu Kornera wpisujesz raz — zapisują się w projekcie.
-      </p>
+      <ol data-el="korner-instrukcja" className="mb-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
+        <li>Wpisz kody płyt i obrzeży z katalogu Kornera (raz — zapisują się w projekcie).</li>
+        <li>„Kopiuj dla Korner Go”.</li>
+        <li>W Korner Go: Rozkrój → ikona <b>Import</b> (czwarta nad listą formatek) → przycisk <b>Schowek</b> → sprawdź tabelę →
+          <b> Importuj</b>. Zaznaczone „wyczyść listę formatek” zastępuje formatki w zamówieniu — odznacz, gdy dopisujesz.</li>
+        <li>„Przelicz” — ceny, obrzeża i schematy rozkroju.</li>
+      </ol>
       <div className="overflow-x-auto">
         <table className="mb-2 w-full min-w-[560px] text-sm">
           <thead>
@@ -17517,7 +17548,7 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
               <th className="py-1.5 pr-3 text-right font-medium">Szt.</th>
               <th className="py-1.5 pr-3 font-medium">Symbol arkusza (Korner)</th>
               <th className="py-1.5 pr-3 font-medium">Kod obrzeża</th>
-              <th className="py-1.5 font-medium">W pliku</th>
+              <th className="py-1.5 font-medium">Eksportuj</th>
             </tr>
           </thead>
           <tbody>
@@ -17543,43 +17574,47 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
       </div>
       {(u.bezKodu.length > 0 || u.bezObrzeza.length > 0) && (
         <p data-el="korner-uwaga" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
-          ⚠ {u.bezKodu.length > 0 && <>{u.bezKodu.length} {plural(u.bezKodu.length, "płyta", "płyty", "płyt")} bez kodu z Kornera — w pliku zostanie
-          nazwa z programu (np. „{kornerTekst(u.bezKodu[0].matName)}”), materiał wybierzesz ręcznie w Kornerze. </>}
+          ⚠ {u.bezKodu.length > 0 && <>{u.bezKodu.length} {plural(u.bezKodu.length, "płyta", "płyty", "płyt")} bez kodu z Kornera — zostanie
+          nazwa z programu (np. „{kornerTekst(u.bezKodu[0].matName)}”), Korner oznaczy te formatki czerwonym „!”, a materiał wybierzesz u niego ręcznie. </>}
           {u.bezObrzeza.length > 0 && <>Bez kodu obrzeża: {u.bezObrzeza.map((p) => p.matName).join(", ")} — przy krawędziach zostanie
-          „obrzeze …”, kod wybierzesz w Kornerze.</>}
+          „obrzeże …”, kod wybierzesz w Kornerze.</>}
         </p>
       )}
-      {u.ulamki.length > 0 && (
-        <p data-el="korner-ulamki" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
-          ⚠ {u.ulamki.length} {plural(u.ulamki.length, "formatka ma", "formatki mają", "formatek ma")} wymiar z ułamkiem milimetra
-          ({u.ulamki.slice(0, 3).map((x) => `${x.name} ${fmt(x.a)} × ${fmt(x.b)}`).join(", ")}) — w pliku zaokrąglony do pełnych mm.
+      {u.dlugie.length > 0 && (
+        <p data-el="korner-dlugie" className="mb-2 text-xs text-stone-500">
+          {u.dlugie.length} {plural(u.dlugie.length, "nazwa dłuższa", "nazwy dłuższe", "nazw dłuższych")} niż {KORNER_OPIS} znaków (Korner obcina opis)
+          — w opisie skrót z „...”, cała nazwa w Info2 (np. „{kornerTekst(u.dlugie[0].name)}”).
         </p>
       )}
       <p className="mb-2 text-xs text-stone-500">
-        Opis = nazwa formatki, Info1 = szafki · Struktura = 1, gdy w szafce „Kierunek usłojenia ma znaczenie” (formatka się nie obraca) ·
-        krawędzie: lewy / prawy = wzdłuż długości, górny / dolny = wzdłuż szerokości · bez polskich znaków (jak plik z Kornera) ·
-        MDF lakierowany nie idzie do pliku (lakiernia).
+        Bez wiersza nagłówka, średnik; wymiary gotowej formatki w mm (kropka, do 2 miejsc). Opis = nazwa formatki (do {KORNER_OPIS} znaków), Info1 = szafki
+        (w Kornerze niewidoczne, ale zapisane) · krawędzie: lewy / prawy = wzdłuż długości, górny / dolny = wzdłuż szerokości ·
+        Struktura = 1 (słoje wzdłuż długości), gdy w szafce „Kierunek usłojenia ma znaczenie” · MDF lakierowany nie idzie (lakiernia).
       </p>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <button data-el="korner-pobierz" onClick={pobierz} disabled={!u.wierszy}
+        <button data-el="korner-kopiuj" onClick={kopiuj} disabled={!u.wierszy}
           className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-40">
-          Pobierz plik CSV
+          Kopiuj dla Korner Go
+        </button>
+        <button data-el="korner-pobierz" onClick={pobierz} disabled={!u.wierszy}
+          className="rounded border border-teal-700 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50 disabled:opacity-40">
+          Pobierz plik CSV (kopia)
         </button>
         <button data-el="korner-tekst" onClick={() => setTekst((v) => !v)}
-          className="rounded border border-teal-700 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50">
-          {tekst ? "Ukryj tekst" : "Pokaż tekst do skopiowania"}
+          className="rounded border border-stone-300 px-3 py-1.5 text-xs text-stone-700 hover:bg-stone-50">
+          {tekst ? "Ukryj tekst" : "Pokaż tekst"}
         </button>
         {info && <span data-el="korner-info" className="text-xs text-stone-500">{info}</span>}
       </div>
       {tekst ? (
-        <textarea data-el="korner-csv" readOnly value={csv} onFocus={(e) => e.target.select()} spellCheck={false}
+        <textarea data-el="korner-csv" ref={poleRef} readOnly value={csv} onFocus={(e) => e.target.select()} spellCheck={false}
           className="h-48 w-full rounded border border-stone-300 bg-white p-2 font-mono text-[10px] leading-snug text-stone-700" />
       ) : (
         <>
-          <div className="text-xs uppercase tracking-wider text-stone-500">Podgląd pliku — pierwsze wiersze</div>
+          <div className="text-xs uppercase tracking-wider text-stone-500">Podgląd — pierwsze wiersze</div>
           <pre data-el="korner-podglad" style={{ width: 0, minWidth: "100%" }}
             className="mt-1 max-h-40 overflow-auto rounded border border-stone-200 bg-white p-2 text-[10px] leading-snug text-stone-700">
-            {csv.split("\r\n").slice(0, 7).join("\n")}
+            {csv.split("\r\n").slice(0, 6).join("\n")}
           </pre>
         </>
       )}
@@ -31623,9 +31658,9 @@ export default function App() {
     korner: { ...(p.korner || {}), [matId]: { ...((p.korner || {})[matId] || {}), ...zmiana } } })), [setProject]);
   const kornerPrzycisk = (
     <button data-el="korner-otworz" onClick={() => setKornerOtw((v) => !v)}
-      title="Plik CSV z formatkami do wczytania w konfiguratorze rozkroju Korner Go"
+      title="Formatki do wklejenia w konfiguratorze rozkroju Korner Go (import ze schowka)"
       className={"rounded border px-2 py-0.5 text-xs " + (kornerOtw ? "border-teal-700 bg-teal-700 text-white" : "border-teal-600 text-teal-800 hover:bg-teal-50")}>
-      Eksport do Korner Go (CSV)
+      Eksport do Korner Go
     </button>
   );
   const rozkrojKlucz = useMemo(() => autoScope + "|" + JSON.stringify(rozkrojWejscie) + "|" + JSON.stringify(project.resztki || []),
