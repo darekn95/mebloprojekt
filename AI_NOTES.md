@@ -1539,3 +1539,17 @@ zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu
 ma etykietę „Wieniec” (`maBlatRob`); „Wyposażenie” tylko przy `maAgd` (`maWyposazenie`). Skrypt zrzutów wariantów: scratchpad `an/zgory.mjs`, `an/zgory2.mjs`.
 [AI-INFO] 2026-12-01: scalenie PR #44 do `main` (zgoda użytkownika: „jak wszystko będzie zielone po wszystkich testach — publikujemy”). Przed scaleniem:
 pełny przebieg 179 suit / 6142 OK / 0 błędów (z `losowe`), audyt projektu użytkownika v55 — 84 OK / 0 w obu wersjach. Gałąź robocza od nowa od `main`.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik: „mam … csv z exportu z kornera … zobacz sobie, jak to wygląda”): eksport formatek do Korner Go —
+`kornerCsv` i `KornerPanel` (karta Formatki, przycisk w nagłówku). Format z pliku użytkownika „export_pieces_136257 (1).csv” odczytanego
+przez sesję Claude na jego komputerze (Windows): 28 kolumn, `;`, CRLF, ASCII bez BOM; lewy / prawy = krawędzie wzdłuż Dlugosc (`a1` / `a2`),
+górny / dolny = wzdłuż Szerokosc (`b1` / `b2`). Decyzje (przyciski): kody w tabeli panelu, zapis w projekcie; bez kodu — nazwa z programu +
+uwaga; płyty i HDF w pliku, blat do zaznaczenia; Opis = nazwa, Info1 = szafki. Szczegóły: `opisy/formatki.md`.
+[AI-INFO] 2026-12-03: współpraca z sesją na komputerze użytkownika („Dostęp do komputera i remote access”) — ona może pisać do tej sesji
+(SendMessage), ta sesja w chmurze NIE może odpisać (system odrzuca wysyłanie z chmury do innych sesji). Odpowiedzi przekazuje użytkownik
+(tekst do wklejenia). Folder „Downloads” z Remote Control nie był udostępniony sesjom w chmurze (`not_available`).
+[AI-INFO] 2026-12-03 z Korner Go (sesja lokalna, wyliczone ze schematów rozkroju, nie z dokumentacji): rzaz ≈ 4,4 mm, stała strata ≈ 23,8 mm na
+wymiar arkusza (u nas `KERF` 3 mm i okrawanie po 19,4 mm z każdej strony — 2761,2 × 2061,2). Ceny w podsumowaniu Kornera = nasze domyślne
+(formatowanie 51,66 zł / arkusz, Śnieżna biel 223,10 zł) — to rozkrojownia użytkownika. Obrzeże w Kornerze: ok. +90 mm na krawędź (jak nasz
+`OBRZEZE_ZAPAS`), oklejanie za rozpoczęty metr. Import naszego pliku w Kornerze jeszcze niesprawdzony (pliki próbne wysłane użytkownikowi).
+[CHECK] Korner Go: czy import przyjmuje UTF-8 (polskie litery w Opis), czy import dodaje do listy, czy ją zastępuje, czy Struktura 1 trzyma
+słój wzdłuż Dlugosc. Do potwierdzenia na plikach próbnych.

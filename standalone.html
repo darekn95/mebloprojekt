@@ -3190,8 +3190,20 @@ const loadProject = (d) => {
       return { id: String(q.id), matLabel: String(q.matLabel), ...(matId ? { matId } : {}), w: Math.max(1, Math.round(Number(q.w) || 0)), h: Math.max(1, Math.round(Number(q.h) || 0)),
         qty: Math.max(1, Math.round(Number(q.qty) || 1)) };
     });
-  return { name, rooms, items, runs, active, prices, plyty, resztki };
+  // kody z katalogu Korner Go przy plytach (eksport CSV, 2026-12-03) — klucz `tozsamoscPlyty`
+  const korner = {};
+  if (d.korner && typeof d.korner === "object" && !Array.isArray(d.korner)) Object.entries(d.korner).forEach(([k, v]) => {
+    if (!v || typeof v !== "object") return;
+    const o = {};
+    if (typeof v.kod === "string" && v.kod.trim()) o.kod = v.kod.trim();
+    if (typeof v.obrzeze === "string" && v.obrzeze.trim()) o.obrzeze = v.obrzeze.trim();
+    if (typeof v.plik === "boolean") o.plik = v.plik;
+    if (Object.keys(o).length) korner[k] = o;
+  });
+  return { name, rooms, items, runs, active, prices, plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
 };
+// do zapisu projektu (plik, pamiec przegladarki, „Wyslij do Claude”) — kody Kornera tylko, gdy sa
+const kornerZapis = (project) => (project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {});
 
 /* ---------- szablony startowe ----------
    Szablon tylko ustawia zestaw pol — nie blokuje niczego i nie rozgalezia
@@ -3482,7 +3494,8 @@ const dolaczJakoPomieszczenia = (cur, imp) => {
   const nowe = (imp.items || []).map((it) => ({ ...it, runId: it.runId ? mapC.get(it.runId) || null : null, roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value }));
   const plyty = [...(cur.plyty || []), ...(imp.plyty || []).filter((q) => !(cur.plyty || []).some((x) => x.id === q.id))];
   const resztki = [...(cur.resztki || []), ...(imp.resztki || [])];
-  const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki };
+  const korner = { ...(imp.korner || {}), ...(cur.korner || {}) };
+  const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
   const pierwszy = mapR.values().next().value;
   return pierwszy ? wejdzDoPokoju(p, pierwszy) : p;
 };
@@ -17397,6 +17410,183 @@ const edgeText = (p) => {
   return out.length ? out.join(", ") : "—";
 };
 
+/* ---------- Eksport formatek do Korner Go (uzytkownik 2026-12-03) ----------
+   Uklad jak plik „export_pieces_*.csv” z konfiguratora rozkroju kornergo.pl (wzor: eksport uzytkownika, odczytany
+   z dysku przez sesje na jego komputerze): 28 kolumn, srednik, CRLF takze po ostatnim wierszu, sam ASCII bez BOM,
+   bez cudzyslowow; jedna formatka = jeden wiersz z iloscia. Kolumny „Okleina bok lewy / prawy” to krawedzie wzdluz
+   „Dlugosc” (u nas a1 / a2), „gorny / dolny” — wzdluz „Szerokosc” (b1 / b2): sprawdzone na formatce 1500 × 500
+   z obrzezem na krotkich bokach. „Struktura” 1 — formatka nie obraca sie w rozkroju (sloje), 0 — dowolnie.
+   Symbol arkusza i kod obrzeza to kody z katalogu Kornera — wpisuje je uzytkownik w panelu eksportu, zapis
+   w projekcie (`project.korner[tozsamoscPlyty] = { kod, obrzeze, plik }`). Bez kodu idzie nazwa z programu
+   (decyzja uzytkownika 2026-12-03: „nazwa z programu + uwaga”) — material wybiera sie wtedy w Kornerze.
+   Wymiary jak w liscie formatek (gotowa formatka — `opisy/formatki.md`), zaokraglone do pelnych mm. */
+const KORNER_NAGLOWEK = ["Symbol arkusza", "Dlugosc", "Szerokosc", "Ilosc", "Opis", "Okleina bok lewy", "Okleina bok prawy",
+  "Okleina bok gorny", "Okleina bok dolny", "Struktura", "Kod kreskowy 1", "Kod kreskowy 2", "Pogrubianie", "Rodzaj oklejania",
+  "Kolejnosc oklejania", "Cecha", "Info1", "Info2", "Info3", "Info4", "Info5", "Kolor", "Typ powierzchni", "Obrobka", "Parametr1",
+  "Parametr2", "Uchwyt", "Opcje"];
+const KORNER_PL = { "ą": "a", "ć": "c", "ę": "e", "ł": "l", "ń": "n", "ó": "o", "ś": "s", "ź": "z", "ż": "z",
+  "Ą": "A", "Ć": "C", "Ę": "E", "Ł": "L", "Ń": "N", "Ó": "O", "Ś": "S", "Ź": "Z", "Ż": "Z" };
+// pole tekstowe pliku: bez polskich liter (plik Kornera jest czystym ASCII), bez srednika, cudzyslowu i konca linii
+const kornerTekst = (s) => String(s == null ? "" : s)
+  .replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (c) => KORNER_PL[c]).replace(/[–—]/g, "-").replace(/×/g, "x").replace(/„|”|“/g, "")
+  .replace(/;/g, ",").replace(/["\r\n\t]+/g, " ").replace(/[^\x20-\x7e]/g, "").replace(/ {2,}/g, " ").trim();
+// kod z katalogu (np. WDCWIOLAM0263): wielkie litery, bez spacji
+const kornerKod = (s) => kornerTekst(s).replace(/\s+/g, "").toUpperCase();
+// blat roboczy zamawia sie zwykle osobno — domyslnie poza plikiem (decyzja uzytkownika 2026-12-03); reszta w pliku
+const kornerWPliku = (kody, w) => { const k = (kody || {})[w.matId]; return k && typeof k.plik === "boolean" ? k.plik : w.matKey !== "worktop"; };
+const kornerObrzeze = (kody, w) => kornerKod(((kody || {})[w.matId] || {}).obrzeze) || kornerTekst(`obrzeze ${w.matName}`);
+/* wiersze: [{ name, a, b, qty, edges, matId, matName, matKey, rotatable, szafki }] — lista formatek karty (bez lakieru) */
+const kornerCsv = (wiersze, kody = {}) => {
+  const linie = [KORNER_NAGLOWEK.join(";")];
+  wiersze.filter((w) => kornerWPliku(kody, w)).forEach((w) => {
+    const k = kody[w.matId] || {};
+    const e = w.edges || {};
+    const obr = Object.values(e).some(Boolean) ? kornerObrzeze(kody, w) : "";
+    const pola = [kornerKod(k.kod) || kornerTekst(w.matName), Math.round(w.a), Math.round(w.b), Math.max(1, Math.round(w.qty)), kornerTekst(w.name),
+      e.a1 ? obr : "", e.a2 ? obr : "", e.b1 ? obr : "", e.b2 ? obr : "", w.rotatable === false ? 1 : 0, "", "", 0, "", 0, "",
+      kornerTekst(w.szafki), "", "", "", "", "", "", "", "", "", "", ""];
+    linie.push(pola.join(";"));
+  });
+  return linie.join("\r\n") + "\r\n";
+};
+/* plyty w eksporcie (kolejnosc z listy): nazwa, kolor, sztuki, czy ma oklejane krawedzie, w pliku, kody */
+const kornerPlyty = (wiersze, kody = {}) => {
+  const m = new Map();
+  wiersze.forEach((w) => {
+    if (!m.has(w.matId)) m.set(w.matId, { matId: w.matId, matName: w.matName, matKey: w.matKey, kolor: w.matColor || null, szt: 0, okl: false,
+      plik: kornerWPliku(kody, w), kod: ((kody || {})[w.matId] || {}).kod || "", obrzeze: ((kody || {})[w.matId] || {}).obrzeze || "" });
+    const g = m.get(w.matId);
+    g.szt += w.qty;
+    if (Object.values(w.edges || {}).some(Boolean)) g.okl = true;
+  });
+  return [...m.values()];
+};
+// uwagi do pliku: plyty bez kodu, bez kodu obrzeza, wymiary z ulamkiem (zaokraglone)
+const kornerUwagi = (wiersze, kody = {}) => {
+  const pl = kornerPlyty(wiersze, kody).filter((p) => p.plik);
+  const w = wiersze.filter((x) => kornerWPliku(kody, x));
+  return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
+    ulamki: w.filter((x) => Math.round(x.a) !== x.a || Math.round(x.b) !== x.b), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0) };
+};
+const kornerPlik = (nazwa) => `formatki-korner-${(String(nazwa || "").trim() ? kornerTekst(nazwa) : "projekt").replace(/[\\/:*?<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "projekt"}.csv`;
+
+/* Panel „Eksport do Korner Go” w karcie Formatki (szafka / pomieszczenie / projekt — ta sama lista co w karcie).
+   Pobranie pliku; w ramce (artefakt — bez pobierania) i na zyczenie — tekst do skopiowania. */
+const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
+  const [tekst, setTekst] = useState(false);
+  const [info, setInfo] = useState("");
+  const csv = useMemo(() => kornerCsv(wiersze, kody), [wiersze, kody]);
+  const plyty = useMemo(() => kornerPlyty(wiersze, kody), [wiersze, kody]);
+  const u = useMemo(() => kornerUwagi(wiersze, kody), [wiersze, kody]);
+  const plik = kornerPlik(nazwa);
+  const pobierz = () => {
+    let wRamce = false;
+    try { wRamce = window.top !== window.self; } catch (e) { wRamce = true; }
+    if (wRamce) { setTekst(true); setInfo("podgląd w ramce nie pobiera plików — skopiuj tekst i zapisz go jako plik .csv"); return; }
+    try {
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      const a = document.createElement("a");
+      a.href = url; a.download = plik;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setInfo(`zapisano plik ${plik}`);
+    } catch (e) { setTekst(true); setInfo("przeglądarka nie pobrała pliku — skopiuj tekst"); }
+  };
+  const pole = (p, k, ph) => (
+    <input data-el={`korner-${k}`} value={p[k]} placeholder={ph} spellCheck={false}
+      onChange={(ev) => onKod(p.matId, { [k]: ev.target.value })}
+      className={"w-40 max-w-full rounded border px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none "
+        + (kornerKod(p[k]) || !p.plik ? "border-stone-300 bg-white" : "border-amber-400 bg-amber-50")} />
+  );
+  return (
+    <div data-el="korner" className="mb-3 rounded-lg border border-teal-300 bg-teal-50/40 p-3 text-sm">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold text-teal-900">Eksport do Korner Go — plik CSV</span>
+        <span className="text-xs text-stone-500">{zakres} · {u.sztuk} {plural(u.sztuk, "formatka", "formatki", "formatek")} w pliku</span>
+      </div>
+      <p className="mb-2 text-xs text-stone-600">
+        Plik w układzie Korner Go („export_pieces”): jedna formatka = jeden wiersz z ilością, wymiary gotowej formatki w mm,
+        kod obrzeża przy oklejanych krawędziach. Wczytasz go w konfiguratorze rozkroju na kornergo.pl (ikona importu nad listą
+        formatek), potem „Przelicz”. Kody płyt i obrzeży z katalogu Kornera wpisujesz raz — zapisują się w projekcie.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="mb-2 w-full min-w-[560px] text-sm">
+          <thead>
+            <tr className="border-b border-stone-200 text-left text-xs uppercase tracking-wider text-stone-500">
+              <th className="py-1.5 pr-3 font-medium">Płyta w programie</th>
+              <th className="py-1.5 pr-3 text-right font-medium">Szt.</th>
+              <th className="py-1.5 pr-3 font-medium">Symbol arkusza (Korner)</th>
+              <th className="py-1.5 pr-3 font-medium">Kod obrzeża</th>
+              <th className="py-1.5 font-medium">W pliku</th>
+            </tr>
+          </thead>
+          <tbody>
+            {plyty.map((p) => (
+              <tr key={p.matId} data-el="korner-plyta" data-mat={p.matName} className={"border-b border-stone-100" + (p.plik ? "" : " text-stone-400")}>
+                <td className="py-1.5 pr-3">
+                  <span className="mr-1.5 inline-block h-3 w-3 rounded-sm border border-stone-300 align-middle" style={{ background: p.kolor || "#ddd" }} />
+                  {p.matName}
+                </td>
+                <td className="py-1.5 pr-3 text-right font-mono">{p.szt}</td>
+                <td className="py-1.5 pr-3">{pole(p, "kod", "np. WDCWIOLAM0263")}</td>
+                <td className="py-1.5 pr-3">{p.okl ? pole(p, "obrzeze", "np. SIGOBRABS1260") : <span className="text-xs text-stone-400">bez okleiny</span>}</td>
+                <td className="py-1.5 text-xs">
+                  <label className="inline-flex items-center gap-1.5">
+                    <input type="checkbox" data-el="korner-plik" checked={p.plik} onChange={(ev) => onKod(p.matId, { plik: ev.target.checked })} />
+                    {p.matKey === "worktop" && !p.plik ? "blat zamawiasz osobno" : ""}
+                  </label>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {(u.bezKodu.length > 0 || u.bezObrzeza.length > 0) && (
+        <p data-el="korner-uwaga" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          ⚠ {u.bezKodu.length > 0 && <>{u.bezKodu.length} {plural(u.bezKodu.length, "płyta", "płyty", "płyt")} bez kodu z Kornera — w pliku zostanie
+          nazwa z programu (np. „{kornerTekst(u.bezKodu[0].matName)}”), materiał wybierzesz ręcznie w Kornerze. </>}
+          {u.bezObrzeza.length > 0 && <>Bez kodu obrzeża: {u.bezObrzeza.map((p) => p.matName).join(", ")} — przy krawędziach zostanie
+          „obrzeze …”, kod wybierzesz w Kornerze.</>}
+        </p>
+      )}
+      {u.ulamki.length > 0 && (
+        <p data-el="korner-ulamki" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          ⚠ {u.ulamki.length} {plural(u.ulamki.length, "formatka ma", "formatki mają", "formatek ma")} wymiar z ułamkiem milimetra
+          ({u.ulamki.slice(0, 3).map((x) => `${x.name} ${fmt(x.a)} × ${fmt(x.b)}`).join(", ")}) — w pliku zaokrąglony do pełnych mm.
+        </p>
+      )}
+      <p className="mb-2 text-xs text-stone-500">
+        Opis = nazwa formatki, Info1 = szafki · Struktura = 1, gdy w szafce „Kierunek usłojenia ma znaczenie” (formatka się nie obraca) ·
+        krawędzie: lewy / prawy = wzdłuż długości, górny / dolny = wzdłuż szerokości · bez polskich znaków (jak plik z Kornera) ·
+        MDF lakierowany nie idzie do pliku (lakiernia).
+      </p>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <button data-el="korner-pobierz" onClick={pobierz} disabled={!u.wierszy}
+          className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-40">
+          Pobierz plik CSV
+        </button>
+        <button data-el="korner-tekst" onClick={() => setTekst((v) => !v)}
+          className="rounded border border-teal-700 px-3 py-1.5 text-xs font-medium text-teal-800 hover:bg-teal-50">
+          {tekst ? "Ukryj tekst" : "Pokaż tekst do skopiowania"}
+        </button>
+        {info && <span data-el="korner-info" className="text-xs text-stone-500">{info}</span>}
+      </div>
+      {tekst ? (
+        <textarea data-el="korner-csv" readOnly value={csv} onFocus={(e) => e.target.select()} spellCheck={false}
+          className="h-48 w-full rounded border border-stone-300 bg-white p-2 font-mono text-[10px] leading-snug text-stone-700" />
+      ) : (
+        <>
+          <div className="text-xs uppercase tracking-wider text-stone-500">Podgląd pliku — pierwsze wiersze</div>
+          <pre data-el="korner-podglad" style={{ width: 0, minWidth: "100%" }}
+            className="mt-1 max-h-40 overflow-auto rounded border border-stone-200 bg-white p-2 text-[10px] leading-snug text-stone-700">
+            {csv.split("\r\n").slice(0, 7).join("\n")}
+          </pre>
+        </>
+      )}
+    </div>
+  );
+};
+
 // `id` — kotwica, do ktorej da sie przewinac (np. „Pokaz rysunek" z gornego paska)
 // kazda karta da sie zwinac (uzytkownik 2026-09-29); domyslnie rozwinieta
 const Card = ({ title, children, right, collapsible = true, defaultOpen = true, id }) => {
@@ -28998,7 +29188,7 @@ export default function App() {
   }, []);
   const wyslijDoClaude = async () => {
     if (!dbClaude) return;
-    const json = JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], rooms: roomsOf(project),
+    const json = JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project),
       items: project.items, runs: project.runs, active: project.active });
     // dokument w magazynie ma limit 256 KiB — zostawiamy zapas na opis
     if (new Blob([json]).size > 240 * 1024) {
@@ -29039,7 +29229,7 @@ export default function App() {
 
   const exportProject = () => {
     const json = JSON.stringify(
-      { wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active },
+      { wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active },
       null,
       2
     );
@@ -29207,7 +29397,7 @@ export default function App() {
       try {
         await projectStore.set(
           "szafki:projekt",
-          JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active })
+          JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active })
         );
         setSaved("zapisano " + new Date().toLocaleTimeString("pl-PL"));
       } catch (e) {
@@ -31415,6 +31605,26 @@ export default function App() {
       }))), [cutList, projectCutList, cab.grainMatters, mat, ambig, project]);
   const autoScope = zCaloscia ? "project" : "cab";
   const rozkrojWejscie = useMemo(() => wierszeRozkroju(autoScope), [wierszeRozkroju, autoScope]);
+  /* Eksport do Korner Go (2026-12-03): ta sama lista co w karcie Formatki (szafka albo projekt / pomieszczenie), bez lakieru */
+  const [kornerOtw, setKornerOtw] = useState(false);
+  const kornerSzafki = useMemo(() => cutList.filter((p) => !jestLakier(p)).map((p) => {
+    const m = plytaFormatki(p, mat) || {};
+    return { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: tozsamoscPlyty(m),
+      matName: matLabelOf(m, p.matKey, ambig), matColor: m.color, rotatable: p.matKey === "back" || !!p.dzielona || !cab.grainMatters,
+      szafki: (cab.name || "").trim() };
+  }), [cutList, mat, ambig, cab.grainMatters, cab.name]);
+  const kornerProjektu = useMemo(() => projectCutList.filter((p) => !jestLakier(p)).map((p) => ({
+    name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: p.matId, matName: p.matName, matColor: p.matColor,
+    rotatable: p.rotatable !== false, szafki: [...p.from.keys()].join(", ") })), [projectCutList]);
+  const ustawKorner = useCallback((matId, zmiana) => setProject((p) => ({ ...p,
+    korner: { ...(p.korner || {}), [matId]: { ...((p.korner || {})[matId] || {}), ...zmiana } } })), [setProject]);
+  const kornerPrzycisk = (
+    <button data-el="korner-otworz" onClick={() => setKornerOtw((v) => !v)}
+      title="Plik CSV z formatkami do wczytania w konfiguratorze rozkroju Korner Go"
+      className={"rounded border px-2 py-0.5 text-xs " + (kornerOtw ? "border-teal-700 bg-teal-700 text-white" : "border-teal-600 text-teal-800 hover:bg-teal-50")}>
+      Eksport do Korner Go (CSV)
+    </button>
+  );
   const rozkrojKlucz = useMemo(() => autoScope + "|" + JSON.stringify(rozkrojWejscie) + "|" + JSON.stringify(project.resztki || []),
     [autoScope, rozkrojWejscie, project.resztki]);
 
@@ -31869,9 +32079,12 @@ export default function App() {
                   className="text-xs text-teal-700 hover:underline">
                   + dodatkowa formatka
                 </button>
+                {kornerPrzycisk}
               </div>
             }>
             {zakresKarty("formatki")}
+            {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner}
+              nazwa={`${project.name || ""} ${(cab.name || "").trim()}`} zakres={`szafka „${(cab.name || "").trim() || "bez nazwy"}”`} />}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
@@ -32019,9 +32232,13 @@ export default function App() {
               right={
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-stone-400">{projZam.items.length} {plural(projZam.items.length, "szafka", "szafki", "szafek")}</span>
+                  {kornerPrzycisk}
                 </div>
               }>
               {zakresKarty("formatki")}
+              {kornerOtw && <KornerPanel wiersze={kornerProjektu} kody={project.korner || {}} onKod={ustawKorner}
+                nazwa={zamTylkoPokoj ? `${project.name || ""} ${roomName(project, pokoj)}` : project.name}
+                zakres={zamTylkoPokoj ? `pomieszczenie „${roomName(project, pokoj)}”` : "cały projekt"} />}
               <p className="mb-2 text-xs text-stone-500">
                 Suma formatek ze wszystkich szafek w projekcie — do zamówienia płyty na całość naraz.
                 Formatki o tych samych wymiarach i materiale są łączone; różne materiały liczone osobno.
