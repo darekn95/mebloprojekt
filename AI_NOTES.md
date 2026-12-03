@@ -1576,3 +1576,8 @@ Sonoma VT czy LN — ma ustalić sesja lokalna. Import: Korner bierze Strukturę
 [CHECK] 2026-12-03 słoje per formatka (wymaganie użytkownika przez sesję lokalną: „nie zawsze usłojenie ma znaczenie, czasem nie ma”) —
 zrzuty wariantów A (przy formatce + szybkie przyciski szafki) i B (płyta ze słojem + typy zawsze dowolnie): scratchpad `an/propSloje.mjs`.
 Czeka na wybór użytkownika.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik — wariant A po zrzutach, „brakuje opcji fronty wzdłuż albo w poprzek”, „wzdłuż szerokości też”): słoje przy
+każdej formatce — `slojeFormatki(p, grainMatters)` (dl / szer / dow), wyjątki `cab.sloje[nazwa]`. Każde miejsce, które liczyło obracanie z
+`grainMatters`, bierze teraz `slojeFormatki` / `ulozenieSlojow`: kontrola arkusza w `computeGeo` (`P()`), wiersze rozkroju (karta, PDF
+`ReportCutPlan`), `projectCutList` (klucz z `sloje`), tabela PDF, Korner. Nowe miejsce liczące rozkrój — też przez `ulozenieSlojow`.
+Rysunek słojów (`texture`, `textureDir` szafki) — bez zmian, osobno od tego ustawienia.
