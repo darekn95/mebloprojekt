@@ -1553,3 +1553,6 @@ wymiar arkusza (u nas `KERF` 3 mm i okrawanie po 19,4 mm z każdej strony — 27
 `OBRZEZE_ZAPAS`), oklejanie za rozpoczęty metr. Import naszego pliku w Kornerze jeszcze niesprawdzony (pliki próbne wysłane użytkownikowi).
 [CHECK] Korner Go: czy import przyjmuje UTF-8 (polskie litery w Opis), czy import dodaje do listy, czy ją zastępuje, czy Struktura 1 trzyma
 słój wzdłuż Dlugosc. Do potwierdzenia na plikach próbnych.
+[CHECK] 2026-12-03 rzaz / okrawanie: użytkownik — „po zrobieniu eksportu formatek wrzucimy zestawienie do kornera i porównamy” (bez zmian
+`KERF` i okrawania do porównania). Nasz rozkrój projektu użytkownika v55 (cały projekt): Płyta Biały mat 8 arkuszy, Dąb sonoma 3, Dąb wotan 4,
+HDF kolor #9c7b56 2, HDF Biały mat 2, blat roboczy 2 (arkusz 4100). Porównać z „Przelicz” w Kornerze po imporcie pliku z eksportu.
