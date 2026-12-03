@@ -1567,3 +1567,12 @@ płyty / formatka większa niż arkusz — import z czerwonym „!”. Panel: �
 Wcześniejsze [CHECK] o UTF-8, imporcie (dodaje / zastępuje: domyślnie zastępuje, „wyczyść listę” do odznaczenia) i Struktura — rozstrzygnięte.
 [AI-INFO] 2026-12-03 (decyzja użytkownika, przycisk): do Korner Go idą wymiary gotowej formatki bez zmian — Korner tnie na podany wymiar,
 automat szlifuje krawędź przed oklejaniem (zasada z `opisy/formatki.md`). Grubości obrzeża nie odejmujemy.
+[AI-INFO] 2026-12-03 kody z katalogu Korner Go („Dostępny towar”, sesja lokalna), w nawiasie flaga Grain katalogu: płyty 18 — WDCWIOLAM0263
+PB0090 Śnieżna biel MT 2800 × 2100 (0), WDCWIOLAM0013 PD3000 Dąb sonoma VT (1), WDCWIOLAM0295 PD3000 Dąb sonoma LN (1), WDCWIOLAM0044
+PD3033 Dąb wotan LN (1), SGRMDFSUR0009 MDF surowa 2800 × 2070 (0), SGRMDFSUR0016 MDF surowa wodoodporna (0); HDF 3 mm (arkusz 2850 × 2070!) —
+WDCHDFLAK0001 HB0050 biały (0; wybór użytkownika dla „HDF Biały mat”), WDCHDFLAK0005 HD3000 Dąb sonoma (1), WDCHDFLAK0048 HD3033 Dąb wotan II
+(1); obrzeże SIGOBRABS1260 ABS W-0090 Śnieżna biel 22/2. Użytkownik: kod dla HDF „kolor #9c7b56” (spoza palety) — nie zgadywać, poda sam;
+Sonoma VT czy LN — ma ustalić sesja lokalna. Import: Korner bierze Strukturę (kol. 10) dosłownie z tekstu, nie z katalogu.
+[CHECK] 2026-12-03 słoje per formatka (wymaganie użytkownika przez sesję lokalną: „nie zawsze usłojenie ma znaczenie, czasem nie ma”) —
+zrzuty wariantów A (przy formatce + szybkie przyciski szafki) i B (płyta ze słojem + typy zawsze dowolnie): scratchpad `an/propSloje.mjs`.
+Czeka na wybór użytkownika.
