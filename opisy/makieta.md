@@ -420,7 +420,7 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   na haczykach (`hangers`, `hangerMode`) — jak karta „Montaż półek i zawieszenie”.
 - **Korpus i plecy (szczegółowa)**: blenda nad szafką (jest / nie ma, wysokość).
 - **Szafka (szczegółowa)**: notatka montażowa (`cab.note`, idzie do PDF) i pod nią kolejność montażu z projektu.
-- **Kafelek „Zamówienie”** (szczegółowa): zamiast rysunku pokazuje karty Formatki, Rozkrój na płycie, Produkty do
+- **Kafelek „Zamówienie”** (szczegółowa, od 2026-12-03 także prosta — na końcu zakładek; w karcie Formatki eksport do Korner Go): zamiast rysunku pokazuje karty Formatki, Rozkrój na płycie, Produkty do
   zamówienia i Wycena — te same co w trybie technicznym (`kartyZamowienia` w `App`, rysowane w jednym miejscu naraz:
   `zamWMak`). Klik w inny kafelek wraca do rysunku.
 

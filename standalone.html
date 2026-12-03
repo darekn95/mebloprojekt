@@ -27825,8 +27825,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const rodzaj = rodzajCiagu(project, runAkt);
   /* „Ciąg” (uzytkownik 2026-11-11: „jeśli jesteśmy w szafce w ciągu, powinny być opcje ciągu”) — kafelek tylko przy
      zaznaczonej szafce z ciagu, zaraz za „Szafka” */
-  const zakl = [...MAK_ZAKLADKI.slice(0, 2), ...(runAkt ? [MAK_ZAKLADKA_CIAG] : []), ...MAK_ZAKLADKI.slice(2), ...(tryb === "szczegolowa" ? MAK_ZAKLADKI_SZCZ : [])];
-  const zamAkt = !!zam && tryb === "szczegolowa";
+  /* „Zamówienie” takze w prostej (uzytkownik 2026-12-03: „w makiecie prostej nie mamy kafelka zamówienie” — karty zamowienia
+     byly tam niedostepne, a z nimi eksport do Korner Go) */
+  const zakl = [...MAK_ZAKLADKI.slice(0, 2), ...(runAkt ? [MAK_ZAKLADKA_CIAG] : []), ...MAK_ZAKLADKI.slice(2),
+    ...(tryb === "szczegolowa" ? MAK_ZAKLADKI_SZCZ : MAK_ZAKLADKI_SZCZ.filter(([k]) => k === "zamowienie"))];
+  const zamAkt = !!zam;
   const akt = zamAkt ? "zamowienie" : zakl.some(([k]) => k === zakladka && k !== "zamowienie") ? zakladka : "szafka";
   // Polki / Szuflady / Przegroda — rysunek otwarty (wnetrze), zeby bylo co chwycic; widok z gory zostaje
   /* zakladki, w ktorych zmienia sie wnetrze, otwieraja fronty na rysunku; wzmocnienia (uzytkownik 2026-11-11: „przy zamkniętych
@@ -28568,7 +28571,7 @@ export default function App() {
   const makieta = tryb !== "techniczny";
   // makieta szczegolowa: kafelek „Zamówienie” otwarty (karty zamowienia zamiast rysunku)
   const [makZam, setMakZam] = useState(false);
-  const zamWMak = makieta && tryb === "szczegolowa" && makZam;
+  const zamWMak = makieta && makZam;   // kafelek „Zamówienie” w obu makietach (2026-12-03)
   /* „Wszystkie opcje” w makiecie szczegolowej (decyzja uzytkownika 2026-11-11: dolozyc do szczegolowej brakujace opcje ciagu,
      korpusu, cokolu, nozek, drzwi i szuflad): zamiast pisac je drugi raz, karta trybu technicznego wysuwa sie z prawej
      jako szuflada nad makieta — te same pola, kontrole i zapis. `makPelne` — lista id kart (`Card id`). */

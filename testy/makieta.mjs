@@ -61,7 +61,8 @@ const szafki = await page.locator(PRZOD).evaluateAll((els) => els.map((e) => e.d
 ok('„Wszystkie ciągi”: 3 szafki ciągu i wolnostojąca', szafki.length === 4, szafki.join(','));
 const zakl = await page.locator('[data-el="makieta"] nav [data-zakl]').evaluateAll((els) => els.map((e) => e.dataset.zakl));
 // „Ciąg” — kafelek tylko przy zaznaczonej szafce z ciagu (2026-11-11)
-ok('zakładki prostej (bez wzmocnień; „Ciąg” przy szafce z ciągu)', zakl.join(',') === 'dodaj,szafka,ciag,szuflady,polki,drzwi,przegroda,cokol', zakl.join(','));
+// „Zamówienie” takze w prostej od 2026-12-03 (uzytkownik: „w makiecie prostej nie mamy kafelka zamówienie”)
+ok('zakładki prostej (bez wzmocnień; „Ciąg” przy szafce z ciągu; „Zamówienie” na końcu)', zakl.join(',') === 'dodaj,szafka,ciag,szuflady,polki,drzwi,przegroda,cokol,zamowienie', zakl.join(','));
 ok('karta aktywnej szafki', /Lewa/.test(await page.locator('[data-el="makieta-karta"] h3').textContent()));
 
 await page.locator('[data-el="makieta-szafka"][data-idx="1"]').first().click({ force: true });

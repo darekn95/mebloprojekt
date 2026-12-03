@@ -1556,3 +1556,6 @@ słój wzdłuż Dlugosc. Do potwierdzenia na plikach próbnych.
 [CHECK] 2026-12-03 rzaz / okrawanie: użytkownik — „po zrobieniu eksportu formatek wrzucimy zestawienie do kornera i porównamy” (bez zmian
 `KERF` i okrawania do porównania). Nasz rozkrój projektu użytkownika v55 (cały projekt): Płyta Biały mat 8 arkuszy, Dąb sonoma 3, Dąb wotan 4,
 HDF kolor #9c7b56 2, HDF Biały mat 2, blat roboczy 2 (arkusz 4100). Porównać z „Przelicz” w Kornerze po imporcie pliku z eksportu.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik: „w makiecie prostej nie mamy kafelka zamówienie”): kafelek „Zamówienie” także w prostej — w `MakietaWidok`
+z `MAK_ZAKLADKI_SZCZ` bierze się tam tylko `zamowienie`, `zamAkt = !!zam`, w `App` `zamWMak = makieta && makZam`. Wcześniej w prostej karty zamówienia
+były ukryte całkiem (brak formatek i eksportu Korner). Testy: `makieta` (lista zakładek prostej), `makieta12` (kafelek w prostej).
