@@ -81,7 +81,7 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
-  krawędź przed oklejaniem, wyżej).
+  krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 
 ## Wąskie formatki (reguła 60 / 30 mm)
 

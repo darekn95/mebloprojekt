@@ -1565,3 +1565,5 @@ przez schowek (okno „Import danych” → przycisk „Schowek”); import z pl
 Info1–5 do 50 znaków i niewidoczne w Kornerze, kolumna 14 (obrzeże na wszystkie boki) ignorowana, Grain 1 = słój wzdłuż długości. Zły kod
 płyty / formatka większa niż arkusz — import z czerwonym „!”. Panel: „Kopiuj dla Korner Go” (główny), „Pobierz plik CSV (kopia)”.
 Wcześniejsze [CHECK] o UTF-8, imporcie (dodaje / zastępuje: domyślnie zastępuje, „wyczyść listę” do odznaczenia) i Struktura — rozstrzygnięte.
+[AI-INFO] 2026-12-03 (decyzja użytkownika, przycisk): do Korner Go idą wymiary gotowej formatki bez zmian — Korner tnie na podany wymiar,
+automat szlifuje krawędź przed oklejaniem (zasada z `opisy/formatki.md`). Grubości obrzeża nie odejmujemy.
