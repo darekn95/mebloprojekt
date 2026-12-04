@@ -100,7 +100,10 @@ const bezFormatki = (parts, sol) => plyty(sol).filter((s) => s.tag !== 'blat' &&
 // kolory rol plyt, zeby symulacja odroznila korpus, front i skrzynke (wymiary bez zmian)
 const K = '#cc2222', F = '#2222cc', P = '#22aa22';
 const p2 = { ...proj, items: proj.items.map((it) => ({ ...it, cab: { ...it.cab, shelfSameAsBoard: false, frontSameAsBoard: false },
-  mat: it.mat ? { ...it.mat, board: { ...it.mat.board, color: K }, front: { ...it.mat.front, color: F }, shelf: { ...it.mat.shelf, color: P } } : it.mat })) };
+  mat: it.mat ? { ...it.mat, board: { ...it.mat.board, color: K }, front: { ...it.mat.front, color: F }, shelf: { ...it.mat.shelf, color: P },
+    /* plecy w kolorze korpusu przemalowane razem z nim — inaczej uwaga „HDF w innym kolorze niż korpus (korpus: #cc2222)” byla falszywa
+       (2026-12-04); plecy naprawde w innym kolorze zostaja i uwaga zostaje */
+    ...(it.mat.back && it.mat.board && String(it.mat.back.color || '').toLowerCase() === String(it.mat.board.color || '').toLowerCase() ? { back: { ...it.mat.back, color: K } } : {}) } : it.mat })) };
 console.log(`Projekt „${proj.name || ''}”: ${proj.items.length} szafek, ${(proj.runs || []).length} ciągów`);
 const wczytaj = async (q) => {
   await page.evaluate((x) => { localStorage.clear(); localStorage.setItem('szafki:projekt', JSON.stringify(x)); }, q);
