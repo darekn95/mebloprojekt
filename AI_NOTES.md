@@ -1587,3 +1587,4 @@ SIGOBRABS1260, „domyślny sonoma” → WDCWIOLAM0295 (LN; obrzeże nieznane),
 nasz arkusz HDF w rozkroju; do porównania z Kornerem).
 [CLAUDE-CHANGE] 2026-12-04: „hdf sonoma” → WDCHDFLAK0005; „biały hdf” — potwierdzony WDCHDFLAK0001. Domyślne płyty nowej szafki (Dąb sonoma +
 HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu” na płycie Orzech.
+[CLAUDE-CHANGE] 2026-12-04: „domyślna okleina sonoma” → SIGOBRABS1119 (OBR/SCHILSNER ABS P3181 Dąb sonoma L 22/2) przy WDCWIOLAM0295.

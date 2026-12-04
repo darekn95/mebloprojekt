@@ -2097,7 +2097,7 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   ok('domyślny kod: Dąb wotan 18 — WDCWIOLAM0044, HDF wotan 3 — WDCHDFLAK0048 („domyślny wotan”, „hdf wotan”)',
     G.kornerDomyslne({ color: '#B39A76', thickness: 18 }, 'shelf').kod === 'WDCWIOLAM0044' && G.kornerDomyslne({ color: '#b39a76', thickness: 3 }, 'back').kod === 'WDCHDFLAK0048');
   ok('domyślny kod: HDF sonoma 3 — WDCHDFLAK0005 („hdf sonoma”)', G.kornerDomyslne({ color: '#d8c3a0', thickness: 3 }, 'back').kod === 'WDCHDFLAK0005');
-  ok('domyślny kod: Dąb sonoma 18 — WDCWIOLAM0295 (bez obrzeża)', JSON.stringify(G.kornerDomyslne({ name: 'Płyta', color: '#d8c3a0', thickness: 18 }, 'front')) === '{"kod":"WDCWIOLAM0295"}');
+  ok('domyślny kod: Dąb sonoma 18 — WDCWIOLAM0295 z obrzeżem SIGOBRABS1119 („domyślna okleina sonoma”)', JSON.stringify(G.kornerDomyslne({ name: 'Płyta', color: '#d8c3a0', thickness: 18 }, 'front')) === '{"kod":"WDCWIOLAM0295","obrzeze":"SIGOBRABS1119"}');
   const WD = [{ ...W[0], matName: 'Płyta Biały mat', kornerDom: G.kornerDomyslne(bialy, 'board') }];
   ok('tekst: bez wpisanego kodu — domyślny kod płyty i obrzeża', G.kornerCsv(WD, {}).startsWith('WDCWIOLAM0263;720.4;560;2;Bok;SIGOBRABS1260;;SIGOBRABS1260;SIGOBRABS1260;'), G.kornerCsv(WD, {}));
   ok('tekst: kod wpisany w panelu ma pierwszeństwo przed domyślnym', G.kornerCsv(WD, { P: { kod: 'inny1', obrzeze: 'obr2' } }).startsWith('INNY1;720.4;560;2;Bok;OBR2;;OBR2;OBR2;'));

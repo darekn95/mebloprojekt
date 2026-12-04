@@ -59,9 +59,10 @@ ok('szafka „A” bez słojów — Struktura 0, szafka „B” z „Kierunek us
   w.filter((c) => c[16] === 'A').every((c) => c[9] === '0') && w.filter((c) => c[16] === 'B ż' && !/^Plecy/.test(c[4])).every((c) => c[9] === '1'));
 // Dąb sonoma 18 i HDF sonoma maja kody domyslne (uzytkownik 2026-12-04: „domyślny sonoma”, „hdf sonoma”); Orzech — bez kodu
 const wA = w.filter((c) => c[16] === 'A'), wB = w.filter((c) => c[16] === 'B ż');
-ok('szafka A (Dąb sonoma): domyślne kody WDCWIOLAM0295 i HDF WDCHDFLAK0005, przy krawędziach „obrzeże …” (brak domyślnego obrzeża)',
+ok('szafka A (Dąb sonoma): domyślne kody WDCWIOLAM0295, obrzeże SIGOBRABS1119 i HDF WDCHDFLAK0005',
   wA.filter((c) => !/^Plecy/.test(c[4])).every((c) => c[0] === 'WDCWIOLAM0295') && wA.filter((c) => /^Plecy/.test(c[4])).every((c) => c[0] === 'WDCHDFLAK0005')
-  && wA.some((c) => /^obrzeże Płyta Dąb sonoma$/.test(c[5])), [...new Set(wA.map((c) => c[0]))].join(' | '));
+  && wA.some((c) => c[5] === 'SIGOBRABS1119') && wA.every((c) => c.slice(5, 9).every((x) => x === '' || x === 'SIGOBRABS1119')), [...new Set(wA.map((c) => c[0]))].join(' | '));
+ok('szafka B (Orzech): przy krawędziach „obrzeże …” (bez kodu obrzeża)', w.filter((c) => c[16] === 'B ż').some((c) => /^obrzeże Płyta Orzech$/.test(c[5])));
 ok('szafka B (Orzech — bez kodu): symbol arkusza = nazwa z programu', wB.length > 0 && wB.every((c) => /^(Płyta|HDF)/.test(c[0])), [...new Set(wB.map((c) => c[0]))].join(' | '));
 ok('uwaga o płytach bez kodu z Kornera', /bez kodu z Kornera/.test(await page.locator('[data-el="korner-uwaga"]').innerText().catch(() => '')));
 

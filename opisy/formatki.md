@@ -88,7 +88,7 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   — Korner oznaczy te formatki czerwonym „!”, materiał wybiera się u niego (decyzja użytkownika 2026-12-03).
 - **Kody domyślne** (`KORNER_DOMYSLNE`, płyta z palety, bez własnej płyty / dekoru / lakieru): Biały mat 18 — `WDCWIOLAM0263` z obrzeżem
   `SIGOBRABS1260` (użytkownik 2026-12-04: „domyślna biały mat”, „biała okleina 22mm” — OBR/SCHILSNER ABS W-0090 Śnieżna biel MA 22/2), HDF biały 3 — `WDCHDFLAK0001` (wybór 2026-12-03), Dąb sonoma 18 —
-  `WDCWIOLAM0295` (LN; „domyślny sonoma”, obrzeże jeszcze nieznane), Dąb wotan 18 — `WDCWIOLAM0044` („domyślny wotan”), HDF Dąb wotan 3 —
+  `WDCWIOLAM0295` (LN; „domyślny sonoma”) z obrzeżem `SIGOBRABS1119` („domyślna okleina sonoma” — ABS P3181 Dąb sonoma L 22/2), Dąb wotan 18 — `WDCWIOLAM0044` („domyślny wotan”), HDF Dąb wotan 3 —
   `WDCHDFLAK0048` („hdf wotan”), HDF Dąb sonoma 3 — `WDCHDFLAK0005` („hdf sonoma”); HDF w Kornerze ma arkusz 2850 × 2070. Biały HDF
   potwierdzony zrzutem 2026-12-04 („biały hdf”). Pole pokazuje kod domyślny z dopiskiem „domyślny dla tej płyty”;
   wpisany kod ma pierwszeństwo, wyczyszczone pole wraca do domyślnego. Nowy domyślny kod — wiersz w `KORNER_DOMYSLNE` + test `funkcje`.
