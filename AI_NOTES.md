@@ -1589,3 +1589,4 @@ nasz arkusz HDF w rozkroju; do porównania z Kornerem).
 HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu” na płycie Orzech.
 [CLAUDE-CHANGE] 2026-12-04: „domyślna okleina sonoma” → SIGOBRABS1119 (OBR/SCHILSNER ABS P3181 Dąb sonoma L 22/2) przy WDCWIOLAM0295.
 [CLAUDE-CHANGE] 2026-12-04: obrzeże Dąb wotan → POKOBRABS0019 (OBR/POLK ABS N02/161 Dąb natura 22/2; decyzja użytkownika przekazana przez sesję lokalną; wotan w Kornerze tylko PCV 0,6/0,8: MAGOBRPCV0952 / 0969). Sonoma zostaje SIGOBRABS1119 (zrzut od użytkownika w tej sesji), nie MAGOBRPCV0509 z propozycji sesji lokalnej.
+[AI-INFO] 2026-12-04: obrzeże sonomy SIGOBRABS1119 potwierdzone przez użytkownika (przycisk) i przez sesję lokalną (poprawka: MAAG MAGOBRPCV0509 tylko zapasowe). Tabela domyślnych kodów kompletna dla palety: Biały mat, Dąb sonoma, Dąb wotan (płyty, obrzeża, HDF).
