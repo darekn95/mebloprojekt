@@ -17482,7 +17482,9 @@ const KORNER_DOMYSLNE = [
   { kolor: "#d8c3a0", gr: 3, plecy: true, kod: "WDCHDFLAK0005" },
   // Dąb wotan („domyślny wotan”: WDCWIOLAM0044 „PŁ LAM PD3033 DĄB WOTAN - LN 280X210 18/I”) i HDF wotan („hdf wotan”: WDCHDFLAK0048
   // „PŁ HDF HD3033 DĄB WOTAN II 2.85X2.07 3/I”, arkusz 2850 × 2070) — uzytkownik 2026-12-04, zrzuty z Kornera
-  { kolor: "#b39a76", gr: 18, plecy: false, kod: "WDCWIOLAM0044" },
+  // obrzeze wotana (decyzja uzytkownika przekazana przez sesje na jego komputerze 2026-12-04): POKOBRABS0019 „OBR/POLK ABS N02/161 (R20427)
+  // DĄB NATURA 22/2” — Dąb wotan w 2 mm Korner nie ma (tylko PCV 0,6 / 0,8)
+  { kolor: "#b39a76", gr: 18, plecy: false, kod: "WDCWIOLAM0044", obrzeze: "POKOBRABS0019" },
   { kolor: "#b39a76", gr: 3, plecy: true, kod: "WDCHDFLAK0048" },
 ];
 const kornerDomyslne = (m, matKey) => {

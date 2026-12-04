@@ -2094,8 +2094,9 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   ok('bez domyślnego: inny kolor, inna grubość, własna płyta, dekor, lakier, blat, biała płyta 18 jako plecy',
     [G.kornerDomyslne({ color: '#7a5638', thickness: 18 }, 'board'), G.kornerDomyslne({ color: '#7a5638', thickness: 3 }, 'back'), G.kornerDomyslne({ ...bialy, thickness: 16 }, 'board'), G.kornerDomyslne({ ...bialy, plyta: 'p1' }, 'board'),
       G.kornerDomyslne({ ...bialy, decor: 'Egger W1000' }, 'board'), G.kornerDomyslne({ ...bialy, lakier: true }, 'front'), G.kornerDomyslne(bialy, 'worktop'), G.kornerDomyslne(bialy, 'back')].every((x) => x === null));
-  ok('domyślny kod: Dąb wotan 18 — WDCWIOLAM0044, HDF wotan 3 — WDCHDFLAK0048 („domyślny wotan”, „hdf wotan”)',
-    G.kornerDomyslne({ color: '#B39A76', thickness: 18 }, 'shelf').kod === 'WDCWIOLAM0044' && G.kornerDomyslne({ color: '#b39a76', thickness: 3 }, 'back').kod === 'WDCHDFLAK0048');
+  ok('domyślny kod: Dąb wotan 18 — WDCWIOLAM0044 z obrzeżem POKOBRABS0019, HDF wotan 3 — WDCHDFLAK0048 („domyślny wotan”, „hdf wotan”)',
+    G.kornerDomyslne({ color: '#B39A76', thickness: 18 }, 'shelf').kod === 'WDCWIOLAM0044' && G.kornerDomyslne({ color: '#b39a76', thickness: 3 }, 'back').kod === 'WDCHDFLAK0048'
+    && G.kornerDomyslne({ color: '#b39a76', thickness: 18 }, 'board').obrzeze === 'POKOBRABS0019');
   ok('domyślny kod: HDF sonoma 3 — WDCHDFLAK0005 („hdf sonoma”)', G.kornerDomyslne({ color: '#d8c3a0', thickness: 3 }, 'back').kod === 'WDCHDFLAK0005');
   ok('domyślny kod: Dąb sonoma 18 — WDCWIOLAM0295 z obrzeżem SIGOBRABS1119 („domyślna okleina sonoma”)', JSON.stringify(G.kornerDomyslne({ name: 'Płyta', color: '#d8c3a0', thickness: 18 }, 'front')) === '{"kod":"WDCWIOLAM0295","obrzeze":"SIGOBRABS1119"}');
   const WD = [{ ...W[0], matName: 'Płyta Biały mat', kornerDom: G.kornerDomyslne(bialy, 'board') }];
