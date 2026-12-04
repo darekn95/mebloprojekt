@@ -1581,3 +1581,5 @@ każdej formatce — `slojeFormatki(p, grainMatters)` (dl / szer / dow), wyjątk
 `grainMatters`, bierze teraz `slojeFormatki` / `ulozenieSlojow`: kontrola arkusza w `computeGeo` (`P()`), wiersze rozkroju (karta, PDF
 `ReportCutPlan`), `projectCutList` (klucz z `sloje`), tabela PDF, Korner. Nowe miejsce liczące rozkrój — też przez `ulozenieSlojow`.
 Rysunek słojów (`texture`, `textureDir` szafki) — bez zmian, osobno od tego ustawienia.
+[CLAUDE-CHANGE] 2026-12-04 (użytkownik, zrzuty z Kornera): kody domyślne `KORNER_DOMYSLNE` — „domyślna biały mat” → WDCWIOLAM0263 + obrzeże
+SIGOBRABS1260, „domyślny sonoma” → WDCWIOLAM0295 (LN; obrzeże nieznane), HDF biały → WDCHDFLAK0001. Kod z panelu ma pierwszeństwo.

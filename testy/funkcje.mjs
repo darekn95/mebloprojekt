@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -2086,6 +2086,19 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
     c2[0].startsWith('Płyta Biały;720.4;560;2;Bok;obrzeże Płyta Biały;;') && b2.length === 28 && b2[0] === 'Blat roboczy' && b2[4] === 'Blat ciągu - wycięcie pod p...'
     && b2[4].length === 30 && b2[16] === 'Ściana 1' && b2[17] === 'Blat ciągu - wycięcie pod płytę 560 x 490', c2.join(' / '));
   ok('pusta lista — pusty tekst', G.kornerCsv([], {}) === '');
+  // domyslne kody (uzytkownik 2026-12-04: „domyślna biały mat” — WDCWIOLAM0263)
+  const bialy = { name: 'Płyta', color: '#E8E6E1', thickness: 18 };
+  ok('domyślny kod: biały mat 18 — WDCWIOLAM0263 + obrzeże SIGOBRABS1260; HDF biały 3 — WDCHDFLAK0001',
+    JSON.stringify(G.kornerDomyslne(bialy, 'board')) === '{"kod":"WDCWIOLAM0263","obrzeze":"SIGOBRABS1260"}'
+    && JSON.stringify(G.kornerDomyslne({ name: 'HDF', color: '#e8e6e1', thickness: 3 }, 'back')) === '{"kod":"WDCHDFLAK0001"}');
+  ok('bez domyślnego: inny kolor, inna grubość, własna płyta, dekor, lakier, blat, biała płyta 18 jako plecy',
+    [G.kornerDomyslne({ color: '#b39a76', thickness: 18 }, 'board'), G.kornerDomyslne({ color: '#d8c3a0', thickness: 3 }, 'back'), G.kornerDomyslne({ ...bialy, thickness: 16 }, 'board'), G.kornerDomyslne({ ...bialy, plyta: 'p1' }, 'board'),
+      G.kornerDomyslne({ ...bialy, decor: 'Egger W1000' }, 'board'), G.kornerDomyslne({ ...bialy, lakier: true }, 'front'), G.kornerDomyslne(bialy, 'worktop'), G.kornerDomyslne(bialy, 'back')].every((x) => x === null));
+  ok('domyślny kod: Dąb sonoma 18 — WDCWIOLAM0295 (bez obrzeża)', JSON.stringify(G.kornerDomyslne({ name: 'Płyta', color: '#d8c3a0', thickness: 18 }, 'front')) === '{"kod":"WDCWIOLAM0295"}');
+  const WD = [{ ...W[0], matName: 'Płyta Biały mat', kornerDom: G.kornerDomyslne(bialy, 'board') }];
+  ok('tekst: bez wpisanego kodu — domyślny kod płyty i obrzeża', G.kornerCsv(WD, {}).startsWith('WDCWIOLAM0263;720.4;560;2;Bok;SIGOBRABS1260;;SIGOBRABS1260;SIGOBRABS1260;'), G.kornerCsv(WD, {}));
+  ok('tekst: kod wpisany w panelu ma pierwszeństwo przed domyślnym', G.kornerCsv(WD, { P: { kod: 'inny1', obrzeze: 'obr2' } }).startsWith('INNY1;720.4;560;2;Bok;OBR2;;OBR2;OBR2;'));
+  ok('uwagi: z domyślnym kodem płyta nie jest „bez kodu”', G.kornerUwagi(WD, {}).bezKodu.length === 0 && G.kornerUwagi(WD, {}).bezObrzeza.length === 0);
   const u = G.kornerUwagi(W, { B: { plik: true } });
   ok('uwagi: płyty bez kodu, bez kodu obrzeża, długa nazwa', u.bezKodu.length === 2 && u.bezObrzeza.length === 2 && u.dlugie.length === 1 && u.wierszy === 2 && u.sztuk === 3);
   const P = G.loadProject({ items: [{ cab: { name: 'A', W: 600, H: 720, D: 560 } }], korner: { 'x|y': { kod: ' K1 ', obrzeze: '', plik: false }, zle: 5 } });

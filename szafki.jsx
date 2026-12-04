@@ -17451,13 +17451,29 @@ const kornerKod = (s) => kornerAscii(s).replace(/\s+/g, "").toUpperCase();
 const kornerLiczba = (v) => String(Math.round((Number(v) || 0) * 100) / 100);
 // blat roboczy zamawia sie zwykle osobno — domyslnie poza plikiem (decyzja uzytkownika 2026-12-03); reszta w pliku
 const kornerWPliku = (kody, w) => { const k = (kody || {})[w.matId]; return k && typeof k.plik === "boolean" ? k.plik : w.matKey !== "worktop"; };
-const kornerObrzeze = (kody, w) => kornerKod(((kody || {})[w.matId] || {}).obrzeze) || kornerSkrot(`obrzeże ${w.matName}`, KORNER_INFO);
+/* Domyslne kody z katalogu Kornera dla kolorow z palety (uzytkownik 2026-12-04: „domyślna biały mat” — zrzut z Kornera:
+   WDCWIOLAM0263 „PŁ LAM PB0090 ŚNIEŻNA BIEL - MT 280X210 18/I”, arkusz 2800 × 2100 × 18; obrzeze SIGOBRABS1260 „ABS W-0090 Śnieżna
+   biel 22/2” — z tej plyty w zamowieniu uzytkownika; HDF bialy WDCHDFLAK0001 „HDF FS HB0050 BIAŁY 2.85X2.07” — wybor uzytkownika
+   2026-12-03). Tylko plyta z palety (bez wlasnej plyty, lakieru, dekoru); kod wpisany w panelu ma pierwszenstwo. */
+const KORNER_DOMYSLNE = [
+  { kolor: "#e8e6e1", gr: 18, plecy: false, kod: "WDCWIOLAM0263", obrzeze: "SIGOBRABS1260" },
+  { kolor: "#e8e6e1", gr: 3, plecy: true, kod: "WDCHDFLAK0001" },
+  // Dąb sonoma (uzytkownik 2026-12-04: „domyślny sonoma” — zrzut: WDCWIOLAM0295 „PŁ LAM PD3000 DĄB SONOMA - LN 280X210 18/I”); obrzeze — jeszcze nieznane
+  { kolor: "#d8c3a0", gr: 18, plecy: false, kod: "WDCWIOLAM0295" },
+];
+const kornerDomyslne = (m, matKey) => {
+  if (!m || m.plyta || m.lakier || String(m.decor || "").trim() || matKey === "worktop") return null;
+  const d = KORNER_DOMYSLNE.find((x) => x.kolor === String(m.color || "").toLowerCase() && x.gr === Math.round(Number(m.thickness) || 0) && x.plecy === (matKey === "back"));
+  return d ? { kod: d.kod, ...(d.obrzeze ? { obrzeze: d.obrzeze } : {}) } : null;
+};
+// kod z panelu, a gdy pusty — domyslny dla plyty (`w.kornerDom`)
+const kornerKodPlyty = (kody, w, pole) => kornerKod(((kody || {})[w.matId] || {})[pole]) || kornerKod((w.kornerDom || {})[pole]);
+const kornerObrzeze = (kody, w) => kornerKodPlyty(kody, w, "obrzeze") || kornerSkrot(`obrzeże ${w.matName}`, KORNER_INFO);
 /* wiersze: [{ name, a, b, qty, edges, matId, matName, matKey, rotatable, szafki }] — lista formatek karty (bez lakieru).
    Wynik: tekst do schowka / pliku — wiersze formatek bez naglowka, CRLF takze po ostatnim. */
 const kornerCsv = (wiersze, kody = {}) => {
   const linie = [];
   wiersze.filter((w) => kornerWPliku(kody, w)).forEach((w) => {
-    const k = kody[w.matId] || {};
     const e = w.edges || {};
     const obr = Object.values(e).some(Boolean) ? kornerObrzeze(kody, w) : "";
     const nazwa = kornerTekst(w.name);
@@ -17465,7 +17481,7 @@ const kornerCsv = (wiersze, kody = {}) => {
        to wtedy nasze b1 / b2); stare wiersze bez `sloje` — z `rotatable` */
     const sl = SLOJE_STANY.includes(w.sloje) ? w.sloje : w.rotatable === false ? "dl" : "dow";
     const [dl, sz, l, pr, g, d] = sl === "szer" ? [w.b, w.a, e.b1, e.b2, e.a1, e.a2] : [w.a, w.b, e.a1, e.a2, e.b1, e.b2];
-    const pola = [kornerKod(k.kod) || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(dl), kornerLiczba(sz), Math.max(1, Math.round(w.qty)),
+    const pola = [kornerKodPlyty(kody, w, "kod") || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(dl), kornerLiczba(sz), Math.max(1, Math.round(w.qty)),
       kornerSkrot(nazwa, KORNER_OPIS), l ? obr : "", pr ? obr : "", g ? obr : "", d ? obr : "", sl === "dow" ? 0 : 1,
       "", "", 0, "", 0, "", kornerSkrot(w.szafki, KORNER_INFO), nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
       "", "", "", "", "", "", "", "", "", ""];
@@ -17477,8 +17493,13 @@ const kornerCsv = (wiersze, kody = {}) => {
 const kornerPlyty = (wiersze, kody = {}) => {
   const m = new Map();
   wiersze.forEach((w) => {
-    if (!m.has(w.matId)) m.set(w.matId, { matId: w.matId, matName: w.matName, matKey: w.matKey, kolor: w.matColor || null, szt: 0, okl: false,
-      plik: kornerWPliku(kody, w), kod: ((kody || {})[w.matId] || {}).kod || "", obrzeze: ((kody || {})[w.matId] || {}).obrzeze || "" });
+    if (!m.has(w.matId)) {
+      const z = (kody || {})[w.matId] || {}, d = w.kornerDom || {};
+      // pole pokazuje kod wpisany, a gdy pusty — domyslny (z dopiskiem „domyślny”)
+      m.set(w.matId, { matId: w.matId, matName: w.matName, matKey: w.matKey, kolor: w.matColor || null, szt: 0, okl: false,
+        plik: kornerWPliku(kody, w), kod: z.kod || d.kod || "", obrzeze: z.obrzeze || d.obrzeze || "",
+        domKod: !z.kod && !!d.kod, domObrzeze: !z.obrzeze && !!d.obrzeze });
+    }
     const g = m.get(w.matId);
     g.szt += w.qty;
     if (Object.values(w.edges || {}).some(Boolean)) g.okl = true;
@@ -17536,10 +17557,13 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
     } catch (e) { setTekst(true); setInfo("przeglądarka nie pobrała pliku — skopiuj tekst"); }
   };
   const pole = (p, k, ph) => (
-    <input data-el={`korner-${k}`} value={p[k]} placeholder={ph} spellCheck={false}
-      onChange={(ev) => onKod(p.matId, { [k]: ev.target.value })}
-      className={"w-40 max-w-full rounded border px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none "
-        + (kornerKod(p[k]) || !p.plik ? "border-stone-300 bg-white" : "border-amber-400 bg-amber-50")} />
+    <span className="inline-flex flex-col">
+      <input data-el={`korner-${k}`} value={p[k]} placeholder={ph} spellCheck={false}
+        onChange={(ev) => onKod(p.matId, { [k]: ev.target.value })}
+        className={"w-40 max-w-full rounded border px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none "
+          + (kornerKod(p[k]) || !p.plik ? "border-stone-300 bg-white" : "border-amber-400 bg-amber-50")} />
+      {(k === "kod" ? p.domKod : p.domObrzeze) && <span data-el="korner-domyslny" className="text-[10px] text-stone-400">domyślny dla tej płyty</span>}
+    </span>
   );
   return (
     <div data-el="korner" className="mb-3 rounded-lg border border-teal-300 bg-teal-50/40 p-3 text-sm">
@@ -17548,7 +17572,7 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
         <span className="text-xs text-stone-500">{zakres} · {u.sztuk} {plural(u.sztuk, "formatka", "formatki", "formatek")} · {u.wierszy} {plural(u.wierszy, "wiersz", "wiersze", "wierszy")}</span>
       </div>
       <ol data-el="korner-instrukcja" className="mb-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
-        <li>Wpisz kody płyt i obrzeży z katalogu Kornera (raz — zapisują się w projekcie).</li>
+        <li>Wpisz kody płyt i obrzeży z katalogu Kornera (raz — zapisują się w projekcie). Biały mat, biały HDF i Dąb sonoma mają kody domyślne.</li>
         <li>„Kopiuj dla Korner Go”.</li>
         <li>W Korner Go: Rozkrój → ikona <b>Import</b> (czwarta nad listą formatek) → przycisk <b>Schowek</b> → sprawdź tabelę →
           <b> Importuj</b>. Zaznaczone „wyczyść listę formatek” zastępuje formatki w zamówieniu — odznacz, gdy dopisujesz.</li>
@@ -31577,6 +31601,7 @@ export default function App() {
           g2.from.set(cabName, (g2.from.get(cabName) || 0) + p.qty);
         } else {
           map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m.plyta ? m : null,
+            kornerDom: kornerDomyslne(m, p.matKey),
             ...(p.matKey === "worktop" ? { arkusz: arkuszBlatu(p, part.mat) } : {}),
             from: new Map([[cabName, p.qty]]),
             sloje: sl, rotatable: sl === "dow" });
@@ -31655,11 +31680,11 @@ export default function App() {
     const m = plytaFormatki(p, mat) || {};
     return { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: tozsamoscPlyty(m),
       matName: matLabelOf(m, p.matKey, ambig), matColor: m.color, sloje: slojeFormatki(p, cab.grainMatters),
-      szafki: (cab.name || "").trim() };
+      kornerDom: kornerDomyslne(m, p.matKey), szafki: (cab.name || "").trim() };
   }), [cutList, mat, ambig, cab.grainMatters, cab.name]);
   const kornerProjektu = useMemo(() => projectCutList.filter((p) => !jestLakier(p)).map((p) => ({
     name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: p.matId, matName: p.matName, matColor: p.matColor,
-    sloje: p.sloje, szafki: [...p.from.keys()].join(", ") })), [projectCutList]);
+    sloje: p.sloje, kornerDom: p.kornerDom, szafki: [...p.from.keys()].join(", ") })), [projectCutList]);
   // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
   const ustawSlojeFormatki = (p, st) => {
     const o = { ...(cab.sloje || {}) };

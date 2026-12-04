@@ -86,6 +86,10 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   2800 × 2070 18, obrzeże `SIGOBRABS1260` — „ABS W-0090 Śnieżna biel 22/2”): w tabeli panelu, raz na płytę, zapis w projekcie
   (`project.korner`, klucz — tożsamość płyty jak w rozkroju). Bez kodu zostaje nazwa z programu, a przy krawędziach „obrzeże <płyta>”
   — Korner oznaczy te formatki czerwonym „!”, materiał wybiera się u niego (decyzja użytkownika 2026-12-03).
+- **Kody domyślne** (`KORNER_DOMYSLNE`, płyta z palety, bez własnej płyty / dekoru / lakieru): Biały mat 18 — `WDCWIOLAM0263` z obrzeżem
+  `SIGOBRABS1260` (użytkownik 2026-12-04: „domyślna biały mat”), HDF biały 3 — `WDCHDFLAK0001` (wybór 2026-12-03), Dąb sonoma 18 —
+  `WDCWIOLAM0295` (LN; „domyślny sonoma”, obrzeże jeszcze nieznane). Pole pokazuje kod domyślny z dopiskiem „domyślny dla tej płyty”;
+  wpisany kod ma pierwszeństwo, wyczyszczone pole wraca do domyślnego. Nowy domyślny kod — wiersz w `KORNER_DOMYSLNE` + test `funkcje`.
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje

@@ -54,7 +54,10 @@ ok('plecy HDF w pliku, bez obrzeża, Struktura 0', plecy.length >= 1 && plecy.ev
 ok('Info1 = szafki z polskimi literami („B ż”)', w.some((c) => c[16] === 'B ż') && w.some((c) => c[16] === 'A'));
 ok('szafka „A” bez słojów — Struktura 0, szafka „B” z „Kierunek usłojenia ma znaczenie” — 1',
   w.filter((c) => c[16] === 'A').every((c) => c[9] === '0') && w.filter((c) => c[16] === 'B ż' && !/^Plecy/.test(c[4])).every((c) => c[9] === '1'));
-ok('bez kodu: symbol arkusza = nazwa z programu', w.every((c) => /^(Płyta|HDF)/.test(c[0])), [...new Set(w.map((c) => c[0]))].join(' | '));
+// Dąb sonoma 18 ma kod domyślny (uzytkownik 2026-12-04: „domyślny sonoma” — WDCWIOLAM0295); HDF w kolorze sonomy — bez kodu
+ok('płyta Dąb sonoma — domyślny kod WDCWIOLAM0295, HDF bez kodu — nazwa z programu, przy krawędziach „obrzeże …” (brak domyślnego obrzeża)',
+  w.filter((c) => !/^Plecy/.test(c[4])).every((c) => c[0] === 'WDCWIOLAM0295') && w.filter((c) => /^Plecy/.test(c[4])).every((c) => /^HDF/.test(c[0]))
+  && w.some((c) => /^obrzeże Płyta Dąb sonoma$/.test(c[5])), [...new Set(w.map((c) => c[0]))].join(' | '));
 ok('uwaga o płytach bez kodu z Kornera', /bez kodu z Kornera/.test(await page.locator('[data-el="korner-uwaga"]').innerText().catch(() => '')));
 
 console.log('\n== kody z katalogu Kornera ==');
@@ -114,6 +117,23 @@ ok('blat zaznaczony — jest w tekście', bl.length >= 1, JSON.stringify(bl));
 const dlugi = bl.find((c) => c[17]);
 ok('nazwa dłuższa niż 30 znaków: w opisie skrót z „...”, cała nazwa w Info2, podpowiedź w panelu', !!dlugi && dlugi[4].length <= 30 && dlugi[4].endsWith('...') && dlugi[17].length > 30
   && (await page.locator('[data-el="korner-dlugie"]').count()) === 1, JSON.stringify(bl));
+
+console.log('\n== domyślne kody: biały mat ==');
+const BIALY = { board: { name: 'Płyta', thickness: 18, color: '#e8e6e1' }, front: { name: 'Płyta', thickness: 18, color: '#e8e6e1' },
+  back: { name: 'HDF', thickness: 3, color: '#e8e6e1' } };
+await seed({ name: 'W', active: 0, prices: {}, items: [{ cab: cab('A', 600), mat: BIALY }] });
+await otworz();
+const bial = plyta(/^\s*Płyta Biały mat/), hdfB = plyta(/^\s*HDF/);
+ok('Płyta Biały mat: pola wypełnione domyślnie WDCWIOLAM0263 / SIGOBRABS1260 z dopiskiem „domyślny”', (await bial.locator('[data-el="korner-kod"]').inputValue()) === 'WDCWIOLAM0263'
+  && (await bial.locator('[data-el="korner-obrzeze"]').inputValue()) === 'SIGOBRABS1260' && (await bial.locator('[data-el="korner-domyslny"]').count()) === 2);
+ok('biały HDF: domyślnie WDCHDFLAK0001', (await hdfB.locator('[data-el="korner-kod"]').inputValue()) === 'WDCHDFLAK0001');
+ok('bez uwagi o płytach bez kodu', (await page.locator('[data-el="korner-uwaga"]').count()) === 0);
+t = await csv(); w = wiersze(t);
+ok('tekst: płyty z domyślnymi kodami, obrzeże SIGOBRABS1260', w.length > 0 && w.every((c) => /^(WDCWIOLAM0263|WDCHDFLAK0001)$/.test(c[0])) && w.some((c) => c[5] === 'SIGOBRABS1260'), [...new Set(w.map((c) => c[0]))].join(','));
+await bial.locator('[data-el="korner-kod"]').fill('WDCWIOLAM0999'); await page.waitForTimeout(400);
+t = await csv(); w = wiersze(t);
+ok('wpisany inny kod ma pierwszeństwo (bez dopisku „domyślny” przy płycie)', w.some((c) => c[0] === 'WDCWIOLAM0999') && !w.some((c) => c[0] === 'WDCWIOLAM0263')
+  && (await bial.locator('[data-el="korner-domyslny"]').count()) === 1);
 
 console.log('\nBLEDY:', errors.length ? errors.join('; ') : '(brak)');
 if (errors.length) bledy++;
