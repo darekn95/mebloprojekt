@@ -1583,3 +1583,7 @@ każdej formatce — `slojeFormatki(p, grainMatters)` (dl / szer / dow), wyjątk
 Rysunek słojów (`texture`, `textureDir` szafki) — bez zmian, osobno od tego ustawienia.
 [CLAUDE-CHANGE] 2026-12-04 (użytkownik, zrzuty z Kornera): kody domyślne `KORNER_DOMYSLNE` — „domyślna biały mat” → WDCWIOLAM0263 + obrzeże
 SIGOBRABS1260, „domyślny sonoma” → WDCWIOLAM0295 (LN; obrzeże nieznane), HDF biały → WDCHDFLAK0001. Kod z panelu ma pierwszeństwo.
+[CLAUDE-CHANGE] 2026-12-04: „domyślny wotan” → WDCWIOLAM0044, „hdf wotan” → WDCHDFLAK0048 (HD3033 Dąb wotan II, arkusz 2850 × 2070 — inny niż
+nasz arkusz HDF w rozkroju; do porównania z Kornerem).
+[CLAUDE-CHANGE] 2026-12-04: „hdf sonoma” → WDCHDFLAK0005; „biały hdf” — potwierdzony WDCHDFLAK0001. Domyślne płyty nowej szafki (Dąb sonoma +
+HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu” na płycie Orzech.

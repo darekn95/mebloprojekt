@@ -32,7 +32,10 @@ const wiersze = (t) => t.split('\r\n').filter(Boolean).map((l) => l.split(';'));
 const plyta = (re) => page.locator('[data-el="korner-plyta"]').filter({ hasText: re }).first();
 
 console.log('== dwie szafki, cały projekt ==');
-await seed({ name: 'Kuchnia Łódź', active: 0, prices: {}, items: [{ cab: cab('A', 600) }, { cab: cab('B ż', 1000, { grainMatters: true }) }] });
+// „A” — plyty domyslne (Dąb sonoma + HDF sonoma: kody domyslne Kornera), „B ż” — Orzech (bez kodow domyslnych)
+const ORZECH = { board: { name: 'Płyta', thickness: 18, color: '#7a5638' }, front: { name: 'Płyta', thickness: 18, color: '#7a5638' },
+  back: { name: 'HDF', thickness: 3, color: '#7a5638' } };
+await seed({ name: 'Kuchnia Łódź', active: 0, prices: {}, items: [{ cab: cab('A', 600) }, { cab: cab('B ż', 1000, { grainMatters: true }), mat: ORZECH }] });
 await zakres('Projekt');
 await otworz();
 ok('panel „Eksport do Korner Go” otwiera się w karcie Formatki, z instrukcją importu przez schowek', (await page.locator('[data-el="korner"]').count()) === 1
@@ -54,31 +57,33 @@ ok('plecy HDF w pliku, bez obrzeża, Struktura 0', plecy.length >= 1 && plecy.ev
 ok('Info1 = szafki z polskimi literami („B ż”)', w.some((c) => c[16] === 'B ż') && w.some((c) => c[16] === 'A'));
 ok('szafka „A” bez słojów — Struktura 0, szafka „B” z „Kierunek usłojenia ma znaczenie” — 1',
   w.filter((c) => c[16] === 'A').every((c) => c[9] === '0') && w.filter((c) => c[16] === 'B ż' && !/^Plecy/.test(c[4])).every((c) => c[9] === '1'));
-// Dąb sonoma 18 ma kod domyślny (uzytkownik 2026-12-04: „domyślny sonoma” — WDCWIOLAM0295); HDF w kolorze sonomy — bez kodu
-ok('płyta Dąb sonoma — domyślny kod WDCWIOLAM0295, HDF bez kodu — nazwa z programu, przy krawędziach „obrzeże …” (brak domyślnego obrzeża)',
-  w.filter((c) => !/^Plecy/.test(c[4])).every((c) => c[0] === 'WDCWIOLAM0295') && w.filter((c) => /^Plecy/.test(c[4])).every((c) => /^HDF/.test(c[0]))
-  && w.some((c) => /^obrzeże Płyta Dąb sonoma$/.test(c[5])), [...new Set(w.map((c) => c[0]))].join(' | '));
+// Dąb sonoma 18 i HDF sonoma maja kody domyslne (uzytkownik 2026-12-04: „domyślny sonoma”, „hdf sonoma”); Orzech — bez kodu
+const wA = w.filter((c) => c[16] === 'A'), wB = w.filter((c) => c[16] === 'B ż');
+ok('szafka A (Dąb sonoma): domyślne kody WDCWIOLAM0295 i HDF WDCHDFLAK0005, przy krawędziach „obrzeże …” (brak domyślnego obrzeża)',
+  wA.filter((c) => !/^Plecy/.test(c[4])).every((c) => c[0] === 'WDCWIOLAM0295') && wA.filter((c) => /^Plecy/.test(c[4])).every((c) => c[0] === 'WDCHDFLAK0005')
+  && wA.some((c) => /^obrzeże Płyta Dąb sonoma$/.test(c[5])), [...new Set(wA.map((c) => c[0]))].join(' | '));
+ok('szafka B (Orzech — bez kodu): symbol arkusza = nazwa z programu', wB.length > 0 && wB.every((c) => /^(Płyta|HDF)/.test(c[0])), [...new Set(wB.map((c) => c[0]))].join(' | '));
 ok('uwaga o płytach bez kodu z Kornera', /bez kodu z Kornera/.test(await page.locator('[data-el="korner-uwaga"]').innerText().catch(() => '')));
 
 console.log('\n== kody z katalogu Kornera ==');
-const plytaKorpusu = plyta(/^\s*Płyta/);
+const plytaKorpusu = plyta(/^\s*Płyta Dąb sonoma/);
 await plytaKorpusu.locator('[data-el="korner-kod"]').fill('wdcwiolam0263');
 await plytaKorpusu.locator('[data-el="korner-obrzeze"]').fill('SIGOBRABS1260');
 await page.waitForTimeout(400);
 t = await csv(); w = wiersze(t);
 const zKodem = w.filter((c) => c[0] === 'WDCWIOLAM0263');
-ok('kod płyty w kolumnie „Symbol arkusza” (wielkie litery)', zKodem.length >= 4, String(zKodem.length));
+ok('kod płyty w kolumnie „Symbol arkusza” (wielkie litery)', zKodem.length >= 3 && zKodem.every((c) => c[16] === 'A'), String(zKodem.length));
 ok('kod obrzeża przy oklejanych krawędziach', zKodem.every((c) => c.slice(5, 9).every((x) => x === '' || x === 'SIGOBRABS1260')) && zKodem.some((c) => c.slice(5, 9).filter(Boolean).length === 4));
-ok('HDF bez kodu dalej z nazwą programu', w.some((c) => /^HDF/.test(c[0])));
+ok('HDF Orzech bez kodu dalej z nazwą programu', w.some((c) => /^HDF/.test(c[0])));
 await page.waitForTimeout(1200);   // zapis projektu w przegladarce idzie 800 ms po ostatniej zmianie
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
 await otworz();
-ok('kody zapisane w projekcie — po przeładowaniu dalej są', (await plyta(/^\s*Płyta/).locator('[data-el="korner-kod"]').inputValue()) === 'wdcwiolam0263');
+ok('kody zapisane w projekcie — po przeładowaniu dalej są', (await plyta(/^\s*Płyta Dąb sonoma/).locator('[data-el="korner-kod"]').inputValue()) === 'wdcwiolam0263');
 const zapis = await page.evaluate(() => localStorage.getItem('szafki:projekt'));
 ok('w zapisie projektu pole „korner”', /"korner":\{/.test(zapis));
-await plyta(/^\s*HDF/).locator('[data-el="korner-plik"]').uncheck(); await page.waitForTimeout(300);
+await plyta(/^\s*HDF Dąb sonoma/).locator('[data-el="korner-plik"]').uncheck(); await page.waitForTimeout(300);
 t = await csv(); w = wiersze(t);
-ok('HDF odznaczony — bez pleców w tekście', !w.some((c) => /^Plecy/.test(c[4])) && w.length > 0);
+ok('HDF sonoma odznaczony — bez pleców szafki A w tekście (plecy Orzech zostają)', !w.some((c) => /^Plecy/.test(c[4]) && c[16] === 'A') && w.some((c) => /^Plecy/.test(c[4]) && c[16] === 'B ż'));
 
 console.log('\n== schowek i plik ==');
 await page.locator('[data-el="korner-kopiuj"]').click(); await page.waitForTimeout(500);

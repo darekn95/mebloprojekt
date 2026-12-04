@@ -88,7 +88,9 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   — Korner oznaczy te formatki czerwonym „!”, materiał wybiera się u niego (decyzja użytkownika 2026-12-03).
 - **Kody domyślne** (`KORNER_DOMYSLNE`, płyta z palety, bez własnej płyty / dekoru / lakieru): Biały mat 18 — `WDCWIOLAM0263` z obrzeżem
   `SIGOBRABS1260` (użytkownik 2026-12-04: „domyślna biały mat”), HDF biały 3 — `WDCHDFLAK0001` (wybór 2026-12-03), Dąb sonoma 18 —
-  `WDCWIOLAM0295` (LN; „domyślny sonoma”, obrzeże jeszcze nieznane). Pole pokazuje kod domyślny z dopiskiem „domyślny dla tej płyty”;
+  `WDCWIOLAM0295` (LN; „domyślny sonoma”, obrzeże jeszcze nieznane), Dąb wotan 18 — `WDCWIOLAM0044` („domyślny wotan”), HDF Dąb wotan 3 —
+  `WDCHDFLAK0048` („hdf wotan”), HDF Dąb sonoma 3 — `WDCHDFLAK0005` („hdf sonoma”); HDF w Kornerze ma arkusz 2850 × 2070. Biały HDF
+  potwierdzony zrzutem 2026-12-04 („biały hdf”). Pole pokazuje kod domyślny z dopiskiem „domyślny dla tej płyty”;
   wpisany kod ma pierwszeństwo, wyczyszczone pole wraca do domyślnego. Nowy domyślny kod — wiersz w `KORNER_DOMYSLNE` + test `funkcje`.
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).

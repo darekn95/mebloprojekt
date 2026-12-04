@@ -17460,6 +17460,12 @@ const KORNER_DOMYSLNE = [
   { kolor: "#e8e6e1", gr: 3, plecy: true, kod: "WDCHDFLAK0001" },
   // Dąb sonoma (uzytkownik 2026-12-04: „domyślny sonoma” — zrzut: WDCWIOLAM0295 „PŁ LAM PD3000 DĄB SONOMA - LN 280X210 18/I”); obrzeze — jeszcze nieznane
   { kolor: "#d8c3a0", gr: 18, plecy: false, kod: "WDCWIOLAM0295" },
+  // HDF sonoma („hdf sonoma”: WDCHDFLAK0005 „PŁ HDF HD3000 DĄB SONOMA 2.85X2.07 3/I”, arkusz 2850 × 2070)
+  { kolor: "#d8c3a0", gr: 3, plecy: true, kod: "WDCHDFLAK0005" },
+  // Dąb wotan („domyślny wotan”: WDCWIOLAM0044 „PŁ LAM PD3033 DĄB WOTAN - LN 280X210 18/I”) i HDF wotan („hdf wotan”: WDCHDFLAK0048
+  // „PŁ HDF HD3033 DĄB WOTAN II 2.85X2.07 3/I”, arkusz 2850 × 2070) — uzytkownik 2026-12-04, zrzuty z Kornera
+  { kolor: "#b39a76", gr: 18, plecy: false, kod: "WDCWIOLAM0044" },
+  { kolor: "#b39a76", gr: 3, plecy: true, kod: "WDCHDFLAK0048" },
 ];
 const kornerDomyslne = (m, matKey) => {
   if (!m || m.plyta || m.lakier || String(m.decor || "").trim() || matKey === "worktop") return null;
@@ -17572,7 +17578,7 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
         <span className="text-xs text-stone-500">{zakres} · {u.sztuk} {plural(u.sztuk, "formatka", "formatki", "formatek")} · {u.wierszy} {plural(u.wierszy, "wiersz", "wiersze", "wierszy")}</span>
       </div>
       <ol data-el="korner-instrukcja" className="mb-2 list-decimal space-y-0.5 pl-5 text-xs text-stone-600">
-        <li>Wpisz kody płyt i obrzeży z katalogu Kornera (raz — zapisują się w projekcie). Biały mat, biały HDF i Dąb sonoma mają kody domyślne.</li>
+        <li>Wpisz kody płyt i obrzeży z katalogu Kornera (raz — zapisują się w projekcie). Biały mat, Dąb sonoma i Dąb wotan (płyty i HDF) mają kody domyślne.</li>
         <li>„Kopiuj dla Korner Go”.</li>
         <li>W Korner Go: Rozkrój → ikona <b>Import</b> (czwarta nad listą formatek) → przycisk <b>Schowek</b> → sprawdź tabelę →
           <b> Importuj</b>. Zaznaczone „wyczyść listę formatek” zastępuje formatki w zamówieniu — odznacz, gdy dopisujesz.</li>
