@@ -6,11 +6,13 @@
 
 ---
 
-### N219 [P2] — OTWARTE: w zbiorczym zamówieniu dwie szafki o identycznej nazwie tracą przypisanie do pokoi
+### N219 [P2] — OTWARTE: zbiorcze zamówienie traci podział ilości między szafki
 
 **Test UI, CSV i PDF**, ten sam main, oba buildy. Dwie identyczne szafki 580 × 720 × 560 mm w Kuchni i Biurze. Gdy nazywają się różnie, zestawienie przypisuje „Dolna A × 2, Dolna B × 2” do wiersza dna/wieńca. Przez zmianę nazwy drugiej szafki w pasku nadaj obu „Dolna A”. Dla całego projektu tabela i PDF pokazują 4 sztuki pod jedną etykietą „Dolna A”. CSV także ma 4 sztuki i tylko „Dolna A” w Info1. Ilość łączna jest prawidłowa, ale nie wiadomo, że po 2 sztuki idą do różnych szafek w różnych pokojach. Indywidualne strony PDF zachowują pełną informację.
 
-**Sugestia dla Claude’a:** grupować źródła po tożsamości szafki, a przy powtórzonych nazwach odróżnić je pokojem lub oznaczeniem szafki. Nie wyłączać poprawnego sumowania ilości. **Test odbioru:** dwie szafki o tej samej nazwie w różnych pokojach z identycznymi formatkami pozostają rozróżnialne w tabeli, zbiorczym PDF i polach informacyjnych CSV.
+**Dodatkowy wariant, różne nazwy szafek. Identyczny CSV przy podziale 1+3 i 2+2:** na tym samym main i w obu buildach „Dolna A” w Kuchni i „Dolna B” w Biurze mają taką samą dodatkową formatkę „QA zapas” 710 × 75 mm, Sonoma, z oklejonym przodem. Zmieniono przez zwykłe pola „szt.” z 1 i 3 na 2 i 2. Tabela w aplikacji i zbiorczy PDF poprawnie pokazały oba podziały. Pobrane pliki CSV dla zakresu „Projekt” były identyczne bajt w bajt: 4 sztuki, Info1 „Dolna A, Dolna B”, bez ilości w pozostałych polach. Problem CSV nie wymaga kolizji nazw.
+
+**Sugestia dla Claude’a:** grupować źródła po tożsamości szafki i eksportować przypisane ilości; przy powtórzonych nazwach odróżniać je pokojem lub oznaczeniem szafki. Zachować sumowanie identycznych formatek, format 28 kolumn i limity pól informacyjnych Kornera; oznaczać skrócenie, nie gubić podziału po cichu. **Test odbioru:** dwa pokoje i powtórzona nazwa mają rozróżnialne źródła. Przy różnych nazwach CSV odróżnia 1+3 od 2+2 mimo tego samego wiersza cięcia, ilości łącznej, wymiaru i oklejenia; obie wersje sprawdzić także z nazwą dłuższą niż 50 znaków (N192).
 
 ---
 
