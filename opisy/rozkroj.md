@@ -27,7 +27,13 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
   - notatka montażowa (np. zawiasy przesunięte przez półkę);
   - plan wierceń (`opisy/wiercenia.md`).
 - **Strony projektu**: formatki całego projektu (z szafką, płytą i oklejaniem PCV 2 mm, suma) i „Produkty całego projektu”. Wycena zostaje w aplikacji, w karcie „Wycena”.
-- **Rozkrój**: strona tabeli i dokładnie jedna strona na każdy arkusz z rysunkiem układu.
+  Wiersze łączą się tylko przy tej samej płycie w całości (nazwa, kolor, **dekor**, grubość, własna płyta — `tozsamoscPlyty`), jak na
+  ekranie i w CSV: dwa dekory o tej samej nazwie i kolorze to dwa wiersze (audyt GPT N203).
+- **Rozkrój**: strona tabeli i dokładnie jedna strona na każdy arkusz z rysunkiem układu. Formatki większe niż arkusz po okrawaniu
+  (np. bok 800 × 560 z arkusza 600 × 500) nie są na rysunkach ani w liczbie arkuszy — przy płycie „— plan niepełny”, a pod tabelą
+  czerwona ramka „Plan rozkroju niepełny” z ich wymiarami, sztukami i arkuszem (audyt GPT N204).
+- **Druk A4**: wiersz tabeli nie dzieli się między strony; tabela wierceń ma w nagłówku nazwę szafki (powtarza się na następnej
+  stronie) i płytę w każdym wierszu — kontynuacja nie zostaje bez kontekstu (audyt GPT N214).
 - **Napisy w druku** są powiększane, a układ wymiarów liczony z powiększonych napisów:
   - widok ma ok. 90 mm; **liczby na liniach wymiarowych ok. 3,2 mm (ok. 9 pt, jak tabele), minimum 3 mm** — większe niż opisy (użytkownik 2026-10-30: „sama czcionka wymiarów jest za mała”, rysunki zostają; wcześniej 2,6 mm jak opisy); wąska szafka, której opisom wystarcza ekran (np. 300 z góry) — ok. 2,7 mm;
   - **„cokół 100”, „nóżki 100” i wymiar formatki w froncie („428×236”) też w skali wymiarów** (użytkownik 2026-10-30: „nóżki, cokół i rozmiary formatek też powinny być większe”): wymiar frontu tak duży, jak się mieści w froncie — w drzwiach z uchwytem między krawędzią od zawiasu a uchwytem, w wąskich wysokich drzwiach pionowo; wymiary sięgające podłogi (z cokołem, z blatem) odsuwają się, żeby ich linia nie przecinała „cokół 100”; światło półki w kolumnie — tyle, ile miejsca do przegrody (w wąskiej kolumnie mniejsze, nie wchodzi na sąsiednią);
@@ -48,7 +54,9 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
 - **Zużycie blatu**: gdy do zmieszczenia na jednym arkuszu mniej brakuje najwyżej 200 mm — ostrzeżenie „brakuje N mm … nie trzeba kupować kolejnego blatu”, z przykładem skrócenia najdłuższego kawałka.
 - **Uwagi z rozkroju a pomieszczenia** (użytkownik 2026-10-24): przy kilku pomieszczeniach i zakresie „Cały projekt” uwaga o płycie (grupie rozkroju) jest w Uwagach tylko tam, gdzie ta płyta jest; w innych pomieszczeniach — niżej, „Do sprawdzenia w innych pomieszczeniach”, z nazwą pomieszczenia do kliknięcia (`rozkrojUwagi`, `data-el="uwagi-inne-pomieszczenia"`).
 - **Odpad arkusza**: arkusz płyty wykorzystany poniżej 15% przy kilku arkuszach — ostrzeżenie „duży odpad, po niewielkiej zmianie wszystko może się zmieścić na N − 1”.
-- **Ostrzeżenia rozkroju** są też w Uwagach („Rozkrój — <płyta>: …”) — **osobnym blokiem „Cały projekt — rozkrój płyt”** (`data-el="uwagi-rozkroj"`, 2026-11-24: „powtarza się przy każdej szafce — wystarczy raz, w projekcie”), nie wśród ostrzeżeń zaznaczonej szafki. W liczniku ostrzeżeń u góry liczą się raz; ✓ odhacza je dla całego projektu (przeczytane po tekście). Audyt projektu (`testy/audytprojektu.mjs`) wypisuje je raz na pomieszczenie.
+- **Ostrzeżenia rozkroju** są też w Uwagach („Rozkrój — <płyta>: …”) — **osobnym blokiem „Cały projekt — rozkrój płyt”** (`data-el="uwagi-rozkroj"`, 2026-11-24: „powtarza się przy każdej szafce — wystarczy raz, w projekcie”), nie wśród ostrzeżeń zaznaczonej szafki. W liczniku ostrzeżeń u góry liczą się raz; ✓ odhacza je dla całego projektu (`project.przeczytane`, po tekście). Ostrzeżenia i podpowiedzi szafki odhacza ✓ tylko w tej szafce
+(`item.przeczytane`) — zapis w projekcie, nie w przeglądarce, więc to samo zdanie w innej szafce albo w innym projekcie zostaje
+nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii Cofnij. Audyt projektu (`testy/audytprojektu.mjs`) wypisuje je raz na pomieszczenie.
 
 ## Skąd liczby
 

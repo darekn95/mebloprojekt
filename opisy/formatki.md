@@ -37,8 +37,11 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
   wszystkie dowolnie; plecy dowolnie); klik przy formatce to wyjątek zapisany w szafce po nazwie (`cab.sloje`), klik w stan równy
   ustawieniu szafki zdejmuje wyjątek. Formatka z otworem albo wycięciem na element (np. „Dno / wieniec — otwór 80 × 80, … 120 mm od tyłu”)
   ma wyjątek — słoje i ręczne oklejanie — pod stałym kluczem bez położenia otworu („Dno / wieniec — z otworem”, druga taka „… (2)”), więc
-  przesunięcie otworu nie gubi wyboru (audyt GPT N200, 2026-12-05). Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
-  wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie), „wszystkie dowolnie”, „fronty wzdłuż”,
+  przesunięcie otworu nie gubi wyboru (audyt GPT N200, 2026-12-05). Dodatkowa formatka ma taki stały klucz po swoim identyfikatorze
+  (`#dodatkowa:d1`), więc dwie „Półka luzem” mają osobne słoje i oklejanie; stary wyjątek zapisany po wspólnej nazwie przy zmianie jednej
+  przechodzi na pozostałe pod ich klucze. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
+  wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie; fronty są widoczne, więc wzdłuż — zdejmuje
+  też wcześniejsze „fronty w poprzek”, N205), „wszystkie dowolnie”, „fronty wzdłuż”,
   „fronty w poprzek” (drzwi, fronty szuflad, klapy, fixy, wypełnienia). Formatki z kawałków i blat roboczy — bez wyboru.
   - **Zakres przycisków** (2026-12-05, użytkownik: „opcja dla szafki, ciągu, pomieszczenia i projektu”): przełącznik szafka / ciąg /
     pomieszczenie / projekt obok przycisków; przyciski zapisują **reguły szafki** (`grainMatters`, `slojeNiew` — niewidoczne dowolnie,
@@ -86,6 +89,9 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   (kod obrzeża, puste — bez) · Struktura · 2 kody kreskowe (puste) · Pogrubianie 0 · kolumna 14 pusta (Korner ją pomija) · Kolejność
   oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = pełna nazwa (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
   w Kornerze niewidoczne, ale zapisane.
+- **Listwa dystansowa** (może być z kawałków): mieści się w całości na arkuszu swojej płyty — w pliku jedna sztuka (Korner układa
+  sam); dłuższa niż arkusz po okrawaniu — najmniejsza liczba równych odcinków (800 z arkusza 825 × 800 → „Listwa dystansowa z 2
+  odcinków” 400 × 60 × 2) i uwaga w panelu (`korner-odcinki`); składa się ją przy montażu (audyt GPT N207).
 - **Krawędzie**: „lewy / prawy” biegną wzdłuż długości (nasze `a1` / `a2`), „góra / dół” — wzdłuż szerokości (`b1` / `b2`).
   Przykład: bok 720 × 560 — obrzeże na czole = „lewy”.
 - **Struktura** 1 — słoje zawsze wzdłuż długości, formatka się nie obraca (szafka z „Kierunek usłojenia ma znaczenie”); 0 — Korner

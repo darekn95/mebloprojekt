@@ -123,6 +123,16 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N200 (drugi objaw) i N201–N217 (2026-12-05, commit 7430b59 na galezi GPT): wszystkie odtworzone i poprawione,
+suita `audytgpt18` (funkcje — koniec `funkcje`). Zmiany, o ktorych test musi wiedziec:
+- przelaczenie szafki / pomieszczenia nie wchodzi juz do historii (`setWidok`) — Cofnij po samym kliknieciu w inna szafke nie wraca
+  do poprzedniej, tylko cofa ostatnia zmiane projektu; puste pomieszczenie pokazuje okienko `pusty-pokoj` zamiast tworzyc szafke;
+- Ctrl+Z w polu tekstowym (input text / textarea) to zwykle cofanie tekstu — test, ktory chce Cofnij projektu, musi zdjac fokus
+  z pola tekstowego (pola liczbowe — jak dotad);
+- odhaczone uwagi sa w projekcie (`item.przeczytane`, `project.przeczytane`), nie w `localStorage` „szafki:przeczytane”;
+- dodatkowe formatki maja `id` (`d1`…), wyjatki pod `#dodatkowa:<id>`;
+- wydruk w tescie (`audytgpt18`, N214): aplikacja zdejmuje zestawienie zaraz po `window.print` — kopia `.print-only` do body,
+  `emulateMedia print`, `page.pdf`, `pdftotext -layout`.
 [AI-INFO] Audyt GPT N197–N200 (2026-12-05, commit 53475eb na galezi GPT): wszystkie odtworzone i poprawione, suita `audytgpt17`
 (funkcje — koniec `funkcje`). Wyjatki przy formatce z otworem (`cab.sloje`, `cab.edgeOverrides`) ida teraz pod stalym kluczem
 `klucz` („Dno / wieniec — z otworem”), nie pod pelna nazwa — test, ktory wpisuje wyjatek po pelnej nazwie formatki z otworem,

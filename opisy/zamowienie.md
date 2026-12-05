@@ -72,4 +72,6 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 
 ## Karty zamówienia (2026-10-24)
 
+Opis pod kartami Formatki i Produkty mówi o tym samym zakresie co tabela: przy „Pomieszczenie” — szafki tego pomieszczenia (z liczbą)
+i że inne pomieszczenia nie są ujęte, przy „Projekt” — suma całości naraz (audyt GPT N215).
 Formatki, Rozkrój na płycie, Produkty do zamówienia i Wycena — po jednej karcie, pod tytułem przyciski **Szafka / Pomieszczenie / Projekt** (Pomieszczenie tylko przy kilku pomieszczeniach; przy jednej szafce w projekcie bez przycisków). Przyciski są w każdej karcie, ale działają wspólnie — zmiana w jednej zmienia zakres we wszystkich (2026-10-25, decyzja użytkownika); Pomieszczenie / Projekt to zarazem zakres „Zamówienie” na pasku pomieszczeń. Na starcie: Formatki — szafka, Rozkrój, Produkty i Wycena — pomieszczenie (przy jednym pomieszczeniu to cały projekt); wybór przeglądarka pamięta. Rozkrój i wycena „Szafka” liczą arkusze, obrzeże i okucia samej szafki (bez elementów ciągu: cokołu, blatu, listwy).

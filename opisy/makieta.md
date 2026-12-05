@@ -328,6 +328,11 @@ Kafelki można przeciągnąć na rysunek albo kliknąć.
 
 ## Co ustawiasz ręcznie
 - Pomieszczenie, ciąg, szafka i widok — przyciski z rozwijaną listą. Na liście pomieszczeń „+ nowe pomieszczenie” (2026-11-22) — dodaje je i do niego przechodzi.
+- Przejście do innego pomieszczenia albo szafki to zmiana widoku, nie projektu — bez wpisu w historii, więc „Ponów” po „Cofnij” zostaje
+  (audyt GPT N201). Pomieszczenie bez szafek (np. po przeniesieniu ostatniej) — okienko „„…” jest puste”: „+ Dodaj szafkę”, „Usuń to
+  pomieszczenie”, „Zostań tutaj”; samo kliknięcie nic nie dodaje do zamówienia (audyt GPT N217; wcześniej dochodziła szafka 600 × 720).
+- Ctrl+Z w polu tekstowym (nazwa pomieszczenia, szafki, formatki) cofa tekst, nie projekt; pole nazwy pomieszczenia zmienia nazwę
+  pomieszczenia, w którym je otwarto (audyt GPT N202). W polach liczbowych Ctrl+Z — jak dotąd Cofnij projektu.
 - Kafelek **„Płyty i kolory”** (makieta szczegółowa, 2026-11-22; kolory zostają też w zakładce Szafka): palety korpusu / frontów / półek zaznaczonej szafki z „cały ciąg”, „jak w tej szafce — w całym pomieszczeniu” (korpus, fronty, półki), kolor cokołu i kolor maskownic przy tej szafce (zaznaczona maskownica — jej kolor); płyty z listy i dekory — „Wszystkie opcje” (karta Płyty).
 - Zaznaczona maskownica w zakładce Wzmocnienia: jej kolor i głębokość (pozycje bez korpusu — bez wzmocnień).
 - Zoom: „−” / „+” w krokach 25–400 % (`MAK_ZOOM`; od 2026-11-22 także poniżej 100 % — rysunek mniejszy niż okno), Ctrl + kółko, „Dopasuj”.
