@@ -35,7 +35,9 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
   „brakuje opcji fronty wzdłuż albo w poprzek”): w tabeli formatek szafki kolumna „Słoje” — **wzdłuż** (wzdłuż długości), **w poprzek**
   (wzdłuż szerokości), **dowolnie** (rozkrój może obrócić). Domyślnie z „Kierunek usłojenia ma znaczenie” szafki (wszystkie wzdłuż albo
   wszystkie dowolnie; plecy dowolnie); klik przy formatce to wyjątek zapisany w szafce po nazwie (`cab.sloje`), klik w stan równy
-  ustawieniu szafki zdejmuje wyjątek. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
+  ustawieniu szafki zdejmuje wyjątek. Formatka z otworem albo wycięciem na element (np. „Dno / wieniec — otwór 80 × 80, … 120 mm od tyłu”)
+  ma wyjątek — słoje i ręczne oklejanie — pod stałym kluczem bez położenia otworu („Dno / wieniec — z otworem”, druga taka „… (2)”), więc
+  przesunięcie otworu nie gubi wyboru (audyt GPT N200, 2026-12-05). Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
   wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie), „wszystkie dowolnie”, „fronty wzdłuż”,
   „fronty w poprzek” (drzwi, fronty szuflad, klapy, fixy, wypełnienia). Formatki z kawałków i blat roboczy — bez wyboru.
   - **Zakres przycisków** (2026-12-05, użytkownik: „opcja dla szafki, ciągu, pomieszczenia i projektu”): przełącznik szafka / ciąg /

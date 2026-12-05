@@ -2147,3 +2147,69 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   const Q = G.dolaczJakoPomieszczenia({ ...P }, { ...G.loadProject({ items: [{ cab: { name: 'B', W: 600, H: 720, D: 560 } }], korner: { 'x|y': { kod: 'K2' }, 'z': { kod: 'K3' } } }) });
   ok('dołączenie projektu jako pomieszczenia: kody obu, przy tej samej płycie — bieżącego', Q.korner['x|y'].kod === 'K1' && Q.korner.z.kod === 'K3', JSON.stringify(Q.korner));
 }
+
+console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz formatki z otworem ==');
+{
+  const pl = (id, nazwa, kolor, grubosc) => ({ id, nazwa, kolor, grubosc, arkusz: { w: 2800, h: 2070 }, cena: 100 });
+  const szafka = (name, p) => ({ cab: { name, W: 600, H: 720, D: 560 }, mat: { board: { name: p.nazwa, color: p.kolor, thickness: p.grubosc, plyta: p.id } } });
+  const A = G.loadProject({ items: [szafka('A', pl('pw1', 'Płyta QA', '#eeeeee', 18))], plyty: [pl('pw1', 'Płyta QA', '#eeeeee', 18)],
+    korner: { 'plyta:pw1': { kod: 'QATEST18' } }, resztki: [{ id: 'rk1', matLabel: 'Płyta QA', matId: 'plyta:pw1', w: 900, h: 600, qty: 1 }] });
+  const B = G.loadProject({ items: [szafka('B', pl('pw1', 'Płyta QA', '#333333', 22))], plyty: [pl('pw1', 'Płyta QA', '#333333', 22)],
+    korner: { 'plyta:pw1': { kod: 'QATEST22' } }, resztki: [{ id: 'rk1', matLabel: 'Płyta QA', matId: 'plyta:pw1', w: 1100, h: 500, qty: 1 }] });
+  const uw = [];
+  const J = G.dolaczJakoPomieszczenia(A, B, uw);
+  const mB = J.items[1].mat.board, plB = J.plyty.find((q) => q.id === mB.plyta);
+  ok('N197: inna płyta pod tym samym identyfikatorem — osobna płyta (nowy identyfikator i nazwa), szafka z pliku przepięta (22 mm, ciemna)',
+    J.plyty.length === 2 && plB && plB.id !== 'pw1' && plB.grubosc === 22 && plB.nazwa === 'Płyta QA (2)' && mB.thickness === 22 && mB.color === '#333333'
+    && J.items[0].mat.board.plyta === 'pw1', JSON.stringify({ plyty: J.plyty, mB }));
+  ok('N197: kody Kornera — szafka z pliku pod nowym kluczem z QATEST22, szafka projektu QATEST18',
+    J.korner['plyta:pw1'].kod === 'QATEST18' && (J.korner[`plyta:${plB.id}`] || {}).kod === 'QATEST22', JSON.stringify(J.korner));
+  // po zapisie i ponownym wczytaniu (jak po F5) — szafka z pliku zostaje na swojej plycie
+  const R = G.loadProject(JSON.parse(JSON.stringify(J)));
+  const tB = G.tozsamoscPlyty(R.items[1].mat.board);
+  ok('N197: po ponownym wczytaniu szafka z pliku nadal 22 mm, ciemna, z kodem QATEST22', R.items[1].mat.board.thickness === 22 && R.items[1].mat.board.color === '#333333'
+    && (R.korner[tB] || {}).kod === 'QATEST22' && R.items[0].mat.board.thickness === 18, JSON.stringify({ m: R.items[1].mat.board, k: R.korner }));
+  ok('N197: uwaga o płycie dodanej osobno', uw.some((t) => /płyta „Płyta QA” z pliku ma grubość 22 mm, inny kolor niż płyta „Płyta QA” w projekcie — dodana osobno jako „Płyta QA \(2\)”/.test(t)), JSON.stringify(uw));
+  ok('N198: kawałki o tym samym identyfikatorze, różne wymiary — oba, różne identyfikatory, kawałek z pliku na nowej płycie',
+    J.resztki.length === 2 && new Set(J.resztki.map((q) => q.id)).size === 2 && J.resztki[1].w === 1100 && J.resztki[1].matId === `plyta:${plB.id}` && J.resztki[1].matLabel === 'Płyta QA (2)',
+    JSON.stringify(J.resztki));
+  // ta sama plyta (te same dane i kod) — bez dubla; ten sam kawalek — nie dochodzi drugi raz
+  const uw2 = [];
+  const J2 = G.dolaczJakoPomieszczenia(A, G.loadProject(JSON.parse(JSON.stringify(A))), uw2);
+  ok('N197/N198: dołączenie kopii tego samego projektu — jedna płyta, jeden kawałek (z uwagą), szafka na tej samej płycie',
+    J2.plyty.length === 1 && J2.resztki.length === 1 && J2.items[1].mat.board.plyta === 'pw1' && uw2.length === 1 && /1 własny kawałek z pliku już jest w projekcie/.test(uw2[0]), JSON.stringify(uw2));
+  // te same dane plyty, inny kod Kornera — osobna plyta
+  const B3 = G.loadProject({ ...JSON.parse(JSON.stringify(A)), korner: { 'plyta:pw1': { kod: 'INNYKOD' } } });
+  const J3 = G.dolaczJakoPomieszczenia(A, B3, []);
+  ok('N197: ta sama płyta z innym kodem Kornera — osobna płyta, kod z pliku przy niej', J3.plyty.length === 2
+    && (J3.korner[`plyta:${J3.items[1].mat.board.plyta}`] || {}).kod === 'INNYKOD' && J3.korner['plyta:pw1'].kod === 'QATEST18', JSON.stringify(J3.korner));
+  // zapis sprzed poprawki: dwa kawalki o tym samym identyfikatorze — przy wczytaniu drugi dostaje nowy
+  const S = G.loadProject({ items: [szafka('A', pl('pw1', 'Płyta QA', '#eeeeee', 18))], plyty: [pl('pw1', 'Płyta QA', '#eeeeee', 18)],
+    resztki: [{ id: 'rk1', matLabel: 'Płyta QA', w: 900, h: 600 }, { id: 'rk1', matLabel: 'Płyta QA', w: 1100, h: 500 }] });
+  ok('N198: stary zapis z dwoma kawałkami o tym samym identyfikatorze — po wczytaniu różne identyfikatory', new Set(S.resztki.map((q) => q.id)).size === 2, JSON.stringify(S.resztki));
+  // N199: trzy razy ten sam pokoj; zajete (2) i (3)
+  const pokoj = (n) => G.loadProject({ rooms: [{ id: 'p1', name: n }], items: [{ cab: { name: 'S', W: 600, H: 720, D: 560 }, roomId: 'p1' }] });
+  let K = pokoj('Kuchnia QA');
+  K = G.dolaczJakoPomieszczenia(K, pokoj('Kuchnia QA')); K = G.dolaczJakoPomieszczenia(K, pokoj('Kuchnia QA'));
+  ok('N199: trzy razy „Kuchnia QA” — „Kuchnia QA”, „(2)”, „(3)”', JSON.stringify(K.rooms.map((r) => r.name)) === '["Kuchnia QA","Kuchnia QA (2)","Kuchnia QA (3)"]', JSON.stringify(K.rooms.map((r) => r.name)));
+  K = G.dolaczJakoPomieszczenia(K, pokoj('Kuchnia QA (2)'));
+  ok('N199: dołączenie „Kuchnia QA (2)”, gdy zajęte (2) i (3) — „Kuchnia QA (4)”', K.rooms[3].name === 'Kuchnia QA (4)', K.rooms[3].name);
+  // N200: formatka z otworem ma staly klucz; wyjatek pod kluczem dziala po przesunieciu otworu
+  const ob = (fromBack) => ({ on: true, side: 'left', w: 80, d: 80, fromSide: 30, fromBack, fullHeight: true, otwory: true, mask: false });
+  const cabO = (fromBack, extra = {}) => ({ name: 'O', W: 600, H: 720, D: 560, grainMatters: true, obstacles: [ob(fromBack)], ...extra });
+  const dw = (g) => g.panels.find((p) => /^Dno \/ wieniec — /.test(p.name));
+  const g1 = geo(cabO(120)), d1 = dw(g1);
+  const klucz = d1 && d1.klucz;
+  const wyj = { sloje: { [klucz]: 'szer' }, edgeOverrides: { [klucz]: { a2: true } } };
+  const d2 = dw(geo(cabO(140, wyj))), d1b = dw(geo(cabO(120, wyj)));
+  ok('N200: dno / wieniec z otworem ma stały klucz bez położenia otworu', klucz === 'Dno / wieniec — z otworem' && d2 && d2.klucz === klucz && d2.name !== d1.name, JSON.stringify({ klucz, n1: d1 && d1.name, n2: d2 && d2.name }));
+  ok('N200: po przesunięciu otworu (120 → 140 od tyłu) słoje „w poprzek” i oklejanie tyłu zostają',
+    d1b.sloje === 'szer' && d1b.edges.a2 === true && d2.sloje === 'szer' && d2.edges.a2 === true && d2.a === d1.a && d2.b === d1.b, JSON.stringify({ s: d2.sloje, e: d2.edges }));
+  // stary zapis po pelnej nazwie — dziala, dopoki otwor stoi w miejscu
+  const stary = dw(geo(cabO(120, { sloje: { [d1.name]: 'szer' } })));
+  ok('N200: stary wyjątek po pełnej nazwie nadal działa', stary.sloje === 'szer');
+  // dwie polki z otworami w roznych miejscach — rozne klucze
+  const g3 = geo({ name: 'O', W: 600, H: 720, D: 560, obstacles: [ob(120)], levels: [{ h: null, cols: [{ kind: 'shelves', w: null, shelfTargets: [200, 400] }] }] });
+  const zOtw = g3.panels.filter((p) => p.klucz);
+  ok('N200: każda formatka z otworem ma swój klucz (bez powtórzeń)', zOtw.length >= 1 && new Set(zOtw.map((p) => p.klucz)).size === zOtw.length, JSON.stringify(zOtw.map((p) => [p.name, p.klucz])));
+}

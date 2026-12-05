@@ -193,9 +193,15 @@ const slojeDomyslne = (p, ust) => {
 };
 const slojeFormatki = (p, ust) => (!slojeWyboru(p) ? (p.matKey === "worktop" ? "dl" : "dow")
   : SLOJE_STANY.includes(p.sloje) ? p.sloje : slojeDomyslne(p, ust));
-// wyjatki szafki na formatkach (po nazwie, jak `edgeOverrides`)
+/* Wyjatek przy formatce (`cab.sloje`, `cab.edgeOverrides`): po nazwie, a formatka z otworem — po stalym kluczu `klucz`
+   („Dno — z otworem”, `computeGeo`), bo w nazwie jest polozenie otworu i jego przesuniecie gubilo reczne sloje i oklejanie
+   (audyt GPT N200). Klucz ma pierwszenstwo; stary zapis po pelnej nazwie dziala, dopoki otwor stoi w miejscu. */
+const kluczWyjatku = (p) => p.klucz || p.name;
+const wyjatekFormatki = (mapa, p) => { const m = mapa || {};
+  return p.klucz && m[p.klucz] !== undefined ? m[p.klucz] : m[p.name]; };
+// wyjatki szafki na formatkach (po nazwie albo kluczu, jak `edgeOverrides`)
 const zSlojami = (panels, cab) => { const o = (cab && cab.sloje) || {};
-  return Object.keys(o).length ? panels.map((p) => (SLOJE_STANY.includes(o[p.name]) ? { ...p, sloje: o[p.name] } : p)) : panels; };
+  return Object.keys(o).length ? panels.map((p) => (SLOJE_STANY.includes(wyjatekFormatki(o, p)) ? { ...p, sloje: wyjatekFormatki(o, p) } : p)) : panels; };
 /* ulozenie w rozkroju: „w poprzek” — wymiary zamienione (sloj arkusza biegnie wzdluz pierwszego wymiaru), bez obracania */
 const ulozenieSlojow = (p, grainMatters) => {
   const s = slojeFormatki(p, grainMatters);
@@ -3227,6 +3233,14 @@ const loadProject = (d) => {
       return { id: String(q.id), matLabel: String(q.matLabel), ...(matId ? { matId } : {}), w: Math.max(1, Math.round(Number(q.w) || 0)), h: Math.max(1, Math.round(Number(q.h) || 0)),
         qty: Math.max(1, Math.round(Number(q.qty) || 1)) };
     });
+  /* dwa kawalki pod tym samym identyfikatorem (zapis po dolaczeniu pliku sprzed poprawki N198) — drugi dostaje nowy,
+     „Usuń ten kawałek” usuwal oba */
+  resztki.forEach((q, i) => {
+    if (!resztki.some((x, k) => k < i && x.id === q.id)) return;
+    let n = 2;
+    while (resztki.some((x) => x.id === `${q.id}-${n}`)) n++;
+    q.id = `${q.id}-${n}`;
+  });
   // kody z katalogu Korner Go przy plytach (eksport CSV, 2026-12-03) — klucz `tozsamoscPlyty`
   const korner = {};
   if (d.korner && typeof d.korner === "object" && !Array.isArray(d.korner)) Object.entries(d.korner).forEach(([k, v]) => {
@@ -3516,25 +3530,99 @@ const newProject = () => ({
    nowy projekt — aplikacja zawsze ma jakas szafke do pokazania. */
 /* Wczytany projekt jako nowe pomieszczenia otwartego (uzytkownik 2026-11-22: „po wciśnięciu Wczytaj plik zastępuje całkowicie projekt
    zamiast zapytać, czy nie stworzyć nowego pomieszczenia”): pomieszczenia i ciagi dostaja nowe numery (odwolania ciagow — rog, ciag
-   gorny — i szafek przepiete), wlasne plyty i kawalki dochodza, ceny zostaja z otwartego projektu. `imp` — po `loadProject`. */
-const dolaczJakoPomieszczenia = (cur, imp) => {
+   gorny — i szafek przepiete), wlasne plyty i kawalki dochodza, ceny zostaja z otwartego projektu. `imp` — po `loadProject`.
+   Audyt GPT N197–N199: wlasna plyta z pliku o tym samym identyfikatorze, ale innych danych (nazwa, kolor, grubosc, arkusz) albo
+   sprzecznym kodzie Kornera dostaje nowy identyfikator i wolna nazwe — szafki z pliku, ich kody Kornera i kawalki ida za nia
+   (wczesniej po odswiezeniu brala dane plyty z projektu, a CSV — jej kod). Ta sama plyta (te same dane) laczy sie z ta w projekcie.
+   Kawalek o tym samym identyfikatorze: ten sam (te same dane) — nie dochodzi drugi raz, inny — dostaje nowy identyfikator
+   (usuniecie jednego usuwalo oba). Nazwa pomieszczenia — kolejny wolny numer. `uwagi` — co rozdzielono / pominieto (do komunikatu). */
+// kolejna wolna nazwa: „X”, „X (2)”, „X (3)”… — liczy tez nazwy juz z numerem (audyt GPT N199)
+const wolnaNazwa = (nazwa, zajete) => {
+  if (!zajete.includes(nazwa)) return nazwa;
+  const baza = nazwa.replace(/ \(\d+\)$/, "");
+  let n = 2;
+  while (zajete.includes(`${baza} (${n})`)) n++;
+  return `${baza} (${n})`;
+};
+const kornerPola = (v) => [String((v || {}).kod || "").trim(), String((v || {}).obrzeze || "").trim()];
+// oba kody wpisane i rozne (pusty po jednej stronie to nie spor — bierze sie wpisany)
+const kornerSprzeczne = (a, b) => { const x = kornerPola(a), y = kornerPola(b); return x.some((v, i) => v && y[i] && v !== y[i]); };
+const plytaTaSama = (a, b) => a.nazwa === b.nazwa && String(a.kolor || "").toLowerCase() === String(b.kolor || "").toLowerCase()
+  && Number(a.grubosc) === Number(b.grubosc) && Number((a.arkusz || {}).w || 0) === Number((b.arkusz || {}).w || 0)
+  && Number((a.arkusz || {}).h || 0) === Number((b.arkusz || {}).h || 0);
+const roznicaPlyt = (a, b) => [a.nazwa !== b.nazwa && `nazwę „${b.nazwa}”`, Number(a.grubosc) !== Number(b.grubosc) && `grubość ${b.grubosc} mm`,
+  String(a.kolor || "").toLowerCase() !== String(b.kolor || "").toLowerCase() && "inny kolor",
+  (Number((a.arkusz || {}).w || 0) !== Number((b.arkusz || {}).w || 0) || Number((a.arkusz || {}).h || 0) !== Number((b.arkusz || {}).h || 0))
+    && `arkusz ${(b.arkusz || {}).w} × ${(b.arkusz || {}).h}`].filter(Boolean);
+// klucz kodow Kornera (`tozsamoscPlyty`) czytelnie — do komunikatu
+const opisKluczaKornera = (k) => {
+  if (k.startsWith("lakier:")) return `${LAKIER_NAZWA} ${k.slice(7).split("|")[0]} mm`;
+  const [nazwa, , decor, gr] = k.split("|");
+  return `${(decor || "").trim() || nazwa || "płyta"} ${gr} mm`;
+};
+const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   const rooms = roomsOf(cur).slice(), runs = (cur.runs || []).slice();
   const mapR = new Map(), mapC = new Map();
   roomsOf(imp).forEach((r) => {
     const nowy = makeRoom(rooms);
     const domyslna = /^Pomieszczenie \d+$/.test((r.name || "").trim());
     const nazwa = domyslna && imp.name ? (roomsOf(imp).length === 1 ? imp.name : `${imp.name} — ${r.name}`) : domyslna ? nowy.name : r.name;
-    rooms.push({ ...r, id: nowy.id, name: rooms.some((q) => q.name === nazwa) ? `${nazwa} (2)` : nazwa });
+    rooms.push({ ...r, id: nowy.id, name: wolnaNazwa(nazwa, rooms.map((q) => q.name)) });
     mapR.set(r.id, nowy.id);
   });
   let n = 1; const wolnyC = () => { while (runs.some((q) => q.id === "c" + n) || [...mapC.values()].includes("c" + n)) n++; return "c" + n; };
   (imp.runs || []).forEach((r) => mapC.set(r.id, wolnyC()));
   (imp.runs || []).forEach((r) => runs.push({ ...r, id: mapC.get(r.id), roomId: mapR.get(r.roomId) || r.roomId,
     ...(r.wall ? { wall: mapC.get(r.wall) || r.wall } : {}), ...(r.corner && r.corner.of ? { corner: { ...r.corner, of: mapC.get(r.corner.of) || r.corner.of } } : {}) }));
-  const nowe = (imp.items || []).map((it) => ({ ...it, runId: it.runId ? mapC.get(it.runId) || null : null, roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value }));
-  const plyty = [...(cur.plyty || []), ...(imp.plyty || []).filter((q) => !(cur.plyty || []).some((x) => x.id === q.id))];
-  const resztki = [...(cur.resztki || []), ...(imp.resztki || [])];
-  const korner = { ...(imp.korner || {}), ...(cur.korner || {}) };
+  // wlasne plyty z pliku: ta sama — laczy sie z ta w projekcie; inna pod tym samym identyfikatorem — nowy identyfikator i nazwa
+  const plyty = (cur.plyty || []).slice(), kCur = cur.korner || {}, kImp = imp.korner || {};
+  const mapP = new Map();
+  (imp.plyty || []).forEach((q) => {
+    const kq = kImp[`plyta:${q.id}`];
+    const zgodna = (x) => plytaTaSama(x, q) && !kornerSprzeczne(kCur[`plyta:${x.id}`], kq);
+    const jest = plyty.find((x) => x.id === q.id);
+    const taka = jest && zgodna(jest) ? jest : plyty.find((x) => x.id !== q.id && zgodna(x));
+    if (taka) { mapP.set(q.id, taka); return; }
+    let id = q.id;
+    if (jest) { let n = 2; while ([...plyty, ...(imp.plyty || [])].some((x) => x.id === `${q.id}-${n}`)) n++; id = `${q.id}-${n}`; }
+    const pl = { ...q, id, nazwa: wolnaNazwa(q.nazwa, plyty.map((x) => x.nazwa)) };
+    plyty.push(pl);
+    mapP.set(q.id, pl);
+    const rozn = jest ? roznicaPlyt(jest, q) : [];
+    if (jest) uwagi.push(`płyta „${q.nazwa}” z pliku ma ${rozn.length ? rozn.join(", ") : "inny kod Kornera"} niż płyta „${jest.nazwa}” w projekcie — dodana osobno${pl.nazwa !== q.nazwa ? ` jako „${pl.nazwa}”` : ""}`);
+    else if (pl.nazwa !== q.nazwa) uwagi.push(`płyta „${q.nazwa}” z pliku różni się od tej o tej nazwie w projekcie — dodana jako „${pl.nazwa}”`);
+  });
+  const klPlyty = (k) => { const m = /^plyta:(.*)$/.exec(k); return m && mapP.has(m[1]) ? `plyta:${mapP.get(m[1]).id}` : k; };
+  // material szafki z pliku: dane jej plyty (tej w projekcie albo dodanej osobno); plyta spoza listy pliku, a jest w projekcie — bez odwolania
+  const matPrzepiety = (mat) => Object.fromEntries(Object.entries(mat || {}).map(([k, m]) => [k,
+    !m || !m.plyta ? m : mapP.has(m.plyta) ? matZPlyty(mapP.get(m.plyta), m) : plyty.some((x) => x.id === m.plyta) ? bezPlyty(m) : m]));
+  const nowe = (imp.items || []).map((it) => ({ ...it, mat: matPrzepiety(it.mat), runId: it.runId ? mapC.get(it.runId) || null : null, roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value }));
+  // kody Kornera: z pliku pod nowym kluczem plyty; ten sam klucz — pola z projektu wygrywaja, sprzeczne kody innych plyt — uwaga
+  const korner = { ...kCur };
+  Object.entries(kImp).forEach(([k0, v]) => {
+    const k = klPlyty(k0);
+    if (!korner[k]) { korner[k] = v; return; }
+    if (kornerSprzeczne(korner[k], v)) uwagi.push(`kod Kornera z pliku dla „${opisKluczaKornera(k)}” pominięty — zostaje kod z projektu`);
+    korner[k] = { ...v, ...korner[k] };
+  });
+  /* wlasne kawalki: ten sam (identyfikator — takze z dopisanym przy wczesniejszym dolaczeniu „-2” — i dane) nie dochodzi drugi raz;
+     kazdy kawalek projektu odpowiada najwyzej jednemu z pliku; inny pod zajetym identyfikatorem — nowy identyfikator */
+  const resztki = (cur.resztki || []).slice(), bazaId = (id) => String(id).replace(/-\d+$/, ""), uzyte = new Set();
+  let pominiete = 0;
+  (imp.resztki || []).forEach((q0) => {
+    const pl = q0.matId && /^plyta:/.test(q0.matId) ? mapP.get(q0.matId.slice(6)) : null;
+    const stara = pl && (imp.plyty || []).find((x) => x.id === q0.matId.slice(6));
+    const q = !pl ? q0 : { ...q0, matId: `plyta:${pl.id}`,
+      matLabel: stara && pl.nazwa !== stara.nazwa && q0.matLabel.startsWith(stara.nazwa) ? pl.nazwa + q0.matLabel.slice(stara.nazwa.length) : q0.matLabel };
+    const ten = (cur.resztki || []).find((x) => !uzyte.has(x) && bazaId(x.id) === bazaId(q.id) && x.matId === q.matId && x.matLabel === q.matLabel
+      && x.w === q.w && x.h === q.h && x.qty === q.qty);
+    if (ten) { uzyte.add(ten); pominiete++; return; }
+    const jest = resztki.find((x) => x.id === q.id);
+    let id = q.id;
+    if (jest) { let n = 2; while ([...resztki, ...(imp.resztki || [])].some((x) => x.id === `${q.id}-${n}`)) n++; id = `${q.id}-${n}`; }
+    resztki.push({ ...q, id });
+  });
+  if (pominiete) uwagi.push(`${pominiete} ${plural(pominiete, "własny kawałek", "własne kawałki", "własnych kawałków")} z pliku już ${pominiete === 1 ? "jest" : "są"} w projekcie — nie ${pominiete === 1 ? "dodany" : "dodane"} drugi raz`);
   const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
   const pierwszy = mapR.values().next().value;
   return pierwszy ? wejdzDoPokoju(p, pierwszy) : p;
@@ -6590,12 +6678,19 @@ function computeGeoLiczy(cab, mat, ctx) {
   };
   const laysOn = (a, b, u) =>
     Math.round(a * 10) / 10 <= u.w && Math.round(b * 10) / 10 <= u.h;
+  const kluczeOtw = new Map();
   const P = (o) => {
+    // formatka z otworem: staly klucz wyjatkow — bez polozenia otworu (N200); kolejne o tej samej nazwie — z numerem
+    if (o.otwory && o.otwory.length && !o.klucz) {
+      const baza = o.name.replace(/ — (?:otwór|wycięcie) .*$/, ""), n = (kluczeOtw.get(baza) || 0) + 1;
+      kluczeOtw.set(baza, n);
+      o = { ...o, klucz: `${baza} — z otworem${n > 1 ? ` (${n})` : ""}` };
+    }
     let key = o.matKey;
     if (sameBoard && key === "front") key = "board";
     if (sameShelf && key === "shelf") key = "board";
     // plecy z HDF domyslnie obracane; sloje formatki — ustawienie szafki albo wyjatek `cab.sloje` (2026-12-03)
-    const sl = slojeFormatki({ ...o, matKey: key, sloje: (cab.sloje || {})[o.name] }, cab);
+    const sl = slojeFormatki({ ...o, matKey: key, sloje: wyjatekFormatki(cab.sloje, o) }, cab);
     const u = uzytek(key);
     const fits = sl === "szer" ? laysOn(o.b, o.a, u) : laysOn(o.a, o.b, u) || (sl === "dow" && laysOn(o.b, o.a, u));
     /* Blat roboczy ma wlasny arkusz (4100 × 600/1200) i wlasna kontrole dlugosci
@@ -7185,13 +7280,13 @@ function computeGeoLiczy(cab, mat, ctx) {
     if (p.matKey === "back") {
       p.edges = { a1: false, a2: false, b1: false, b2: false };
     } else {
-      const o = (cab.edgeOverrides || {})[p.name];
+      const o = wyjatekFormatki(cab.edgeOverrides, p);
       if (o) {
         p.edges = { ...p.edges, ...o };
         p.note = "oklejanie ustawione ręcznie";
       }
     }
-    const so = (cab.sloje || {})[p.name];
+    const so = wyjatekFormatki(cab.sloje, p);
     if (SLOJE_STANY.includes(so)) p.sloje = so;
     if (p.a <= 0 || p.b <= 0)
       add("error", `Formatka „${p.name}" ma wymiar zero lub ujemny.`);
@@ -20073,7 +20168,7 @@ const cornerArmParts = (a) => {
      klikniecie obrzeza „Frontu ramienia” nic nie zmienialo (audyt GPT N130). HDF bez obrzezy. */
   const eo = cab.edgeOverrides || {};
   panels.forEach((p) => {
-    const o = eo[p.name];
+    const o = wyjatekFormatki(eo, p);
     if (o && p.matKey !== "back") { p.edges = { ...p.edges, ...o }; p.note = "oklejanie ustawione ręcznie"; }
   });
   return { panels: zLakierem(cab, a.cab.rawMat || a.cab.mat, panels.map(naZamowienie)), hardware };
@@ -29513,8 +29608,16 @@ export default function App() {
       setSaved("nieprawidłowy tekst projektu");
     }
   };
-  const importZastap = () => { if (!importOferta) return; replaceProject(importOferta.proj); setSaved("wczytano projekt"); setImportOferta(null); };
-  const importDolacz = () => { if (!importOferta) return; const imp = importOferta.proj; setProject((p) => dolaczJakoPomieszczenia(p, imp)); setSaved("dodano jako nowe pomieszczenie"); setImportOferta(null); };
+  const importZastap = () => { if (!importOferta) return; replaceProject(importOferta.proj); setSaved("wczytano projekt"); setImportOferta(null); setImportUwagi(null); };
+  /* uwagi po dolaczeniu (N197/N198): plyta z pliku dodana osobno, kawalki juz w projekcie, kod Kornera pominiety — ramka do zamkniecia */
+  const [importUwagi, setImportUwagi] = useState(null);
+  const importDolacz = () => {
+    if (!importOferta) return;
+    const imp = importOferta.proj, uw = [];
+    dolaczJakoPomieszczenia(project, imp, uw);
+    setProject((p) => dolaczJakoPomieszczenia(p, imp));
+    setSaved("dodano jako nowe pomieszczenie"); setImportOferta(null); setImportUwagi(uw.length ? uw : null);
+  };
 
   const importProject = (e) => {
     const file = e.target.files?.[0];
@@ -31749,13 +31852,12 @@ export default function App() {
     });
   };
 
-  const toggleEdge = (name, key, cur) =>
-    set({
-      edgeOverrides: {
-        ...(cab.edgeOverrides || {}),
-        [name]: { ...((cab.edgeOverrides || {})[name] || {}), [key]: !cur },
-      },
-    });
+  // formatka z otworem — pod stalym kluczem, stary wpis po pelnej nazwie zdjety (N200)
+  const toggleEdge = (p, key, cur) => {
+    const eo = { ...(cab.edgeOverrides || {}) }, k = kluczWyjatku(p), dotad = wyjatekFormatki(eo, p) || {};
+    if (k !== p.name) delete eo[p.name];
+    set({ edgeOverrides: { ...eo, [k]: { ...dotad, [key]: !cur } } });
+  };
 
   // grubosc dopisujemy do etykiety tylko tam, gdzie ta sama plyta wystepuje
   // w projekcie w kilku grubosciach
@@ -31957,8 +32059,9 @@ export default function App() {
     items: p.items.map((x, i) => (wZakresieSlojow(p, x, i) ? { ...x, cab: { ...x.cab, ...slojeRegula(x.cab, k) } } : x)) }));
   // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
   const ustawSlojeFormatki = (p, st) => {
-    const o = { ...(cab.sloje || {}) };
-    if (st === slojeDomyslne(p, cab)) delete o[p.name]; else o[p.name] = st;
+    const o = { ...(cab.sloje || {}) }, k = kluczWyjatku(p);
+    delete o[p.name];
+    if (st === slojeDomyslne(p, cab)) delete o[k]; else o[k] = st;
     set({ sloje: o });
   };
   const ustawKorner = useCallback((matId, zmiana) => setProject((p) => ({ ...p,
@@ -32250,7 +32353,7 @@ export default function App() {
         {[["a1", "przód", p.a], ["a2", "tył", p.a], ["b1", "bok", p.b], ["b2", "bok", p.b]].map(
           ([k, lab, val]) => (
             <MiniBtn key={k} tone={p.edges[k] ? "on" : "plain"}
-              onClick={() => toggleEdge(p.name, k, p.edges[k])}
+              onClick={() => toggleEdge(p, k, p.edges[k])}
               title={p.edges[k] ? "Oklejona — kliknij, aby wyłączyć" : "Bez obrzeża — kliknij, aby okleić"}>
               <span className="font-mono">{lab} {fmt(val)}</span>
             </MiniBtn>
@@ -33062,6 +33165,12 @@ export default function App() {
               <button data-el="import-dolacz" onClick={importDolacz} className="rounded bg-teal-700 px-2 py-0.5 font-medium text-white hover:bg-teal-800">Dodaj jako nowe pomieszczenie</button>
               <button data-el="import-zastap" onClick={importZastap} className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Zastąp cały projekt</button>
               <button data-el="import-anuluj" onClick={() => setImportOferta(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Anuluj</button>
+            </span>
+          )}
+          {importUwagi && (
+            <span data-el="import-uwagi" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-stone-800">
+              Dodano jako nowe pomieszczenie. Uwaga: {importUwagi.join("; ")}.
+              <button data-el="import-uwagi-ok" onClick={() => setImportUwagi(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">OK</button>
             </span>
           )}
           <label className="cursor-pointer text-xs text-teal-700 hover:underline">

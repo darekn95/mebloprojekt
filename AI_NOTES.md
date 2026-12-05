@@ -123,6 +123,11 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N197–N200 (2026-12-05, commit 53475eb na galezi GPT): wszystkie odtworzone i poprawione, suita `audytgpt17`
+(funkcje — koniec `funkcje`). Wyjatki przy formatce z otworem (`cab.sloje`, `cab.edgeOverrides`) ida teraz pod stalym kluczem
+`klucz` („Dno / wieniec — z otworem”), nie pod pelna nazwa — test, ktory wpisuje wyjatek po pelnej nazwie formatki z otworem,
+dalej dziala (odczyt po nazwie zostal), ale klik w tabeli zapisuje juz pod kluczem. Dolaczanie pliku zmienia identyfikatory
+wlasnych plyt i kawalkow przy kolizji (`…-2`).
 [AI-INFO] Audyt GPT N191–N196 (2026-12-05, ta sama galaz, commit 30e4646): wszystkie odtworzone i poprawione,
 suita `audytgpt16` (N192 / N193 — `funkcje`). Zapis w przegladarce ma teraz kontrole innej karty: test, ktory
 wpisuje projekt do `localStorage` bez przeladowania, a potem cos klika, dostanie pytanie `konflikt-zapisu`
