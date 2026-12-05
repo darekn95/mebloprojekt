@@ -1,3 +1,47 @@
+## Makiety, wspólne formatki i operacje na szafkach — 2026-12-05
+
+Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`. Projekty testowe; nie wysyłano zamówień. Kontrola obliczeń: 500 syntetycznych planów, 118 785 sprawdzeń orientacji, granic, nakładania, resztek i liczby części, bez naruszeń tych sprawdzonych warunków.
+
+### N213 [P1] — OTWARTE: scalanie po cichu usuwa ręcznie dodane formatki z drugiej szafki
+
+**Odtworzenie:** w ciągu umieść dwie sąsiednie szafki 600 × 720 × 560 mm z identycznymi płytami. W „Dodatkowych formatkach” pierwsza ma „QA zapas A” 710 × 75, 1 szt.; druga „QA zapas B” 805 × 80, 2 szt. Projektowy CSV zawiera obie pozycje. Kliknij „Scal z szafką obok w jedną” i „Scal”. W zapisie i w ponownie pobranym CSV zostaje tylko „QA zapas A”. Kreator nie uprzedza o utracie. Cofnięcie przywraca oba wiersze.
+
+**Sugestia dla Claude’a:** zachować ręczne formatki obu szafek z ilościami, oklejaniem i identyfikacją materiału; jeśli wybrany wariant zmienia im płytę, pokazać skutek przed scaleniem. **Test odbioru:** dodatki tylko w prawej, w obu oraz o tej samej nazwie lecz różnych wymiarach; sprawdzić zapis i CSV przed, po i po Cofnij.
+
+---
+
+### N212 [P2] — OTWARTE: odhaczenie ostrzeżenia w jednej szafce ukrywa je nawet w innym projekcie
+
+**Odtworzenie:** w dwóch szafkach z dwojgiem drzwi, w różnych pomieszczeniach, ustaw po 1 mm między drzwiami. Obie mają ostrzeżenie „Luz między drzwiami poniżej 2 mm”. Oznacz je jako przeczytane tylko w szafce A. W szafce B niezależne ostrzeżenie także znika z widocznej listy i licznika. Otwórz przez „Zastąp cały projekt” inny plik z trzecią szafką z luzem 1 mm: ostrzeżenie już trafia do „Przeczytanych ostrzeżeń”, mimo że tej szafki wcześniej nie sprawdzano.
+
+**Sugestia dla Claude’a:** wiązać przeczytanie ostrzeżenia lokalnego z projektem i konkretną szafką; ostrzeżenia globalne rozkroju pozostawić na poziomie właściwego projektu. **Test odbioru:** ten sam tekst w dwóch pokojach oraz dwóch plikach; odhaczenie nie zasłania innego elementu, a stan tej samej uwagi nie znika przy zwykłym przełączeniu widoku.
+
+---
+
+### N211 [P1] — OTWARTE: wspólne dno i wieniec przekraczają użyteczny wymiar własnego arkusza
+
+**Odtworzenie:** dwie szafki 600 × 720 × 560 mm, obie na własnej płycie z arkuszem 1100 × 800 mm (użyteczne 1061,2 × 761,2 mm), bez odstępu. Osobne formatki mieszczą się. Włącz „Wspólne dno na całym ciągu”. Karta pokazuje „jedna formatka 1200 × 560 mm”, taki wiersz trafia do tekstu CSV, ale rozkrój go odrzuca. Po włączeniu wspólnego wieńca to samo dzieje się z wieńcem 1200 × 580. Obie formatki są fizycznie dłuższe od przypisanego arkusza.
+
+**Sugestia dla Claude’a:** granicę dla wspólnej płyty liczyć z faktycznego arkusza i orientacji; zaproponować podział na styku po zweryfikowaniu montażu, większy arkusz lub osobne płyty. **Test odbioru:** mały własny arkusz, standardowy arkusz i niemożliwy do wycięcia element; karta, rozkrój i CSV nie mogą sobie przeczyć.
+
+---
+
+### N210 [P1] — OTWARTE: „cały ciąg” w makiecie odpina własną płytę nawet od szafki źródłowej
+
+**Odtworzenie:** w ciągu zaznacz szafkę z własną płytą 2400 × 1800 mm w kolorze zbliżonym do Sonoma, z fikcyjnym przypisanym kodem Kornera `QACODE123`. W Makiecie szczegółowej, przy płycie korpusu, kliknij „cały ciąg” bez wcześniejszego wyboru innej płyty. Źródłowa szafka traci identyfikator, wymiar arkusza i dekor, choć kolor się nie zmienia. Z pobranego CSV znika `QACODE123`; w jego miejsce wchodzi `WDCWIOLAM0295`. Kontrola: po Cofnij polecenie skopiowania korpusu w całym pomieszczeniu zachowuje płytę, arkusz i kod obu szafek.
+
+**Sugestia dla Claude’a:** nie zmieniać szafki źródłowej przy kopiowaniu. Jasno rozróżnić „skopiuj kolor” i „skopiuj płytę”, a przy kopiowaniu płyty zachować identyfikator, arkusz i powiązany kod. **Test odbioru:** własny materiał w kolorze wzornika i spoza niego, zakres ciągu, porównanie plików CSV.
+
+---
+
+### N209 [P2] — OTWARTE: „fronty w linii” tworzy 20 mm uskoku między dwoma nakładanymi frontami
+
+**Odtworzenie:** w jednym ciągu ustaw dwie szafki 600 × 720 × 560 mm z płytą frontu 18 mm, bez pleców i ręcznego odsunięcia. Pierwsza ma nakładane drzwi. Druga ma domyślne fronty wpuszczane, ale jej jedyna kolumna to szuflady z ustawieniem frontów „na korpusie”. Rzut z góry przy „korpusy w linii” pokazuje oba widoczne fronty w tej samej linii. Po „fronty w linii” szafka z szufladami jest dodatkowo wypchnięta o 20 mm. Odtworzone w Makiecie prostej i szczegółowej w obu buildach. Kontrola: po ustawieniu także ogólnego trybu szafki szuflad na nakładany, fronty pozostają w linii.
+
+**Sugestia dla Claude’a:** wyznaczać lico z rzeczywistego montażu wygenerowanych frontów, z obsługą per-kolumnowych ustawień szuflad. Przy frontach o różnych licach w jednej szafce wskaż, które lico jest odniesieniem. **Test odbioru:** drzwi i szuflady nakładane, odwrócone dziedziczenie i przypadek mieszany, pomiar na rzucie.
+
+---
+
 ## Reguły słojów, własne płyty i granice rozkroju — 2026-12-05
 
 Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`, na danych syntetycznych.
