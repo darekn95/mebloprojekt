@@ -53,7 +53,8 @@ ok('„widoczne wzdłuż, niewidoczne dowolnie”: półka, dno szuflady i tył 
 await zbior('fronty-szer');
 s = await stany();
 ok('„fronty w poprzek”: drzwi i front szuflady w poprzek, reszta bez zmian', s['Drzwi nakładane'] === 'szer' && s['Front szuflady'] === 'szer' && s['Półka przelotowa'] === 'dow', JSON.stringify(s));
-ok('wyjątki zapisane w szafce (`sloje` po nazwie)', (await zapis()).sloje['Front szuflady'] === 'szer');
+// od 2026-12-05 przyciski zapisuja reguly szafki (`slojeNiew`, `slojeFronty`), nie liste nazw — dzialaja tez dla formatek dodanych pozniej
+ok('reguły zapisane w szafce: niewidoczne dowolnie, fronty w poprzek', (await zapis()).slojeNiew === true && (await zapis()).slojeFronty === 'szer' && Object.keys((await zapis()).sloje).length === 0, JSON.stringify(await zapis()).slice(0, 80));
 
 console.log('\n== rozkrój i Korner przy „w poprzek” ==');
 const fr = await czesci(/^Front szuflady/);
@@ -73,18 +74,64 @@ await page.locator('[data-el="sloje-formatki"][data-nazwa="Półka przelotowa"] 
 s = await stany();
 ok('klik „wzdłuż” przy półce zmienia tylko ją', s['Półka przelotowa'] === 'dl' && s['Dno szuflady'] === 'dow' && s['Front szuflady'] === 'szer', JSON.stringify(s));
 await page.locator('[data-el="sloje-formatki"][data-nazwa="Front szuflady"] [data-sloje="dl"]').click(); await page.waitForTimeout(1200);
-ok('front z powrotem „wzdłuż” = ustawienie szafki — wyjątek zdjęty', !('Front szuflady' in (await zapis()).sloje), JSON.stringify((await zapis()).sloje));
+ok('front „wzdłuż” wbrew regule „fronty w poprzek” — wyjątek przy formatce', (await zapis()).sloje['Front szuflady'] === 'dl', JSON.stringify((await zapis()).sloje));
+await page.waitForTimeout(400);
+let uw = await page.evaluate(() => document.body.innerText);
+ok('ostrzeżenie: fronty w różnych kierunkach (drzwi w poprzek, front szuflady wzdłuż) z przyciskami', /Słoje frontów w różnych kierunkach/.test(uw) && /Fronty wzdłuż \(pionowo\)/.test(uw) && /Fronty w poprzek \(poziomo\)/.test(uw));
+await page.locator('button', { hasText: 'Fronty wzdłuż (pionowo)' }).first().click(); await page.waitForTimeout(1200);
+s = await stany();
+ok('przycisk „Fronty wzdłuż (pionowo)”: oba fronty wzdłuż, wyjątki frontów zdjęte', s['Drzwi nakładane'] === 'dl' && s['Front szuflady'] === 'dl' && (await zapis()).slojeFronty === 'dl' && !('Front szuflady' in (await zapis()).sloje));
+await page.locator('[data-el="sloje-formatki"][data-nazwa="Front szuflady"] [data-sloje="dl"]').click(); await page.waitForTimeout(800);
+ok('klik w stan równy regule — bez wyjątku', !('Front szuflady' in (await zapis()).sloje));
+await zbior('fronty-szer');
+uw = await page.evaluate(() => document.body.innerText);
+ok('ostrzeżenie: boki wzdłuż, fronty w poprzek — z przyciskiem „Fronty jak boki”', /boki wzdłuż \(pionowo\), a fronty .* w poprzek \(poziomo\)/.test(uw) && /Fronty jak boki/.test(uw));
+await page.locator('button', { hasText: 'Fronty jak boki' }).first().click(); await page.waitForTimeout(1200);
+s = await stany();
+uw = await page.evaluate(() => document.body.innerText);
+ok('„Fronty jak boki”: fronty wzdłuż, ostrzeżenie znika', s['Drzwi nakładane'] === 'dl' && s['Front szuflady'] === 'dl' && !/Słoje: boki/.test(uw) && !/Słoje frontów w różnych/.test(uw));
 await zbior('dowolnie');
 s = await stany();
 ok('„wszystkie dowolnie”: bez „Kierunek usłojenia”, wyjątki zdjęte', (await zapis()).grainMatters === false && Object.keys((await zapis()).sloje).length === 0 && Object.values(s).every((v) => v === 'dow'));
+
+console.log('\n== zakres przycisków: szafka / ciąg / pomieszczenie / projekt; ostrzeżenie w ciągu ==');
+{
+  const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+  const run = (id, name) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: false, corner: null, roomId: 'p1' });
+  const c = (name) => ({ ...CAB, name, plinth: PL, legs: { on: false } });
+  await page.evaluate((p) => { localStorage.clear(); localStorage.setItem('szafki:projekt', JSON.stringify(p)); localStorage.setItem('mp-tryb', 'techniczny'); },
+    { name: 'Z', active: 0, prices: {}, rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Salon' }], runs: [run('c1', 'Ściana 1'), run('c2', 'Ściana 2')],
+      items: [{ cab: c('A1'), runId: 'c1', offset: 0, roomId: 'p1' }, { cab: c('A2'), runId: 'c1', offset: 600, roomId: 'p1' }, { cab: c('B1'), runId: 'c2', offset: 0, roomId: 'p1' },
+        { cab: c('S1'), runId: null, offset: 0, roomId: 'p2' }] });
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
+  const cabs = () => page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')).items.map((it) => [it.cab.name, !!it.cab.grainMatters, it.cab.slojeFronty || null]));
+  const zak = async (k) => { await page.locator(`[data-el="sloje-zakres"] [data-zakres="${k}"]`).click(); await page.waitForTimeout(300); };
+  await zak('ciag'); await zbior('wszystkie');
+  let cs = await cabs();
+  ok('zakres „ciąg”: wzdłuż tylko A1 i A2 (B1 w innym ciągu, S1 w salonie bez zmian)', cs.map((x) => x[1]).join() === 'true,true,false,false', JSON.stringify(cs));
+  await zak('pokoj'); await zbior('fronty-szer');
+  cs = await cabs();
+  ok('zakres „pomieszczenie”: fronty w poprzek w A1, A2, B1 (salon bez zmian)', cs.map((x) => x[2]).join() === 'szer,szer,szer,', JSON.stringify(cs));
+  await zak('projekt'); await zbior('dowolnie');
+  cs = await cabs();
+  ok('zakres „projekt”: wszystkie dowolnie we wszystkich szafkach', cs.every((x) => !x[1] && !x[2]), JSON.stringify(cs));
+  await zak('szafka'); await zbior('fronty-dl');
+  await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); p.items[1].cab.slojeFronty = 'szer'; localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
+  const uwC = await page.evaluate(() => document.body.innerText);
+  ok('ciąg: fronty A1 wzdłuż, A2 w poprzek — ostrzeżenie z nazwami i przyciskami', /Słoje frontów w ciągu w różnych kierunkach: wzdłuż \(pionowo\) — A1; w poprzek \(poziomo\) — A2/.test(uwC) && /Fronty w ciągu w poprzek/.test(uwC));
+  await page.locator('button', { hasText: 'Fronty w ciągu wzdłuż (pionowo)' }).first().click(); await page.waitForTimeout(1200);
+  cs = await cabs();
+  ok('„Fronty w ciągu wzdłuż”: A1 i A2 fronty wzdłuż, B1 bez zmian', cs[0][2] === 'dl' && cs[1][2] === 'dl' && cs[2][2] === null, JSON.stringify(cs));
+}
 
 console.log('\n== szeroka formatka w poprzek nie mieści się na arkuszu ==');
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt'));
   p.items[0].cab = { ...p.items[0].cab, W: 2400, H: 400, levels: [{ h: null, cols: [{ kind: 'drawers', w: null, drawers: [{ h: 'auto', front: null, handle: true }] }] }], grainMatters: true, sloje: { 'Front szuflady': 'szer' } };
   localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
-const uw = await page.evaluate(() => document.body.innerText);
-ok('front 2400 w poprzek (wzdłuż 2400) mieści się — brak błędu arkusza dla frontu', !/Front szuflady [\d ,]+ × [\d ,]+ mm nie mieści się na arkuszu/.test(uw));
+const uwA = await page.evaluate(() => document.body.innerText);
+ok('front 2400 w poprzek (wzdłuż 2400) mieści się — brak błędu arkusza dla frontu', !/Front szuflady [\d ,]+ × [\d ,]+ mm nie mieści się na arkuszu/.test(uwA));
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); p.items[0].cab.H = 2300; p.items[0].cab.sloje = { 'Front szuflady': 'dl' };
   localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
