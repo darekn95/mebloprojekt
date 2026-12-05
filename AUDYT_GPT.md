@@ -1,3 +1,11 @@
+### N215 [P3] — OTWARTE: opis zamówienia z jednego pomieszczenia mówi, że obejmuje cały projekt
+
+**Test UI**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekt z dwiema szafkami w Kuchni QA i jedną w Biurze QA. Po wybraniu „Pomieszczenie” karty „Formatki” i „Produkty” poprawnie pokazują zakres Kuchni (2 szafki), ale każdy opis nadal mówi o sumie wszystkich szafek w projekcie i zamawianiu „na całość naraz”. Po wybraniu „Projekt” faktyczny zakres zmienia się na 3 szafki. To błąd opisu, nie obliczeń: w osobnym teście listy okuć i PDF zgadzały się na poziomie szafki, pomieszczenia i projektu po zmianie drzwi na klapy, zmianie kierunku, przeniesieniu i cofnięciu.
+
+**Sugestia dla Claude’a:** uzależnić tekst pod obiema kartami od tego samego zakresu co tabela; przy „Pomieszczenie” podać, że inne pokoje nie są ujęte. **Test odbioru:** przełączanie „Pomieszczenie” ↔ „Projekt” dla dwóch pokoi; etykieta, opis, dane i zakres eksportu spójne.
+
+---
+
 ### N214 [P3] — OTWARTE: wydruk A4 zrywa wiersz instrukcji montażu i zostawia jego końcówkę bez nazwy szafki
 
 **Test generowania rzeczywistych PDF A4**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekt 12 szafek w dwóch pomieszczeniach, rozmiary 520–883 × 720 × 560 mm, na zmianę szuflady, dwoje drzwi i jedne drzwi. Zawartość obejmuje wszystkie 12 szafek. Na stronach 6 i 23 raportu przeglądarka drukuje jednak sam powtórzony nagłówek tabeli wiercenia i drugą połowę wiersza zawieszki ZK-ZAW-R0-10, bez identyfikatora projektu, pomieszczenia ani szafki. Na stronie 6 zostaje odłączony fragment „cm od pleców); ZK-ZAW-R0-10”; pozostała część wiersza jest na stronie 5 przy Szafce-QA-02. Tak samo na stronach 22–23 dla Szafki-QA-08. W obu PDF ten sam układ (47 stron).
