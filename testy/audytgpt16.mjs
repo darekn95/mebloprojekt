@@ -111,6 +111,9 @@ console.log('== N195: nazwy szafek w rzucie ciągu z boku ==');
     const p2 = (await s2.count()) ? await s2.evaluate((s) => [...s.querySelectorAll('[data-el="podpis-z-boku"]')].map((t) => { const b = t.getBBox(); return [b.x, b.x + b.width, b.y, b.y + b.height]; })) : [];
     const n2 = p2.some((a, i) => p2.slice(i + 1).some((c) => a[0] < c[1] && c[0] < a[1] && a[2] < c[3] && c[2] < a[3]));
     ok(`makieta ${tryb}: podpisy z boku bez nachodzenia`, p2.length >= 2 && !n2, String(p2.length));
+    // podpis lezy nad profilami — klik w niego zaznacza jego szafke (jak klik w profil)
+    await s2.locator('[data-el="podpis-z-boku"][data-nazwy="S4"]').click(); await page.waitForTimeout(1200);
+    ok(`makieta ${tryb}: klik w podpis „S4” zaznacza S4`, (await zap()).active === 3, String((await zap()).active));
   }
   await page.evaluate(() => { localStorage.setItem('mp-tryb', 'techniczny'); localStorage.removeItem('mp-mak-widok'); });
 }

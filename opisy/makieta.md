@@ -625,7 +625,7 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   z boku, z góry i 45° klik w szafkę ją zaznacza (45° — obrys bryły na zielono, każda ściana bryły ma numer szafki;
   z boku — profil wspólny dla kilku szafek: kolejny klik zaznacza następną), klik obok nie zdejmuje zaznaczenia;
   podpisy profili z boku leżą nad profilami, a podpis, który nachodziłby na inny, schodzi linię niżej (`podpisyBoku`; audyt GPT N195
-  — szafki tej samej wysokości o różnej głębokości pisały nazwy w jednej linii); tak samo w technicznym;
+  — szafki tej samej wysokości o różnej głębokości pisały nazwy w jednej linii); klik w podpis zaznacza jego szafkę; tak samo w technicznym (bez zaznaczania);
   w 3D (obracanym) — bez zaznaczania. W widokach podglądu nie ma przeciągania (zmiany — w widoku „Z przodu”).
 - **Wyposażenie we wszystkich widokach**: 45° i 3D — płyta (ciemne szkło, pola grzewcze jako kwadraty, kaseta pod blatem),
   zlew (rant, komory, bateria), sprzęt na blacie, sprzęt w słupku; z boku — sprzęt w słupku (bryła i front), szkło płyty i

@@ -12531,14 +12531,19 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
       {/* podpisy profili — nad wszystkimi profilami (plytszy profil nie zaslania podpisu glebszego) i bez nachodzenia:
           podpis, ktory wpadlby na wczesniejszy, schodzi linie nizej (audyt GPT N195: „Szafka 1” i „Szafka 1 (kopia)”
           o roznej glebokosci i tej samej wysokosci pisaly sie w jednej linii) */}
-      <g data-el="podpisy-z-boku" pointerEvents="none">
-        {podpisyBoku(lista, fy).map((q) => (
+      <g data-el="podpisy-z-boku">
+        {podpisyBoku(lista, fy).map((q) => {
+          // klik w podpis zaznacza jego szafke (jak klik w profil; podpis lezy nad profilami, wiec nie przepuszcza klikniecia)
+          const zazP = onPick && zazn != null && q.p.idxs.includes(zazn);
+          const idx = zazP ? q.p.idxs[(q.p.idxs.indexOf(zazn) + 1) % q.p.idxs.length] : q.p.idxs[0];
+          return (
           <text key={q.k} data-el="podpis-z-boku" data-nazwy={q.p.nazwy.join(", ")} x={q.x} y={q.y} fontSize="20" fill={q.p.sprzet ? "#fff" : INK} opacity="0.7"
-            fontFamily="ui-monospace, monospace">
+            fontFamily="ui-monospace, monospace" {...(onPick ? { style: { cursor: "pointer" }, onClick: (e) => { e.stopPropagation(); onPick(idx); } } : {})}>
             <title>{q.p.nazwy.join(", ")}</title>
             {q.tekst}
           </text>
-        ))}
+          );
+        })}
       </g>
       {blaty.map((b, k) => (
         <rect key={"b" + k} data-el="blat" x={b.x0} y={fy(b.y + b.th)} width={b.x1 - b.x0} height={b.th} fill={b.kolor} stroke={INK} strokeWidth="2" />
