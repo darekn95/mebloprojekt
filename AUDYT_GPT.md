@@ -1,3 +1,31 @@
+## Import pomieszczeń i eksport po ponownym otwarciu — 2026-12-05
+
+Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`, w obu lokalnych buildach webowych, na projektach syntetycznych. Kontrola: „Anuluj” nie zmienia projektu, „Zastąp cały projekt” zachowuje badane dane z pliku. Błędy poniżej dotyczą „Dodaj jako nowe pomieszczenie”.
+
+### N199 [P3] — OTWARTE: trzeci pokój o tej samej nazwie dostaje ponownie końcówkę „(2)”
+
+**Odtworzenie:** do projektu z pomieszczeniem „Kuchnia QA” dołącz dwa razy plik z pomieszczeniem „Kuchnia QA”. Trzy zapisane pomieszczenia mają osobne identyfikatory, ale nazwy to „Kuchnia QA”, „Kuchnia QA (2)” i ponownie „Kuchnia QA (2)”. Trudniej odróżnić te dwa pomieszczenia przy wyborze; nie stwierdzono utraty szafek.
+
+**Sugestia dla Claude’a:** wybierać kolejny wolny numer, sprawdzając również istniejące nazwy z sufiksami. **Test odbioru:** trzy importy tego samego pokoju oraz import przy zajętych numerach (2) i (3).
+
+---
+
+### N198 [P2] — OTWARTE: usunięcie jednego własnego kawałka usuwa też inne po imporcie
+
+**Odtworzenie:** użyj dwóch kopii projektu z tym samym własnym kawałkiem; w kopii zmień jego wymiary, zachowując pochodzenie wpisu (w próbie: 900 × 600 oraz 1100 × 500 mm, ten sam identyfikator w dwóch plikach). Dołącz plik jako nowe pomieszczenie. Po dołączeniu oba wpisy mają ten sam identyfikator. Po kolejnym dołączeniu w próbie kliknięcie „Usuń ten kawałek” przy 900 × 600 usunęło też wpisy 1100 × 500; lista w zapisie stała się pusta. Odtworzone przez rzeczywisty import JSON i kliknięcie w karcie rozkroju.
+
+**Sugestia dla Claude’a:** przy łączeniu nadać niezależnym kawałkom unikatowe identyfikatory, a w przypadku tego samego fizycznego kawałka wyjaśnić konflikt zamiast niejawnie go mnożyć. **Test odbioru:** po imporcie i odświeżeniu usunięcie jednej widocznej pozycji nie usuwa drugiej bez zgody.
+
+---
+
+### N197 [P1] — OTWARTE: import może podmienić kod Kornera i grubość własnej płyty szafki
+
+**Odtworzenie:** zapisz dwie wersje projektu z tą samą własną płytą (ten sam wewnętrzny identyfikator). W wersji A testowa płyta jest jasna, 18 mm, z kodem `QATEST18`; w B ciemna, 22 mm, z kodem `QATEST22`. Otwórz A, wczytaj JSON z B i wybierz „Dodaj jako nowe pomieszczenie”. Przed dołączeniem plik CSV z B ma kod `QATEST22`. Zaraz po dołączeniu panel nadal pokazuje ciemną płytę 22 mm, lecz jej formatki idą w CSV z kodem `QATEST18`. Po odświeżeniu szafka z B przechodzi na jasną płytę 18 mm. W PDF przed odświeżeniem są obie płyty; po odświeżeniu nie ma już ciemnej. Kody są fikcyjne; nie składano zamówienia.
+
+**Sugestia dla Claude’a:** wykrywać ten sam identyfikator przy różnych parametrach lub kodach, a bez uzgodnienia nie scalać płyt. Rozdzielając materiał, przepiąć szafki, kody Kornera i powiązane resztki. **Test odbioru:** import dwóch kopii z rozbieżną płytą i kontrola wymiarów formatek, PDF oraz kodu CSV natychmiast po imporcie i po ponownym otwarciu.
+
+---
+
 ## Sugestie do poprawy po audycie PR #46 — 2026-12-05
 
 Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`. Pełna regresja: 181 zestawów, 6230 sprawdzeń OK. Poniższe przypadki odtworzono w dodatkowych próbach, w obu lokalnych podglądach webowych.
