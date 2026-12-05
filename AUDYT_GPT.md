@@ -1,3 +1,19 @@
+### N217 [P1] — OTWARTE: samo wejście do opróżnionego pokoju dodaje szafkę do projektu i zamówienia
+
+**Test UI**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. W projekcie jest jedna wolnostojąca szafka w Kuchni i jedna w Biurze. Przenieś ostatnią szafkę z Kuchni do Biura przez „Przenieś do pomieszczenia”. Eksport całego projektu ma nadal 8 wierszy. Teraz tylko kliknij zakładkę „Kuchnia”, nie dodając nic przyciskiem. Program tworzy i zapisuje szafkę 600 × 720 × 550 mm jako „Szafka 1”. CSV całego projektu ma już 13 wierszy: dochodzi 8 sztuk formatek, w tym 2 fronty, także po odświeżeniu. PDF drukuje dodatkową szafkę w rozdziale Kuchni. Potwierdzone niezależnie od duplikowania szafek.
+
+**Sugestia dla Claude’a:** rozdzielić zakładanie pokoju od przełączania na istniejący pusty pokój. Pokazać pusty stan z przyciskiem dodania szafki; nie tworzyć nic do zamówienia podczas nawigacji. Jeśli biznesowo pusty pokój ma być zabroniony, poinformować przed przeniesieniem. **Test odbioru:** po przeniesieniu ostatniej szafki wejście do starego pokoju, przełączenie zakresu, odświeżenie i eksport nie dodają formatek ani okuć.
+
+---
+
+### N216 [P1] — OTWARTE: duplikowanie szafki narożnej L zmienia geometrię oryginału i pliki produkcyjne
+
+**Test UI**, ten sam main, oba lokalne buildy webowe. Dwa ciągi w L, narożna na końcu pierwszego, korpus 1050 × 720 × 560 mm z ramieniem 500 mm na drugą ścianę. „Ciągi i szafki” → „Duplikuj tę szafkę” na narożnej. Po kliknięciu konfiguracja obu pozycji nadal ma włączony narożnik, ale miejsce na rogu zostaje przypisane wyłącznie kopii. W CSV i PDF oryginalny front `714 × 425` mm staje się `714 × 1046` mm, oryginał traci formatki ramienia, w tym front `418 × 714` mm. Kopia dostaje oryginalne wymiary i ramię. Objaw pozostaje po przeniesieniu całej zabudowy do drugiego pokoju. Kontrola: kopia szafki wolnostojącej zachowuje materiał, kierunek słojów i zmienioną okleinę także po przeniesieniu i odświeżeniu.
+
+**Sugestia dla Claude’a:** nie wstawiać drugiej narożnej do tego samego fizycznego narożnika i nie modyfikować oryginału po cichu. Zablokować zwykłe duplikowanie z wyjaśnieniem lub umożliwić kopię do osobnej zabudowy z własnym narożnikiem. **Test odbioru:** przed i po duplikacji oryginalny front, ramię i ich przypisania w rysunkach, CSV i PDF identyczne; kopia nie udaje poprawnej narożnej bez drugiego miejsca na ramię.
+
+---
+
 ### N215 [P3] — OTWARTE: opis zamówienia z jednego pomieszczenia mówi, że obejmuje cały projekt
 
 **Test UI**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekt z dwiema szafkami w Kuchni QA i jedną w Biurze QA. Po wybraniu „Pomieszczenie” karty „Formatki” i „Produkty” poprawnie pokazują zakres Kuchni (2 szafki), ale każdy opis nadal mówi o sumie wszystkich szafek w projekcie i zamawianiu „na całość naraz”. Po wybraniu „Projekt” faktyczny zakres zmienia się na 3 szafki. To błąd opisu, nie obliczeń: w osobnym teście listy okuć i PDF zgadzały się na poziomie szafki, pomieszczenia i projektu po zmianie drzwi na klapy, zmianie kierunku, przeniesieniu i cofnięciu.
