@@ -1,3 +1,39 @@
+## Historia operacji i spójność wydruku — 2026-12-05
+
+Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`, na danych syntetycznych. Kontrole: natychmiastowe Cofnij/Ponów odtwarza dane po przeniesieniu i po obu sposobach usunięcia pokoju; eksport PDF sprawdzono w rzeczywistych plikach.
+
+### N204 [P2] — OTWARTE: PDF nie informuje, że rozkrój pominął niemożliwe formatki
+
+**Odtworzenie:** przypisz szafce 600 × 800 × 560 mm własną płytę z arkuszem 600 × 500 mm (po okrawaniu 561,2 × 461,2). W PDF w zestawieniu szafki nadal są dwa boki 800 × 560, dwa wieńce/dna 564 × 560 i jedne drzwi 794 × 596 z tej płyty. W planie rozkroju przy materiale widnieje 0 arkuszy, bez zaznaczenia, że pięciu formatek nie da się rozmieścić. Jest tylko rysunek rozkroju osobnego HDF. Odbiorca samego PDF nie dowiaduje się, że plan jest niekompletny.
+
+**Sugestia dla Claude’a:** na stronie rozkroju w PDF podać odrzucone pozycje, wymiary, ilości i przyczynę, a niepoprawną grupę wyraźnie oznaczyć. **Test odbioru:** wszystkie odrzucone, częściowo odrzucone, poprawny rozkrój i osobne grupy materiałów.
+
+---
+
+### N203 [P1] — OTWARTE: zbiorcza tabela w PDF przypisuje obie szafki do jednego dekoru
+
+**Odtworzenie:** dwie szafki 600 × 720 × 560 mm. Korpusy z płyt o tej samej nazwie „Płyta”, grubości 18 mm i tym samym kolorze wzornika, ale z odmiennymi polami dekoru („QA Oak” i „QA Ash”). Indywidualne strony PDF pokazują po dwa boki 720 × 560 z właściwego dekoru. Zbiorcza tabela „Formatki całego projektu” pokazuje w jednym wierszu cztery boki jako „Płyta QA Oak”, choć arkusze rozkroju w tym samym PDF i panel CSV rozróżniają oba dekory. To osobny objaw w PDF, nie powtórzenie błędu grupowania w formatach ekranowych i rozkroju z N170.
+
+**Sugestia dla Claude’a:** w zbiorczej tabeli PDF grupować po tożsamości materiału tak jak w aktualnych formatkach ekranowych i CSV. **Test odbioru:** dwa różne dekory przy tej samej nazwie, grubości i kolorze, oraz przypadek kontrolny z naprawdę wspólnym dekorem.
+
+---
+
+### N202 [P1] — OTWARTE: Ctrl+Z w polu nazwy może przenieść szafkę i zmienić nazwę innego pokoju
+
+**Odtworzenie:** przenieś wolnostojącą szafkę z Kuchni do Biura. Będąc w Biurze, kliknij ołówek nazwy pomieszczenia i wpisz roboczą nazwę. Bez opuszczania pola naciśnij Ctrl+Z. Tekst nie zostaje cofnięty, szafka wraca do Kuchni, a pole z tekstem jest nadal aktywne. Naciśnięcie Enter nadaje tę nazwę Kuchni, nie Biuru. W obu wersjach zapis zawiera powrót szafki oraz zmianę nazwy niewłaściwego pomieszczenia.
+
+**Sugestia dla Claude’a:** nie przechwytywać natywnego cofania podczas pisania w polu; przypisać otwartą edycję do konkretnego identyfikatora pokoju. **Test odbioru:** Ctrl+Z i Enter podczas edycji pokoju po wykonaniu innej operacji; ani szafka, ani inny pokój nie zmieniają się.
+
+---
+
+### N201 [P2] — OTWARTE: samo obejrzenie innego pokoju usuwa możliwość ponowienia operacji
+
+**Odtworzenie:** przenieś wolnostojącą szafkę z Kuchni do Biura. Kliknij „Cofnij”; szafka wróci do Kuchni, a „Ponów” stanie się dostępne. Kliknij Biuro tylko po to, żeby je obejrzeć, nie zmieniając wyposażenia ani wymiarów. „Ponów” jest już nieaktywne. Kontrola: bez przełączania pokoju „Ponów” poprawnie powtarza przeniesienie.
+
+**Sugestia dla Claude’a:** oddzielić zmianę widoku od historii operacji na projekcie; samo przełączenie istniejącego pokoju nie powinno czyścić historii ponawiania. **Test odbioru:** przeniesienie, cofnięcie, przełączenie widoku, ponowienie; faktyczna nowa edycja nadal zamyka tę gałąź historii.
+
+---
+
 ### N200 [P1] — OTWARTE: przesunięcie ręcznego otworu kasuje wybór usłojenia i oklejenia formatki
 
 **Test UI i pobranego CSV**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Szafka 600 × 720 × 560 mm, „Kierunek usłojenia ma znaczenie”, przeszkoda 80 × 80 mm, 30 mm od lewego zewnętrznego boku i 120 mm od tyłu, przez pełną wysokość, z włączonymi otworami. W Formatkach przy „Dno / wieniec — otwór …” wybierz „w poprzek” i włącz oklejanie tyłu. Następnie w „Elementach kolizyjnych” zmień tylko „Od tyłu” z 120 na 140 mm. Formatka ma ten sam prostokąt, lecz wraca „wzdłuż” i znika ręczne oklejenie tyłu. W CSV `560 × 564` ze wskazaniem dwóch oklejanych krawędzi zmienia się na `564 × 560` z jedną krawędzią. Oba ustawienia są nadal pod starą nazwą formatki w zapisie. Problem dotyczy usłojenia i oklejania prostokąta, nie przekazywania otworu do CNC.
@@ -28,7 +64,7 @@ Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`, w obu lokalnych
 
 ### N197 [P1] — OTWARTE: import może podmienić kod Kornera i grubość własnej płyty szafki
 
-**Odtworzenie:** zapisz dwie wersje projektu z tą samą własną płytą (ten sam wewnętrzny identyfikator). W wersji A testowa płyta jest jasna, 18 mm, z kodem `QATEST18`; w B ciemna, 22 mm, z kodem `QATEST22`. Otwórz A, wczytaj JSON z B i wybierz „Dodaj jako nowe pomieszczenie”. Przed dołączeniem plik CSV z B ma kod `QATEST22`. Zaraz po dołączeniu panel nadal pokazuje ciemną płytę 22 mm, lecz jej formatki idą w CSV z kodem `QATEST18`. Po odświeżeniu szafka z B przechodzi na jasną płytę 18 mm. W PDF przed odświeżeniem są obie płyty; po odświeżeniu nie ma już ciemnej. Kody są fikcyjne; nie składano zamówienia.
+**Odtworzenie:** zapisz dwie wersje projektu z tą samą własną płytą (ten sam wewnętrzny identyfikator). W wersji A testowa płyta jest jasna, 18 mm, z kodem `QATEST18`; w B ciemna, 22 mm, z kodem `QATEST22`. Otwórz A, wczytaj JSON z B i wybierz „Dodaj jako nowe pomieszczenie”. Przed dołączeniem plik CSV z B ma kod `QATEST22`. Zaraz po dołączeniu panel nadal pokazuje ciemną płytę 22 mm, lecz jej formatki idą w CSV z kodem `QATEST18`. Po odświeżeniu szafka z B przechodzi na jasną płytę 18 mm. W PDF przed odświeżeniem są obie płyty; po odświeżeniu nie ma już ciemnej. Kody w tej pierwszej próbie były fikcyjne, nie składano zamówienia. **Druga próba, obie płyty 18 mm:** Śnieżna biel `WDCWIOLAM0263` i Dąb Sonoma `WDCWIOLAM0295`; ten sam identyfikator płyty w dwóch wersjach. Po dołączeniu sześć wierszy Dębu Sonoma szło z kodem Śnieżnej bieli, a po odświeżeniu ciemniejsza płyta znikała z PDF. Wynik w obu buildach; 22 mm nie jest warunkiem błędu.
 
 **Sugestia dla Claude’a:** wykrywać ten sam identyfikator przy różnych parametrach lub kodach, a bez uzgodnienia nie scalać płyt. Rozdzielając materiał, przepiąć szafki, kody Kornera i powiązane resztki. **Test odbioru:** import dwóch kopii z rozbieżną płytą i kontrola wymiarów formatek, PDF oraz kodu CSV natychmiast po imporcie i po ponownym otwarciu.
 
