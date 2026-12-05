@@ -120,6 +120,7 @@ await blat.locator('[data-el="korner-plik"]').check(); await page.waitForTimeout
 t = await csv(); w = wiersze(t);
 const bl = w.filter((c) => /^Blat/.test(c[4]));
 ok('blat zaznaczony — jest w tekście', bl.length >= 1, JSON.stringify(bl));
+ok('blat z wycięciem pod płytę — ostrzeżenie o obróbce (Korner tnie prostokąt)', /wycięcie albo otwór — Korner tnie sam prostokąt/.test(await page.locator('[data-el="korner-obrobka"]').innerText().catch(() => '')));
 const dlugi = bl.find((c) => c[17]);
 ok('nazwa dłuższa niż 30 znaków: w opisie skrót z „...”, cała nazwa w Info2, podpowiedź w panelu', !!dlugi && dlugi[4].length <= 30 && dlugi[4].endsWith('...') && dlugi[17].length > 30
   && (await page.locator('[data-el="korner-dlugie"]').count()) === 1, JSON.stringify(bl));

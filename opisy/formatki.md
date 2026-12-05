@@ -38,6 +38,14 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
   ustawieniu szafki zdejmuje wyjątek. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
   wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie), „wszystkie dowolnie”, „fronty wzdłuż”,
   „fronty w poprzek” (drzwi, fronty szuflad, klapy, fixy, wypełnienia). Formatki z kawałków i blat roboczy — bez wyboru.
+  - **Zakres przycisków** (2026-12-05, użytkownik: „opcja dla szafki, ciągu, pomieszczenia i projektu”): przełącznik szafka / ciąg /
+    pomieszczenie / projekt obok przycisków; przyciski zapisują **reguły szafki** (`grainMatters`, `slojeNiew` — niewidoczne dowolnie,
+    `slojeFronty` — fronty wzdłuż / w poprzek, działa też bez „Kierunek usłojenia”), więc obejmują także formatki dodane później;
+    wyjątki przy formatkach (`cab.sloje`) mają pierwszeństwo (przyciski zdejmują wyjątki, „fronty …” — tylko frontów).
+  - **Ostrzeżenia** (użytkownik 2026-12-05: „ostrzeżenie, jeśli boki są wzdłuż, a szuflady / fronty / drzwi / klapy w poprzek, i jak w szafce
+    lub ciągu były obrócone względem siebie”): w szafce — fronty w różnych kierunkach (przyciski „Fronty wzdłuż / w poprzek”), boki i fronty
+    w różnych kierunkach (przycisk „Fronty jak boki”); w ciągu — fronty szafek obrócone względem siebie (przyciski „Fronty w ciągu …”).
+    Boki i fronty mają pierwszy wymiar = wysokość, więc ten sam stan = ten sam kierunek na widoku. Domyślnie fronty jak boki.
   - Ten sam stan działa w kontroli „nie mieści się na arkuszu”, w rozkroju (w poprzek — formatka leży z zamienionymi wymiarami, słoje
     arkusza wzdłuż jej szerokości), w PDF (kolumna „Słoje”) i w tekście dla Korner Go (Struktura 1, długość = wymiar wzdłuż słojów).
 - **W ciągu z cokołem / blatem ciągu** własny cokół i blat szafki nie idą do zamówienia — zastępuje je wspólna formatka ciągu. Tak samo wspólny wieniec („Wieniec ciągu” zamiast blatów z płyty szafek) i wspólne dno („Dno ciągu” zamiast den; „Dno / wieniec” 2 szt. zostaje samym wieńcem — `bezPlytCiagu`).
@@ -94,6 +102,9 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   wpisany kod ma pierwszeństwo, wyczyszczone pole wraca do domyślnego. Nowy domyślny kod — wiersz w `KORNER_DOMYSLNE` + test `funkcje`.
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
+- **Wycięcia i otwory** (po imporcie 2026-12-04): Korner tnie sam prostokąt — panel wypisuje formatki z wycięciem / otworem (nazwa albo
+  `otwory`) do obróbki ręcznej albo uwag w zamówieniu Kornera (`data-el="korner-obrobka"`).
+- **Lista szafek** w Info dzielona po przecinkach na kawałki do 50 znaków: Info1, dalej Info3–5 (Info2 — pełna długa nazwa; `kornerInfoSzafek`).
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
   krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 

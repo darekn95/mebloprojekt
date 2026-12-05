@@ -165,9 +165,34 @@ const slojeWyboru = (p) => !p.dzielona && p.matKey !== "worktop";
 // przyciski zbiorcze w tabeli formatek szafki: niewidoczne (sloje bez znaczenia) i fronty
 const SLOJE_NIEWIDOCZNE = /^(Półka|Dno|Wieniec|Tył szuflady|Bok szuflady|Przód szuflady|Wzmocnienie|Listwa|Kątownik|Wspornik|Plecy)/;
 const SLOJE_FRONTY = /^(Drzwi|Front|Klapa|Element stały|Wypełnienie)/;
-const slojeDomyslne = (p, grainMatters) => (p.matKey === "back" || !grainMatters ? "dow" : "dl");
-const slojeFormatki = (p, grainMatters) => (!slojeWyboru(p) ? (p.matKey === "worktop" ? "dl" : "dow")
-  : SLOJE_STANY.includes(p.sloje) ? p.sloje : slojeDomyslne(p, grainMatters));
+/* przyciski zbiorcze (2026-12-05): reguly szafek z zakresu (szafka / ciag / pomieszczenie / projekt); wyjatki formatek zdejmowane
+   („fronty …” — tylko wyjatki frontow) */
+const SLOJE_PRZYCISKI = [["wszystkie", "wszystkie wzdłuż"], ["widoczne", "widoczne wzdłuż, niewidoczne dowolnie"], ["dowolnie", "wszystkie dowolnie"],
+  ["fronty-dl", "fronty wzdłuż"], ["fronty-szer", "fronty w poprzek"]];
+const slojeRegula = (cab, k) => {
+  const bezFrontow = () => Object.fromEntries(Object.entries(cab.sloje || {}).filter(([n]) => !SLOJE_FRONTY.test(n)));
+  if (k === "wszystkie") return { grainMatters: true, slojeNiew: false, slojeFronty: null, sloje: {} };
+  if (k === "widoczne") return { grainMatters: true, slojeNiew: true, sloje: {} };
+  if (k === "dowolnie") return { grainMatters: false, slojeNiew: false, slojeFronty: null, sloje: {} };
+  if (k === "fronty-dl" || k === "fronty-szer") return { slojeFronty: k === "fronty-dl" ? "dl" : "szer", sloje: bezFrontow() };
+  return {};
+};
+/* Reguly szafki (2026-12-05, uzytkownik: przyciski dla szafki / ciagu / pomieszczenia / projektu): `grainMatters` — wszystko wzdluz,
+   `slojeNiew` — niewidoczne (`SLOJE_NIEWIDOCZNE`) dowolnie, `slojeFronty` — fronty „dl” / „szer” (takze bez `grainMatters`).
+   Reguly dzialaja tez dla formatek dodanych pozniej; wyjatek przy formatce (`cab.sloje[nazwa]`) ma pierwszenstwo.
+   `ust` — szafka (albo `slojeUst(cab)`), dla starych miejsc wolno podac samo `grainMatters`. */
+const slojeUst = (cab) => ({ grainMatters: !!(cab && cab.grainMatters), slojeNiew: !!(cab && cab.slojeNiew),
+  slojeFronty: cab && SLOJE_STANY.includes(cab.slojeFronty) ? cab.slojeFronty : null });
+const slojeDomyslne = (p, ust) => {
+  const u = ust && typeof ust === "object" ? ust : { grainMatters: !!ust };
+  if (p.matKey === "back") return "dow";
+  if (u.slojeFronty && SLOJE_FRONTY.test(p.name || "")) return u.slojeFronty;
+  if (!u.grainMatters) return "dow";
+  if (u.slojeNiew && SLOJE_NIEWIDOCZNE.test(p.name || "")) return "dow";
+  return "dl";
+};
+const slojeFormatki = (p, ust) => (!slojeWyboru(p) ? (p.matKey === "worktop" ? "dl" : "dow")
+  : SLOJE_STANY.includes(p.sloje) ? p.sloje : slojeDomyslne(p, ust));
 // wyjatki szafki na formatkach (po nazwie, jak `edgeOverrides`)
 const zSlojami = (panels, cab) => { const o = (cab && cab.sloje) || {};
   return Object.keys(o).length ? panels.map((p) => (SLOJE_STANY.includes(o[p.name]) ? { ...p, sloje: o[p.name] } : p)) : panels; };
@@ -2483,6 +2508,8 @@ const defaultCab = {
   hangerMode: "haczyki", // zawieszki mocowane na listwie albo wprost na haczyki
   grainMatters: false,
   sloje: {}, // wyjatki slojow formatek po nazwie: „dl” / „szer” / „dow” (2026-12-03, `slojeFormatki`)
+  slojeNiew: false, // reguly slojow szafki (2026-12-05): niewidoczne dowolnie
+  slojeFronty: null, // fronty „dl” / „szer” (null — jak reszta szafki)
   texture: false, // rysuj strukture slojow zamiast plaskiego koloru
   textureDir: "v", // kierunek slojow na rysunku: v = pionowo, h = poziomo
   realColors: false,
@@ -2510,6 +2537,8 @@ const migrateCab = (rawCab, mat) => {
   if (!Array.isArray(merged.extraParts)) merged.extraParts = [];
   merged.sloje = Object.fromEntries(Object.entries(merged.sloje && typeof merged.sloje === "object" && !Array.isArray(merged.sloje) ? merged.sloje : {})
     .filter(([, v]) => SLOJE_STANY.includes(v)));
+  merged.slojeNiew = !!merged.slojeNiew;
+  if (!SLOJE_STANY.includes(merged.slojeFronty)) merged.slojeFronty = null;
   ["cutout", "cutoutR", "obstacle", "backGroove", "plinth", "topFiller", "legs", "corner", "gaps", "joints", "shelfPin"].forEach((k) => {
     if (defaultCab[k] && typeof defaultCab[k] === "object")
       merged[k] = { ...defaultCab[k], ...((rawCab && rawCab[k]) || {}) };
@@ -6563,7 +6592,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     if (sameBoard && key === "front") key = "board";
     if (sameShelf && key === "shelf") key = "board";
     // plecy z HDF domyslnie obracane; sloje formatki — ustawienie szafki albo wyjatek `cab.sloje` (2026-12-03)
-    const sl = slojeFormatki({ ...o, matKey: key, sloje: (cab.sloje || {})[o.name] }, cab.grainMatters);
+    const sl = slojeFormatki({ ...o, matKey: key, sloje: (cab.sloje || {})[o.name] }, cab);
     const u = uzytek(key);
     const fits = sl === "szer" ? laysOn(o.b, o.a, u) : laysOn(o.a, o.b, u) || (sl === "dow" && laysOn(o.b, o.a, u));
     /* Blat roboczy ma wlasny arkusz (4100 × 600/1200) i wlasna kontrole dlugosci
@@ -7164,6 +7193,21 @@ function computeGeoLiczy(cab, mat, ctx) {
     if (p.a <= 0 || p.b <= 0)
       add("error", `Formatka „${p.name}" ma wymiar zero lub ujemny.`);
   });
+  /* Sloje frontow (uzytkownik 2026-12-05: „ostrzeżenie, jeśli np. boki są wybrane wzdłuż, a szuflady / fronty / drzwi / klapy w poprzek,
+     i jak jakieś w szafce lub ciągu były obrócone względem siebie”). Boki i fronty maja `a` = wysokosc, wiec ten sam stan = ten sam
+     kierunek na widoku. Przyciski: fronty jak boki / wszystkie fronty wzdluz / w poprzek (`slojefronty:<stan>`). */
+  {
+    const st = (p) => slojeFormatki(p, cab);
+    const boki = [...new Set(panels.filter((p) => /^Bok( lewy| prawy)?$/.test(p.name)).map(st).filter((x) => x !== "dow"))];
+    const fr = panels.filter((p) => SLOJE_FRONTY.test(p.name) && slojeWyboru(p)).map((p) => [p.name, st(p)]).filter(([, x]) => x !== "dow");
+    const frSt = [...new Set(fr.map(([, x]) => x))];
+    const nazwy = (x) => [...new Set(fr.filter(([, y]) => y === x).map(([n]) => n))].join(", ");
+    if (frSt.length > 1)
+      add("warn", `Słoje frontów w różnych kierunkach: ${nazwy("dl")} — wzdłuż (pionowo), ${nazwy("szer")} — w poprzek (poziomo). Na froncie szafki słoje pójdą raz pionowo, raz poziomo.`
+        + "|slojefronty:dl|slojefronty:szer");
+    else if (boki.length === 1 && frSt.length === 1 && frSt[0] !== boki[0])
+      add("warn", `Słoje: boki ${boki[0] === "dl" ? "wzdłuż (pionowo)" : "w poprzek (poziomo)"}, a fronty (${nazwy(frSt[0])}) ${frSt[0] === "dl" ? "wzdłuż (pionowo)" : "w poprzek (poziomo)"} — słoje boków i frontów pójdą w różne strony. Jeśli tak ma być, zostaw.|slojefrontyboki:${boki[0]}`);
+  }
 
   /* --- wspolna zabudowa L/U obszaru [bx0..bx1] x [bz0..bz1] na wysokosci [by0..by1] --- */
   // zwraca liczbe scianek dodanych + ostrzezenia; sciana czolowa "over" przed bokami, "between" miedzy
@@ -9884,6 +9928,25 @@ const ramieSzafki = (project, i) => {
   projectLayout(project).info.forEach((k) => { if (k.arm && k.arm.cab.index === i) a = k.arm; });
   return a;
 };
+/* Sloje frontow w ciagu (2026-12-05): fronty szafek jednego ciagu obrocone wzgledem siebie (jedne wzdluz, inne w poprzek) —
+   ostrzezenie przy kazdej szafce ciagu z przyciskami „Fronty w ciągu wzdłuż / w poprzek” (`slojefrontyciag:<stan>`). Roznica
+   wewnatrz jednej szafki — uwaga szafki (`computeGeo`). */
+const slojeCiaguMsgs = (project, i) => {
+  const it = project.items[i];
+  if (!it || !it.runId) return [];
+  const wCiagu = project.items.map((x, k) => [x, k]).filter(([x]) => x.runId === it.runId);
+  if (wCiagu.length < 2) return [];
+  const kier = { dl: [], szer: [] };
+  wCiagu.forEach(([x, k]) => {
+    let g; try { g = geoZProjektu(project, k); } catch (e) { return; }
+    const st = new Set(g.panels.filter((p) => SLOJE_FRONTY.test(p.name) && slojeWyboru(p)).map((p) => slojeFormatki(p, x.cab)).filter((v) => v !== "dow"));
+    const nazwa = (x.cab.name || "").trim() || `Szafka ${k + 1}`;
+    st.forEach((v) => kier[v].push(nazwa));
+  });
+  if (!kier.dl.length || !kier.szer.length) return [];
+  return [{ level: "warn", text: `Słoje frontów w ciągu w różnych kierunkach: wzdłuż (pionowo) — ${kier.dl.join(", ")}; w poprzek (poziomo) — ${kier.szer.join(", ")}. Obok siebie słoje frontów pójdą raz pionowo, raz poziomo.|slojefrontyciag:dl|slojefrontyciag:szer` }];
+};
+
 const geoZProjektu = (project, i) => {
   const it = project.items[i];
   return computeGeo(cabDoGeo(project, it), it.mat, (it.cab.corner || {}).on ? armCtxOf(projectLayout(project), i) : undefined);
@@ -17445,6 +17508,15 @@ const kornerTekst = (s) => String(s == null ? "" : s)
   .replace(/;/g, ",").replace(/["\r\n\t]+/g, " ").replace(/[\u0000-\u001f\u007f]/g, "").replace(/ {2,}/g, " ").trim();
 const kornerAscii = (s) => kornerTekst(s).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (c) => KORNER_PL[c]).replace(/[^\x20-\x7e]/g, "");
 const kornerSkrot = (s, n) => { const t = kornerTekst(s); return t.length <= n ? t : t.slice(0, n - 3).trimEnd() + "..."; };
+/* lista szafek do pol Info (sesja lokalna po imporcie 2026-12-04: „Info1 skracane z ...”) — po przecinkach w kawalki do `KORNER_INFO`
+   znakow: Info1, a reszta Info3, Info4, Info5 (Info2 — pelna nazwa formatki); co sie nie zmiesci — „...” w ostatnim */
+const kornerInfoSzafek = (szafki) => {
+  const czesci = kornerTekst(szafki).split(/, /).filter(Boolean), pola = [""];
+  czesci.forEach((c) => { const n = pola.length - 1, t = pola[n] ? `${pola[n]}, ${c}` : c;
+    if (t.length <= KORNER_INFO) pola[n] = t; else pola.push(c.slice(0, KORNER_INFO)); });
+  if (pola.length > 4) pola.splice(3, pola.length - 3, kornerSkrot(pola.slice(3).join(", "), KORNER_INFO));
+  return pola;
+};
 // kod z katalogu (np. WDCWIOLAM0263): wielkie litery, bez spacji
 const kornerKod = (s) => kornerAscii(s).replace(/\s+/g, "").toUpperCase();
 // wymiar: kropka, najwyzej 2 miejsca po przecinku
@@ -17489,11 +17561,12 @@ const kornerCsv = (wiersze, kody = {}) => {
     /* sloje: Korner kladzie sloj zawsze wzdluz dlugosci — „w poprzek” zamienia dlugosc z szerokoscia (i krawedzie: lewy / prawy
        to wtedy nasze b1 / b2); stare wiersze bez `sloje` — z `rotatable` */
     const sl = SLOJE_STANY.includes(w.sloje) ? w.sloje : w.rotatable === false ? "dl" : "dow";
+    const info = kornerInfoSzafek(w.szafki);
     const [dl, sz, l, pr, g, d] = sl === "szer" ? [w.b, w.a, e.b1, e.b2, e.a1, e.a2] : [w.a, w.b, e.a1, e.a2, e.b1, e.b2];
     const pola = [kornerKodPlyty(kody, w, "kod") || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(dl), kornerLiczba(sz), Math.max(1, Math.round(w.qty)),
       kornerSkrot(nazwa, KORNER_OPIS), l ? obr : "", pr ? obr : "", g ? obr : "", d ? obr : "", sl === "dow" ? 0 : 1,
-      "", "", 0, "", 0, "", kornerSkrot(w.szafki, KORNER_INFO), nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
-      "", "", "", "", "", "", "", "", "", ""];
+      "", "", 0, "", 0, "", info[0] || "", nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
+      info[1] || "", info[2] || "", info[3] || "", "", "", "", "", "", "", ""];
     linie.push(pola.join(";"));
   });
   return linie.length ? linie.join("\r\n") + "\r\n" : "";
@@ -17520,7 +17593,9 @@ const kornerUwagi = (wiersze, kody = {}) => {
   const pl = kornerPlyty(wiersze, kody).filter((p) => p.plik);
   const w = wiersze.filter((x) => kornerWPliku(kody, x));
   return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
-    dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0) };
+    dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0),
+    // wyciecia i otwory: Korner tnie prostokat, opis ich jest tylko w Info2 (niewidoczne) — do obrobki recznej (sesja lokalna 2026-12-04)
+    obrobka: w.filter((x) => (x.otwory && x.otwory.length) || /wycięci|otw[oó]r/i.test(x.name || "")) };
 };
 const kornerPlik = (nazwa) => `formatki-korner-${(String(nazwa || "").trim() ? kornerAscii(nazwa) : "projekt").replace(/[\\/:*?<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "projekt"}.csv`;
 
@@ -17625,6 +17700,13 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
           nazwa z programu (np. „{kornerTekst(u.bezKodu[0].matName)}”), Korner oznaczy te formatki czerwonym „!”, a materiał wybierzesz u niego ręcznie. </>}
           {u.bezObrzeza.length > 0 && <>Bez kodu obrzeża: {u.bezObrzeza.map((p) => p.matName).join(", ")} — przy krawędziach zostanie
           „obrzeże …”, kod wybierzesz w Kornerze.</>}
+        </p>
+      )}
+      {u.obrobka.length > 0 && (
+        <p data-el="korner-obrobka" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+          ⚠ {u.obrobka.length} {plural(u.obrobka.length, "formatka ma", "formatki mają", "formatek ma")} wycięcie albo otwór — Korner tnie sam prostokąt,
+          a opis wycięcia jest tylko w Info2 (w Kornerze niewidoczne). Wycięcie zrób ręcznie albo dopisz je w uwagach zamówienia w Kornerze:
+          {" "}{u.obrobka.map((x) => `${x.name} ${fmt(x.a)} × ${fmt(x.b)} (${x.szafki})`).join("; ")}.
         </p>
       )}
       {u.dlugie.length > 0 && (
@@ -17912,6 +17994,12 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
     if (action === "bwuchwyt") return { label: "Dodaj uchwyty", run: () => runFix && runFix(action) };
     if (action === "bwpush") return { label: "Push to open (prowadnice PUSH)", run: () => runFix && runFix(action) };
     if (action === "hdfkorpus") return { label: "HDF jak korpus", run: () => runFix && runFix(action) };
+    // sloje frontow (2026-12-05): szafka albo caly ciag
+    if (/^slojefronty(boki|ciag)?:(dl|szer)$/.test(action)) {
+      const [k, st] = action.split(":");
+      const kier = st === "dl" ? "wzdłuż (pionowo)" : "w poprzek (poziomo)";
+      return { label: k === "slojefrontyboki" ? "Fronty jak boki" : k === "slojefrontyciag" ? `Fronty w ciągu ${kier}` : `Fronty ${kier}`, run: () => runFix && runFix(action) };
+    }
     if (action === "hdfzostaw") return { label: "Zostaw HDF tak jak jest", run: () => runFix && runFix(action) };
     if (action.startsWith("bwfront:")) return { label: `Front ${fmt(Number(action.split(":")[1]))} mm poniżej dna`, run: () => runFix && runFix(action) };
     if (action === "bwkol") return { label: "Szuflady po ok. 700 mm", run: () => runFix && runFix(action) };
@@ -20341,7 +20429,7 @@ const projectParts = (project) => {
     const s = shared.get(it.runId || null);
     return {
       mat: it.mat,
-      grainMatters: it.cab.grainMatters,
+      grainMatters: it.cab.grainMatters, ust: slojeUst(it.cab), idx: ci,
       name: (it.cab.name || "").trim() || `Szafka ${ci + 1}`,
       panels: bezPlytCiagu(gone ? g.panels.filter((p) => !gone.includes(p.rola)) : g.panels, !!(s && s.rb && s.rb.idxs.includes(ci))),
       hardware: (s && s.rr ? g.hardware.filter((h) => h.name !== RAIL_NAME || h.wewnatrz) : g.hardware)
@@ -20399,13 +20487,13 @@ const projectParts = (project) => {
          material sasiada, a karta szafki — szafki w rogu. */
       const armMat = n.arm.cab.rawMat;
       const armName = `Narożnik — ${(n.arm.cab.cab.name || "").trim() || "szafka w rogu"}`;
-      arms.push({ mat: armMat, grainMatters: n.arm.cab.cab.grainMatters, name: armName, panels: zSlojami(panels, n.arm.cab.cab),
+      arms.push({ mat: armMat, grainMatters: n.arm.cab.cab.grainMatters, ust: slojeUst(n.arm.cab.cab), name: armName, panels: zSlojami(panels, n.arm.cab.cab),
         hardware: hardware.map((h) => (h.name === RAIL_NAME ? { ...h, gdzie: `ramię ${(n.arm.cab.cab.name || "").trim() || "szafki w rogu"}` } : h)) });
     });
   }
   const wstawki = wstawkiOf(layout).map((w) => {
     const { panels, hardware } = wstawkaParts(w);
-    return { mat: w.cab.rawMat || w.cab.mat, grainMatters: w.cab.cab.grainMatters,
+    return { mat: w.cab.rawMat || w.cab.mat, grainMatters: w.cab.cab.grainMatters, ust: slojeUst(w.cab.cab),
       name: `Wstawka w rogu — ${(w.cab.cab.name || "").trim() || `Szafka ${w.cab.index + 1}`}`,
       panels: zSlojami(panels, w.cab.cab), hardware };
   });
@@ -23076,7 +23164,7 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
                 <td className="num">{fmt(p.b)}</td>
                 <td className="num">{p.qty}</td>
                 <td>{edgeText(p)}</td>
-                <td>{(() => { const sl = slojeFormatki(p, cab.grainMatters); return p.matKey === "back" && sl === "dow" ? "—" : SLOJE_NAZWA[sl]; })()}</td>
+                <td>{(() => { const sl = slojeFormatki(p, cab); return p.matKey === "back" && sl === "dow" ? "—" : SLOJE_NAZWA[sl]; })()}</td>
               </tr>
             ))}
             <tr>
@@ -23255,7 +23343,7 @@ function ReportCutPlan({ project, projectName }) {
         rows.push({
           name: p.name,
           qty: p.qty,
-          ...ulozenieSlojow(p, part.grainMatters),
+          ...ulozenieSlojow(p, part.ust || part.grainMatters),
           ...(p.dzielona ? { dzielona: true } : {}),
           matLabel: matLabelOf(plytaFormatki(p, part.mat), p.matKey, ambig),
           matId: tozsamoscPlyty(plytaFormatki(p, part.mat)),
@@ -29866,6 +29954,7 @@ export default function App() {
       ...odScianyMsgs(project, project.active),
       ...sprzetWysokoMsgs(project, project.active),
       ...sufitSzafyMsgs(project, project.active),
+      ...slojeCiaguMsgs(project, project.active),
       ...biurkoWiszaceMsgs(project, project.active),
       ...szufladyMsgs(project, project.active),
       ...runWideMsgs(runInfo.run, runInfo.total, runPl, runTp, node ? node.len : 0),
@@ -30214,6 +30303,16 @@ export default function App() {
     if (action.startsWith("nadstawka:")) { const ix = Number(action.split(":")[1]); setProject((p) => nadstawkaNaSzafie(p, ix)); return; }
     /* „hdfkorpus” / „hdfzostaw” — plecy HDF w innym kolorze niz korpus: wszystkie takie szafki projektu dostaja kolor swojego
        korpusu albo zostaja (`kolorOk`) */
+    /* „slojefronty[boki]:<stan>” — fronty aktywnej szafki w jednym kierunku, „slojefrontyciag:<stan>” — wszystkich szafek jej ciagu
+       (regula `slojeFronty`, wyjatki frontow zdjete; 2026-12-05) */
+    if (/^slojefronty(boki|ciag)?:(dl|szer)$/.test(action)) {
+      const [k, st] = action.split(":");
+      setProject((p) => { const akt = p.items[p.active];
+        const ten = (x, i) => (k === "slojefrontyciag" ? !!akt.runId && x.runId === akt.runId : i === p.active);
+        return { ...p, items: p.items.map((x, i) => (ten(x, i) ? { ...x, cab: { ...x.cab, slojeFronty: st,
+          sloje: Object.fromEntries(Object.entries(x.cab.sloje || {}).filter(([n]) => !SLOJE_FRONTY.test(n))) } } : x)) }; });
+      return;
+    }
     if (action === "hdfkorpus" || action === "hdfzostaw") {
       setProject((p) => ({ ...p, items: p.items.map((x) => (x.cab.back === "hdf" && hdfInnyKolor(x.mat)
         ? { ...x, mat: { ...x.mat, back: action === "hdfkorpus" ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.decor || "" } : { ...x.mat.back, kolorOk: true } } } : x)) })); return; }
@@ -31601,7 +31700,7 @@ export default function App() {
         const e = p.edges;
         // tozsamosc plyty (nazwa, kolor, dekor, grubosc albo wlasna plyta) — audyt GPT N170: dekory Oak i Ash
         // o tym samym kolorze laczyly sie w jeden wiersz i jedna grupe rozkroju
-        const sl = slojeFormatki(p, part.grainMatters);
+        const sl = slojeFormatki(p, part.ust || part.grainMatters);
         const key = [tozsamoscPlyty(m), p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, sl,
           p.matKey === "worktop" ? arkuszBlatu(p, part.mat) : ""].join("|");
         if (map.has(key)) {
@@ -31673,14 +31772,14 @@ export default function App() {
     : cutList.filter((p) => !jestLakier(p)).map((p) => ({
         name: p.name,
         qty: p.qty,
-        ...ulozenieSlojow(p, cab.grainMatters),
+        ...ulozenieSlojow(p, cab),
         ...(p.dzielona ? { dzielona: true } : {}),
         matLabel: matLabelOf(plytaFormatki(p, mat), p.matKey, ambig),
         matId: tozsamoscPlyty(plytaFormatki(p, mat)),
         sheet: null,
         ...arkuszWlasnej(project, plytaFormatki(p, mat)),
         ...(p.matKey === "worktop" ? wierszBlatu(p, mat, matLabelOf(plytaFormatki(p, mat), p.matKey, ambig)) : {}),
-      }))), [cutList, projectCutList, cab.grainMatters, mat, ambig, project]);
+      }))), [cutList, projectCutList, cab, mat, ambig, project]);
   const autoScope = zCaloscia ? "project" : "cab";
   const rozkrojWejscie = useMemo(() => wierszeRozkroju(autoScope), [wierszeRozkroju, autoScope]);
   /* Eksport do Korner Go (2026-12-03): ta sama lista co w karcie Formatki (szafka albo projekt / pomieszczenie), bez lakieru */
@@ -31688,16 +31787,25 @@ export default function App() {
   const kornerSzafki = useMemo(() => cutList.filter((p) => !jestLakier(p)).map((p) => {
     const m = plytaFormatki(p, mat) || {};
     return { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: tozsamoscPlyty(m),
-      matName: matLabelOf(m, p.matKey, ambig), matColor: m.color, sloje: slojeFormatki(p, cab.grainMatters),
+      matName: matLabelOf(m, p.matKey, ambig), matColor: m.color, sloje: slojeFormatki(p, cab), ...(p.otwory ? { otwory: p.otwory } : {}),
       kornerDom: kornerDomyslne(m, p.matKey), szafki: (cab.name || "").trim() };
-  }), [cutList, mat, ambig, cab.grainMatters, cab.name]);
+  }), [cutList, mat, ambig, cab]);
   const kornerProjektu = useMemo(() => projectCutList.filter((p) => !jestLakier(p)).map((p) => ({
     name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: p.matId, matName: p.matName, matColor: p.matColor,
-    sloje: p.sloje, kornerDom: p.kornerDom, szafki: [...p.from.keys()].join(", ") })), [projectCutList]);
+    sloje: p.sloje, kornerDom: p.kornerDom, ...(p.otwory ? { otwory: p.otwory } : {}), szafki: [...p.from.keys()].join(", ") })), [projectCutList]);
+  // przyciski slojow: zakres szafka / ciag / pomieszczenie / projekt (2026-12-05)
+  const [slojeZakres, setSlojeZakres] = useState("szafka");
+  const slojeZakresAkt = slojeZakres === "ciag" && !project.items[project.active].runId ? "szafka" : slojeZakres;
+  const wZakresieSlojow = (p, x, i) => { const akt = p.items[p.active];
+    return slojeZakresAkt === "szafka" ? i === p.active : slojeZakresAkt === "ciag" ? x.runId === akt.runId
+      : slojeZakresAkt === "pokoj" ? roomOfItem(p, x) === roomOfItem(p, akt) : true; };
+  const slojeIle = project.items.filter((x, i) => wZakresieSlojow(project, x, i)).length;
+  const ustawSlojeZakresu = (k) => setProject((p) => ({ ...p,
+    items: p.items.map((x, i) => (wZakresieSlojow(p, x, i) ? { ...x, cab: { ...x.cab, ...slojeRegula(x.cab, k) } } : x)) }));
   // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
   const ustawSlojeFormatki = (p, st) => {
     const o = { ...(cab.sloje || {}) };
-    if (st === slojeDomyslne(p, cab.grainMatters)) delete o[p.name]; else o[p.name] = st;
+    if (st === slojeDomyslne(p, cab)) delete o[p.name]; else o[p.name] = st;
     set({ sloje: o });
   };
   const ustawKorner = useCallback((matId, zmiana) => setProject((p) => ({ ...p,
@@ -32168,16 +32276,18 @@ export default function App() {
             }>
             {zakresKarty("formatki")}
             <div data-el="sloje-szafki" className="mb-2 flex flex-wrap items-center gap-1.5 text-xs">
-              <span className="text-stone-500">Słoje w tej szafce:</span>
-              {[["wszystkie", "wszystkie wzdłuż", { grainMatters: true, sloje: {} }],
-                ["widoczne", "widoczne wzdłuż, niewidoczne dowolnie", { grainMatters: true, sloje: Object.fromEntries(cutList.filter((p) => slojeWyboru(p) && p.matKey !== "back" && SLOJE_NIEWIDOCZNE.test(p.name)).map((p) => [p.name, "dow"])) }],
-                ["dowolnie", "wszystkie dowolnie", { grainMatters: false, sloje: {} }],
-                ["fronty-dl", "fronty wzdłuż", { sloje: { ...(cab.sloje || {}), ...Object.fromEntries(cutList.filter((p) => SLOJE_FRONTY.test(p.name)).map((p) => [p.name, "dl"])) } }],
-                ["fronty-szer", "fronty w poprzek", { sloje: { ...(cab.sloje || {}), ...Object.fromEntries(cutList.filter((p) => SLOJE_FRONTY.test(p.name)).map((p) => [p.name, "szer"])) } }]]
-                .map(([k, l, zm]) => (
-                  <button key={k} data-sloje-szafki={k} onClick={() => set(zm)}
-                    className="rounded border border-stone-300 bg-white px-1.5 py-0.5 text-stone-600 hover:border-teal-600 hover:text-teal-800">{l}</button>
+              <span className="text-stone-500">Słoje:</span>
+              <span data-el="sloje-zakres" className="inline-flex overflow-hidden rounded border border-stone-300">
+                {[["szafka", "szafka"], ...(project.items[project.active].runId ? [["ciag", "ciąg"]] : []), ["pokoj", "pomieszczenie"], ["projekt", "projekt"]].map(([k, l]) => (
+                  <button key={k} data-zakres={k} onClick={() => setSlojeZakres(k)}
+                    className={"px-1.5 py-0.5 " + (slojeZakresAkt === k ? "bg-teal-700 text-white" : "bg-white text-stone-600 hover:bg-stone-50")}>{l}</button>
                 ))}
+              </span>
+              <span className="text-stone-400">({slojeIle} {plural(slojeIle, "szafka", "szafki", "szafek")}):</span>
+              {SLOJE_PRZYCISKI.map(([k, l]) => (
+                <button key={k} data-sloje-szafki={k} onClick={() => ustawSlojeZakresu(k)}
+                  className="rounded border border-stone-300 bg-white px-1.5 py-0.5 text-stone-600 hover:border-teal-600 hover:text-teal-800">{l}</button>
+              ))}
               <span className="text-stone-400">· klik w „Słoje” przy formatce zmienia tylko ją</span>
             </div>
             {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner}
@@ -32222,7 +32332,7 @@ export default function App() {
                         {slojeWyboru(p) ? (
                           <div data-el="sloje-formatki" data-nazwa={p.name} className="flex flex-wrap gap-0.5">
                             {SLOJE_STANY.map((st) => {
-                              const on = slojeFormatki(p, cab.grainMatters) === st;
+                              const on = slojeFormatki(p, cab) === st;
                               return (
                                 <button key={st} data-sloje={st} onClick={() => ustawSlojeFormatki(p, st)}
                                   title={st === "dl" ? `słoje wzdłuż długości (${fmt(p.a)} mm)` : st === "szer" ? `słoje w poprzek — wzdłuż szerokości (${fmt(p.b)} mm)` : "kierunek bez znaczenia — rozkrój może obrócić formatkę"}
