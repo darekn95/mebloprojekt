@@ -248,7 +248,8 @@ console.log('\n== N214: wydruk A4 — wiersz wierceń nie dzieli się, kontynuac
   await page.emulateMedia({ media: 'screen' });
   await page.evaluate(() => { document.getElementById('kopia-druku')?.remove(); const r = document.getElementById('root') || document.body.firstElementChild; if (r) r.style.display = ''; });
   const strony = cp.execFileSync('pdftotext', ['-layout', plik, '-']).toString().split('\f').filter((t) => t.trim());
-  const zWierceniami = strony.map((t, n) => ({ n: n + 1, t })).filter((q) => /ZK-ZAW-R0-10|Otwory pod/.test(q.t));
+  // strony tabeli wiercen (naglowek powtarza sie na kazdej kontynuacji); „Produkty” tez maja ZK-ZAW-R0-10 — bez nich
+  const zWierceniami = strony.map((t, n) => ({ n: n + 1, t })).filter((q) => /Otwory pod/.test(q.t));
   const bez = zWierceniami.filter((q) => !/Szafka-QA-\d\d/.test(q.t));
   ok(`każda strona z wierceniami (${zWierceniami.length}) ma nazwę szafki`, zWierceniami.length > 0 && !bez.length, bez.map((q) => `str. ${q.n}: ${q.t.trim().slice(0, 120)}`).join(' | '));
   /* koncowka wiersza zawieszki (zawinieta uwaga) zaraz pod naglowkiem tabeli — reszta wiersza zostala na poprzedniej stronie;
