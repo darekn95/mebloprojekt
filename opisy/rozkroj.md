@@ -28,7 +28,9 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
   - plan wierceń (`opisy/wiercenia.md`).
 - **Strony projektu**: formatki całego projektu (z szafką, płytą i oklejaniem PCV 2 mm, suma) i „Produkty całego projektu”. Wycena zostaje w aplikacji, w karcie „Wycena”.
   Wiersze łączą się tylko przy tej samej płycie w całości (nazwa, kolor, **dekor**, grubość, własna płyta — `tozsamoscPlyty`), jak na
-  ekranie i w CSV: dwa dekory o tej samej nazwie i kolorze to dwa wiersze (audyt GPT N203).
+  ekranie i w CSV: dwa dekory o tej samej nazwie i kolorze to dwa wiersze (audyt GPT N203); tak samo kierunek słojów — wzdłuż i w poprzek
+  to dwa wiersze, z kolumną „Słoje” (N218). Kolumna „Szafka” mówi, ile sztuk z której szafki („Dolna A × 1, Dolna B × 3”), a ta sama
+  nazwa w kilku szafkach ma dopisek pomieszczenia („Dolna A (Kuchnia)”) albo numer w jednym pomieszczeniu („#2”) — N219.
 - **Rozkrój**: strona tabeli i dokładnie jedna strona na każdy arkusz z rysunkiem układu. Formatki większe niż arkusz po okrawaniu
   (np. bok 800 × 560 z arkusza 600 × 500) nie są na rysunkach ani w liczbie arkuszy — przy płycie „— plan niepełny”, a pod tabelą
   czerwona ramka „Plan rozkroju niepełny” z ich wymiarami, sztukami i arkuszem (audyt GPT N204).

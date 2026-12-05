@@ -87,9 +87,13 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   - **Szafka wisząca z dala od ściany** (wysunięta z lica albo płytsza od reszty ciągu, więc stoi równo frontami; odstęp = lico ciągu + wysunięcie − głębokość, `odstepOdSciany`) — błąd „zawieszki nie sięgną listwy / haków, szafka zawisłaby w powietrzu” z „Do ściany (wysunięcie N mm)” (wysunięcie, przy którym tył dotyka ściany; bez tego przycisku, gdy przesunęłoby lico całego ciągu) i „Listwa / Haki na dystansie N mm” (`cab.dystans`: dystans równy grubości płyty albo dwóm — formatka „Listwa dystansowa” 60 mm × długość szafki z płyty korpusu, bez okleiny, 1 lub 2 warstwy, w rozkroju z kawałków ze zrzutów; inny — „Kantówka dystansowa” w zamówieniu, przekrój co 5 mm; obie rysowane za plecami pod wieńcem — na rysunku z boku szafki i ciągu (kantówka w kolorze drewna) i w 3D (`geo.dystansZa`, użytkownik 2026-11-04); na hakach — „Klocek dystansowy pod hak”; uwaga mówi, co i gdzie jest, a gdy listwa / kantówka nie równa się odstępowi — ile zostaje do ściany albo o ile jest grubsza (wyrównuje to regulacja wysunięcia zawieszek; szyna też trochę odstaje od ściany — użytkownik 2026-11-03); listwa ciągu dzieli się na odcinki przy innej płaszczyźnie; decyzja użytkownika 2026-10-31). Dystans przy szafce dosuniętej do ściany — ostrzeżenie z „Usuń dystans” (użytkownik 2026-10-30, audyt GPT N148).
   - Listwa jedna przez ciąg, na wymiar (nie tniemy jej pod szafki), od pierwszej do ostatniej szafki z zawieszkami; zakup w odcinkach 1 / 2 m — `opisy/zamowienie.md`. Szafka bez zawieszek w ciągu na listwie — ostrzeżenie „może to być pomyłka” (w środku listwa przechodzi za nią, na końcu kończy się przed nią). Szafka z plecami cofniętymi ma listwę w sobie — listwa ciągu kończy się przy niej.
   - Górna szafka w L (szablon) robi się na wzór dolnej, gdy przy rogu stoi szafka w L.
-  - Szafki w L w ciągu się nie duplikuje (⧉ na pasku wyłączony z wyjaśnieniem, w makiecie zamiast „Kopiuj obok” informacja): róg ma
-    miejsce na jedno ramię, a kopia wstawiana obok przejmowała róg — oryginał tracił ramię i zmieniał front (714 × 425 → 714 × 1046;
-    audyt GPT N216, 2026-12-05). Szafka w L wolnostojąca (bez ciągu) kopiuje się jak każda.
+  - Szafki w L w ciągu nie kopiuje się obok: róg ma miejsce na jedno ramię, a kopia wstawiana obok przejmowała róg — oryginał tracił
+    ramię i zmieniał front (714 × 425 → 714 × 1046; audyt GPT N216, 2026-12-05). Zamiast tego **kopia do wolnego rogu** (decyzja
+    użytkownika 2026-12-05: „między następnymi ścianami”): ⧉ na pasku albo „Kopiuj do wolnego rogu…” w makiecie otwiera okienko
+    z narożnikami dolnych ciągów tego pomieszczenia, w których nie stoi szafka w L (`wolneRogiL`); kopia staje na końcu ciągu
+    wjeżdżającego w ten róg, z tym samym ramieniem, drugi ciąg odsuwa się o nie (`kopiaLDoRogu`), oryginał bez zmian. Bez wolnego
+    rogu ⧉ wyłączony z wyjaśnieniem. Górne ciągi biorą narożnik od dolnych — do nich kopii nie ma. Szafka w L wolnostojąca (bez
+    ciągu) kopiuje się jak każda.
 - **Kontrola otwierania w całej zabudowie**: skrzydła, klapy i szuflady sprawdzane względem sąsiadów, ramion, blatu i sufitu (`opisy/drzwi.md`, `opisy/klapy.md`, `opisy/szuflady.md`).
 
 ## Co ustawiasz ręcznie

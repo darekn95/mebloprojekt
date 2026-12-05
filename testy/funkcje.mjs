@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -2297,6 +2297,40 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     ok('N213: „w poprzek” formatki B przeszło pod jej nowy klucz', c.sloje[`#dodatkowa:${ex[1].id}`] === 'szer' && c.sloje[`#dodatkowa:${ex[0].id}`] === undefined, JSON.stringify(c.sloje));
     const pn = geo(c).panels.filter((p) => /^QA zapas/.test(p.name)).map((p) => [p.name, p.a, p.b, p.qty]);
     ok('N213: formatki scalonej szafki: obie pozycje', JSON.stringify(pn) === '[["QA zapas A",710,75,1],["QA zapas B",805,80,2]]', JSON.stringify(pn));
+  }
+  // N219: powtorzona nazwa szafki w dwoch pokojach — etykiety z pomieszczeniem; w jednym pokoju — z numerem; opis ilosci zrodel
+  {
+    const P19 = G.loadProject({ name: 'E', rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Biuro' }],
+      items: [{ cab: { name: 'Dolna A', W: 580, H: 720, D: 560 }, roomId: 'p1' }, { cab: { name: 'Dolna A', W: 580, H: 720, D: 560 }, roomId: 'p2' },
+        { cab: { name: 'Dolna A', W: 580, H: 720, D: 560 }, roomId: 'p2' }, { cab: { name: 'Inna', W: 580, H: 720, D: 560 }, roomId: 'p1' }] });
+    ok('N219: etykiety — „Dolna A (Kuchnia)”, „Dolna A (Biuro) #1”, „… #2”, „Inna”', JSON.stringify(G.etykietySzafek(P19)) === '["Dolna A (Kuchnia)","Dolna A (Biuro) #1","Dolna A (Biuro) #2","Inna"]',
+      JSON.stringify(G.etykietySzafek(P19)));
+    ok('N219: opis źródeł z ilościami — 1+3 i 2+2 różne', G.opisZrodel(new Map([['Dolna A', 1], ['Dolna B', 3]]), 4) === 'Dolna A × 1, Dolna B × 3'
+      && G.opisZrodel(new Map([['Dolna A', 2], ['Dolna B', 2]]), 4) === 'Dolna A × 2, Dolna B × 2' && G.opisZrodel(new Map([['Dolna A', 4]]), 4) === 'Dolna A');
+  }
+  // N216: kopia szafki w L do wolnego rogu — oryginal bez zmian (formatki), kopia z ramieniem przy drugim rogu
+  {
+    const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+    const RUN = (id, name, o = {}) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: true, corner: null, ...o });
+    const sz = (n, o = {}) => ({ name: n, W: 600, H: 720, D: 560, plinth: PL, legs: { on: true, height: 100 }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }], ...o });
+    const Lc = sz('L', { W: 1050, corner: { on: true, arm: 500, doors: 'wsporniki' } });
+    const P16 = G.loadProject({ name: 'R', active: 1, prices: {},
+      runs: [RUN('c1', 'Ściana 1'), RUN('c2', 'Ściana 2', { corner: { of: 'c1', at: 'end', owner: 'self', clear: 0 } }), RUN('c3', 'Ściana 3', { corner: { of: 'c2', at: 'end', owner: 'self', clear: 0 } })],
+      items: [{ cab: sz('A1'), runId: 'c1' }, { cab: Lc, runId: 'c2' }, { cab: sz('B2'), runId: 'c2' }, { cab: sz('C3'), runId: 'c3' }] });
+    const rogi = G.wolneRogiL(P16, 1);
+    ok('N216: wolny róg — „Ściana 3” / „Ściana 2” (początek Ściany 3)', rogi.length === 1 && rogi[0].runId === 'c3' && rogi[0].przyStarcie === true, JSON.stringify(rogi));
+    const formL = (P, i) => { const part = G.projectParts(P).find((q) => q.idx === i); return part ? part.panels.map((p) => `${p.name} ${p.a}×${p.b}×${p.qty}`).sort().join('|') : ''; };
+    const przed = formL(P16, 1);
+    const K = G.kopiaLDoRogu(P16, 1, rogi[0]);
+    const iK = K.items.findIndex((x) => /\(kopia\)/.test(x.cab.name));
+    ok('N216: kopia na początku Ściany 3 (przed C3), z narożnikiem i ramieniem 500', iK === 3 && K.items[iK].runId === 'c3' && K.items[4].cab.name === 'C3'
+      && K.items[iK].cab.corner.on && K.items[iK].cab.corner.arm === 500, JSON.stringify(K.items.map((x) => [x.cab.name, x.runId])));
+    ok('N216: oryginał — te same formatki przed i po kopii (front, ramię)', formL(K, 1) === przed, `${przed}\n${formL(K, 1)}`);
+    ok('N216: kopia — formatki jak oryginału (to samo ramię przy swoim rogu)', formL(K, iK) === przed, formL(K, iK));
+    ok('N216: po kopii wolnych rogów brak', G.wolneRogiL(K, 1).length === 0);
+    const ram = (P, n) => { const q = G.projectParts(P).find((x) => x.name === `Narożnik — ${n}`); return q ? q.panels.map((p) => `${p.name} ${p.a}×${p.b}×${p.qty}`).sort().join('|') : ''; };
+    ok('N216: ramię oryginału bez zmian, kopia ma takie samo ramię', ram(P16, 'L') !== '' && ram(K, 'L') === ram(P16, 'L') && ram(K, 'L (kopia)') === ram(P16, 'L'),
+      `${ram(P16, 'L')} || ${ram(K, 'L')} || ${ram(K, 'L (kopia)')}`);
   }
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));

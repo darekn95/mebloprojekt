@@ -131,6 +131,9 @@ suita `audytgpt18` (funkcje — koniec `funkcje`). Zmiany, o ktorych test musi w
   z pola tekstowego (pola liczbowe — jak dotad);
 - odhaczone uwagi sa w projekcie (`item.przeczytane`, `project.przeczytane`), nie w `localStorage` „szafki:przeczytane”;
 - dodatkowe formatki maja `id` (`d1`…), wyjatki pod `#dodatkowa:<id>`;
+- N218–N220 i kopia L do rogu (ta sama seria): w zestawieniach i w Info pliku Kornera przy kilku szafkach sa ilosci („A × 1, B × 3”,
+  w pliku „x”); szafki o tej samej nazwie maja w `projectParts` nazwe z pomieszczeniem albo „#n” (`etykietySzafek`) — test, ktory
+  szuka zrodla po golej nazwie w zbiorczym, musi to uwzglednic;
 - wydruk w tescie (`audytgpt18`, N214): aplikacja zdejmuje zestawienie zaraz po `window.print` — kopia `.print-only` do body,
   `emulateMedia print`, `page.pdf`, `pdftotext -layout`.
 [AI-INFO] Audyt GPT N197–N200 (2026-12-05, commit 53475eb na galezi GPT): wszystkie odtworzone i poprawione, suita `audytgpt17`

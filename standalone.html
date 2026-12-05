@@ -17841,6 +17841,10 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
   const wiersze = useMemo(() => kornerOdcinki(wiersze0), [wiersze0]);
   const [tekst, setTekst] = useState(false);
   const [info, setInfo] = useState("");
+  /* tekst, ktorego dotyczy komunikat (skopiowany / zapisany) — po zmianie zakresu albo kodow komunikat „skopiowano N wierszy”
+     opisywal stare zamowienie, a w schowku zostawal stary tekst (audyt GPT N220) */
+  const [infoCsv, setInfoCsv] = useState(null);
+  const pokazInfo = (t) => { setInfoCsv(csv); setInfo(t); };
   const poleRef = useRef(null);
   const csv = useMemo(() => kornerCsv(wiersze, kody), [wiersze, kody]);
   const plyty = useMemo(() => kornerPlyty(wiersze, kody), [wiersze, kody]);
@@ -17851,7 +17855,7 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
     try {
       if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("brak schowka");
       await navigator.clipboard.writeText(csv);
-      setInfo(`skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz`);
+      pokazInfo(`skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz`);
     } catch (e) {
       // schowek zablokowany (np. ramka) — tekst w polu, zaznaczony; kopiowanie zwykle przechodzi przez execCommand
       setTekst(true);
@@ -17859,22 +17863,22 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
         const t = poleRef.current;
         let ok = false;
         if (t) { t.focus(); t.select(); try { ok = document.execCommand("copy"); } catch (e2) { ok = false; } }
-        setInfo(ok ? `skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz` : "przeglądarka nie pozwala skopiować — tekst jest zaznaczony, naciśnij Ctrl+C");
+        pokazInfo(ok ? `skopiowano ${ile} — w Korner Go: Import → Schowek → Importuj → Przelicz` : "przeglądarka nie pozwala skopiować — tekst jest zaznaczony, naciśnij Ctrl+C");
       }, 50);
     }
   };
   const pobierz = () => {
     let wRamce = false;
     try { wRamce = window.top !== window.self; } catch (e) { wRamce = true; }
-    if (wRamce) { setTekst(true); setInfo("podgląd w ramce nie pobiera plików — skopiuj tekst"); return; }
+    if (wRamce) { setTekst(true); pokazInfo("podgląd w ramce nie pobiera plików — skopiuj tekst"); return; }
     try {
       const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
       const a = document.createElement("a");
       a.href = url; a.download = plik;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setInfo(`zapisano plik ${plik} (kopia — do Kornera wklejasz przez schowek)`);
-    } catch (e) { setTekst(true); setInfo("przeglądarka nie pobrała pliku — skopiuj tekst"); }
+      pokazInfo(`zapisano plik ${plik} (kopia — do Kornera wklejasz przez schowek)`);
+    } catch (e) { setTekst(true); pokazInfo("przeglądarka nie pobrała pliku — skopiuj tekst"); }
   };
   const pole = (p, k, ph) => (
     <span className="inline-flex flex-col">
@@ -17977,7 +17981,9 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
           className="rounded border border-stone-300 px-3 py-1.5 text-xs text-stone-700 hover:bg-stone-50">
           {tekst ? "Ukryj tekst" : "Pokaż tekst"}
         </button>
-        {info && <span data-el="korner-info" className="text-xs text-stone-500">{info}</span>}
+        {info && (infoCsv === null || infoCsv === csv)
+          ? <span data-el="korner-info" className="text-xs text-stone-500">{info}</span>
+          : info ? <span data-el="korner-info" data-zmienione="" className="text-xs text-amber-700">Dane się zmieniły od skopiowania — skopiuj ponownie (w schowku jest poprzednia lista).</span> : null}
       </div>
       {tekst ? (
         <textarea data-el="korner-csv" ref={poleRef} readOnly value={csv} onFocus={(e) => e.target.select()} spellCheck={false}
@@ -20665,6 +20671,23 @@ const runRail = (project, run) => {
 
 /* Zestawienia calego projektu: szafka nalezaca do ciagu oddaje swoje formatki
    bez cokolu i bez blatu, bo te ida osobnymi pozycjami — na caly ciag. */
+/* Etykieta szafki w zbiorczych zestawieniach i w Info pliku dla Kornera: nazwa, a gdy ta sama nazwa jest w kilku szafkach —
+   z pomieszczeniem („Dolna A (Kuchnia)”) i, w jednym pomieszczeniu, z numerem („Dolna A #2”). Dwie „Dolna A” w Kuchni i Biurze
+   zlewaly sie w jedno zrodlo i ginal podzial sztuk (audyt GPT N219). */
+const etykietySzafek = (project) => {
+  const its = project.items || [], nazwy = its.map((it, i) => (it.cab.name || "").trim() || `Szafka ${i + 1}`);
+  const pok = its.map((it) => roomOfItem(project, it));
+  return nazwy.map((n, i) => {
+    const te = nazwy.map((x, k) => (x === n ? k : -1)).filter((k) => k >= 0);
+    if (te.length < 2) return n;
+    const wPok = te.filter((k) => pok[k] === pok[i]);
+    let l = te.some((k) => pok[k] !== pok[i]) ? `${n} (${roomName(project, pok[i]) || "pomieszczenie"})` : n;
+    if (wPok.length > 1) l = `${l} #${wPok.indexOf(i) + 1}`;
+    return l;
+  });
+};
+// „Dolna A × 1, Dolna B × 3” — przy jednej szafce z cala iloscia sama nazwa (tabela, PDF i Info w pliku dla Kornera, N219)
+const opisZrodel = (from, qty) => [...from.entries()].map(([n, q]) => (from.size === 1 && q === qty ? n : `${n} × ${q}`)).join(", ");
 const projectParts = (project) => {
   const shared = new Map();
   (project.runs || []).forEach((r) => {
@@ -20685,6 +20708,7 @@ const projectParts = (project) => {
   };
   // szafka narozna liczy sie z kontekstem rogu — inaczej jej wzmocnienia sa za dlugie
   const layout = projectLayout(project);
+  const etyk = etykietySzafek(project);
   const cabs = project.items.map((it, ci) => {
     const g = computeGeo(cabDoGeo(project, it), it.mat, armCtxOf(layout, ci));
     const gone = drop(it.runId || null, ci);
@@ -20692,7 +20716,7 @@ const projectParts = (project) => {
     return {
       mat: it.mat,
       grainMatters: it.cab.grainMatters, ust: slojeUst(it.cab), idx: ci,
-      name: (it.cab.name || "").trim() || `Szafka ${ci + 1}`,
+      name: etyk[ci],
       panels: bezPlytCiagu(gone ? g.panels.filter((p) => !gone.includes(p.rola)) : g.panels, !!(s && s.rb && s.rb.idxs.includes(ci))),
       hardware: (s && s.rr ? g.hardware.filter((h) => h.name !== RAIL_NAME || h.wewnatrz) : g.hardware)
         .map((h) => (h.name === RAIL_NAME || h.name === DRAZEK_NAME ? { ...h, gdzie: (it.cab.name || "").trim() || `Szafka ${ci + 1}` } : h)),
@@ -23721,21 +23745,21 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
         const e = p.edges;
         /* po tozsamosci plyty (nazwa, kolor, dekor, grubosc / wlasna plyta / lakier) — jak formatki na ekranie, CSV i rozkroj;
            dwa dekory o tej samej nazwie i kolorze szly w jeden wiersz (audyt GPT N203) */
-        const key = [tozsamoscPlyty(m), p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name].join("|");
+        // kierunek slojow tez — wzdluz i w poprzek to inne formatki (jak na ekranie i w CSV; audyt GPT N218)
+        const sl = slojeFormatki(p, part.ust || part.grainMatters);
+        const key = [tozsamoscPlyty(m), p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, sl].join("|");
         if (map.has(key)) {
           const g2 = map.get(key);
           g2.qty += p.qty;
           g2.from.set(cabName, (g2.from.get(cabName) || 0) + p.qty);
         } else {
-          map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), from: new Map([[cabName, p.qty]]) });
+          map.set(key, { ...p, sloje: sl, matName: matLabelOf(m, p.matKey, ambig), from: new Map([[cabName, p.qty]]) });
         }
       });
     });
     return [...map.values()].map((p) => ({
       ...p,
-      fromLabel: [...p.from.entries()]
-        .map(([n, q]) => (p.from.size === 1 && q === p.qty ? n : `${n} × ${q}`))
-        .join(", "),
+      fromLabel: opisZrodel(p.from, p.qty),
     }));
   }, [project]);
   const plytowe = rows.filter((p) => !jestLakier(p));
@@ -23768,6 +23792,7 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
             <th className="num">Szerokość</th>
             <th className="num">Szt.</th>
             <th>Oklejanie PCV 2 mm</th>
+            <th>Słoje</th>
           </tr>
         </thead>
         <tbody>
@@ -23780,12 +23805,13 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
               <td className="num">{fmt(p.b)}</td>
               <td className="num">{p.qty}</td>
               <td>{edgeText(p)}</td>
+              <td>{p.matKey === "back" && p.sloje === "dow" ? "—" : SLOJE_NAZWA[p.sloje] || ""}</td>
             </tr>
           ))}
           <tr>
             <td colSpan={5} style={{ fontWeight: 600 }}>Razem</td>
             <td className="num" style={{ fontWeight: 600 }}>{totalQty}</td>
-            <td>obrzeże {fmt(edgeMm / 1000)} mb</td>
+            <td colSpan={2}>obrzeże {fmt(edgeMm / 1000)} mb</td>
           </tr>
         </tbody>
       </table>
@@ -23883,7 +23909,45 @@ const wysKlap = (pasma, t, granice, dGranicy = 0) => {
 /* Szafka w L w ciagu zajmuje rog jednym ramieniem: kopia wstawiana obok przejmowala rog, a oryginal tracil ramie i zmienial front
    (714 × 425 → 714 × 1046 w CSV i PDF; audyt GPT N216) — w ciagu jej sie nie duplikuje. */
 const bezKopiiL = (it) => !!(it && it.runId && it.cab && it.cab.corner && it.cab.corner.on);
-const KOPIA_L_OPIS = "Szafki w L nie kopiuje się w ciągu — róg ma miejsce na jedno ramię, a kopia zabrałaby je oryginałowi. Nową narożną dodasz przy innym rogu (+ ciąg z narożnikiem).";
+const KOPIA_L_OPIS = "Szafki w L nie kopiuje się obok — róg ma miejsce na jedno ramię, a kopia zabrałaby je oryginałowi. Kopia idzie tylko do wolnego rogu (innego narożnika bez szafki w L); tu takiego nie ma.";
+/* Wolne rogi dla kopii szafki w L (uzytkownik 2026-12-05: „może być kopia, ale między następnymi ścianami”): narożniki dolnych ciągów
+   tego pomieszczenia, w których na końcu ciągu wjeżdżającego w róg nie stoi szafka w L. Ten sam wybór końca co w `projectLayout`
+   (`przyStarcie`). Górne ciągi biorą narożnik od dolnych — kopii do nich nie ma. */
+const wolneRogiL = (project, i) => {
+  const it = project.items[i];
+  if (!bezKopiiL(it)) return [];
+  const runs = project.runs || [], zr = runs.find((r) => r.id === it.runId);
+  if (!zr || zr.tier === "gorny") return [];
+  const pok = roomOfItem(project, it), out = [];
+  runs.forEach((r) => {
+    if (!r.corner || r.tier === "gorny" || roomOfRun(project, r) !== pok) return;
+    const p = runs.find((q) => q.id === r.corner.of);
+    if (!p || p.tier === "gorny") return;
+    const wchodzi = r.corner.owner === "self" ? r : p, ustepuje = wchodzi === r ? p : r;
+    const przyStarcie = (r.corner.at === "end") === (wchodzi === r);
+    const lista = runItems(project, wchodzi.id), rog = lista[przyStarcie ? 0 : lista.length - 1];
+    if (rog && rog.it.cab.corner && rog.it.cab.corner.on) return;
+    out.push({ runId: wchodzi.id, przyStarcie, opis: `róg „${wchodzi.name || "ciąg"}” / „${ustepuje.name || "ciąg"}”` });
+  });
+  return out;
+};
+// kopia szafki w L na koncu ciagu przy wolnym rogu (oryginal bez zmian); nazwa „(kopia)” jak przy zwyklej kopii
+const kopiaLDoRogu = (p, i, rog) => {
+  const src = p.items[i], run = (p.runs || []).find((r) => r.id === rog.runId);
+  if (!src || !run) return p;
+  const copy = JSON.parse(JSON.stringify(src));
+  const base = (src.cab.name || "Szafka").replace(/\s*\(kopia( \d+)?\)$/, "");
+  let name = `${base} (kopia)`;
+  for (let n = 2; p.items.some((x) => x.cab.name === name); n++) name = `${base} (kopia ${n})`;
+  const lista = runItems(p, run.id);
+  const h = wysokoscWienca(p.items, run);
+  const nowa = { ...copy, runId: run.id, roomId: roomOfRun(p, run), offset: 0, cab: wedlugCiagu({ ...copy.cab, name }, copy.mat, run, h) };
+  delete nowa.przeczytane;
+  // na poczatek ciagu — przed jego pierwsza szafka; na koniec — za ostatnia (pusty ciag — na koniec listy)
+  const gdzie = !lista.length ? p.items.length : rog.przyStarcie ? lista[0].i : lista[lista.length - 1].i + 1;
+  const items = [...p.items.slice(0, gdzie), nowa, ...p.items.slice(gdzie)];
+  return { ...p, items, active: gdzie };
+};
 const scalenieBlad = (project, idxs) => {
   if (idxs.length < 2) return "zaznacz co najmniej dwie szafki";
   const runId = project.items[idxs[0]].runId || null;
@@ -26312,8 +26376,9 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         onBlur={(e) => { const v = e.currentTarget.value.trim(); if (v && v !== cab.name) zmien(idx, (c) => { c.name = v; }); }}
         className="w-36 rounded border border-stone-300 px-1.5 py-0.5 text-xs focus:border-teal-600 focus:outline-none" /></label>,
     <div key="akcje" className="flex flex-wrap gap-1 border-b border-stone-100 py-1.5">
-      {kopiuj && (bezKopiiL(it) ? <span data-el="mak-kopiuj-l" className="text-[11px] text-stone-500" title={KOPIA_L_OPIS}>Szafki w L nie kopiuje się w ciągu (róg ma jedno ramię)</span>
-        : <Btn el="mak-kopiuj" onClick={() => kopiuj(idx)}>Kopiuj obok</Btn>)}
+      {kopiuj && (!bezKopiiL(it) ? <Btn el="mak-kopiuj" onClick={() => kopiuj(idx)}>Kopiuj obok</Btn>
+        : wolneRogiL(project, idx).length ? <Btn el="mak-kopiuj-rog" title="Kopia tej szafki w L do innego narożnika bez szafki w L" onClick={() => kopiuj(idx)}>Kopiuj do wolnego rogu…</Btn>
+        : <span data-el="mak-kopiuj-l" className="text-[11px] text-stone-500" title={KOPIA_L_OPIS}>Szafki w L nie kopiuje się obok — nie ma wolnego rogu</span>)}
       {usun && <button data-el="mak-usun-szafke" onClick={() => usun(idx)} className="rounded border border-stone-300 px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:border-red-400 hover:text-red-700">Usuń szafkę</button>}
       {/* jak w makiecie „Dodaj”: „Bez szafki górnej” (np. okno) — wolne miejsce tej samej szerokosci; „Przywróć szafkę górną” */}
       {run && run.tier === "gorny" && !cab.sprzetCiagu && <Btn el="mak-bez-gornej" onClick={() => { const nowy = cabWolnegoMiejsca(cab);
@@ -29393,7 +29458,11 @@ export default function App() {
       withRunDefaults({ ...p, runs: [...runs, nowy], items, active: at }, bazowy),
       nowy.id);
   }), [setProject]);
-  const duplicateCabinet = useCallback((i) => setProject((p) => {
+  // szafka w L w ciagu — okienko z wolnymi rogami (N216); bez wolnego rogu nic
+  const [kopiaL, setKopiaL] = useState(null);
+  const duplicateCabinet = useCallback((i) => { if (bezKopiiL(project.items[i])) { if (wolneRogiL(project, i).length) setKopiaL(i); return; }
+    duplicateZwykla(i); }, [project]);
+  const duplicateZwykla = useCallback((i) => setProject((p) => {
     const src = p.items[i];
     if (!src || bezKopiiL(src)) return p;
     const copy = JSON.parse(JSON.stringify(src));
@@ -32176,9 +32245,7 @@ export default function App() {
       .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2) || x.i - y.i)
       .map(({ p }) => ({
         ...p,
-        fromLabel: [...p.from.entries()]
-          .map(([n, q]) => (p.from.size === 1 && q === p.qty ? n : `${n} × ${q}`))
-          .join(", "),
+        fromLabel: opisZrodel(p.from, p.qty),
       }));
   }, [projZam, ambig]);
 
@@ -32248,7 +32315,7 @@ export default function App() {
     name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, matId: p.matId, matName: p.matName, matColor: p.matColor,
     sloje: p.sloje, kornerDom: p.kornerDom, ...(p.otwory ? { otwory: p.otwory } : {}),
     ...(p.dzielona ? { dzielona: true, uzytek: uzytekPlyty(project, p.plytaM || { arkusz: p.arkuszM }) } : {}),
-    szafki: [...p.from.keys()].join(", ") })), [projectCutList, project]);
+    szafki: opisZrodel(p.from, p.qty) })), [projectCutList, project]);
   // przyciski slojow: zakres szafka / ciag / pomieszczenie / projekt (2026-12-05)
   const [slojeZakres, setSlojeZakres] = useState("szafka");
   const slojeZakresAkt = slojeZakres === "ciag" && !project.items[project.active].runId ? "szafka" : slojeZakres;
@@ -33607,11 +33674,13 @@ export default function App() {
                           <button onClick={() => moveCabinet(i, 1)} title="Przesuń w prawo w ciągu"
                             className={arrow}>›</button>
                         )}
-                        <button onClick={() => duplicateCabinet(i)} disabled={bezKopiiL(it)} data-el="duplikuj"
-                          title={bezKopiiL(it) ? KOPIA_L_OPIS : "Duplikuj tę szafkę"}
-                          className={arrow + (bezKopiiL(it) ? " cursor-not-allowed opacity-30" : "")}>
+                        {(() => { const zablok = bezKopiiL(it) && !wolneRogiL(project, i).length;
+                          return (
+                        <button onClick={() => duplicateCabinet(i)} disabled={zablok} data-el="duplikuj"
+                          title={zablok ? KOPIA_L_OPIS : bezKopiiL(it) ? "Kopiuj tę szafkę w L do wolnego rogu" : "Duplikuj tę szafkę"}
+                          className={arrow + (zablok ? " cursor-not-allowed opacity-30" : "")}>
                           ⧉
-                        </button>
+                        </button>); })()}
                         {/* scalanie z szafka obok — to samo okienko co w karcie ciagu (uzytkownik 2026-10-24) */}
                         {grp.id && list.length > 1 && (
                           <button onClick={() => otworzScalanie(i, grp.id)} title="Scal z szafką obok w jedną"
@@ -36591,6 +36660,32 @@ export default function App() {
       })()}
 
       {/* usuwanie pomieszczenia — zawsze z pytaniem (uzytkownik 2026-09-29) */}
+      {kopiaL != null && project.items[kopiaL] && (() => {
+        // kopia szafki w L do wolnego rogu (N216, decyzja uzytkownika 2026-12-05)
+        const rogi = wolneRogiL(project, kopiaL), nazwa = (project.items[kopiaL].cab.name || "").trim() || "szafka w L";
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4" onClick={() => setKopiaL(null)}>
+            <div className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl" data-okno="kopia-l" onClick={(e) => e.stopPropagation()}>
+              <h3 className="mb-2 text-sm font-semibold text-stone-800">Kopia „{nazwa}” do wolnego rogu</h3>
+              <p className="mb-3 text-xs text-stone-500">
+                Obok oryginału kopia się nie zmieści — róg ma miejsce na jedno ramię. Wybierz inny narożnik bez szafki w L: kopia stanie
+                na końcu ciągu przy rogu, z tym samym ramieniem, a drugi ciąg odsunie się o nie. Oryginał zostaje bez zmian.
+              </p>
+              <div className="mb-3 flex flex-col gap-1.5">
+                {rogi.map((r) => (
+                  <button key={r.runId + r.przyStarcie} data-el="kopia-l-rog" onClick={() => { setProject((p) => kopiaLDoRogu(p, kopiaL, r)); setKopiaL(null); }}
+                    className="rounded border border-teal-600 px-3 py-1.5 text-left text-sm text-teal-800 hover:bg-teal-50">
+                    Kopiuj do: {r.opis}
+                  </button>
+                ))}
+              </div>
+              <div className="flex justify-end">
+                <button onClick={() => setKopiaL(null)} className="rounded px-3 py-1.5 text-sm text-stone-600 hover:bg-stone-100">Anuluj</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
       {pustyPokoj && roomsOf(project).some((r) => r.id === pustyPokoj) && !itemsInRoom(project, pustyPokoj).length && (() => {
         // puste pomieszczenie: szafka dochodzi dopiero po kliknieciu (N217) — samo przejscie nic nie dodaje do zamowienia
         const id = pustyPokoj, nazwa = roomName(project, id) || "Pomieszczenie";

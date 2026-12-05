@@ -293,9 +293,96 @@ console.log('\n== N216: szafki w L w ciągu nie da się zduplikować (róg ma je
   let zablok = 0, aktywne = 0;
   for (let k = 0; k < n; k++) { if (await btn.nth(k).isDisabled()) zablok++; else aktywne++; }
   ok('⧉ przy szafce w L wyłączony (z wyjaśnieniem), przy pozostałych aktywny', zablok === 1 && aktywne === n - 1
-    && /Szafki w L nie kopiuje się w ciągu/.test(await page.locator('[data-el="duplikuj"][disabled]').first().getAttribute('title')), `${zablok}/${n}`);
+    && /Szafki w L nie kopiuje się obok/.test(await page.locator('[data-el="duplikuj"][disabled]').first().getAttribute('title')), `${zablok}/${n}`);
   const p = await zap();
   ok('projekt bez zmian (3 szafki, L z narożnikiem)', p.items.length === 3 && p.items[1].cab.corner.on === true);
+}
+
+console.log('\n== N218: zbiorcza tabela PDF — wzdłuż i w poprzek osobno, kolumna „Słoje” ==');
+{
+  const d = (n, sl) => ({ ...drzwi(n, 580), grainMatters: true, ...(sl ? { sloje: { 'Dno / wieniec': sl } } : {}) });
+  await seed({ name: 'P', active: 0, prices: {}, items: [{ cab: d('S1') }, { cab: d('S2', 'szer') }] });
+  const snap = await raport();
+  const zb = (snap.kartki || []).find((k) => /Formatki całego projektu/.test(k.text));
+  const naglowek = zb ? zb.wiersze.find((w) => w[0] === 'Element') || [] : [];
+  const dw = zb ? zb.wiersze.filter((w) => /^Dno \/ wieniec/.test(w[0] || '')) : [];
+  ok('kolumna „Słoje” w zbiorczej tabeli', naglowek.includes('Słoje'), JSON.stringify(naglowek));
+  ok('dno / wieniec: dwa wiersze — S1 wzdłuż, S2 w poprzek', dw.length === 2 && dw.some((w) => /S1/.test(w[1]) && w[7] === 'wzdłuż') && dw.some((w) => /S2/.test(w[1]) && w[7] === 'w poprzek'),
+    JSON.stringify(dw));
+}
+
+console.log('\n== N219: zbiorcze — podział sztuk między szafki (powtórzona nazwa, 1+3 i 2+2) ==');
+{
+  const dod = (q) => [{ name: 'QA zapas', a: 710, b: 75, qty: q, edges: { a1: true } }];
+  const proj = (n2, q1, q2) => ({ name: 'P', active: 0, prices: {}, rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Biuro' }],
+    items: [{ cab: { ...drzwi('Dolna A', 580), extraParts: dod(q1) }, roomId: 'p1' }, { cab: { ...drzwi(n2, 580), extraParts: dod(q2) }, roomId: 'p2' }] });
+  const zapasy = async () => { await otworz(/^Formatki/);
+    await page.locator('[data-el="zakres-formatki"]').getByRole('button', { name: 'Projekt', exact: true }).click(); await page.waitForTimeout(500);
+    return (await korner()).filter((r) => /QA zapas/.test(r[4])); };
+  await seed(proj('Dolna A', 2, 2));
+  const snap = await raport();
+  const zb = (snap.kartki || []).find((k) => /Formatki całego projektu|Zbiorcze/.test(k.text) && k.wiersze.some((w) => /^Dno/.test(w[0] || '')));
+  const dno = zb ? zb.wiersze.find((w) => /^Dno \/ wieniec/.test(w[0] || '')) : null;
+  ok('ta sama nazwa w dwóch pokojach — PDF: „Dolna A (Kuchnia) × 2, Dolna A (Biuro) × 2”', !!dno && dno[1] === 'Dolna A (Kuchnia) × 2, Dolna A (Biuro) × 2', JSON.stringify(dno));
+  let w = await zapasy();
+  ok('plik Kornera: Info1 z pomieszczeniami i sztukami', w.length === 1 && w[0][3] === '4' && /Dolna A \(Kuchnia\) x 2/.test(w[0].slice(16).join(' ')) && /Dolna A \(Biuro\) x 2/.test(w[0].slice(16).join(' ')),
+    JSON.stringify(w.map((r) => [r[3], ...r.slice(16, 21)])));
+  await seed(proj('Dolna B', 1, 3));
+  const w13 = await zapasy();
+  await seed(proj('Dolna B', 2, 2));
+  const w22 = await zapasy();
+  ok('plik Kornera: 1+3 i 2+2 różnią się (Info z ilościami)', w13.length === 1 && w22.length === 1 && w13[0].join(';') !== w22[0].join(';')
+    && /Dolna A x 1, Dolna B x 3/.test(w13[0].slice(16).join(' ')) && /Dolna A x 2, Dolna B x 2/.test(w22[0].slice(16).join(' ')),
+    JSON.stringify([w13.map((r) => r.slice(16, 21)), w22.map((r) => r.slice(16, 21))]));
+}
+
+console.log('\n== N220: „skopiowano” nie opisuje już innej listy po zmianie zakresu ==');
+{
+  await seed({ name: 'P', active: 0, prices: {}, rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Biuro' }],
+    items: [{ cab: drzwi('K1'), roomId: 'p1' }, { cab: drzwi('K2'), roomId: 'p1' }, { cab: drzwi('B1'), roomId: 'p2' }] });
+  await otworz(/^Formatki/);
+  await page.locator('[data-el="zakres-formatki"]').getByRole('button', { name: 'Projekt', exact: true }).click(); await page.waitForTimeout(400);
+  if (!(await page.locator('[data-el="korner"]').count())) { await page.locator('[data-el="korner-otworz"]').first().click(); await page.waitForTimeout(300); }
+  await page.locator('[data-el="korner-kopiuj"]').click(); await page.waitForTimeout(600);
+  const info = page.locator('[data-el="korner-info"]');
+  const t1 = await info.innerText().catch(() => '');
+  ok('po kopiowaniu: „skopiowano …”', /skopiowano|Ctrl\+C/.test(t1), t1);
+  await page.locator('[data-el="zakres-formatki"]').getByRole('button', { name: 'Pomieszczenie', exact: true }).click(); await page.waitForTimeout(500);
+  const t2 = await info.innerText().catch(() => '');
+  ok('po zmianie zakresu: „Dane się zmieniły od skopiowania — skopiuj ponownie”', /Dane się zmieniły od skopiowania/.test(t2) && !/skopiowano \d/.test(t2), t2);
+  await page.locator('[data-el="zakres-formatki"]').getByRole('button', { name: 'Projekt', exact: true }).click(); await page.waitForTimeout(500);
+  ok('powrót do tej samej listy — znów „skopiowano”', /skopiowano|Ctrl\+C/.test(await info.innerText().catch(() => '')));
+}
+
+console.log('\n== N216: kopia szafki w L do wolnego rogu (decyzja użytkownika 2026-12-05) ==');
+{
+  const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+  const RUN = (id, name, o = {}) => ({ id, name, wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: true, corner: null, ...o });
+  const sz = (n, W = 600, o = {}) => ({ ...drzwi(n, W, { plinth: PL, legs: { on: true, height: 100 } }), ...o });
+  await seed({ name: 'P', active: 1, prices: {},
+    runs: [RUN('c1', 'Ściana 1'), RUN('c2', 'Ściana 2', { corner: { of: 'c1', at: 'end', owner: 'self', clear: 0 } }), RUN('c3', 'Ściana 3', { corner: { of: 'c2', at: 'end', owner: 'self', clear: 0 } })],
+    items: [{ cab: sz('A1'), runId: 'c1' }, { cab: sz('L', 1050, { corner: { on: true, arm: 500, doors: 'wsporniki' } }), runId: 'c2' }, { cab: sz('B2'), runId: 'c2' }, { cab: sz('C3'), runId: 'c3' }] });
+  const btnL = page.locator('[data-el="duplikuj"][title="Kopiuj tę szafkę w L do wolnego rogu"]');
+  ok('⧉ przy szafce w L aktywny („Kopiuj tę szafkę w L do wolnego rogu”)', (await btnL.count()) === 1 && await btnL.isEnabled());
+  await btnL.click(); await page.waitForTimeout(400);
+  const okno = page.locator('[data-okno="kopia-l"]');
+  ok('okienko: „Kopiuj do: róg „Ściana 3” / „Ściana 2””', (await okno.count()) === 1 && /Kopiuj do: róg „Ściana 3” \/ „Ściana 2”/.test(await okno.innerText()), await okno.innerText().catch(() => ''));
+  if (process.env.ZRZUT) await page.screenshot({ path: process.env.ZRZUT + '/n216-okno.png' });
+  await okno.locator('[data-el="kopia-l-rog"]').first().click(); await page.waitForTimeout(700);
+  const p = await zap();
+  const k = p.items.findIndex((x) => x.cab.name === 'L (kopia)');
+  ok('kopia „L (kopia)” na początku Ściany 3, z ramieniem; oryginał w Ściana 2 bez zmian', k === 3 && p.items[k].runId === 'c3' && p.items[k].cab.corner.on
+    && p.items[1].cab.name === 'L' && p.items[1].runId === 'c2' && p.items[1].cab.W === 1050, JSON.stringify(p.items.map((x) => [x.cab.name, x.runId])));
+  await otworz(/^Formatki/);
+  await page.locator('[data-el="zakres-formatki"]').getByRole('button', { name: 'Projekt', exact: true }).click().catch(() => {}); await page.waitForTimeout(500);
+  const w = await korner();
+  const drzwiL = w.filter((r) => /^Drzwi nakładane$/.test(r[4]) && /(^|, )L x 1, L \(kopia\) x 1|^L x 1|L \(kopia\)/.test(r[16] || '') && /L \(kopia\)/.test(r[16] || ''));
+  const frontR = w.filter((r) => /^Front ramienia$/.test(r[4]));
+  ok('plik Kornera: drzwi 714 × 425 — L i kopia; front ramienia 418 × 714 — oba narożniki (2 szt.)',
+    drzwiL.some((r) => `${r[1]}x${r[2]}` === '714x425' || `${r[1]}x${r[2]}` === '425x714') && frontR.length === 1 && frontR[0][3] === '2'
+      && /Narożnik - L x 1/.test(frontR[0].slice(16).join(' ')) && /Narożnik - L \(kopia\) x 1/.test(frontR[0].slice(16).join(' ')),
+    JSON.stringify([drzwiL.map((r) => [r[1], r[2], r[3], r[16]]), frontR.map((r) => [r[1], r[2], r[3], r[16]])]));
+  ok('po kopii ⧉ przy L znów wyłączony (wolnego rogu brak)', (await page.locator('[data-el="duplikuj"][disabled]').count()) === 2);
 }
 
 console.log('\n== N217: wejście do pustego pomieszczenia nie dodaje szafki ==');
