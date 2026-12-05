@@ -31,7 +31,15 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
 - **Kolory płyt** (karta „Płyty”) są w każdej szafce osobno. Po zmianie koloru program pyta: „Zmienić ten kolor także w innych szafkach?” — cały ciąg, całe pomieszczenie, cały projekt albo tylko ta szafka. Kopiuje kolor i dekor tam, gdzie ta płyta jest używana (fronty i półki — tylko w szafkach z osobną płytą). Nowa szafka w ciągu bierze płyty ostatniej szafki ciągu, poza ciągiem — aktywnej (użytkownik 2026-10-24).
 - **Wycięcia i otwory na rysunkach** (użytkownik 2026-11-04): płyta z wycięciem albo otworem (półka, półka przelotowa, przegroda, dno, wieniec, blat — opis w nazwie formatki) jest w 3D szafki i zabudowy rysowana kawałkami wokół otworu (`prostokatyBez`, `boxOtw`), w rzucie z góry otwór w wieńcu / półce to przerywane pole (`OtworyZGory`), a na rysunku rozkroju — przerywane pole na formatce, obrócone razem z nią (`otwory` formatki: `u`, `v` od lewej i tylnej krawędzi, `du × dv`). Dane: `otwory` przy półkach i przegrodach w `geo`, `geo.dnoOtwory`, `geo.wienOtwory` (x od lewej, `zb` od tyłu). Z przodu i z boku otwór w środku płyty nie jest widoczny. Audyt 3D widzi płytę w całości (jak formatkę) z listą otworów; część wspólna leżąca w otworze nie jest kolizją.
 - **Kolory na rysunkach**: „Realne kolory” / „Rozróżnij fronty” przełącza wszystkie szafki projektu naraz. Fronty z płyty korpusu w „Rozróżnij fronty” mają odcień korpusu (jasna płyta ciemniej, ciemna jaśniej), a nie ukryty kolor płyty frontów. PDF zawsze w realnych kolorach. Struktura słojów — wzory każdej szafki także na rysunku ciągu; 3D słojów nie rysuje, tylko kolor płyty.
-- **Usłojenie**: gdy „Kierunek usłojenia ma znaczenie”, formatka nie obraca się w rozkroju; plecy i bez usłojenia — mogą.
+- **Usłojenie** (od 2026-12-03 przy każdej formatce — wariant A po zrzutach; użytkownik: „nie zawsze usłojenie ma znaczenie, czasem nie ma”,
+  „brakuje opcji fronty wzdłuż albo w poprzek”): w tabeli formatek szafki kolumna „Słoje” — **wzdłuż** (wzdłuż długości), **w poprzek**
+  (wzdłuż szerokości), **dowolnie** (rozkrój może obrócić). Domyślnie z „Kierunek usłojenia ma znaczenie” szafki (wszystkie wzdłuż albo
+  wszystkie dowolnie; plecy dowolnie); klik przy formatce to wyjątek zapisany w szafce po nazwie (`cab.sloje`), klik w stan równy
+  ustawieniu szafki zdejmuje wyjątek. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
+  wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie), „wszystkie dowolnie”, „fronty wzdłuż”,
+  „fronty w poprzek” (drzwi, fronty szuflad, klapy, fixy, wypełnienia). Formatki z kawałków i blat roboczy — bez wyboru.
+  - Ten sam stan działa w kontroli „nie mieści się na arkuszu”, w rozkroju (w poprzek — formatka leży z zamienionymi wymiarami, słoje
+    arkusza wzdłuż jej szerokości), w PDF (kolumna „Słoje”) i w tekście dla Korner Go (Struktura 1, długość = wymiar wzdłuż słojów).
 - **W ciągu z cokołem / blatem ciągu** własny cokół i blat szafki nie idą do zamówienia — zastępuje je wspólna formatka ciągu. Tak samo wspólny wieniec („Wieniec ciągu” zamiast blatów z płyty szafek) i wspólne dno („Dno ciągu” zamiast den; „Dno / wieniec” 2 szt. zostaje samym wieńcem — `bezPlytCiagu`).
 - **Dodatkowe formatki** (karta „Dodatkowe formatki”): wpisane ręcznie, z własną nazwą (puste — „Dodatkowa formatka N”), materiałem i okleiną.
 
@@ -51,6 +59,43 @@ wstawka w rogu), **Cokół**, **Korpus** (boki, dno, wieniec, przegrody, plecy z
   użytkownika 2026-12-01 — wybór przy każdej szafce). Plecy HDF i blat roboczy nigdy.
 - Wspólne płyty ciągu (cokół, wieniec, dno ciągu) z MDF tylko wtedy, gdy **wszystkie** szafki pod nimi mają tę grupę lakierowaną.
 - W uwagach informacja „Lakierowane z MDF (kolor): grupy — N formatek, X m². Poza rozkrojem i okleiną…”.
+
+## Eksport do Korner Go (2026-12-03)
+
+Przycisk **„Eksport do Korner Go”** w nagłówku karty „Formatki” (tryb techniczny; w makietach — kafelek „Zamówienie”) otwiera
+panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka / Pomieszczenie / Projekt), bez MDF lakierowanego (lakiernia).
+- **Import w Korner Go** (sprawdzony na pustym zamówieniu testowym przez sesję na komputerze użytkownika): Rozkrój → ikona
+  **Import** (czwarta nad listą formatek) → przycisk **Schowek** → sprawdź tabelę → **Importuj** → **Przelicz**. Zaznaczone
+  „wyczyść listę formatek w zamówieniu” zastępuje formatki — odznacz, gdy dopisujesz. Import **z pliku** przyjmuje tylko formaty
+  PRO100, więc plik CSV z programu to kopia (z Notatnika: Ctrl+A, Ctrl+C, potem „Schowek”).
+- **Przyciski**: „Kopiuj dla Korner Go” (schowek; gdy przeglądarka blokuje — tekst w polu, zaznaczony), „Pobierz plik CSV (kopia)”
+  (w artefakcie zamiast pliku tekst), „Pokaż tekst”.
+- **Format** (dokumentacja FastCut „PL_FC2_help_import_csv.pdf” + testy): **bez wiersza nagłówka**, średnik, CRLF, 28 kolumn jak
+  eksport Kornera: Symbol arkusza (kod płyty) · Długość · Szerokość (gotowa formatka, mm, kropka, do 2 miejsc) · Ilość · Opis
+  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót z „...”, cała nazwa w Info2) · obrzeże lewy · prawy · góra · dół
+  (kod obrzeża, puste — bez) · Struktura · 2 kody kreskowe (puste) · Pogrubianie 0 · kolumna 14 pusta (Korner ją pomija) · Kolejność
+  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = pełna nazwa (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
+  w Kornerze niewidoczne, ale zapisane.
+- **Krawędzie**: „lewy / prawy” biegną wzdłuż długości (nasze `a1` / `a2`), „góra / dół” — wzdłuż szerokości (`b1` / `b2`).
+  Przykład: bok 720 × 560 — obrzeże na czole = „lewy”.
+- **Struktura** 1 — słoje zawsze wzdłuż długości, formatka się nie obraca (szafka z „Kierunek usłojenia ma znaczenie”); 0 — Korner
+  może obrócić (też plecy).
+- **Tekst**: polskie litery zostają (UTF-8 działa przez schowek); średnik → przecinek, bez cudzysłowów i końców linii, „×” → „x”,
+  myślnik → „-”. Kody — wielkie litery, bez spacji.
+- **Kody z katalogu Kornera** (np. płyta `WDCWIOLAM0263` — „PŁ LAM PB0090 Śnieżna biel 2800 × 2100 18”, `SGRMDFSUR0009` — MDF surowa
+  2800 × 2070 18, obrzeże `SIGOBRABS1260` — „ABS W-0090 Śnieżna biel 22/2”): w tabeli panelu, raz na płytę, zapis w projekcie
+  (`project.korner`, klucz — tożsamość płyty jak w rozkroju). Bez kodu zostaje nazwa z programu, a przy krawędziach „obrzeże <płyta>”
+  — Korner oznaczy te formatki czerwonym „!”, materiał wybiera się u niego (decyzja użytkownika 2026-12-03).
+- **Kody domyślne** (`KORNER_DOMYSLNE`, płyta z palety, bez własnej płyty / dekoru / lakieru): Biały mat 18 — `WDCWIOLAM0263` z obrzeżem
+  `SIGOBRABS1260` (użytkownik 2026-12-04: „domyślna biały mat”, „biała okleina 22mm” — OBR/SCHILSNER ABS W-0090 Śnieżna biel MA 22/2), HDF biały 3 — `WDCHDFLAK0001` (wybór 2026-12-03), Dąb sonoma 18 —
+  `WDCWIOLAM0295` (LN; „domyślny sonoma”) z obrzeżem `SIGOBRABS1119` („domyślna okleina sonoma” — ABS P3181 Dąb sonoma L 22/2), Dąb wotan 18 — `WDCWIOLAM0044` („domyślny wotan”) z obrzeżem `POKOBRABS0019` (ABS Dąb natura 22/2 — wotana w 2 mm Korner nie ma; decyzja użytkownika przez sesję na jego komputerze), HDF Dąb wotan 3 —
+  `WDCHDFLAK0048` („hdf wotan”), HDF Dąb sonoma 3 — `WDCHDFLAK0005` („hdf sonoma”); HDF w Kornerze ma arkusz 2850 × 2070. Biały HDF
+  potwierdzony zrzutem 2026-12-04 („biały hdf”). Pole pokazuje kod domyślny z dopiskiem „domyślny dla tej płyty”;
+  wpisany kod ma pierwszeństwo, wyczyszczone pole wraca do domyślnego. Nowy domyślny kod — wiersz w `KORNER_DOMYSLNE` + test `funkcje`.
+- **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
+  zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
+- **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
+  krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 
 ## Wąskie formatki (reguła 60 / 30 mm)
 
@@ -81,4 +126,5 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 
 - **Obliczenia**: `computeGeo`, koniec — `P(...)` (formatki z `edges`, `noteOf`), `drawerParts` / `dpGroups`; `maleFormatkiMsgs`, `naZamowienie`, `kluczDociecia`, `bezWspolnychFormatek`, `formatkiSzafki`; ciąg — `runPlinthPanels`, `runTopPanels`; narożnik — `cornerArmParts`.
 - **Przyciski**: `dociacpanel:`, `zwieksz60:`, `wstawkadociac`.
-- **Testy**: `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
+- **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerAscii`, `kornerSkrot`, `kornerKod`, `kornerLiczba`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`, stałe `KORNER_OPIS` (30), `KORNER_INFO` (50); App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
+- **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.

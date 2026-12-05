@@ -1537,3 +1537,58 @@ zmian, plecy białe), włączone = `realColors` + `cab.plecyRys` (plecy z przodu
 [CLAUDE-CHANGE] 2026-12-01 (makieta „Z góry”, wariant B po zrzutach): `CabTop` dostaje `wnetrze` tylko w makiecie (`onPick`): „kryje” przy
 `blatKryje` (wieniec pełny 0,97), „widac” bez niego (wieniec 0,55 + grupa `wnetrze-z-gory` nad nim). Przełącznik `przel.blat` bez blatu roboczego
 ma etykietę „Wieniec” (`maBlatRob`); „Wyposażenie” tylko przy `maAgd` (`maWyposazenie`). Skrypt zrzutów wariantów: scratchpad `an/zgory.mjs`, `an/zgory2.mjs`.
+[AI-INFO] 2026-12-01: scalenie PR #44 do `main` (zgoda użytkownika: „jak wszystko będzie zielone po wszystkich testach — publikujemy”). Przed scaleniem:
+pełny przebieg 179 suit / 6142 OK / 0 błędów (z `losowe`), audyt projektu użytkownika v55 — 84 OK / 0 w obu wersjach. Gałąź robocza od nowa od `main`.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik: „mam … csv z exportu z kornera … zobacz sobie, jak to wygląda”): eksport formatek do Korner Go —
+`kornerCsv` i `KornerPanel` (karta Formatki, przycisk w nagłówku). Format z pliku użytkownika „export_pieces_136257 (1).csv” odczytanego
+przez sesję Claude na jego komputerze (Windows): 28 kolumn, `;`, CRLF, ASCII bez BOM; lewy / prawy = krawędzie wzdłuż Dlugosc (`a1` / `a2`),
+górny / dolny = wzdłuż Szerokosc (`b1` / `b2`). Decyzje (przyciski): kody w tabeli panelu, zapis w projekcie; bez kodu — nazwa z programu +
+uwaga; płyty i HDF w pliku, blat do zaznaczenia; Opis = nazwa, Info1 = szafki. Szczegóły: `opisy/formatki.md`.
+[AI-INFO] 2026-12-03: współpraca z sesją na komputerze użytkownika („Dostęp do komputera i remote access”) — ona może pisać do tej sesji
+(SendMessage), ta sesja w chmurze NIE może odpisać (system odrzuca wysyłanie z chmury do innych sesji). Odpowiedzi przekazuje użytkownik
+(tekst do wklejenia). Folder „Downloads” z Remote Control nie był udostępniony sesjom w chmurze (`not_available`).
+[AI-INFO] 2026-12-03 z Korner Go (sesja lokalna, wyliczone ze schematów rozkroju, nie z dokumentacji): rzaz ≈ 4,4 mm, stała strata ≈ 23,8 mm na
+wymiar arkusza (u nas `KERF` 3 mm i okrawanie po 19,4 mm z każdej strony — 2761,2 × 2061,2). Ceny w podsumowaniu Kornera = nasze domyślne
+(formatowanie 51,66 zł / arkusz, Śnieżna biel 223,10 zł) — to rozkrojownia użytkownika. Obrzeże w Kornerze: ok. +90 mm na krawędź (jak nasz
+`OBRZEZE_ZAPAS`), oklejanie za rozpoczęty metr. Import naszego pliku w Kornerze jeszcze niesprawdzony (pliki próbne wysłane użytkownikowi).
+[CHECK] Korner Go: czy import przyjmuje UTF-8 (polskie litery w Opis), czy import dodaje do listy, czy ją zastępuje, czy Struktura 1 trzyma
+słój wzdłuż Dlugosc. Do potwierdzenia na plikach próbnych.
+[CHECK] 2026-12-03 rzaz / okrawanie: użytkownik — „po zrobieniu eksportu formatek wrzucimy zestawienie do kornera i porównamy” (bez zmian
+`KERF` i okrawania do porównania). Nasz rozkrój projektu użytkownika v55 (cały projekt): Płyta Biały mat 8 arkuszy, Dąb sonoma 3, Dąb wotan 4,
+HDF kolor #9c7b56 2, HDF Biały mat 2, blat roboczy 2 (arkusz 4100). Porównać z „Przelicz” w Kornerze po imporcie pliku z eksportu.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik: „w makiecie prostej nie mamy kafelka zamówienie”): kafelek „Zamówienie” także w prostej — w `MakietaWidok`
+z `MAK_ZAKLADKI_SZCZ` bierze się tam tylko `zamowienie`, `zamAkt = !!zam`, w `App` `zamWMak = makieta && makZam`. Wcześniej w prostej karty zamówienia
+były ukryte całkiem (brak formatek i eksportu Korner). Testy: `makieta` (lista zakładek prostej), `makieta12` (kafelek w prostej).
+[CLAUDE-CHANGE] 2026-12-03 (test importu w Kornerze przez sesję lokalną — poprawia wpis wyżej): import formatek w Korner Go działa TYLKO
+przez schowek (okno „Import danych” → przycisk „Schowek”); import z pliku przyjmuje tylko PRO100. Tekst BEZ nagłówka, kropka dziesiętna
+(ułamki przechodzą), polskie litery działają (bez transliteracji), Opis obcinany do 30 znaków (`KORNER_OPIS`; skrót + pełna nazwa w Info2),
+Info1–5 do 50 znaków i niewidoczne w Kornerze, kolumna 14 (obrzeże na wszystkie boki) ignorowana, Grain 1 = słój wzdłuż długości. Zły kod
+płyty / formatka większa niż arkusz — import z czerwonym „!”. Panel: „Kopiuj dla Korner Go” (główny), „Pobierz plik CSV (kopia)”.
+Wcześniejsze [CHECK] o UTF-8, imporcie (dodaje / zastępuje: domyślnie zastępuje, „wyczyść listę” do odznaczenia) i Struktura — rozstrzygnięte.
+[AI-INFO] 2026-12-03 (decyzja użytkownika, przycisk): do Korner Go idą wymiary gotowej formatki bez zmian — Korner tnie na podany wymiar,
+automat szlifuje krawędź przed oklejaniem (zasada z `opisy/formatki.md`). Grubości obrzeża nie odejmujemy.
+[AI-INFO] 2026-12-03 kody z katalogu Korner Go („Dostępny towar”, sesja lokalna), w nawiasie flaga Grain katalogu: płyty 18 — WDCWIOLAM0263
+PB0090 Śnieżna biel MT 2800 × 2100 (0), WDCWIOLAM0013 PD3000 Dąb sonoma VT (1), WDCWIOLAM0295 PD3000 Dąb sonoma LN (1), WDCWIOLAM0044
+PD3033 Dąb wotan LN (1), SGRMDFSUR0009 MDF surowa 2800 × 2070 (0), SGRMDFSUR0016 MDF surowa wodoodporna (0); HDF 3 mm (arkusz 2850 × 2070!) —
+WDCHDFLAK0001 HB0050 biały (0; wybór użytkownika dla „HDF Biały mat”), WDCHDFLAK0005 HD3000 Dąb sonoma (1), WDCHDFLAK0048 HD3033 Dąb wotan II
+(1); obrzeże SIGOBRABS1260 ABS W-0090 Śnieżna biel 22/2. Użytkownik: kod dla HDF „kolor #9c7b56” (spoza palety) — nie zgadywać, poda sam;
+Sonoma VT czy LN — ma ustalić sesja lokalna. Import: Korner bierze Strukturę (kol. 10) dosłownie z tekstu, nie z katalogu.
+[CHECK] 2026-12-03 słoje per formatka (wymaganie użytkownika przez sesję lokalną: „nie zawsze usłojenie ma znaczenie, czasem nie ma”) —
+zrzuty wariantów A (przy formatce + szybkie przyciski szafki) i B (płyta ze słojem + typy zawsze dowolnie): scratchpad `an/propSloje.mjs`.
+Czeka na wybór użytkownika.
+[CLAUDE-CHANGE] 2026-12-03 (użytkownik — wariant A po zrzutach, „brakuje opcji fronty wzdłuż albo w poprzek”, „wzdłuż szerokości też”): słoje przy
+każdej formatce — `slojeFormatki(p, grainMatters)` (dl / szer / dow), wyjątki `cab.sloje[nazwa]`. Każde miejsce, które liczyło obracanie z
+`grainMatters`, bierze teraz `slojeFormatki` / `ulozenieSlojow`: kontrola arkusza w `computeGeo` (`P()`), wiersze rozkroju (karta, PDF
+`ReportCutPlan`), `projectCutList` (klucz z `sloje`), tabela PDF, Korner. Nowe miejsce liczące rozkrój — też przez `ulozenieSlojow`.
+Rysunek słojów (`texture`, `textureDir` szafki) — bez zmian, osobno od tego ustawienia.
+[CLAUDE-CHANGE] 2026-12-04 (użytkownik, zrzuty z Kornera): kody domyślne `KORNER_DOMYSLNE` — „domyślna biały mat” → WDCWIOLAM0263 + obrzeże
+SIGOBRABS1260, „domyślny sonoma” → WDCWIOLAM0295 (LN; obrzeże nieznane), HDF biały → WDCHDFLAK0001. Kod z panelu ma pierwszeństwo.
+[CLAUDE-CHANGE] 2026-12-04: „domyślny wotan” → WDCWIOLAM0044, „hdf wotan” → WDCHDFLAK0048 (HD3033 Dąb wotan II, arkusz 2850 × 2070 — inny niż
+nasz arkusz HDF w rozkroju; do porównania z Kornerem).
+[CLAUDE-CHANGE] 2026-12-04: „hdf sonoma” → WDCHDFLAK0005; „biały hdf” — potwierdzony WDCHDFLAK0001. Domyślne płyty nowej szafki (Dąb sonoma +
+HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu” na płycie Orzech.
+[CLAUDE-CHANGE] 2026-12-04: „domyślna okleina sonoma” → SIGOBRABS1119 (OBR/SCHILSNER ABS P3181 Dąb sonoma L 22/2) przy WDCWIOLAM0295.
+[CLAUDE-CHANGE] 2026-12-04: obrzeże Dąb wotan → POKOBRABS0019 (OBR/POLK ABS N02/161 Dąb natura 22/2; decyzja użytkownika przekazana przez sesję lokalną; wotan w Kornerze tylko PCV 0,6/0,8: MAGOBRPCV0952 / 0969). Sonoma zostaje SIGOBRABS1119 (zrzut od użytkownika w tej sesji), nie MAGOBRPCV0509 z propozycji sesji lokalnej.
+[AI-INFO] 2026-12-04: obrzeże sonomy SIGOBRABS1119 potwierdzone przez użytkownika (przycisk) i przez sesję lokalną (poprawka: MAAG MAGOBRPCV0509 tylko zapasowe). Tabela domyślnych kodów kompletna dla palety: Biały mat, Dąb sonoma, Dąb wotan (płyty, obrzeża, HDF).
+[AI-INFO] 2026-12-04 projekt użytkownika v56 (wysłany 11:37): brązowe HDF zmienione na kolor korpusu; audyt 84 OK / 0 w obu wersjach, jedyne ostrzeżenie — Szafka 9: 0 mm do sufitu. Eksport Korner: wszystkie płyty z kodami domyślnymi (124 wiersze), nasz rozkrój: Biały mat 8, Dąb sonoma 3, Dąb wotan 4, HDF biały 3, HDF sonoma 1, HDF wotan 1, blat 2.
+[AI-INFO] 2026-12-04 pełny przebieg `pelny1204`: 181 suit, 6211 OK; jedyny błąd `wygl` (test liczył przyciski słojów jako oklejanie) — poprawiony, przechodzi w obu wersjach; `losowe` 66 kroków / 0. Audyt projektu użytkownika v56 — 84 OK / 0 w obu wersjach. Import całego projektu do Korner Go (sesja lokalna): 124 wiersze bez błędów, arkusze = nasz rozkrój (8 / 3 / 4 / 3 / 1 / 1).

@@ -176,7 +176,16 @@ ok('karty zamówienia są na stronie raz', (await page.locator('[data-el="karty-
 await zakl('szafka');
 ok('inny kafelek wraca do rysunku', (await page.locator('[data-el="makieta-rysunek"]').isVisible()) && (await page.locator('[data-el="mak-zamowienie"]').count()) === 0);
 await start('prosta');
-ok('makieta prosta: bez kafelka „Zamówienie”', (await page.locator('[data-el="makieta"] nav [data-zakl="zamowienie"]').count()) === 0);
+// od 2026-12-03 takze w prostej (uzytkownik: „w makiecie prostej nie mamy kafelka zamówienie”)
+ok('makieta prosta: kafelek „Zamówienie” na końcu, bez zakładek szczegółowej', (await page.locator('[data-el="makieta"] nav [data-zakl="zamowienie"]').count()) === 1
+  && (await page.locator('[data-el="makieta"] nav [data-zakl="korpus"]').count()) === 0
+  && (await page.locator('[data-el="makieta"] nav [data-zakl]').last().getAttribute('data-zakl')) === 'zamowienie');
+await page.locator('[data-el="makieta"] nav [data-zakl="zamowienie"]').click(); await page.waitForTimeout(600);
+{ const t = (await zam.count()) ? await zam.innerText() : '';
+  ok('makieta prosta: „Zamówienie” — formatki (z eksportem do Korner Go), rozkrój, produkty i wycena zamiast rysunku', /Formatki/.test(t) && /Eksport do Korner Go/.test(t) && /Rozkrój na płycie/.test(t) && /Wycena/.test(t)
+    && !(await page.locator('[data-el="makieta-rysunek"]').isVisible()) && (await page.locator('[data-el="karty-zamowienia"]').count()) === 1); }
+await zakl('szafka');
+ok('makieta prosta: inny kafelek wraca do rysunku', (await page.locator('[data-el="makieta-rysunek"]').isVisible()) && (await page.locator('[data-el="mak-zamowienie"]').count()) === 0);
 await start('techniczny');
 ok('tryb techniczny: karty zamówienia w prawej kolumnie', (await page.locator('main [data-el="karty-zamowienia"]').count()) === 1 && (await page.locator('main [data-el="karty-zamowienia"]').isVisible()));
 
