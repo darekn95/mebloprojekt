@@ -1,3 +1,27 @@
+### N220 [P3] — OTWARTE: po zmianie zakresu Korner pokazuje potwierdzenie skopiowania starego zamówienia
+
+**Test UI i faktycznego schowka**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. W zakresie „Projekt” kliknij „Kopiuj dla Korner Go”: 5 wierszy i 12 sztuk. Przełącz na „Pomieszczenie” bez ponownego kopiowania. Podgląd ma już 4 wiersze i 6 sztuk, ale nadal widać zieloną akcję kopiowania oraz komunikat „skopiowano 5 wierszy — w Korner Go: Import → Schowek…”. Wklejenie z systemowego schowka dałoby stare 12 sztuk. Ponowne jawne kliknięcie kopiuje poprawne 6 sztuk; sama niezmienność schowka jest oczekiwana, problemem jest komunikat.
+
+**Sugestia dla Claude’a:** po zmianie tekstu CSV, zakresu albo kodów wyczyścić sukces lub pokazać „Dane się zmieniły. Skopiuj ponownie”. **Test odbioru:** po kopiowaniu zmienić zakres i kod, stary sukces nie może opisywać bieżącej zawartości.
+
+---
+
+### N219 [P2] — OTWARTE: w zbiorczym zamówieniu dwie szafki o identycznej nazwie tracą przypisanie do pokoi
+
+**Test UI, CSV i PDF**, ten sam main, oba buildy. Dwie identyczne szafki 580 × 720 × 560 mm w Kuchni i Biurze. Gdy nazywają się różnie, zestawienie przypisuje „Dolna A × 2, Dolna B × 2” do wiersza dna/wieńca. Przez zmianę nazwy drugiej szafki w pasku nadaj obu „Dolna A”. Dla całego projektu tabela i PDF pokazują 4 sztuki pod jedną etykietą „Dolna A”. CSV także ma 4 sztuki i tylko „Dolna A” w Info1. Ilość łączna jest prawidłowa, ale nie wiadomo, że po 2 sztuki idą do różnych szafek w różnych pokojach. Indywidualne strony PDF zachowują pełną informację.
+
+**Sugestia dla Claude’a:** grupować źródła po tożsamości szafki, a przy powtórzonych nazwach odróżnić je pokojem lub oznaczeniem szafki. Nie wyłączać poprawnego sumowania ilości. **Test odbioru:** dwie szafki o tej samej nazwie w różnych pokojach z identycznymi formatkami pozostają rozróżnialne w tabeli, zbiorczym PDF i polach informacyjnych CSV.
+
+---
+
+### N218 [P2] — OTWARTE: zbiorcza tabela w PDF łączy formatki o różnych kierunkach słojów
+
+**Test UI, CSV i PDF**, ten sam main, oba buildy. Dwie szafki o różnych nazwach, po 2 sztuki „Dno / wieniec” 544 × 560 mm, ta sama płyta Sonoma i to samo oklejenie. W jednej ustaw „wzdłuż”, w drugiej „w poprzek”. Poszczególne strony PDF poprawnie podają kierunki. CSV ma oddzielne wiersze 2 × 544 × 560 i 2 × 560 × 544, z włączoną strukturą i przeliczoną krawędzią. W części „Zbiorcze zamówienie” PDF pozostaje jeden wiersz 4 × 544 × 560 bez kolumny „Słoje”. Czytając samą zbiorczą tabelę, nie da się ustalić dwóch kierunków.
+
+**Sugestia dla Claude’a:** dodać efektywny kierunek słojów zarówno do klucza grupowania, jak i do kolumny tabeli PDF. **Test odbioru:** formatki wzdłuż i w poprzek różnią się w zbiorczej tabeli tak samo jak na stronach szafek i w CSV.
+
+---
+
 ### N217 [P1] — OTWARTE: samo wejście do opróżnionego pokoju dodaje szafkę do projektu i zamówienia
 
 **Test UI**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. W projekcie jest jedna wolnostojąca szafka w Kuchni i jedna w Biurze. Przenieś ostatnią szafkę z Kuchni do Biura przez „Przenieś do pomieszczenia”. Eksport całego projektu ma nadal 8 wierszy. Teraz tylko kliknij zakładkę „Kuchnia”, nie dodając nic przyciskiem. Program tworzy i zapisuje szafkę 600 × 720 × 550 mm jako „Szafka 1”. CSV całego projektu ma już 13 wierszy: dochodzi 8 sztuk formatek, w tym 2 fronty, także po odświeżeniu. PDF drukuje dodatkową szafkę w rozdziale Kuchni. Potwierdzone niezależnie od duplikowania szafek.
