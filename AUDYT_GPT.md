@@ -1,3 +1,11 @@
+### N200 [P1] — OTWARTE: przesunięcie ręcznego otworu kasuje wybór usłojenia i oklejenia formatki
+
+**Test UI i pobranego CSV**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Szafka 600 × 720 × 560 mm, „Kierunek usłojenia ma znaczenie”, przeszkoda 80 × 80 mm, 30 mm od lewego zewnętrznego boku i 120 mm od tyłu, przez pełną wysokość, z włączonymi otworami. W Formatkach przy „Dno / wieniec — otwór …” wybierz „w poprzek” i włącz oklejanie tyłu. Następnie w „Elementach kolizyjnych” zmień tylko „Od tyłu” z 120 na 140 mm. Formatka ma ten sam prostokąt, lecz wraca „wzdłuż” i znika ręczne oklejenie tyłu. W CSV `560 × 564` ze wskazaniem dwóch oklejanych krawędzi zmienia się na `564 × 560` z jedną krawędzią. Oba ustawienia są nadal pod starą nazwą formatki w zapisie. Problem dotyczy usłojenia i oklejania prostokąta, nie przekazywania otworu do CNC.
+
+**Sugestia dla Claude’a:** przypiąć ręczne wybory do stabilnego identyfikatora formatki, a przy faktycznym podziale lub zastąpieniu części jawnie obsłużyć przeniesienie wyborów. **Test odbioru:** przesunięcie ręcznego otworu bez zmiany formatu zachowuje usłojenie i liczbę oraz położenie oklejanych krawędzi w UI i CSV; PDF nadal odnotowuje aktualne położenie otworu.
+
+---
+
 ## Import pomieszczeń i eksport po ponownym otwarciu — 2026-12-05
 
 Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`, w obu lokalnych buildach webowych, na projektach syntetycznych. Kontrola: „Anuluj” nie zmienia projektu, „Zastąp cały projekt” zachowuje badane dane z pliku. Błędy poniżej dotyczą „Dodaj jako nowe pomieszczenie”.
@@ -12,7 +20,7 @@ Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`, w obu lokalnych
 
 ### N198 [P2] — OTWARTE: usunięcie jednego własnego kawałka usuwa też inne po imporcie
 
-**Odtworzenie:** użyj dwóch kopii projektu z tym samym własnym kawałkiem; w kopii zmień jego wymiary, zachowując pochodzenie wpisu (w próbie: 900 × 600 oraz 1100 × 500 mm, ten sam identyfikator w dwóch plikach). Dołącz plik jako nowe pomieszczenie. Po dołączeniu oba wpisy mają ten sam identyfikator. Po kolejnym dołączeniu w próbie kliknięcie „Usuń ten kawałek” przy 900 × 600 usunęło też wpisy 1100 × 500; lista w zapisie stała się pusta. Odtworzone przez rzeczywisty import JSON i kliknięcie w karcie rozkroju.
+**Odtworzenie:** przygotuj dwa testowe pliki JSON z własnym kawałkiem o tym samym identyfikatorze, ale innych wymiarach (w próbie: 900 × 600 oraz 1100 × 500 mm). Dołącz plik jako nowe pomieszczenie. Po dołączeniu oba wpisy mają ten sam identyfikator. Po kolejnym dołączeniu w próbie kliknięcie „Usuń ten kawałek” przy 900 × 600 usunęło też wpisy 1100 × 500; lista w zapisie stała się pusta. Odtworzone przez rzeczywisty import JSON i kliknięcie w karcie rozkroju.
 
 **Sugestia dla Claude’a:** przy łączeniu nadać niezależnym kawałkom unikatowe identyfikatory, a w przypadku tego samego fizycznego kawałka wyjaśnić konflikt zamiast niejawnie go mnożyć. **Test odbioru:** po imporcie i odświeżeniu usunięcie jednej widocznej pozycji nie usuwa drugiej bez zgody.
 
