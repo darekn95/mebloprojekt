@@ -1,3 +1,39 @@
+## Reguły słojów, własne płyty i granice rozkroju — 2026-12-05
+
+Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`, na danych syntetycznych.
+
+### N208 [P2] — OTWARTE: zastosowanie własnej płyty w całym projekcie nie przenosi wymiaru arkusza
+
+**Odtworzenie:** w projekcie z dwiema szafkami 600 × 720 × 560 mm wybierz na korpus pierwszej własną płytę z arkuszem 600 × 500 mm i kliknij „Cały projekt” w pytaniu o pozostałe szafki. Druga dostaje właściwą nazwę i identyfikator płyty, ale kontrola arkusza nie zgłasza przy niej boku 720 × 560; komunikat pojawia się dopiero po odświeżeniu. Odwrotnie: po przejściu zespołowym na arkusz 2800 × 2000 mm druga szafka przez chwilę nadal zgłasza, że bok nie mieści się na poprzednim arkuszu. Odświeżenie ponownie porządkuje komunikaty.
+
+**Sugestia dla Claude’a:** przy zmianie materiału w zakresie odtworzyć pełne metadane tej samej płyty, jak przy przypisaniu jednej szafce. **Test odbioru:** zwykła płyta → własny mały arkusz → własny duży arkusz, w szafce źródłowej i docelowej, bez odświeżania.
+
+---
+
+### N207 [P2] — OTWARTE: CSV zamawia jedną długą listwę, którą aplikacja rozkłada na dwa kawałki
+
+**Odtworzenie:** wisząca szafka 800 × 720 × 320 mm z dwojgiem drzwi, zawieszeniem na listwie i dystansem 18 mm. Własny arkusz 825 × 800 mm (użyteczne około 786,2 × 761,2 mm), fikcyjny kod testowy `QATEST825`. Rozkrój w aplikacji rozkłada listwę dystansową na kawałki 740 × 60 i 60 × 60 mm. CSV ma jedną formatkę 800 × 60 mm, której nie da się wykonać z zadeklarowanego użytecznego arkusza, a panel eksportu nie wskazuje różnicy. Nie importowano do prawdziwego zamówienia.
+
+**Sugestia dla Claude’a:** przy elementach przeznaczonych do cięcia z kawałków jawnie rozróżnić długość do montażu od listy prostokątów do Kornera; pokazać wybór, czy użytkownik używa resztek, czy zamawia wykonalne odcinki. **Test odbioru:** listwa mieszcząca się w całości, dzielona z odpadów i niemożliwa do cięcia z przypisanego arkusza.
+
+---
+
+### N206 [P3] — OTWARTE: lakierowane drzwi nadal sprawdzane względem arkusza laminatu
+
+**Odtworzenie:** dla drzwi na osobnej własnej płycie wybierz arkusz 600 × 500 mm. Aplikacja prawidłowo alarmuje, że drzwi 714 × 596 nie mieszczą się na tym arkuszu. Włącz „Lakierowanie (MDF)” → „Fronty”. Drzwi przechodzą do listy „Do lakierni” i znikają z CSV, lecz dokładnie ten sam błąd wymiaru laminatu nadal widnieje w Uwagach. Nie testowano limitów konkretnej lakierni.
+
+**Sugestia dla Claude’a:** nie używać wymiarów niezamawianego laminatu do kontroli MDF kierowanego do lakierni; jeśli jest osobny limit MDF, podać go oddzielnie. **Test odbioru:** włączenie/wyłączenie lakierowania przy za małym arkuszu frontowym; pozostałe błędy zwykłych płyt mają pozostawać widoczne.
+
+---
+
+### N205 [P2] — OTWARTE: polecenie „widoczne wzdłuż” nie zmienia wcześniej ustawionych frontów w poprzek
+
+**Odtworzenie:** w Formatkach wybierz „fronty w poprzek”, a potem „widoczne wzdłuż, niewidoczne dowolnie”. Boki mają wybrane „wzdłuż”, dno „dowolnie”, lecz widoczne drzwi nadal „w poprzek”. Dla frontu testowego w CSV pozostaje 616 × 714 mm i Struktura 1; dopiero „wszystkie wzdłuż” daje 714 × 616 mm. Tak samo w zakresie projektu i pomieszczenia.
+
+**Sugestia dla Claude’a:** polecenie „widoczne wzdłuż” powinno objąć również fronty albo mieć nazwę mówiącą, że zachowuje poprzednią regułę frontów. **Test odbioru:** kolejność obu poleceń, z ręcznym wyjątkiem i bez; sprawdzić panel, zapis i CSV.
+
+---
+
 ## Historia operacji i spójność wydruku — 2026-12-05
 
 Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`, na danych syntetycznych. Kontrole: natychmiastowe Cofnij/Ponów odtwarza dane po przeniesieniu i po obu sposobach usunięcia pokoju; eksport PDF sprawdzono w rzeczywistych plikach.
