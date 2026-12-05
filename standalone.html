@@ -29633,9 +29633,10 @@ export default function App() {
     const json = zapisCzeka.current;
     if (json == null) return;
     try {
-      const r = await projectStore.get(KLUCZ_PROJEKTU);
-      const jest = r ? r.value : null;
-      if (!mimoInnej && zapisOstatni.current !== undefined && jest !== zapisOstatni.current && jest !== json) {
+      // odczyt, ktory sie nie udal (magazyn artefaktu bez wpisu moze zglosic blad) — bez kontroli, zapis jak dawniej
+      let jest;
+      try { const r = await projectStore.get(KLUCZ_PROJEKTU); jest = r ? r.value : null; } catch (e) { jest = undefined; }
+      if (!mimoInnej && jest !== undefined && zapisOstatni.current !== undefined && jest !== zapisOstatni.current && jest !== json) {
         setKonfliktZapisu({ value: jest });
         setSaved("niezapisane — projekt zmieniony w innej karcie");
         return;
