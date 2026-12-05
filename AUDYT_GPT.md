@@ -1,3 +1,11 @@
+### N214 [P3] — OTWARTE: wydruk A4 zrywa wiersz instrukcji montażu i zostawia jego końcówkę bez nazwy szafki
+
+**Test generowania rzeczywistych PDF A4**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekt 12 szafek w dwóch pomieszczeniach, rozmiary 520–883 × 720 × 560 mm, na zmianę szuflady, dwoje drzwi i jedne drzwi. Zawartość obejmuje wszystkie 12 szafek. Na stronach 6 i 23 raportu przeglądarka drukuje jednak sam powtórzony nagłówek tabeli wiercenia i drugą połowę wiersza zawieszki ZK-ZAW-R0-10, bez identyfikatora projektu, pomieszczenia ani szafki. Na stronie 6 zostaje odłączony fragment „cm od pleców); ZK-ZAW-R0-10”; pozostała część wiersza jest na stronie 5 przy Szafce-QA-02. Tak samo na stronach 22–23 dla Szafki-QA-08. W obu PDF ten sam układ (47 stron).
+
+**Sugestia dla Claude’a:** nie dzielić pojedynczego wiersza wierceń między strony i dodawać identyfikator szafki na kontynuacji. **Test odbioru:** wydruk A4 dłuższej tabeli z zawieszką i wielu pomieszczeń; żadna strona kontynuacji nie ma samej końcówki wiersza bez kontekstu.
+
+---
+
 ## Makiety, wspólne formatki i operacje na szafkach — 2026-12-05
 
 Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b14a2f92c217926974`. Projekty testowe; nie wysyłano zamówień. Kontrola obliczeń: 500 syntetycznych planów, 118 785 sprawdzeń orientacji, granic, nakładania, resztek i liczby części, bez naruszeń tych sprawdzonych warunków.
