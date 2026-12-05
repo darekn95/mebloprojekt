@@ -118,6 +118,8 @@ Powtórzone w obu lokalnych buildach webowych z `main` `695f13a3487572f2d15a72b1
 
 **Test UI i pobranego CSV**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Szafka 600 × 720 × 560 mm, „Kierunek usłojenia ma znaczenie”, przeszkoda 80 × 80 mm, 30 mm od lewego zewnętrznego boku i 120 mm od tyłu, przez pełną wysokość, z włączonymi otworami. W Formatkach przy „Dno / wieniec — otwór …” wybierz „w poprzek” i włącz oklejanie tyłu. Następnie w „Elementach kolizyjnych” zmień tylko „Od tyłu” z 120 na 140 mm. Formatka ma ten sam prostokąt, lecz wraca „wzdłuż” i znika ręczne oklejenie tyłu. W CSV `560 × 564` ze wskazaniem dwóch oklejanych krawędzi zmienia się na `564 × 560` z jedną krawędzią. Oba ustawienia są nadal pod starą nazwą formatki w zapisie. Problem dotyczy usłojenia i oklejania prostokąta, nie przekazywania otworu do CNC.
 
+**Drugi objaw tego samego mechanizmu:** dwie dodatkowe formatki nazwane „Półka luzem”, jedna 710 × 75 mm (1 szt.), druga 805 × 80 mm (2 szt.). Zmiana „w poprzek” i włączenie przedniej krawędzi w wierszu 710 powoduje tę samą zmianę w wierszu 805, mimo że go nie klikano. W tekście CSV obie pozycje zmieniają orientację i dostają oklejanie. Odtworzone w obu buildach; test odbioru powinien objąć także dwie różne formatki o identycznej nazwie.
+
 **Sugestia dla Claude’a:** przypiąć ręczne wybory do stabilnego identyfikatora formatki, a przy faktycznym podziale lub zastąpieniu części jawnie obsłużyć przeniesienie wyborów. **Test odbioru:** przesunięcie ręcznego otworu bez zmiany formatu zachowuje usłojenie i liczbę oraz położenie oklejanych krawędzi w UI i CSV; PDF nadal odnotowuje aktualne położenie otworu.
 
 ---
