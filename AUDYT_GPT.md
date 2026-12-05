@@ -1,3 +1,177 @@
+## 20 nowych zgłoszeń — audyt po N220
+
+**Wersja odtworzenia:** main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekty i kody z prób są syntetyczne. Sprawdzono pobrane CSV i wygenerowane PDF tam, gdzie wskazano; nie składano zamówień ani nie weryfikowano fizycznego montażu.
+
+#### Makiety i rysunki
+
+### N221 [P1] — OTWARTE: Wybrana ściana B jest na makiecie, ale przycisk zmienia ścianę A
+
+**Odtworzenie i wynik:** W Makiecie szczegółowej zaznacz szafkę ze ściany A (2400 mm), następnie w menu ciągu wybierz ścianę B (3200 mm). Rysunek zmienia się na B, a nagłówek i pole nadal odnoszą się do A. Kliknięcie przy polu „+” zapisuje A = 2500 mm, B pozostaje 3200 mm.
+
+**Sugestia dla Claude’a:** Związać rysunek i panel edycji z tym samym identyfikatorem wybranego ciągu. Test po wyborze B: edycja B, A bez zmian.
+
+---
+
+### N222 [P2] — OTWARTE: Korekta wysokości ściany pomija grubość blatu
+
+**Odtworzenie i wynik:** Dolny korpus 720 mm + nogi 100 mm + blat 38 mm: widok boczny pokazuje 858 mm. Ustaw ścianę na 840 mm: brak ostrzeżenia. Przy 819 mm ostrzeżenie wraca, ale „wyrównaj do szafek” ustawia 820 mm i usuwa je, choć brakuje 38 mm do blatu.
+
+**Sugestia dla Claude’a:** W ostrzeżeniu i przycisku używać całkowitej wysokości montażowej razem z blatem, zgodnej z wymiarem rysunku.
+
+---
+
+### N223 [P2] — OTWARTE: Rzut wszystkich mebli z góry pomija szafki wolnostojące
+
+**Odtworzenie i wynik:** W pomieszczeniu z dwiema zabudowami i wolną szafką wybierz „Wszystkie ciągi i szafki wolnostojące”. Z przodu rysunek obejmuje wszystkie trzy szafki. Przełącz na „Z góry” bez zmiany zakresu: pozostają tylko dwie szafki z zabudów.
+
+**Sugestia dla Claude’a:** Ujednolicić w każdym rzucie listę mebli z zaznaczonego zakresu; test z dwoma ciągami i wolną szafką plus test samego ciągu.
+
+---
+
+### N224 [P2] — OTWARTE: Rzut boczny dwóch podobnych ciągów pokazuje wymiar „-Infinity”
+
+**Odtworzenie i wynik:** Dwa odrębne dolne ciągi z korpusami szerokości 640 i 770 mm, oba H = 720 mm, D = 560 mm, nogi 100 mm. Wybierz wszystkie i „Z boku”. Rysunek podpisuje jeden profil „dolny: z frontem -Infinity”; pojedynczy ciąg pokazuje 583 mm.
+
+**Sugestia dla Claude’a:** Liczyć wymiary oddzielnie od deduplikacji obrysów; nie wywoływać maksimum na pustej liście i nie drukować nieliczbowych wyników.
+
+---
+
+#### Wiercenia i montaż
+
+### N225 [P1] — OTWARTE: Plan wiercenia podaje otwór 70 mm przed przegrodą
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560 mm, dwie kolumny, lewa z półką na kołkach, prawa otwarta. Techniczny → Luzy drzwi → Cofnięcie przegród pionowych od frontu: 120 mm. W PDF dla „Przegroda 1” są pozycje −70 i 390 mm od jej przedniej krawędzi. Brak uwagi o otworze poza płytą.
+
+**Sugestia dla Claude’a:** Po przeliczeniu w lokalnych współrzędnych zweryfikować granice przegrody; przenieść kołek w możliwe miejsce zgodnie z regułą podparcia lub zgłosić konflikt zamiast drukować ujemny wymiar.
+
+---
+
+### N226 [P1] — OTWARTE: Po automatycznej korekcie zawias nadal koliduje z półką
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560 mm, jedne drzwi nakładane, dwie pełnogłębokie półki, światła od dołu 60, 65 i auto. Pierwsza półka zajmuje y = 78–96 mm. W PDF środek dolnego zawiasu jest na 104 mm, więc obrys 55 mm przecina półkę. Aplikacja podaje zmianę 100→101 mm i 30 mm luzu, bez błędu.
+
+**Sugestia dla Claude’a:** Ponownie sprawdzać wszystkie przeszkody po ostatniej zmianie. Jeżeli nie ma poprawnej pozycji, pokazać nierozwiązaną kolizję zamiast potwierdzać luz.
+
+---
+
+### N227 [P2] — OTWARTE: Dwukrotne dodanie wzmocnienia montuje dwie płyty w tym samym miejscu
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560 mm, Techniczny → Struktura. Kliknij „+ wzmocnienie” dwa razy bez zmiany parametrów. Obie przednie płyty zajmują tę samą pozycję i objętość. PDF zamawia 2 × 544 × 70 mm i 8 konfirmatów, ale powiela pozycje wierceń 650 i 685 mm po bokach, po 9 mm od frontu. Brak ostrzeżenia o nakładaniu.
+
+**Sugestia dla Claude’a:** Nie tworzyć drugiego elementu w zajętej pozycji bez wyboru innego miejsca albo wyraźnie zaznaczyć konflikt i nie dublować wiercenia.
+
+---
+
+### N228 [P2] — OTWARTE: Dwa trójkąty pod płytką półką mają tę samą pozycję montażu
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560 mm z jedną półką na trójkątach w otwartej kolumnie. Cofnięcie półki 460 mm pozostawia 100 mm głębokości. PDF na obu bokach podaje tę samą wysokość y = 351 i pozycje „510 i 510 mm od przedniej krawędzi”; brak uwagi. Przy cofnięciu 470 mm punkty zamieniają kolejność na 520 i 510.
+
+**Sugestia dla Claude’a:** Sprawdzić wymagany odstęp mocowań, dobrać inną pozycję albo ostrzec, jeśli dwa trójkąty się nie mieszczą. Test na głębokości 100 mm oraz na poprawnej, głębszej półce.
+
+---
+
+#### Formatki i eksport
+
+### N229 [P1] — OTWARTE: Formatka poniżej minimum 30 mm mimo błędu trafia do CSV
+
+**Odtworzenie i wynik:** W szafce dopisz ręczną listwę 710 × 25 mm z oklejonym przodem. „Uwagi” mówią, że poniżej 30 mm nie da się dociąć ręcznie i trzeba poprawić wymiar. Mimo to przycisk eksportu działa, a pobrany CSV zawiera listwę 710 × 60 mm. Dokumentacja projektu w `opisy/formatki.md` przewiduje brak zamówienia z tej pozycji dla wymiaru <30 mm; zakres 30–60 mm to inna, świadomie dopuszczona ścieżka.
+
+**Sugestia dla Claude’a:** Wykluczyć pozycje niekwalifikujące się do docięcia i podać w eksporcie, co wykluczono. Kontrola 25 mm nie zamawia, 45 mm nadal zamawia 60 po czytelnym ostrzeżeniu.
+
+---
+
+### N230 [P2] — OTWARTE: Kreska pionowa w nazwie ucina instrukcję ręcznego docięcia
+
+**Odtworzenie i wynik:** Dodatkowa formatka 710 × 45 mm o nazwie „Listwa plain” ma pełne ostrzeżenie z wymiarami zamawianym i docelowym. Po zmianie tylko nazwy na „Listwa | szafa” z uwagi zostaje „Formatka «Listwa” oraz przycisk „Tak, docinam ręcznie”. Nie widać już 45 ani 60 mm, chociaż plik nadal zamawia 710 × 60 mm.
+
+**Sugestia dla Claude’a:** Oddzielić tekst uwagi od akcji jako dane zamiast rozdzielać całość po `|`. Test: pełna treść i przycisk działają z nazwą zawierającą `|`.
+
+---
+
+### N231 [P1] — OTWARTE: Blaty robocze 600 i 1200 mm współdzielą kod i włączenie eksportu
+
+**Odtworzenie i wynik:** Dwa pomieszczenia, arkusze blatów 4100 × 600 i 4100 × 1200 mm. Rozkrój rozróżnia grupy, ale Korner nie. Włącz eksport tylko z widoku blatu 600 i wpisz testowy symbol QA600 (blat 620 × 575 mm). CSV projektu zawiera pod QA600 także blat o głębokości 920 mm z drugiego pomieszczenia. Wpisanie QA1200 przy drugim blacie zmienia kod obu pozycji.
+
+**Sugestia dla Claude’a:** Do tożsamości w ustawieniach eksportu doliczać wybrany format arkusza blatu; sprawdzić niezależny kod oraz znacznik eksportu z różnych zakresów.
+
+---
+
+### N232 [P1] — OTWARTE: Zapis ceny nieużywanej płyty zmienia materiał aktywnej szafki
+
+**Odtworzenie i wynik:** Aktywna A używa własnej białej płyty, B używa własnego dębu. W karcie Płyty kliknij ✎ przy dębie, zmień wyłącznie cenę z 300 na 350 zł, zapisz. A zostaje przełączona na dąb bez wyboru materiału. Zmiana zapisuje się, a w CSV oba korpusy przechodzą pod kod dębu zamiast osobnych kodów.
+
+**Sugestia dla Claude’a:** Oddzielić zapis danych w bibliotece materiałów od przypisania płyty do szafki; test edycji płyty nieużywanej w aktywnej szafce.
+
+---
+
+### N233 [P1] — OTWARTE: Formularz resztki w jednej grupie zapisuje ją pod tożsamością innej
+
+**Odtworzenie i wynik:** Standardowa Sonoma i własna płyta o tej samej widocznej nazwie „Płyta Dąb sonoma” (własna: 2200 × 1200 mm, standard: 2800 × 2100 mm) są dwiema grupami rozkroju. Kliknij „+ mam własny kawałek” w standardowej grupie. Formularz pojawia się w obu. Wpisz 1200 × 850 mm w formularzu własnej płyty i kliknij tam „Dodaj”. Kawałek jest zapisany i zużywany w grupie standardowej.
+
+**Sugestia dla Claude’a:** Identyfikować aktywny formularz trwałym kluczem grupy, nie jej etykietą. Test dwóch jednakowych etykiet: tylko wskazana grupa ma formularz i przydzielony kawałek.
+
+---
+
+#### Wycena i kawałki płyt
+
+### N234 [P2] — OTWARTE: Cena zawiasu nakładanego zmienia również cenę wpuszczanego
+
+**Odtworzenie i wynik:** Dwie szafki 580 × 720 × 560 mm, po 2 zawiasy: jedna z drzwiami nakładanymi, druga z wpuszczanymi. W Wycena → Projekt obie pozycje mają po 6 zł (2 × 3 zł). Ustaw tylko cenę nakładanego na 50 zł. Obie pozycje stają się po 100 zł, choć pole wpuszczanego nadal ma domyślne 3. Wpisanie jawnej ceny wpuszczanego 7 zł daje z powrotem osobne 14 zł.
+
+**Sugestia dla Claude’a:** Nie traktować klucza aktualnego wariantu jak historycznej ogólnej ceny produktu. Sprawdzić pozostawienie drugiego wariantu na domyślnym cenniku.
+
+---
+
+### N235 [P2] — OTWARTE: Zmiana nazwy własnej płyty przywraca starą cenę w wycenie
+
+**Odtworzenie i wynik:** Ta sama własna płyta 18 mm, 2800 × 2100 mm, zachowuje identyfikator, a jej cena katalogowa to 350 zł. Ustaw w wycenie 510 zł i w karcie Płyty zmień tylko nazwę. Wycena wraca do 350 zł; nadpisana stawka została pod starą nazwą.
+
+**Sugestia dla Claude’a:** Używać trwałej tożsamości materiału w cenach albo przenieść powiązanie przy zmianie nazwy. Zmiana samej etykiety nie może zmieniać sumy.
+
+---
+
+### N236 [P2] — OTWARTE: Ręcznie dodany kawałek płyty zamienia długość z szerokością mimo usłojenia
+
+**Odtworzenie i wynik:** W rozkroju dodaj „własny kawałek tej płyty”: długość 400 mm, szerokość 820 mm, 1 szt. Aplikacja zapisuje 820 × 400 mm. Formatka 390 × 810 mm z ustalonym usłojeniem trafia na pełny kupowany arkusz. W kontroli, przy zachowaniu 400 × 820 mm, rozkrój wykorzystuje własny kawałek.
+
+**Sugestia dla Claude’a:** Zachować kolejność wymiarów zadeklarowaną przez użytkownika lub jawnie zapytać o kierunek słojów. Test z formatką bez zgody na obrót.
+
+---
+
+### N237 [P2] — OTWARTE: Przecinek w cenie jednostkowej może zamienić 3,50 zł na 350 zł
+
+**Odtworzenie i wynik:** W obu lokalnych buildach, Chromium z ustawieniem pl-PL: Techniczny → Wycena, cena jednostkowa „Formatowanie płyty”, 2 arkusze. Wpisz po kolei znaki `3,50`. Pole zostawia `350`, a wycena daje 700 zł. Kontrola `3.50` daje 7 zł, analogicznie `1,25` zmienia się w `125`. Nie sprawdzono innych przeglądarek.
+
+**Sugestia dla Claude’a:** Obsłużyć przecinek jako separator dziesiętny lub odrzucić wpis z jasną informacją; nie usuwać separatora i nie liczyć ceny 100 razy większej.
+
+---
+
+#### Edycja projektu
+
+### N238 [P1] — OTWARTE: Otwarty kreator scalania może po usunięciu szafki scalić inną parę
+
+**Odtworzenie i wynik:** Ciąg z A 600, B 700 i C 800 mm. Otwórz „Scal szafki” dla A+B (1300 mm). Gdy kreator nadal jest otwarty, usuń A przez × na pasku. Ten sam kreator zmienia parę na B+C (1500 mm), bez anulowania ani prośby o ponowny wybór. „Scal” zapisuje B+C.
+
+**Sugestia dla Claude’a:** Zapamiętywać trwałe tożsamości szafek, nie indeksy tablicy. Gdy para przestaje istnieć, zamknąć lub unieważnić kreator.
+
+---
+
+### N239 [P2] — OTWARTE: Rozwiązanie ciągu zostawia szafkom ustawienia wspólnego dna i wieńca
+
+**Odtworzenie i wynik:** Ciąg z trzema szafkami 600/700/800 mm, początkowo ze zwykłymi wieńcami i dnami między bokami. Włącz wspólne dno i wieniec, po czym kliknij „Rozwiąż ciąg — szafki zostają, wracają na wolnostojące”. Wszystkie odłączają się, ale zachowują ustawienie blatu odziedziczonego z ciągu (`top.zCiagu`) i zmienione połączenie dna. Kontrola: cofnięcie i odłączenie jednej szafki przez „Należy do ciągu” → „Wolnostojąca” przywraca zwykły wieniec oraz dno między bokami. W pobranym CSV dla A po rozwiązaniu: dno 600 × 560 i blat 600 × 580, po jednej sztuce. Po indywidualnym odłączeniu: dno/wieniec 564 × 560, 2 sztuki.
+
+**Sugestia dla Claude’a:** Przy rozwiązaniu ciągu wykonywać dla każdej szafki to samo przywracanie geometrii co przy indywidualnym odłączeniu. Porównać formatki obu ścieżek.
+
+---
+
+### N240 [P2] — OTWARTE: Cofnij przywraca nazwę odrzuconą klawiszem Esc
+
+**Odtworzenie i wynik:** Na pasku zmień nazwę aktywnej szafki na „Odrzucony szkic”. Naciśnij Esc: widać starą nazwę. Teraz kliknij przycisk „Cofnij”, gdy pole nie jest już otwarte. Odrzucony szkic wraca jako rzeczywista nazwa i zapisuje się. To osobne od N202 (skrót Ctrl+Z w trakcie edycji).
+
+**Sugestia dla Claude’a:** Traktować edycję i Esc jako wycofany szkic, nie dodawać anulowanego tekstu do historii. Test: po Esc cofnięcie dotyczy poprzedniej zatwierdzonej operacji.
+
+---
+
 ### N220 [P3] — OTWARTE: po zmianie zakresu Korner pokazuje potwierdzenie skopiowania starego zamówienia
 
 **Test UI i faktycznego schowka**, main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. W zakresie „Projekt” kliknij „Kopiuj dla Korner Go”: 5 wierszy i 12 sztuk. Przełącz na „Pomieszczenie” bez ponownego kopiowania. Podgląd ma już 4 wiersze i 6 sztuk, ale nadal widać zieloną akcję kopiowania oraz komunikat „skopiowano 5 wierszy — w Korner Go: Import → Schowek…”. Wklejenie z systemowego schowka dałoby stare 12 sztuk. Ponowne jawne kliknięcie kopiuje poprawne 6 sztuk; sama niezmienność schowka jest oczekiwana, problemem jest komunikat.
