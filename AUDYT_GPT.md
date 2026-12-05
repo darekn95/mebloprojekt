@@ -1,3 +1,56 @@
+## Sugestie do poprawy po audycie PR #46 — 2026-12-05
+
+Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`. Pełna regresja: 181 zestawów, 6230 sprawdzeń OK. Poniższe przypadki odtworzono w dodatkowych próbach, w obu lokalnych podglądach webowych.
+
+### N196 [P3] — OTWARTE: „Dopasuj” nie mieści całego rysunku w makiecie szczegółowej
+
+**Odtworzenie:** przy oknie 1440 × 950 px włącz jednoczesny widok przodu i góry w Makiecie szczegółowej i kliknij „Dopasuj”. Obszar widoku ma 705 px wysokości, a dół rysunku wypada na 963 px, czyli 258 px poniżej widocznego obszaru. Trzeba przewinąć. W Makiecie prostej ten sam projekt mieści oba rzuty. Potwierdzone w obu wersjach webowych.
+
+**Sugestia dla Claude’a:** dopasować skalę do łącznej szerokości i wysokości obu rzutów z odstępem. Jeśli funkcja ma dopasowywać tylko szerokość, tak ją nazwać. **Test odbioru:** oba rzuty widoczne bez przewijania przy 1440 × 950 i przy mniejszych oknach; pojedyncze rzuty nadal dopasowują się poprawnie.
+
+---
+
+### N195 [P2] — OTWARTE: Nazwy szafek nachodzą na siebie w bocznym rzucie ciągu
+
+**Odtworzenie:** dodaj szafkę i jej kopię; w „Ciąg” → „Z boku” napisy „Szafka 1” i „Szafka 1 (kopia)” nachodzą na siebie. Potwierdzone w trzech trybach (Makieta prosta, Makieta szczegółowa, Techniczny) w obu wersjach webowych.
+
+**Sugestia dla Claude’a:** pokazywać w rzucie bocznym etykietę aktywnej szafki albo rozmieścić pozostałe nazwy w odnośnikach lub legendzie. **Test odbioru:** dwie i więcej szafek, różne długości nazw i skale; napisy nie nachodzą na siebie i można przypisać nazwę do szafki.
+
+---
+
+### N194 [P1] — OTWARTE: Druga karta przeglądarki po cichu nadpisuje zapisaną zmianę projektu
+
+**Odtworzenie:** otwórz ten sam projekt w dwóch kartach jednego profilu. W karcie A zmień nazwę projektu i poczekaj na zapis. W karcie B, która wciąż pokazuje starą nazwę, zmień tylko szerokość ściany z 3600 na 3700 mm. Po zapisie projekt ma 3700 mm, ale wraca stara nazwa, także po odświeżeniu A. Potwierdzone w obu wersjach webowych. To inny przypadek niż N191: pierwsza zmiana była już zapisana.
+
+**Sugestia dla Claude’a:** sprawdzać zapisaną wersję projektu przed zapisem z drugiej karty; zsynchronizować zmiany lub zablokować zapis nieaktualnej wersji z czytelnym komunikatem. **Test odbioru:** dwie karty ze zmianami różnych pól i tego samego pola; brak cichej utraty zapisanej zmiany.
+
+---
+
+### N193 [P3] — OTWARTE: Fałszywy alert o braku kodu po wpisaniu spacji
+
+**Odtworzenie:** dla Dębu Sonoma wpisz samą spację w pole kodu płyty lub okleiny. Panel ostrzega o braku kodu, ale CSV zawiera odpowiednio domyślne `WDCWIOLAM0295` i `SIGOBRABS1119`.
+**Sugestia:** w podglądzie, ostrzeżeniach i eksporcie korzystaj z tej samej reguły: wartość po normalizacji albo kod domyślny. Test odbioru: pole puste, same spacje, prawidłowy kod własny i materiał bez kodu domyślnego. Nie zakładaj minimalnej długości bez specyfikacji katalogu.
+
+---
+
+### N192 [P2] — OTWARTE: Długa nazwa szafki znika z Info1 w CSV (regresja)
+
+**Odtworzenie:** nazwij jedyną szafkę „Szafka pod umywalkę obok pralki z koszem i dwiema szufladami” (60 znaków) i pobierz CSV do Korner Go. `Info1` jest puste; `Info3` zawiera urwany początek bez wielokropka. W #45 skrót trafiał do `Info1` z wielokropkiem.
+**Sugestia:** zacznij zapis nazw od `Info1`, nie przekraczaj 50 znaków na pole i jawnie oznacz utracony tekst. Test odbioru: pojedyncze nazwy 49, 50, 51 i 60 znaków oraz lista wielu szafek.
+
+---
+
+### N191 [P1] — OTWARTE: Ostatnia zmiana może zniknąć po szybkim F5
+
+**Odtworzenie:** w trybie technicznym zmień szerokość szafki z 600 na 777 mm, zatwierdź pole i od razu odśwież. Wraca 600 mm. Po poczekaniu na autozapis wraca 777 mm.
+**Sugestia dla Claude’a:** zabezpiecz zatwierdzoną zmianę na wypadek odświeżenia albo pokaż ostrzeżenie o niezapisanej zmianie. Test odbioru: odśwież natychmiast po zatwierdzeniu wymiaru i sprawdź zachowanie bez utraty danych lub bez cichej utraty.
+
+---
+
+**Poza zgłoszeniami:** wycięcia wykonujemy ręcznie przy montażu. CSV Kornera ma służyć do cięcia i oklejania prostokątnych formatek; pełny wymiar i położenie otworu pozostają w PDF. Nie dodawać instrukcji CNC do CSV.
+
+---
+
 ### N190 [P3] — OTWARTE: błędna treść komunikatu przy frezie równym grubości płyty
 
 **Test UI**, main `5f0d60075d3be5c27204df86cfbe25b790593432`: w syntetycznym projekcie z płytą korpusu 18 mm wybrano plecy „We frezie” i ustawiono szerokość frezu z grubości płyty na 18 mm. Aplikacja prawidłowo sygnalizuje, że z płyty nic nie zostanie, ale podaje nieprawdziwe porównanie „Frez 18 mm jest szerszy niż płyta 18 mm”: wymiary są równe. Po ręcznej zmianie frezu na 17 mm ten konkretny komunikat znika. Problem dotyczy treści komunikatu, a nie samego wykrycia nieprawidłowej geometrii. Przy komunikacie nie ma akcji korekty; nie oceniono, czy 17 mm zapewnia wystarczającą wytrzymałość. Inne ostrzeżenia w projekcie są niezależne.
