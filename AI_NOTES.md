@@ -123,6 +123,12 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N191–N196 (2026-12-05, ta sama galaz, commit 30e4646): wszystkie odtworzone i poprawione,
+suita `audytgpt16` (N192 / N193 — `funkcje`). Zapis w przegladarce ma teraz kontrole innej karty: test, ktory
+wpisuje projekt do `localStorage` bez przeladowania, a potem cos klika, dostanie pytanie `konflikt-zapisu`
+zamiast cichego nadpisania (wczesniej autozapis nadpisywal wpis testu) — wpisuj i przeladowuj jak dotad.
+`pagehide` zapisuje czekajaca zmiane tylko, gdy w pamieci jest to, co strona ostatnio wczytala / zapisala —
+wpis testu przed `reload` zostaje.
 [AI-INFO] Audyt GPT (2026-10-16, galaz `gpt/audyt-2026-10-16`, plik `AUDYT_GPT.md`):
 B1, B2, B3 odtworzone i poprawione, U1 poprawione; U2 (waski podglad) — nie ruszane.
 

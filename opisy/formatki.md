@@ -103,8 +103,13 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
 - **Wycięcia i otwory** (po imporcie 2026-12-04): Korner tnie sam prostokąt — panel wypisuje formatki z wycięciem / otworem (nazwa albo
-  `otwory`) do obróbki ręcznej albo uwag w zamówieniu Kornera (`data-el="korner-obrobka"`).
+  `otwory`, `data-el="korner-obrobka"`). Wycięcia robi się ręcznie przy montażu; wymiar i położenie są w zestawieniu PDF — plik dla
+  Kornera służy tylko do cięcia i oklejania prostokątów, bez instrukcji CNC (audyt GPT 2026-12-05).
 - **Lista szafek** w Info dzielona po przecinkach na kawałki do 50 znaków: Info1, dalej Info3–5 (Info2 — pełna długa nazwa; `kornerInfoSzafek`).
+  Nazwa szafki dłuższa niż 50 znaków — skrót z „...”; pierwsza szafka zawsze w Info1 (audyt GPT N192: przy jednej nazwie 60 znaków
+  Info1 było puste, a urwany początek trafiał do Info3).
+- **Puste pole kodu** = po usunięciu spacji nic nie zostaje (same spacje też): w tabeli, uwagach i pliku ta sama reguła — kod domyślny
+  płyty, a bez niego „bez kodu” (audyt GPT N193: panel ostrzegał o braku kodu, a plik miał domyślny).
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
   krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 

@@ -3241,6 +3241,9 @@ const loadProject = (d) => {
 };
 // do zapisu projektu (plik, pamiec przegladarki, „Wyslij do Claude”) — kody Kornera tylko, gdy sa
 const kornerZapis = (project) => (project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {});
+// projekt jako tekst do zapisu w przegladarce (autozapis) — ten sam uklad co plik
+const projektDoZapisu = (project) => JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [],
+  resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active });
 
 /* ---------- szablony startowe ----------
    Szablon tylko ustawia zestaw pol — nie blokuje niczego i nie rozgalezia
@@ -12366,6 +12369,26 @@ const ScianaDefs = () => (
    spodem; do tego fronty, cokol, nozki, blat roboczy i ciag gorny. Szafki ciagu
    stoja licem rowno (lico = najglebsza szafka od sciany, jak `runFrontDepth`),
    wysuniecie szafki przesuwa jej lico. */
+/* Podpisy profili w rzucie ciagu z boku: w profilu od gory, dluzszy ucinany do jego glebokosci (ok. 12 jednostek na znak
+   przy 20); podpis, ktory nachodzi na wczesniejszy (wyzsze profile maja pierwszenstwo), schodzi o linie nizej — dopoki
+   miesci sie w swoim profilu (audyt GPT N195). Profil nizszy niz 120 mm — bez podpisu. */
+const PODPIS_ZNAK = 12, PODPIS_LINIA = 28;
+const podpisyBoku = (lista, fy) => {
+  const zajete = [];
+  return lista.flatMap((p, k) => {
+    if (!(p.y1 - p.y0 > 120)) return [];
+    const pelny = p.nazwy.length > 2 ? `${p.nazwy[0]} i ${p.nazwy.length - 1} inne` : p.nazwy.join(", ");
+    const ile = Math.max(4, Math.floor((p.front - p.back - 28) / PODPIS_ZNAK));
+    const tekst = pelny.length > ile ? pelny.slice(0, ile - 1) + "…" : pelny;
+    const x = p.back + 14, x1 = x + tekst.length * PODPIS_ZNAK;
+    const y0 = fy(p.y1) + 30, yMax = fy(p.y0) - 8;
+    const koliduje = (y) => zajete.some((z) => x < z.x1 && z.x0 < x1 && y - 20 < z.y1 && z.y0 < y + 6);
+    let y = y0;
+    while (koliduje(y) && y + PODPIS_LINIA <= yMax) y += PODPIS_LINIA;
+    zajete.push({ x0: x, x1, y0: y - 20, y1: y + 6 });
+    return [{ k, p, tekst, x, y }];
+  });
+};
 function AssemblySideView({ project, runs, showDims, showWall = true, showBlat = true, onPick, zazn, agd = true }) {
   const full = projectLayout(project);
   const groups = assemblyParts(project, runs, full).filter((g) => g.cabs.length);
@@ -12501,21 +12524,22 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
                 {q.f && <rect x={q.f[0]} y={fy(q.f[3])} width={Math.max(1, q.f[1] - q.f[0])} height={Math.max(1, q.f[3] - q.f[2])} fill={SPRZET_KOLOR} stroke={INK} strokeWidth="1.5" />}
               </g>
             ))}
-            {p.y1 - p.y0 > 120 && (() => {
-              // podpis miesci sie w profilu — dluzszy ucinamy (ok. 12 jednostek na znak przy 20)
-              const pelny = p.nazwy.length > 2 ? `${p.nazwy[0]} i ${p.nazwy.length - 1} inne` : p.nazwy.join(", ");
-              const ile = Math.max(4, Math.floor((p.front - p.back - 28) / 12));
-              return (
-                <text x={p.back + 14} y={fy(p.y1) + 30} fontSize="20" fill={p.sprzet ? "#fff" : INK} opacity="0.7" fontFamily="ui-monospace, monospace">
-                  <title>{p.nazwy.join(", ")}</title>
-                  {pelny.length > ile ? pelny.slice(0, ile - 1) + "…" : pelny}
-                </text>
-              );
-            })()}
           </g>
           </g>
         );
       })}
+      {/* podpisy profili — nad wszystkimi profilami (plytszy profil nie zaslania podpisu glebszego) i bez nachodzenia:
+          podpis, ktory wpadlby na wczesniejszy, schodzi linie nizej (audyt GPT N195: „Szafka 1” i „Szafka 1 (kopia)”
+          o roznej glebokosci i tej samej wysokosci pisaly sie w jednej linii) */}
+      <g data-el="podpisy-z-boku" pointerEvents="none">
+        {podpisyBoku(lista, fy).map((q) => (
+          <text key={q.k} data-el="podpis-z-boku" data-nazwy={q.p.nazwy.join(", ")} x={q.x} y={q.y} fontSize="20" fill={q.p.sprzet ? "#fff" : INK} opacity="0.7"
+            fontFamily="ui-monospace, monospace">
+            <title>{q.p.nazwy.join(", ")}</title>
+            {q.tekst}
+          </text>
+        ))}
+      </g>
       {blaty.map((b, k) => (
         <rect key={"b" + k} data-el="blat" x={b.x0} y={fy(b.y + b.th)} width={b.x1 - b.x0} height={b.th} fill={b.kolor} stroke={INK} strokeWidth="2" />
       ))}
@@ -17509,11 +17533,13 @@ const kornerTekst = (s) => String(s == null ? "" : s)
 const kornerAscii = (s) => kornerTekst(s).replace(/[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/g, (c) => KORNER_PL[c]).replace(/[^\x20-\x7e]/g, "");
 const kornerSkrot = (s, n) => { const t = kornerTekst(s); return t.length <= n ? t : t.slice(0, n - 3).trimEnd() + "..."; };
 /* lista szafek do pol Info (sesja lokalna po imporcie 2026-12-04: „Info1 skracane z ...”) — po przecinkach w kawalki do `KORNER_INFO`
-   znakow: Info1, a reszta Info3, Info4, Info5 (Info2 — pelna nazwa formatki); co sie nie zmiesci — „...” w ostatnim */
+   znakow: Info1, a reszta Info3, Info4, Info5 (Info2 — pelna nazwa formatki); co sie nie zmiesci — „...” w ostatnim.
+   Nazwa szafki dluzsza niz pole — skrot z „...” (pierwsza zawsze w Info1; audyt GPT N192: 60 znakow dawalo puste Info1
+   i urwany poczatek w Info3) */
 const kornerInfoSzafek = (szafki) => {
   const czesci = kornerTekst(szafki).split(/, /).filter(Boolean), pola = [""];
   czesci.forEach((c) => { const n = pola.length - 1, t = pola[n] ? `${pola[n]}, ${c}` : c;
-    if (t.length <= KORNER_INFO) pola[n] = t; else pola.push(c.slice(0, KORNER_INFO)); });
+    if (t.length <= KORNER_INFO) pola[n] = t; else if (!pola[n]) pola[n] = kornerSkrot(c, KORNER_INFO); else pola.push(kornerSkrot(c, KORNER_INFO)); });
   if (pola.length > 4) pola.splice(3, pola.length - 3, kornerSkrot(pola.slice(3).join(", "), KORNER_INFO));
   return pola;
 };
@@ -17577,10 +17603,12 @@ const kornerPlyty = (wiersze, kody = {}) => {
   wiersze.forEach((w) => {
     if (!m.has(w.matId)) {
       const z = (kody || {})[w.matId] || {}, d = w.kornerDom || {};
-      // pole pokazuje kod wpisany, a gdy pusty — domyslny (z dopiskiem „domyślny”)
+      /* pole pokazuje kod wpisany, a gdy pusty — domyslny (z dopiskiem „domyślny”); „pusty” jak w pliku: po `kornerKod`
+         (same spacje — tez domyslny; audyt GPT N193: panel ostrzegal o braku kodu, a CSV mial domyslny) */
+      const wpK = !!kornerKod(z.kod), wpO = !!kornerKod(z.obrzeze);
       m.set(w.matId, { matId: w.matId, matName: w.matName, matKey: w.matKey, kolor: w.matColor || null, szt: 0, okl: false,
-        plik: kornerWPliku(kody, w), kod: z.kod || d.kod || "", obrzeze: z.obrzeze || d.obrzeze || "",
-        domKod: !z.kod && !!d.kod, domObrzeze: !z.obrzeze && !!d.obrzeze });
+        plik: kornerWPliku(kody, w), kod: (wpK ? z.kod : d.kod) || "", obrzeze: (wpO ? z.obrzeze : d.obrzeze) || "",
+        domKod: !wpK && !!d.kod, domObrzeze: !wpO && !!d.obrzeze });
     }
     const g = m.get(w.matId);
     g.szt += w.qty;
@@ -17705,7 +17733,8 @@ const KornerPanel = ({ wiersze, kody, onKod, nazwa, zakres }) => {
       {u.obrobka.length > 0 && (
         <p data-el="korner-obrobka" className="mb-2 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
           ⚠ {u.obrobka.length} {plural(u.obrobka.length, "formatka ma", "formatki mają", "formatek ma")} wycięcie albo otwór — Korner tnie sam prostokąt,
-          a opis wycięcia jest tylko w Info2 (w Kornerze niewidoczne). Wycięcie zrób ręcznie albo dopisz je w uwagach zamówienia w Kornerze:
+          a opis wycięcia jest tylko w Info2 (w Kornerze niewidoczne). Wycięcie robisz ręcznie przy montażu — wymiar i położenie są
+          w zestawieniu PDF (plik dla Kornera jest tylko do cięcia i oklejania prostokątów):
           {" "}{u.obrobka.map((x) => `${x.name} ${fmt(x.a)} × ${fmt(x.b)} (${x.szafki})`).join("; ")}.
         </p>
       )}
@@ -18933,8 +18962,17 @@ const projectStore = (() => {
     async set(key, value) {
       localStorage.setItem(key, value);
     },
+    /* od razu, bez czekania — przy zamykaniu / odswiezaniu strony (`pagehide`) obietnica moglaby nie zdazyc
+       (audyt GPT N191); `window.storage` w artefakcie tego nie ma — tam zapis jest asynchroniczny */
+    getTeraz(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    },
+    setTeraz(key, value) {
+      localStorage.setItem(key, value);
+    },
   };
 })();
+const KLUCZ_PROJEKTU = "szafki:projekt";
 
 /* ---------- rozkrój formatek na arkuszach ----------
    Ciecie gilotynowe: kazde ciecie przechodzi przez caly pozostaly kawalek.
@@ -28057,6 +28095,14 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const wolneSk = samaSzafka ? [{ it: aktIt, i: project.active }] : wolne;
   // wysokosc sciany na rysunku = wysokosc pomieszczenia ciagu (`run.ceiling`), gdy podana; inaczej 300 mm nad szafkami
   const scianaH = Math.max(0, ...rysowane.map((r) => Number(r.ceiling) || 0)) || null;
+  /* „Dopasuj” (audyt GPT N196: przy 1440 × 950 dol rysunku wypadal 258 px pod oknem): skala z wymiarow szafek nie zna napisow
+     i odstepow — widok z gory liczyl sie stale jako 900 mm, a napisy wymiarow po jego lewej (maja staly rozmiar na ekranie)
+     poszerzaly go. Po narysowaniu mierzymy, ile rysunek wystaje poza okno, i zmniejszamy skale (`dopKor`), az sie zmiesci —
+     kilka krokow, bo napisy nie maleja razem z rysunkiem. Liczone przy 100 %; − / + dzialaja od tej podstawy. */
+  const [dopKor, setDopKor] = useState(1);
+  const dopKroki = useRef(0);
+  const dopKlucz = [skalaKlucz, zoomM.pow, plotnoW, plotnoH, oknoH, lg, pelny, samaSzafka, widokM, rodzaj, scianaH, project.items.length, JSON.stringify(przel)].join("|");
+  useEffect(() => { dopKroki.current = 0; setDopKor(1); }, [dopKlucz]);
   const skala = useMemo(() => {
     const zWolnych = samaSzafka || !rysowane.length;
     const full = projectLayout(project);
@@ -28071,8 +28117,19 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const scDo = Lw && Lw.walls.length === 1 && rodzaj !== "wolnostojaca" ? Math.max(0, ...groups.map((g) => runWallW(project, g.run) || 0)) : 0;
     const szer = zWolnych ? wolneSk.reduce((a, { it }) => a + (it.cab.W || 0) + 200, -200) + 80 : Math.max(1, Lw.elevTotal, scDo) + 80;
     const wys = Math.max(top, zWolnych || rodzaj === "wolnostojaca" ? 0 : scianaH || top + 300) + 80 + (przel.zgory && !samaSzafka ? 900 : 0);
-    return Math.max(0.05, Math.min(2, (plotnoW - 4) / szer, (wysR - 55) / wys) * zoomM.z);
-  }, [project, skalaKlucz, oknoH, plotnoW, plotnoH, lg, zoomM.pow, zoomM.z, pelny, przel.zgory, samaSzafka, wolne.length, project.active, rodzaj, scianaH]);
+    return Math.max(0.05, Math.min(2, (plotnoW - 4) / szer, (wysR - 55) / wys) * dopKor * zoomM.z);
+  }, [project, skalaKlucz, oknoH, plotnoW, plotnoH, lg, zoomM.pow, zoomM.z, pelny, przel.zgory, samaSzafka, wolne.length, project.active, rodzaj, scianaH, dopKor]);
+  useEffect(() => {
+    const el = plotno.current;
+    if (!el || zoomM.pow || zoomM.z !== 1 || !(skala > 0) || dopKroki.current >= 6) return;
+    // okno rysunku: na szerokim ekranie i w pelnym ekranie — zmierzone; waskie (rysunek w toku strony) — jak w skali
+    const dostW = el.clientWidth, dostH = lg || pelny ? el.clientHeight : oknoH - 175;
+    const sw = el.scrollWidth, sh = el.scrollHeight;
+    if (!(dostW > 50 && dostH > 50) || (sw <= dostW + 2 && sh <= dostH + 2)) return;
+    dopKroki.current += 1;
+    const f = Math.min(dostW / sw, dostH / sh);
+    setDopKor((k) => Math.max(0.1, k * f * 0.99));
+  });
   // Ctrl + kolko nad rysunkiem: przyblizanie w miejscu kursora (jak w trybie technicznym)
   const zoomRefM = useRef(zoomM); zoomRefM.current = zoomM;
   const poZoomie = useRef(null);
@@ -29541,10 +29598,66 @@ export default function App() {
     return () => cancelAnimationFrame(id);
   }, [printing]);
 
+  /* Zapis w przegladarce — zabezpieczenia (audyt GPT N191, N194):
+     - `zapisOstatni` — tekst, ktory ta karta ostatnio wczytala albo zapisala. Przed zapisem porownujemy go z tym, co lezy
+       w pamieci przegladarki: inny = zapisala go w miedzyczasie inna karta — nie nadpisujemy po cichu, tylko pytamy
+       (`konfliktZapisu`: „Wczytaj wersję z innej karty” / „Zapisz moją wersję”). N194: karta B ze stara nazwa zapisywala
+       zmiane sciany i kasowala nazwe zapisana w A.
+     - `zapisCzeka` — tekst czekajacy na autozapis (800 ms). Przy zamykaniu / odswiezaniu strony (`pagehide`) i przy
+       przejsciu do innej karty (`visibilitychange`) zapisujemy go od razu (N191: F5 tuz po zmianie gubil ja).
+     - inna karta zapisala (zdarzenie `storage`; w artefakcie — sprawdzenie przy powrocie do karty): bez czekajacej zmiany
+       ta karta wczytuje jej wersje (Cofnij wraca do poprzedniej), z czekajaca — to samo pytanie. */
+  const zapisOstatni = useRef(undefined);   // undefined = jeszcze nie wczytano
+  const zapisCzeka = useRef(null);
+  const zapisZInnej = useRef(null);         // projekt wczytany z innej karty — nie zapisujemy go z powrotem
+  const [konfliktZapisu, setKonfliktZapisu] = useState(null);   // { value } — wersja zapisana w innej karcie
+  const godzina = () => new Date().toLocaleTimeString("pl-PL");
+  const zapiszTeraz = useCallback(async (mimoInnej = false) => {
+    const json = zapisCzeka.current;
+    if (json == null) return;
+    try {
+      const r = await projectStore.get(KLUCZ_PROJEKTU);
+      const jest = r ? r.value : null;
+      if (!mimoInnej && zapisOstatni.current !== undefined && jest !== zapisOstatni.current && jest !== json) {
+        setKonfliktZapisu({ value: jest });
+        setSaved("niezapisane — projekt zmieniony w innej karcie");
+        return;
+      }
+      await projectStore.set(KLUCZ_PROJEKTU, json);
+      zapisOstatni.current = json;
+      if (zapisCzeka.current === json) zapisCzeka.current = null;
+      setKonfliktZapisu(null);
+      setSaved("zapisano " + godzina());
+    } catch (e) {
+      setSaved("nie udało się zapisać");
+    }
+  }, []);
+  const wczytajZInnejKarty = useCallback((value) => {
+    let proj = null;
+    try { proj = value ? naprawProjekt(loadProject(JSON.parse(value))) : null; } catch (e) { proj = null; }
+    zapisOstatni.current = value;
+    zapisCzeka.current = null;
+    setKonfliktZapisu(null);
+    if (!proj) return;
+    setProjectRaw((prev) => {
+      const h = histRef.current;
+      h.past.push(prev);
+      if (h.past.length > 60) h.past.shift();
+      h.future = [];
+      setHistLen({ undo: h.past.length, redo: 0 });
+      // ta sama liczba szafek — zostaje szafka, ktora ta karta ogladala
+      const nowy = prev.items.length === proj.items.length && prev.active !== proj.active ? { ...proj, active: prev.active } : proj;
+      zapisZInnej.current = nowy;
+      return nowy;
+    });
+    setSaved("wczytano zmiany z innej karty " + godzina());
+  }, []);
+
   useEffect(() => {
     (async () => {
       try {
-        const r = await projectStore.get("szafki:projekt");
+        const r = await projectStore.get(KLUCZ_PROJEKTU);
+        zapisOstatni.current = r ? r.value : null;
         if (r) {
           const d = JSON.parse(r.value);
           const proj = naprawProjekt(loadProject(d));
@@ -29563,19 +29676,53 @@ export default function App() {
 
   useEffect(() => {
     if (!loaded) return;
-    const id = setTimeout(async () => {
-      try {
-        await projectStore.set(
-          "szafki:projekt",
-          JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active })
-        );
-        setSaved("zapisano " + new Date().toLocaleTimeString("pl-PL"));
-      } catch (e) {
-        setSaved("nie udało się zapisać");
-      }
-    }, 800);
+    if (zapisZInnej.current === project) { zapisCzeka.current = null; return; }
+    const json = projektDoZapisu(project);
+    if (json === zapisOstatni.current) { zapisCzeka.current = null; return; }
+    zapisCzeka.current = json;
+    const id = setTimeout(() => { zapiszTeraz(); }, 800);
     return () => clearTimeout(id);
-  }, [project, loaded]);
+  }, [project, loaded, zapiszTeraz]);
+
+  // odswiezenie / zamkniecie strony i przejscie do innej karty — czekajaca zmiana od razu; inna karta zapisala — jej wersja
+  useEffect(() => {
+    if (!loaded) return;
+    const naWyjscie = () => {
+      const json = zapisCzeka.current;
+      if (json == null) return;
+      if (typeof projectStore.setTeraz === "function") {
+        try {
+          // tylko gdy nikt inny nie zapisal w miedzyczasie (inaczej pytanie zostaje — nie nadpisujemy po cichu)
+          if (projectStore.getTeraz(KLUCZ_PROJEKTU) !== zapisOstatni.current) return;
+          projectStore.setTeraz(KLUCZ_PROJEKTU, json);
+          zapisOstatni.current = json;
+          zapisCzeka.current = null;
+        } catch (e) { /* pelna pamiec — zostaje zwykly autozapis */ }
+      } else zapiszTeraz();
+    };
+    const zInnej = (value) => {
+      if (value === zapisOstatni.current) return;
+      if (zapisCzeka.current != null) {
+        setKonfliktZapisu({ value });
+        setSaved("niezapisane — projekt zmieniony w innej karcie");
+      } else wczytajZInnejKarty(value);
+    };
+    const onStorage = (e) => { if (e.key === KLUCZ_PROJEKTU) zInnej(e.newValue); };
+    const onWidok = async () => {
+      if (document.visibilityState === "hidden") { naWyjscie(); return; }
+      // artefakt (`window.storage`) nie daje zdarzenia `storage` — sprawdzamy przy powrocie do karty
+      if (typeof projectStore.getTeraz === "function") return;
+      try { const r = await projectStore.get(KLUCZ_PROJEKTU); zInnej(r ? r.value : null); } catch (e) { /* bez zmian */ }
+    };
+    window.addEventListener("pagehide", naWyjscie);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", onWidok);
+    return () => {
+      window.removeEventListener("pagehide", naWyjscie);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onWidok);
+    };
+  }, [loaded, zapiszTeraz, wczytajZInnejKarty]);
 
   /* Szafka narozna liczy sie z kontekstem rogu — bez niego jej wzmocnienia
      bylyby dluzsze niz lico, ktore im zostaje. */
@@ -32820,6 +32967,17 @@ export default function App() {
             ))}
           </div>
           <span className="font-mono text-xs text-stone-400">{saved}</span>
+          {konfliktZapisu && (
+            <span data-el="konflikt-zapisu" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+              ⚠ Projekt zmieniono w innej karcie przeglądarki — ostatnie zmiany z tej karty nie są zapisane.
+              <button data-el="konflikt-wczytaj" onClick={() => wczytajZInnejKarty(konfliktZapisu.value)}
+                title="Twoje zmiany z tej karty wróci przycisk Cofnij"
+                className="rounded bg-teal-700 px-2 py-0.5 font-medium text-white hover:bg-teal-800">Wczytaj wersję z innej karty</button>
+              <button data-el="konflikt-zachowaj" onClick={() => { zapisCzeka.current = projektDoZapisu(project); zapiszTeraz(true); }}
+                title="Zmiany zapisane w innej karcie przepadną"
+                className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Zapisz moją wersję</button>
+            </span>
+          )}
           <div className="flex items-center gap-1">
             <button onClick={undo} disabled={!histLen.undo}
               title="Cofnij (Ctrl+Z)"

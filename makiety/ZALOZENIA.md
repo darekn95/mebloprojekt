@@ -55,6 +55,8 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Założenie | Stan |
 |---|---|
 | „Z góry” + „Z przodu” razem; Z boku, 3D, 45° | jest |
+| „Dopasuj” — cały rysunek w oknie, także „Z góry” + „Z przodu” razem (z napisami wymiarów) | poprawione 05.12 — audyt GPT N196 (`audytgpt16`: 1440 × 950, 1280 × 720, 1024 × 700) |
+| „Z boku” ciągu: nazwy szafek czytelne, bez nachodzenia (szafki tej samej wysokości, różnej głębokości) | poprawione 05.12 — audyt GPT N195 (`audytgpt16`, też technicznym) |
 | Maskownica boku „do lica frontów” w rzucie z góry: napis „gł. 620 (600 + 20)”, uchwyt głębokości i ramka zaznaczenia przy przedniej krawędzi płyty (nie na linii korpusu) | poprawione 26.11 (zgłoszenie użytkownika; `lakier`) |
 | Wyrównanie szafek o różnej głębokości w zakładce Ciąg: korpusy w linii / fronty w linii (bez uskoku przy wpuszczanych) / plecy przy ścianie | 01.12 — decyzja użytkownika (`wyrownanie`) |
 | Maskownica boku domyślnie do lica korpusu („gł. 600”), „do lica frontów” do wyboru w karcie (zakładka Szafka i Wzmocnienia) | 01.12 — decyzja użytkownika (`lakier`) |

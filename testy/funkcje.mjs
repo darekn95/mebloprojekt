@@ -2092,6 +2092,18 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   ok('długa lista szafek: kawałki ≤ 50 znaków, cięte na przecinkach, najwyżej 4 pola', inf.length >= 2 && inf.length <= 4 && inf.every((x) => x.length <= 50) && inf[0].startsWith('Szafka 1, Szafka 2') && !inf[0].endsWith(','), JSON.stringify(inf));
   const r = G.kornerCsv([{ ...W[0], szafki: dl }], {}).split(';');
   ok('w wierszu: Info1 = początek listy, Info3 = dalszy ciąg (Info2 wolne dla długiej nazwy)', r[16] === inf[0] && r[17] === '' && r[18] === inf[1] && r.length === 28, JSON.stringify(r.slice(16, 21)));
+  // audyt GPT N192: jedna dluga nazwa szafki — Info1 puste, urwany poczatek w Info3 (regresja z #46)
+  // 60 znakow — nazwa z audytu; 49 / 50 / 51 — bez spacji na koncu (tekst do Kornera jest przyciety)
+  const nz = (n) => (n === 60 ? 'Szafka pod umywalkę obok pralki z koszem i dwiema szufladami' : 'Szafka pod umywalkę ' + 'ł'.repeat(n - 20));
+  const i49 = G.kornerInfoSzafek(nz(49)), i50 = G.kornerInfoSzafek(nz(50)), i51 = G.kornerInfoSzafek(nz(51)), i60 = G.kornerInfoSzafek(nz(60));
+  ok('N192: nazwa szafki 49 i 50 znaków — cała w Info1; 51 i 60 — skrót z „...” w Info1 (≤ 50), nic w Info3',
+    i49.length === 1 && i49[0] === nz(49) && i50.length === 1 && i50[0] === nz(50)
+    && [i51, i60].every((x) => x.length === 1 && x[0].length <= 50 && x[0].endsWith('...') && x[0].startsWith('Szafka pod umywalkę')), JSON.stringify([i51, i60]));
+  const i60l = G.kornerInfoSzafek(`${nz(60)}, Szafka 2, ${nz(55)}`);
+  ok('N192: lista z długimi nazwami — Info1 zaczyna się od pierwszej szafki, każde pole ≤ 50, skróty z „...”',
+    i60l[0].startsWith('Szafka pod umywalkę') && i60l[0].endsWith('...') && i60l.every((x) => x.length <= 50) && i60l.some((x) => x.includes('Szafka 2')), JSON.stringify(i60l));
+  const r60 = G.kornerCsv([{ ...W[0], szafki: nz(60) }], {}).split(';');
+  ok('N192: w wierszu CSV Info1 = skrót nazwy, Info3 puste', r60[16] === i60[0] && r60[18] === '', JSON.stringify(r60.slice(16, 21)));
   ok('obróbka: formatka z otworem albo „wycięcie” w nazwie trafia do uwagi', G.kornerUwagi([{ ...W[0], otwory: [{ u: 1, v: 1, du: 5, dv: 5 }] }, { ...W[1], name: 'Półka — wycięcie 100 × 50' , matKey: 'board' }], { B: { plik: true } }).obrobka.length === 2);
   // domyslne kody (uzytkownik 2026-12-04: „domyślna biały mat” — WDCWIOLAM0263)
   const bialy = { name: 'Płyta', color: '#E8E6E1', thickness: 18 };
@@ -2120,6 +2132,14 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   ok('tekst: bez wpisanego kodu — domyślny kod płyty i obrzeża', G.kornerCsv(WD, {}).startsWith('WDCWIOLAM0263;720.4;560;2;Bok;SIGOBRABS1260;;SIGOBRABS1260;SIGOBRABS1260;'), G.kornerCsv(WD, {}));
   ok('tekst: kod wpisany w panelu ma pierwszeństwo przed domyślnym', G.kornerCsv(WD, { P: { kod: 'inny1', obrzeze: 'obr2' } }).startsWith('INNY1;720.4;560;2;Bok;OBR2;;OBR2;OBR2;'));
   ok('uwagi: z domyślnym kodem płyta nie jest „bez kodu”', G.kornerUwagi(WD, {}).bezKodu.length === 0 && G.kornerUwagi(WD, {}).bezObrzeza.length === 0);
+  // audyt GPT N193: same spacje w polu kodu — panel ostrzegal o braku, CSV mial domyslny; ta sama regula wszedzie
+  const sp = { P: { kod: '   ', obrzeze: ' ' } };
+  ok('N193: kod z samych spacji = pusty — w pliku domyślny, w uwagach bez „bez kodu”, w tabeli domyślny z dopiskiem',
+    G.kornerCsv(WD, sp).startsWith('WDCWIOLAM0263;720.4;560;2;Bok;SIGOBRABS1260;') && G.kornerUwagi(WD, sp).bezKodu.length === 0 && G.kornerUwagi(WD, sp).bezObrzeza.length === 0,
+    JSON.stringify(G.kornerUwagi(WD, sp).bezKodu));
+  ok('N193: płyta bez domyślnego + same spacje — „bez kodu” i nazwa w pliku; własny kod — bez uwagi',
+    G.kornerUwagi(W.slice(0, 1), sp).bezKodu.length === 1 && G.kornerCsv(W.slice(0, 1), sp).startsWith('Płyta Biały;')
+    && G.kornerUwagi(W.slice(0, 1), { P: { kod: 'k9', obrzeze: 'o9' } }).bezKodu.length === 0);
   const u = G.kornerUwagi(W, { B: { plik: true } });
   ok('uwagi: płyty bez kodu, bez kodu obrzeża, długa nazwa', u.bezKodu.length === 2 && u.bezObrzeza.length === 2 && u.dlugie.length === 1 && u.wierszy === 2 && u.sztuk === 3);
   const P = G.loadProject({ items: [{ cab: { name: 'A', W: 600, H: 720, D: 560 } }], korner: { 'x|y': { kod: ' K1 ', obrzeze: '', plik: false }, zle: 5 } });

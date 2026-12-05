@@ -44,7 +44,10 @@ Wybór pamięta przeglądarka; nowy użytkownik zaczyna w trybie technicznym.
   - **przybliżanie** (użytkownik 2026-11-09: „powiększ jako domyślny … jak w technicznym większe powiększenie,
     dopasowanie i pełny ekran”): „Powiększ” (przełącznik, **domyślnie włączony**) — widok z przodu na wysokość okna,
     przewijany w bok i w dół; „− 100 % +” — dalsze kroki jak w trybie technicznym (do 400 %), Ctrl + kółko nad
-    rysunkiem przybliża w miejscu kursora; „Dopasuj” — cały rysunek w oknie (bez „Powiększ”, 100 %); „Pełny ekran” —
+    rysunkiem przybliża w miejscu kursora; „Dopasuj” — cały rysunek w oknie (bez „Powiększ”, 100 %) — razem z widokiem z góry,
+    napisami wymiarów i podpisami: po narysowaniu program mierzy, ile wystaje poza okno, i zmniejsza skalę, aż się zmieści
+    (`dopKor`; audyt GPT N196 — przy 1440 × 950 dół wypadał 258 px pod oknem, bo widok z góry liczył się na stałe jako 900 mm);
+    „Pełny ekran” —
     rysunek na całe okno, Esc zamyka. Pamięta przeglądarka (`mp-mak-zoom`).
     Przybliżanie działa w każdym widoku, także „Tylko zaznaczona szafka”.
   - szafka wolnostojąca z cokołem pod korpusem — cokół narysowany pod nią (zasłania nóżki za nim); drążek
@@ -621,6 +624,8 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
 - **Klik w widokach podglądu** (2026-11-12: „na widoku 45 stopni nie da się zaznaczyć szafki”, „klikalność szafek poza 3D”):
   z boku, z góry i 45° klik w szafkę ją zaznacza (45° — obrys bryły na zielono, każda ściana bryły ma numer szafki;
   z boku — profil wspólny dla kilku szafek: kolejny klik zaznacza następną), klik obok nie zdejmuje zaznaczenia;
+  podpisy profili z boku leżą nad profilami, a podpis, który nachodziłby na inny, schodzi linię niżej (`podpisyBoku`; audyt GPT N195
+  — szafki tej samej wysokości o różnej głębokości pisały nazwy w jednej linii); tak samo w technicznym;
   w 3D (obracanym) — bez zaznaczania. W widokach podglądu nie ma przeciągania (zmiany — w widoku „Z przodu”).
 - **Wyposażenie we wszystkich widokach**: 45° i 3D — płyta (ciemne szkło, pola grzewcze jako kwadraty, kaseta pod blatem),
   zlew (rant, komory, bateria), sprzęt na blacie, sprzęt w słupku; z boku — sprzęt w słupku (bryła i front), szkło płyty i
