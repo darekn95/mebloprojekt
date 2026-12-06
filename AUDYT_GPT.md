@@ -142,7 +142,11 @@
 
 **Odtworzenie i wynik:** W obu lokalnych buildach, Chromium z ustawieniem pl-PL: Techniczny → Wycena, cena jednostkowa „Formatowanie płyty”, 2 arkusze. Wpisz po kolei znaki `3,50`. Pole zostawia `350`, a wycena daje 700 zł. Kontrola `3.50` daje 7 zł, analogicznie `1,25` zmienia się w `125`. Nie sprawdzono innych przeglądarek.
 
-**Sugestia dla Claude’a:** Obsłużyć przecinek jako separator dziesiętny lub odrzucić wpis z jasną informacją; nie usuwać separatora i nie liczyć ceny 100 razy większej.
+**Decyzja użytkownika (2026-12-06):** Dla Korner Go „Formatowanie płyty” to stała stawka z cennika Kornera za pełny arkusz, nie koszt za formatkę ani pole do ręcznego wpisania przez użytkownika. Wycena oblicza liczbę arkuszy × stawka, pokazuje stawkę i kwotę, bez pola edycji. Koszt płyty, okleiny i usługi oklejania wykazywać osobno.
+
+**Sprawdzenie w Korner Go:** Śnieżna Biel 18 mm, WDCWIOLAM0263, bez oklejania; pozycja KORUSLFOR0011: 42,00 zł netto / 51,66 zł brutto za arkusz. Pięć formatek 1000 × 850 mm: 1 arkusz → 51,66 zł brutto; dziesięć: 2 arkusze → 103,32 zł brutto. To potwierdzona stawka w tej próbie na tę datę, nie deklaracja dla wszystkich materiałów. Cena surowego arkusza była osobnym wierszem.
+
+**Sugestia dla Claude’a:** Stawkę formatowania pobierać z cennika Kornera używanego w wycenie, nie z pola ręcznego; pokazywać liczbę arkuszy i spójną podstawę netto/brutto. Test odbioru na 1 i 2 arkuszach według powyższych kwot. Dla innych cen, które rzeczywiście są ręcznie edytowalne, zachować test błędu przecinka: `3,50` nie może stać się `350`; poprawnie rozpoznać separator albo pokazać błąd wpisu.
 
 ---
 
