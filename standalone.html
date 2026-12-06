@@ -5109,7 +5109,7 @@ function computeGeoLiczy(cab, mat, ctx) {
          blatu. Tego nikt dotad nie zglaszal (analiza 2026-10-04). */
       if (lv.i === levels.length - 1 && !hasTop && !(c.rails || []).some((r) => r.y1 >= lv.y1 - 1))
         add("warn", `${where}: nad tą kolumną nie ma wieńca ani wzmocnienia — korpus jest od góry otwarty, nic nie trzyma boków i nie ma do czego przykręcić blatu.|parablat:${lv.i}:${j}:${paraArg}`);
-      const wLicu = (c.rails || []).filter((r) => r.orient !== "vertical" && !r.przyTyle && r.z0 < tf);
+      const wLicu = (c.rails || []).filter((r) => r.orient !== "vertical" && r.z0 < tf);   // po polozeniu, nie bazie wpisu (N336)
       const srodekPoz = (lv.y0 + lv.y1) / 2;
       const insLo = Math.max(lv.y0 + g.inset, ...wLicu.filter((r) => r.y0 < srodekPoz).map((r) => r.y1 + g.inset));
       const insHi = Math.min(lv.y1 - g.inset, ...wLicu.filter((r) => r.y0 >= srodekPoz).map((r) => r.y0 - g.inset));
@@ -5589,7 +5589,9 @@ function computeGeoLiczy(cab, mat, ctx) {
                  przy plecach (szafka pod blatem) jest 500 mm dalej. Liczone wszystkie
                  przesuwaly gorny zawias z 614 na 560 w kazdej szafce pod blatem
                  (audyt macierzowy 2026-10-04). */
-              ...(c.rails || []).filter((r) => !r.przyTyle && r.z0 < 100)
+              /* po polozeniu (z0), nie po tym, od ktorej strony wpisano — „520 od tyłu” w korpusie 560 stoi 22 mm od lica
+                 i zawias je omija tak samo jak „22 od lica” (audyt GPT N336) */
+              ...(c.rails || []).filter((r) => r.z0 < 100)
                 .map((r) => ({ y0: r.y0, y1: r.y1, what: "wzmocnieniem" })),
             ];
             // zawias siedzi w swietle kolumny, przy licu tego, co go niesie:
@@ -5946,7 +5948,10 @@ function computeGeoLiczy(cab, mat, ctx) {
           add("warn", `${where2}: bok ${fmt(hBok)} mm wystaje ${fmt(hBok - bokPodFrontem)} mm ponad front obniżony podfrezem — widać go w szczelinie nad frontem.`
             + (bokPodFrontem >= DXS.minTyl + DS.bokPodDnem ? `|fixh:${lv.i}:${j}:${i}:${bokPodFrontem}` : ""));
         // wzmocnienie przy plecach na wysokosci skrzynki skraca prowadnice (4 mm luzu)
-        const zaSkrzynka = (c.rails || []).filter((r) => r.z0 > 0 && r.y0 < goraBoku && r.y1 > railY0 && wPasie(r));
+        /* takze wzmocnienie na samym licu (z0 = 0), gdy schodzi ponizej spodu skrzynki — dotad pomijane, wiec szuflada
+           „przechodzila” przez nie i dostawala podpowiedz dluzszej NL (audyt GPT N363). Na licu nad spodem skrzynki (np. pod
+           blatem) zostaje „sufitem” drogi szuflady (`nadSzuflada` nizej — nizszy bok). */
+        const zaSkrzynka = (c.rails || []).filter((r) => (r.z0 > 0 || r.y0 < railY0) && r.y0 < goraBoku && r.y1 > railY0 && wPasie(r));
         const limTyl = zaSkrzynka.length ? Math.min(...zaSkrzynka.map((r) => r.z0)) : null;
         const nlTyl = limTyl === null ? null : ([...NLD].reverse().find((v) => v + 4 + dIE <= limTyl) ?? null);
         const nlMaxTu = nlPrzedElementem(limTyl === null ? colMaxDxs
@@ -5960,11 +5965,12 @@ function computeGeoLiczy(cab, mat, ctx) {
           add("error", `${where2}: prowadnice NL ${nl} — nie ma takiej długości w DXS-3D (${NLD.join(", ")}).`
             + (zTabeli ? `|fixnl:${lv.i}:${j}:${i}:${zTabeli}` : ""));
         }
-        if (nl === null && colMaxDxs !== null && limTyl !== null)
-          add("error", `${where2}: nie mieści się żadna prowadnica — wzmocnienie przy plecach stoi ${fmt(limTyl)} mm od lica, `
+        // miejsce wzmocnienia z odleglosci od lica, nie „przy plecach” na sztywno (N363: przy 1 mm od lica tez mowilo „przy plecach”)
+        if (colMaxDxs !== null && limTyl !== null && (nl === null || nlTyl === null))
+          add("error", `${where2}: nie mieści się żadna prowadnica — wzmocnienie na wysokości skrzynki stoi ${fmt(limTyl)} mm od lica, `
             + `a najkrótsza NL ${NLD[0]} potrzebuje ${fmt(NLD[0] + 4 + dIE)} mm. Odsuń wzmocnienie dalej, przenieś je wyżej albo przesuń szufladę.`);
-        if (nl !== null && limTyl !== null && nl + 4 + dIE > limTyl)
-          add("error", `${where2}: NL ${nl} wjeżdża tyłem skrzynki we wzmocnienie przy plecach — do niego jest ${fmt(limTyl)} mm od lica.`
+        else if (nl !== null && limTyl !== null && nl + 4 + dIE > limTyl)
+          add("error", `${where2}: NL ${nl} wjeżdża tyłem skrzynki we wzmocnienie ${2 * limTyl > carcassDepth ? "przy plecach" : "w przedniej części korpusu"} — do niego jest ${fmt(limTyl)} mm od lica.`
             + (nlTyl ? `|fixnl:${lv.i}:${j}:${i}:${nlTyl}` : ""));
         if (nl !== null) {
           const need = nl + DXS.zaTylem + dIE;
@@ -6130,7 +6136,7 @@ function computeGeoLiczy(cab, mat, ctx) {
            w nie tylem (audyt szuflad 2026-10-04). Automatyczna NL bierze
            najdluzsza, ktora przed nim sie konczy (4 mm luzu, jak przy innych
            przeszkodach z tylu). */
-        const zaSkrzynka = (c.rails || []).filter((r) => r.z0 > 0 && r.y0 < railY0 + BX.gora(hClass) && r.y1 > railY0
+        const zaSkrzynka = (c.rails || []).filter((r) => (r.z0 > 0 || r.y0 < railY0) && r.y0 < railY0 + BX.gora(hClass) && r.y1 > railY0   // na licu — gdy schodzi pod spod skrzynki (N363)
           && r.x1 > dsx0 && r.x0 < dsx1);
         const limTyl = zaSkrzynka.length ? Math.min(...zaSkrzynka.map((r) => r.z0)) : null;
         const nlTyl = limTyl === null ? null
@@ -6150,12 +6156,12 @@ function computeGeoLiczy(cab, mat, ctx) {
         /* Za skrzynka stoi cos tak blisko, ze nie wchodzi nawet najkrotsza
            prowadnica — dotad szuflada po cichu znikala z zamowienia (audyt GPT
            N68). Brak glebokosci calej kolumny zglasza `colNl === null` wyzej. */
-        if (nl === null && colNl !== null && limTyl !== null)
-          add("error", `${where}, szuflada ${i + 1}: nie mieści się żadna prowadnica — wzmocnienie przy plecach stoi ${fmt(limTyl)} mm od lica, `
+        if (colNl !== null && limTyl !== null && (nl === null || nlTyl === null))
+          add("error", `${where}, szuflada ${i + 1}: nie mieści się żadna prowadnica — wzmocnienie na wysokości skrzynki stoi ${fmt(limTyl)} mm od lica, `
             + `a najkrótsza NL ${BX.nl[0]} potrzebuje ${fmt(BX.nl[0] + 4 + dInsetExtra)} mm. Odsuń wzmocnienie dalej, przenieś je wyżej albo przesuń szufladę.`);
-        if (nl !== null && limTyl !== null && nl + 4 + dInsetExtra > limTyl)
+        else if (nl !== null && limTyl !== null && nl + 4 + dInsetExtra > limTyl)
           add("error",
-            `${where}, szuflada ${i + 1}: NL ${nl} wjeżdża tyłem skrzynki we wzmocnienie przy plecach — do niego jest ${fmt(limTyl)} mm od lica.`
+            `${where}, szuflada ${i + 1}: NL ${nl} wjeżdża tyłem skrzynki we wzmocnienie ${2 * limTyl > carcassDepth ? "przy plecach" : "w przedniej części korpusu"} — do niego jest ${fmt(limTyl)} mm od lica.`
             + (nlTyl ? `|fixnl:${lv.i}:${j}:${i}:${nlTyl}` : ""));
         if (BX.sys === "tbx" && nl !== null && hClass === 79.5 && !TBX.nlN.includes(nl)) {
           const nN = [...TBX.nlN].reverse().find((v) => v <= nl) ?? TBX.nlN[0];

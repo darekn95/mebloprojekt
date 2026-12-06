@@ -2540,6 +2540,34 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const ok2 = G.scalOkucia([{ name: 'Podnośnik', model: 'A', qty: 1 }, { name: 'Podnośnik', model: 'B', qty: 1 }]);
     ok('N295: ten sam produkt, dwa modele — dwa wiersze', ok2.length === 2, JSON.stringify(ok2));
   }
+  console.log('\n== N336 / N363 — wzmocnienie przy licu: zawias i szuflada (projekty GPT, ODPOWIEDZI_GPT.md 2026-12-06) ==');
+  {
+    const M0 = G.defaultMaterials;
+    const szDrzwi = (rail) => G.computeGeo(G.migrateCab({ name: 'K', W: 580, H: 720, D: 560,
+      levels: [{ h: null, cols: [{ kind: 'doors', w: null, doors: 1, shelfTargets: [null], rails: [rail] }] }] }, M0), M0);
+    const zaw = (g) => JSON.stringify(g.drillPlan.filter((x) => x.panel === 'Bok lewy').flatMap((x) => x.rows.filter((r) => r.kind === 'zawias').map((r) => r.ys)));
+    const odTylu = szDrzwi({ orient: 'front', pos: 'bottom', h: 120, fromBack: true, atDepth: 520 });
+    const odLica = szDrzwi({ orient: 'front', pos: 'bottom', h: 120, atDepth: 22 });
+    ok('N336: „520 od tyłu” i „22 od lica” (to samo miejsce) — ten sam zawias 196 / 617', zaw(odTylu) === '[[196,617]]' && zaw(odLica) === zaw(odTylu), zaw(odTylu) + ' vs ' + zaw(odLica));
+    ok('N336: oba — ta sama uwaga „zawias przesunięty z 100 na 193”', [odTylu, odLica].every((g) => g.msgs.some((m) => /zawias przesunięty z 100 na 193 mm/.test(m.text))));
+    const tyl = szDrzwi({ orient: 'front', pos: 'bottom', h: 120, fromBack: true, atDepth: 0 });
+    ok('N336 kontrola: wzmocnienie naprawdę przy plecach — zawias zostaje 100 mm (oś 103)', zaw(tyl) === '[[103,617]]', zaw(tyl));
+    const szSzufl = (rail) => G.computeGeo(G.migrateCab({ name: 'K', W: 580, H: 420, D: 560,
+      levels: [{ h: null, cols: [{ kind: 'drawers', w: null, doors: 1, shelfTargets: [null], drawers: [{ system: 'dxs', h: 100, nl: 500 }], rails: [rail] }] }] }, M0), M0);
+    const txt = (g) => g.msgs.filter((m) => /szuflada 1/.test(m.text)).map((m) => m.level + ' ' + m.text).join(' // ');
+    for (const at of [0, 1]) {
+      const g = szSzufl({ orient: 'front', pos: 'bottom', h: 120, atDepth: at });
+      ok(`N363: DXS, wzmocnienie ${at} mm od lica na wysokości skrzynki — błąd „nie mieści się żadna prowadnica”, bez „przy plecach” i bez podpowiedzi dłuższej NL`,
+        g.msgs.some((m) => m.level === 'error' && new RegExp(`nie mieści się żadna prowadnica — wzmocnienie na wysokości skrzynki stoi ${at} mm od lica`).test(m.text))
+        && !/przy plecach|zmieści się głębsza/.test(txt(g)), txt(g));
+    }
+    const gT = szSzufl({ orient: 'front', pos: 'bottom', h: 120, fromBack: true, atDepth: 0 });
+    ok('N363 kontrola: wzmocnienie przy plecach (z0 524) — NL 500 wchodzi, bez błędu o wzmocnieniu', !gT.msgs.some((m) => m.level === 'error' && /wzmocnieni/.test(m.text) && /szuflada 1/.test(m.text)), txt(gT));
+    const gS = szSzufl({ orient: 'front', pos: 'bottom', h: 120, atDepth: 270 });
+    ok('N363: wzmocnienie 270 mm od lica (przednia połowa) — „wjeżdża … w przedniej części korpusu” z przyciskiem NL 250', gS.msgs.some((m) => m.level === 'error' && /NL 500 wjeżdża tyłem skrzynki we wzmocnienie w przedniej części korpusu — do niego jest 270 mm od lica\.\|fixnl:0:0:0:250$/.test(m.text)), txt(gS));
+    const gP = szSzufl({ orient: 'front', pos: 'bottom', h: 120, atDepth: 400 });
+    ok('N363: wzmocnienie 400 mm od lica (tylna połowa) — „przy plecach”, przycisk NL 350', gP.msgs.some((m) => m.level === 'error' && /we wzmocnienie przy plecach — do niego jest 400 mm od lica\.\|fixnl:0:0:0:350$/.test(m.text)), txt(gP));
+  }
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));
 }
