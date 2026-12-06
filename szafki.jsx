@@ -18151,8 +18151,10 @@ const kornerUwagi = (wiersze, kody = {}) => {
   return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
     dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0),
     // wyciecia i otwory: Korner tnie prostokat, opis ich jest tylko w Info2 (niewidoczne) — do obrobki recznej (sesja lokalna 2026-12-04)
-    // z danych formatki (otwory), nie z nazwy — „Maskownica otworu” 710 × 75 bez otworu dawala uwage (audyt GPT N280)
-    obrobka: w.filter((x) => x.otwory && x.otwory.length),
+    /* z danych formatki (otwory) albo z dopisku, ktory program sam daje formatce z wycieciem bez danych otworow (wyciecie narozne:
+       „Półka — wycięcie 100 × 50 w lewym tylnym rogu”) — nie z dowolnego slowa w nazwie: „Maskownica otworu” 710 × 75 bez otworu
+       dawala uwage (audyt GPT N280) */
+    obrobka: w.filter((x) => (x.otwory && x.otwory.length) || / — (wycięcie|otwór) /.test(x.name || "")),
     // listwy podzielone na odcinki (N207) — po jednej pozycji na nazwe
     odcinki: w.filter((x, i, t) => x.odcinki && t.findIndex((y) => y.odcinki && y.name === x.name && y.szafki === x.szafki) === i) };
 };
@@ -26701,10 +26703,11 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         const bezBl = !wsz.some((x) => blendaH(x.cab));
         /* ciag gorny nad dolnym nie zejdzie nizej niz blat dolnego (przeswit 0) — gdy i tak nie siegnie sufitu, przycisk przesuwal
            go na sam blat, a gora zostawala ponad sufitem (audyt GPT N312); zamiast niego napis, o ile szafki sa za wysokie */
-        const minY = run.wall ? Y - Math.round(run.clearance ?? 500) : 0;
-        if (nY < minY && nY !== Y) return [<span key="sufnie" data-el="mak-gorny-sufit-za-nisko" className="text-[11px] text-amber-700">
-          do sufitu ({fmt(suf)}) się nie da — szafki górne są o {fmt(minY - nY)} mm za wysokie{run.wall ? " nawet bez prześwitu nad blatem" : ""}</span>];
-        return [...(nY >= minY && nY !== Y ? [<Btn key="suf" el="mak-gorny-do-sufitu" onClick={() => ustaw(nY)}>do sufitu ({fmt(suf)}{bezBl ? "" : ", z blendą"})</Btn>] : []),
+        // ten sam rachunek ruchu co dialog dolu ciagu (`ruchDoluCiagu`, grupa „geometria zabudowy gornej”)
+        const rS = ruchDoluCiagu(project, run.id, nY - Y, true);
+        if (nY !== Y && rS.dy !== nY - Y) return [<span key="sufnie" data-el="mak-gorny-sufit-za-nisko" className="text-[11px] text-amber-700">
+          do sufitu ({fmt(suf)}) się nie da — szafki górne są o {fmt(Math.abs(nY - Y - rS.dy))} mm za wysokie ({rS.powod})</span>];
+        return [...(nY !== Y ? [<Btn key="suf" el="mak-gorny-do-sufitu" onClick={() => ustaw(nY)}>do sufitu ({fmt(suf)}{bezBl ? "" : ", z blendą"})</Btn>] : []),
           // korpus pod sufit z blenda (2026-11-15: zawieszki potrzebuja luzu nad szafka) — szafki nizej o 100, blenda do sufitu
           ...(bezBl ? [<Btn key="sufb" el="mak-gorny-do-sufitu-blenda" onClick={() => zmienProjekt((p) => gornyBlendaDoSufitu(p, run.id))}>do sufitu z blendą {fmt(BLENDA_DO_SUFITU)}</Btn>] : [])]; })()], "mak-gorny-dol-w");
   };
@@ -27916,6 +27919,38 @@ function MakWolneWSkali({ project, items, onPick, zazn, zCiagow, skala, przod = 
   );
 }
 
+/* Ruch dolu calego ciagu gornego (dialog po przeciagnieciu dolu szafki gornej) — audyt GPT N371, N372, grupa „geometria zabudowy
+   gornej”: JEDNO rzeczywiste przesuniecie po ograniczeniach, z ktorego ida polozenie, wysokosc szafek i tekst dialogu. Wczesniej
+   przeswit przycinal sie do 0, a wysokosc rosla o cale zadane `dy` („góra zostaje”, a gora szla 50 mm w gore), zas zbyt krotka szafka
+   odrzucala ruch dopiero po kliknieciu, bez slowa. Ograniczenia: dol nie nizej niz blat ciagu dolnego (przeswit 0) albo podloga
+   (ciag bez dolnego); przy „gora zostaje” zadna szafka ciagu nie krotsza niz GORNA_MIN_H.
+   `dy` > 0 — dol w gore. Zwraca { dy (rzeczywiste), zadane, powod (null — calosc wchodzi) }. */
+const GORNA_MIN_H = 250;
+const ruchDoluCiagu = (p, runId, dy0, przesun) => {
+  const run = (p.runs || []).find((r) => r.id === runId);
+  const zadane = Math.round(Number(dy0) || 0);
+  if (!run) return { dy: 0, zadane, powod: "nie ma tego ciągu" };
+  const Y = tierMountY(p, run);
+  const lo = run.wall ? -Math.max(0, Math.round(run.clearance ?? 500)) : -Math.max(0, Math.round(Y));
+  let hi = Infinity, krotka = null;
+  if (!przesun) p.items.forEach((x) => { if (x.runId !== run.id || x.cab.sprzetCiagu) return;
+    const h = Math.round(Number(x.cab.H) || 0) - GORNA_MIN_H; if (h < hi) { hi = h; krotka = x; } });
+  const dy = Math.max(lo, Math.min(hi, zadane));
+  const powod = dy === zadane ? null
+    : zadane < lo ? (run.wall ? `dół najniżej na blacie ciągu dolnego (prześwit 0) — o ${fmt(-lo)} mm` : `dół najniżej na podłodze — o ${fmt(-lo)} mm`)
+    : `„${((krotka && krotka.cab.name) || "").trim() || "szafka"}” ma ${fmt(Math.round(Number(krotka.cab.H) || 0))} mm, szafka górna najmniej ${GORNA_MIN_H} mm`;
+  return { dy: (przesun || dy * zadane > 0) ? dy : 0, zadane, powod };
+};
+// ten ruch w projekcie — polozenie (przeswit albo poziom montazu) i, przy „gora zostaje”, wysokosc szafek i ciagu o to samo `dy`
+const zastosujRuchDoluCiagu = (p, runId, dy, przesun) => {
+  const run = (p.runs || []).find((r) => r.id === runId); if (!run || !dy) return p;
+  const Y = tierMountY(p, run);
+  return { ...p,
+    runs: p.runs.map((r) => (r.id !== run.id ? r : { ...r, ...(r.wall ? { clearance: Math.max(0, Math.round((r.clearance ?? 500) + dy)) } : { mountY: Math.max(0, Math.round(Y + dy)) }),
+      ...(!przesun && r.H != null ? { H: Math.round(r.H - dy) } : {}) })),
+    items: przesun ? p.items : p.items.map((x) => (x.runId === run.id && !x.cab.sprzetCiagu ? { ...x, cab: { ...x.cab, H: Math.round(Number(x.cab.H) || 0) - dy } } : x)) };
+};
+
 /* Start nowego projektu (POMYSLY 2026-11-21, uzytkownik: „bardzo dobry pomysł z tym, co projektujesz na starcie”): „Co projektujesz?”
    — kuchnia / szafa w zabudowie / pokoj / pusta szafka; szerokosc i wysokosc sciany od razu w ciagu (dzialaja kontrole sufitu), pierwsza
    szafka ze wzoru palety w tym ciagu (kuchnia: dolna 2 drzwi pod blatem; szafa: szafa do zabudowy na cala sciane; pokoj: szafa
@@ -28057,18 +28092,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   };
   const zmienDolRef = useRef(zmienDol);
   zmienDolRef.current = zmienDol;
+  /* ten sam ruch, ktory dialog pokazal (`ruchDoluCiagu`) — liczony od nowa na biezacym projekcie, zeby zapis i tekst sie zgadzaly */
   const dolCiagu = (przesun) => {
     const q = pytDol; setPytDol(null); if (!q) return;
-    zmienProjekt((p) => {
-      const run = (p.runs || []).find((r) => r.id === q.run.id); if (!run) return p;
-      const Y = tierMountY(p, run), dy = q.dy;
-      const its = p.items.filter((x) => x.runId === run.id && !x.cab.sprzetCiagu);
-      if (Y + dy < 0 || (!przesun && its.some((x) => Math.round(Number(x.cab.H) || 0) - dy < 250))) return p;
-      return { ...p,
-        runs: p.runs.map((r) => (r.id !== run.id ? r : { ...r, ...(r.wall ? { clearance: Math.max(0, Math.round((r.clearance ?? 500) + dy)) } : { mountY: Math.round(Y + dy) }),
-          ...(!przesun && r.H != null ? { H: Math.round(r.H - dy) } : {}) })),
-        items: przesun ? p.items : p.items.map((x) => (x.runId === run.id && !x.cab.sprzetCiagu ? { ...x, cab: { ...x.cab, H: Math.round(Number(x.cab.H) || 0) - dy } } : x)) };
-    });
+    zmienProjekt((p) => { const r = ruchDoluCiagu(p, q.run.id, q.dy, przesun); return r.dy ? zastosujRuchDoluCiagu(p, q.run.id, r.dy, przesun) : p; });
   };
   const wysDla = (ids) => {
     const { idx, stara, nowa } = pytWys;
@@ -29608,6 +29635,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         );
       })()}
       {pytDol && (() => { const q = pytDol, n = fmt(Math.abs(q.dy)), gora = q.dy > 0;
+        // rzeczywisty ruch kazdej opcji „caly ciag” — liczby w przyciskach i opcja wylaczona z powodem (N371, N372)
+        const rC = ruchDoluCiagu(project, q.run.id, q.dy, false), rP = ruchDoluCiagu(project, q.run.id, q.dy, true);
+        const nC = fmt(Math.abs(rC.dy)), nP = fmt(Math.abs(rP.dy));
+        const uwaga = (r) => r.powod ? <span className="block text-[11px] font-normal opacity-80" data-el="dol-ograniczenie">{r.dy ? `da się o ${fmt(Math.abs(r.dy))} mm z ${n} — ` : "nie da się — "}{r.powod}</span> : null;
         return <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/25 p-4" data-el="makieta-pytanie-dol"
           onClick={(e) => { if (e.target === e.currentTarget) setPytDol(null); }}>
           <div role="dialog" aria-label="Dół szafki górnej" className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl">
@@ -29617,12 +29648,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               {q.inne > 0 && <button data-dol="ta" onClick={() => { setPytDol(null); zmien(q.idx, q.zmienTa); }}
                 className="rounded border border-teal-600 bg-teal-700 px-3 py-1.5 text-left text-xs font-medium text-white hover:bg-teal-800">
                 Tylko „{q.nazwa}” — {gora ? "krótsza" : "dłuższa"} o {n} mm, góra zostaje równo z innymi</button>}
-              <button data-dol="ciag" onClick={() => dolCiagu(false)}
-                className={`rounded border border-teal-600 px-3 py-1.5 text-left text-xs font-medium ${q.inne > 0 ? "text-teal-800 hover:bg-teal-50" : "bg-teal-700 text-white hover:bg-teal-800"}`}>
-                Cały ciąg górny — dół o {n} mm {gora ? "wyżej" : "niżej"}, góra zostaje (szafki {gora ? "krótsze" : "dłuższe"} o {n} mm)</button>
-              <button data-dol="przesun" onClick={() => dolCiagu(true)}
-                className="rounded border border-teal-600 px-3 py-1.5 text-left text-xs font-medium text-teal-800 hover:bg-teal-50">
-                Cały ciąg górny {gora ? "w górę" : "w dół"} o {n} mm — wysokość szafek zostaje</button>
+              <button data-dol="ciag" onClick={() => dolCiagu(false)} disabled={!rC.dy}
+                className={`rounded border border-teal-600 px-3 py-1.5 text-left text-xs font-medium disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-stone-50 disabled:text-stone-400 ${q.inne > 0 ? "text-teal-800 hover:bg-teal-50" : "bg-teal-700 text-white hover:bg-teal-800"}`}>
+                Cały ciąg górny — dół o {nC} mm {gora ? "wyżej" : "niżej"}, góra zostaje (szafki {gora ? "krótsze" : "dłuższe"} o {nC} mm){uwaga(rC)}</button>
+              <button data-dol="przesun" onClick={() => dolCiagu(true)} disabled={!rP.dy}
+                className="rounded border border-teal-600 px-3 py-1.5 text-left text-xs font-medium text-teal-800 hover:bg-teal-50 disabled:cursor-not-allowed disabled:border-stone-300 disabled:bg-stone-50 disabled:text-stone-400">
+                Cały ciąg górny {gora ? "w górę" : "w dół"} o {nP} mm — wysokość szafek zostaje{uwaga(rP)}</button>
               <button data-dol="anuluj" onClick={() => setPytDol(null)}
                 className="rounded border border-stone-300 px-3 py-1.5 text-left text-xs text-stone-700 hover:bg-stone-100">Anuluj</button>
             </div>

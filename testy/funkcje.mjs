@@ -33,7 +33,7 @@ src = src.replace(/^import React[^\n]*\n/, 'const React = { createElement: () =>
 src = src.replace(/export default function App/, 'function App');
 const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
-  'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
+  'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
   'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs', 'arkuszKatalogowy', 'arkuszWlasnej', 'matZKawalkami', 'uwagiRozkroju', 'splitMsgs', 'opisCiec', 'packSheets'];
@@ -2105,6 +2105,8 @@ console.log('\n== 2026-11-22: kolor cokołu — domyślnie jak fronty, do wyboru
   const r60 = G.kornerCsv([{ ...W[0], szafki: nz(60) }], {}).split(';');
   ok('N192: w wierszu CSV Info1 = skrót nazwy, Info3 puste', r60[16] === i60[0] && r60[18] === '', JSON.stringify(r60.slice(16, 21)));
   ok('obróbka: formatka z otworem albo „wycięcie” w nazwie trafia do uwagi', G.kornerUwagi([{ ...W[0], otwory: [{ u: 1, v: 1, du: 5, dv: 5 }] }, { ...W[1], name: 'Półka — wycięcie 100 × 50' , matKey: 'board' }], { B: { plik: true } }).obrobka.length === 2);
+  ok('N280: „Maskownica otworu” bez otworu — bez uwagi o obróbce (dopisek programu „— wycięcie …” dalej tak)',
+    G.kornerUwagi([{ ...W[1], name: 'Maskownica otworu', matKey: 'board' }], { B: { plik: true } }).obrobka.length === 0);
   // domyslne kody (uzytkownik 2026-12-04: „domyślna biały mat” — WDCWIOLAM0263)
   const bialy = { name: 'Płyta', color: '#E8E6E1', thickness: 18 };
   ok('domyślny kod: biały mat 18 — WDCWIOLAM0263 + obrzeże SIGOBRABS1260; HDF biały 3 — WDCHDFLAK0001',
@@ -2457,16 +2459,47 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const g58 = geo({ name: 'H', W: 580, H: 2800, D: 400, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }] }] }, { ...M0, back: { ...M0.back, color: '#d8c3a0', thickness: 3 } });
     ok('N258: plecy 578 × 2798 z HDF Sonoma — bez błędu „nie mieści się na arkuszu”', !g58.msgs.some((m) => /Plecy.*nie mieści się na arkuszu/.test(m.text)), JSON.stringify(g58.msgs.filter((m) => /arkusz/.test(m.text)).map((m) => m.text.slice(0, 100))));
     const ark = { w: 4100, h: 600 }, sh = (ps) => ({ parts: ps.map((w) => ({ w, h: 600 })) });
-    const u59 = G.uwagiRozkroju({ arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2800]), sh([2800]), sh([2700])] });
+    const u59 = G.uwagiRozkroju({ blat: true, arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2800]), sh([2800]), sh([2700])] });
     ok('N259: 2800 + 2800 + 2700 — bez obietnicy „nie trzeba kupować kolejnego blatu”', !u59.some((t) => /kolejnego blatu/.test(t)), JSON.stringify(u59));
-    const u59b = G.uwagiRozkroju({ arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2000, 2000]), sh([150])] });
+    const u59b = G.uwagiRozkroju({ blat: true, arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2000, 2000]), sh([150])] });
     ok('N259: 2000 + 2000 + 150 — podpowiedź ze skróceniem, które naprawdę wchodzi', u59b.some((t) => /kolejnego blatu/.test(t)), JSON.stringify(u59b));
+    const u90 = G.uwagiRozkroju({ arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2000, 2000]), sh([150])] });
+    ok('N290: zwykła płyta 4100 (grupa bez `blat`) — bez rady o „kolejnym blacie”', !u90.some((t) => /blat/i.test(t)), JSON.stringify(u90));
     const pl60 = { id: 'pw1', nazwa: 'Mała', grubosc: 18, kolor: '#998877', arkusz: { w: 600, h: 500 } };
     const mat60 = { ...M0, board: { ...M0.board, name: 'Mała', color: '#998877', decor: 'Mała', plyta: 'pw1', arkusz: { w: 600, h: 500 } } };
     const P60 = { plyty: [pl60], resztki: [{ id: 'r1', matLabel: 'Mała', matId: G.tozsamoscPlyty(mat60.board), w: 1700, h: 1600, qty: 1 }] };
     const g60 = G.computeGeo(G.migrateCab({ name: 'K', W: 580, H: 720, D: 560, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }] }] }, mat60), G.matZKawalkami(P60, mat60));
     ok('N260: boki 720 × 560 na kawałku 1700 × 1600 — informacja zamiast błędu', !g60.msgs.some((m) => m.level === 'error' && /Bok.*nie mieści się na arkuszu/.test(m.text))
       && g60.msgs.some((m) => m.level === 'info' && /własnym kawałku 1700 × 1600/.test(m.text)), JSON.stringify(g60.msgs.filter((m) => /arkusz/.test(m.text)).map((m) => m.level + ' ' + m.text.slice(0, 90))));
+  }
+  console.log('\n== N371 / N372: ruch dolu calego ciagu gornego — jedno rzeczywiste przesuniecie (grupa „geometria zabudowy gornej”) ==');
+  {
+    const RUNG = (id, o = {}) => ({ id, name: id, roomId: 'p1', wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: { on: false }, worktop: true, corner: null, ...o });
+    const szG = (name, H) => ({ cab: G.migrateCab({ name, W: 600, H, D: 320, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] }, M0), mat: M0 });
+    const PG = (Hs, o = {}) => G.loadProject({ name: 'P', active: 0, rooms: [{ id: 'p1', name: 'K' }],
+      runs: [RUNG('D'), RUNG('Gr', { tier: 'gorny', wall: 'D', clearance: 120, H: 720, ...o })],
+      items: [{ ...szG('D1', 720), runId: 'D' }, ...Hs.map((h, i) => ({ ...szG('G' + i, h), runId: 'Gr' }))] });
+    const gora = (p) => { const r = p.runs.find((x) => x.id === 'Gr'); return G.tierMountY(p, r) + Math.max(...p.items.filter((x) => x.runId === 'Gr').map((x) => x.cab.H)); };
+    // N371: przeswit 120, „gora zostaje”, dol o 170 nizej — da sie tylko 120; gora stoi, H 840
+    let p = PG([720]); const r1 = G.ruchDoluCiagu(p, 'Gr', -170, false), q1 = G.zastosujRuchDoluCiagu(p, 'Gr', r1.dy, false);
+    ok('N371: „góra zostaje”, dół −170 przy prześwicie 120 — ruch −120 z powodem', r1.dy === -120 && /prześwit 0/.test(r1.powod || ''), JSON.stringify(r1));
+    ok('N371: po ruchu góra bez zmian, H 840, prześwit 0', gora(q1) === gora(p) && q1.items[1].cab.H === 840 && q1.runs[1].clearance === 0,
+      JSON.stringify([gora(p), gora(q1), q1.items[1].cab.H, q1.runs[1].clearance]));
+    const r1b = G.ruchDoluCiagu(p, 'Gr', -170, true), q1b = G.zastosujRuchDoluCiagu(p, 'Gr', r1b.dy, true);
+    ok('N371: „wysokość zostaje”, ruch −120 (z powodem), H 720', r1b.dy === -120 && !!r1b.powod && q1b.items[1].cab.H === 720 && gora(q1b) === gora(p) - 120, JSON.stringify(r1b));
+    // N372: szafki 720 i 300, dol o 130 wyzej przy „gora zostaje” — da sie 50 (300 → 250), powod z nazwa
+    p = PG([720, 300]); const r2 = G.ruchDoluCiagu(p, 'Gr', 130, false), q2 = G.zastosujRuchDoluCiagu(p, 'Gr', r2.dy, false);
+    ok('N372: dół +130 przy szafce 300 — ruch +50 z nazwą szafki', r2.dy === 50 && /„G1” ma 300/.test(r2.powod || ''), JSON.stringify(r2));
+    ok('N372: po ruchu 670 / 250, góra bez zmian', JSON.stringify(q2.items.filter((x) => x.runId === 'Gr').map((x) => x.cab.H)) === '[670,250]' && gora(q2) === gora(p));
+    // szafka juz 250 — „gora zostaje” w gore niemozliwe (0, opcja wylaczona); w dol w granicach — bez powodu
+    p = PG([720, 250]); const r3 = G.ruchDoluCiagu(p, 'Gr', 40, false);
+    ok('szafka 250: dół w górę przy „góra zostaje” — 0 (opcja wyłączona) z powodem', r3.dy === 0 && !!r3.powod, JSON.stringify(r3));
+    const r4 = G.ruchDoluCiagu(PG([720]), 'Gr', -60, false);
+    ok('ruch w granicach (−60 przy prześwicie 120) — cały, bez powodu', r4.dy === -60 && r4.powod === null, JSON.stringify(r4));
+    // ciag bez dolnego: poziom montazu nie ponizej podlogi
+    const pB = G.loadProject({ name: 'P', active: 0, rooms: [{ id: 'p1', name: 'K' }], runs: [RUNG('Gr', { tier: 'gorny', mountY: 100, H: 720 })], items: [{ ...szG('G0', 720), runId: 'Gr' }] });
+    const r5 = G.ruchDoluCiagu(pB, 'Gr', -150, true);
+    ok('ciąg górny bez dolnego: dół najniżej na podłodze (−100 z −150)', r5.dy === -100 && /podłodze/.test(r5.powod || ''), JSON.stringify(r5));
   }
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));

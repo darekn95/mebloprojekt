@@ -18,7 +18,12 @@ Informacje organizacyjne, instrukcje dla AI, workflow i notatki o synchronizacji
 
 Do roboczych informacji używamy prostych tagów tekstowych zamiast dopisywania komentarzy w kodzie aplikacji:
 
-- `[AI-INFO]` — ważna informacja dla kolejnych prac,
+- `[AI-INFO] Wymiana z GPT (2026-12-06, prośba użytkownika): `WYMIANA_GPT_CLAUDE.md` — ocena audytu, gdzie GPT się mylił, prośby o formę
+zgłoszeń (JSON projektu, testować gałąź roboczą, nazwy funkcji zamiast linii) i pytania do GPT. Zasada użytkownika: zawsze sprawdzać, czy
+GPT ma rację (np. N280 — dopisek „— wycięcie” w nazwie jest celowy). GPT odpowiada na swojej gałęzi (`gpt/audyt-2026-10-16`).
+Grupa 1 GPT (geometria ciągu górnego): `ruchDoluCiagu` / `zastosujRuchDoluCiagu` — jeden rzeczywisty ruch dla dialogu dołu, zapisu i „do sufitu”.
+
+[AI-INFO]` — ważna informacja dla kolejnych prac,
 - `[AI-TODO]` — rzecz do zrobienia później,
 - `[CLAUDE-CHANGE]` — opis zmiany przenoszonej z Claude,
 - `[CHECK]` — rzecz do ręcznego sprawdzenia w podglądzie.

@@ -163,7 +163,33 @@ await zakl('szafka');
     p = await czekaj("p.runs.find((r) => r.id === 'g1').clearance === 500");
     ok('„Cały ciąg przesuń w dół o 100”: prześwit 500, szafki dalej 620', p.runs.find((r) => r.id === 'g1').clearance === 500 && p.items[2].cab.H === 620 && p.items[3].cab.H === 620,
       JSON.stringify([p.runs.find((r) => r.id === 'g1').clearance, p.items[2].cab.H, p.items[3].cab.H]));
-    await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); [2, 3].forEach((i) => { p.items[i].cab.H = 720; }); p.runs.find((r) => r.id === 'g1').H = 720; localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
+    /* audyt GPT N371: prześwit 120, dół o ponad 120 niżej przy „góra zostaje” — dialog podaje rzeczywisty ruch (≤ 120) i powód,
+       po kliknięciu góra stoi (H = 720 + ruch), prześwit 0; N372: szafka 300 — „góra zostaje” w górę tylko do 250 */
+    await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); [2, 3].forEach((i) => { p.items[i].cab.H = 720; }); const g = p.runs.find((r) => r.id === 'g1'); g.H = 720; g.clearance = 120; localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await zakl('szafka');
+    { const sk7 = await skala(720);
+      await ciagnij('dol', sk7.bot + 170 * sk7.s, /dół/);
+      const dlg = page.locator('[data-el="makieta-pytanie-dol"]'), h3 = await dlg.locator('h3').innerText().catch(() => '');
+      const n = Number((/dół o (\d+) mm niżej/.exec(h3) || [])[1] || 0), real = Math.min(n, 120);
+      const tc = await dlg.locator('[data-dol="ciag"]').innerText().catch(() => '');
+      ok('N371: dialog — „góra zostaje” o rzeczywisty ruch (≤ 120) i powód, gdy więcej', n > 0 && tc.includes(`dół o ${real} mm niżej`) && (n <= 120 || /prześwit 0/.test(tc)), h3 + ' | ' + tc);
+      await dlg.locator('[data-dol="ciag"]').click(); await page.waitForTimeout(600);
+      p = await czekaj(`p.items[2].cab.H === ${720 + real}`);
+      const g1 = p.runs.find((r) => r.id === 'g1');
+      ok('N371: po kliknięciu H = 720 + ruch, prześwit 120 − ruch (góra stoi)', p.items[2].cab.H === 720 + real && p.items[3].cab.H === 720 + real && g1.clearance === 120 - real,
+        JSON.stringify([n, real, p.items[2].cab.H, p.items[3].cab.H, g1.clearance])); }
+    await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); p.items[2].cab.H = 720; p.items[3].cab.H = 300; const g = p.runs.find((r) => r.id === 'g1'); g.H = 720; g.clearance = 500; localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
+    await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await zakl('szafka');
+    { const sk8 = await skala(720);
+      await ciagnij('dol', sk8.bot - 130 * sk8.s, /dół/);
+      const dlg = page.locator('[data-el="makieta-pytanie-dol"]'), h3 = await dlg.locator('h3').innerText().catch(() => '');
+      const n = Number((/dół o (\d+) mm wyżej/.exec(h3) || [])[1] || 0);
+      const tc = await dlg.locator('[data-dol="ciag"]').innerText().catch(() => '');
+      ok('N372: „góra zostaje” — da się o 50 mm (szafka 300 → 250), z nazwą szafki', n > 50 && /dół o 50 mm wyżej/.test(tc) && /ma 300 mm/.test(tc), h3 + ' | ' + tc);
+      await dlg.locator('[data-dol="ciag"]').click(); await page.waitForTimeout(600);
+      p = await czekaj('p.items[3].cab.H === 250');
+      ok('N372: po kliknięciu 670 / 250 — nic poniżej 250', p.items[2].cab.H === 670 && p.items[3].cab.H === 250, JSON.stringify([p.items[2].cab.H, p.items[3].cab.H])); }
+    await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); [2, 3].forEach((i) => { p.items[i].cab.H = 720; }); const g = p.runs.find((r) => r.id === 'g1'); g.H = 720; g.clearance = 500; localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
     // wysokosc do sufitu: bez blendy szafka lapie sufit
     await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); [2, 3].forEach((i) => { p.items[i].cab.topFiller = { on: false, height: 100 }; }); localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
     await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200); await zakl('szafka');
