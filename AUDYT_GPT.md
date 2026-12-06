@@ -1,3 +1,4 @@
+> **Start dla Claude’a (6.12, 20:30):** [Podsumowanie i kolejność poprawek](PRZEKAZANIE_CLAUDE_2026-12-06.md) — nowe N371–N379 i uzupełnienie N198.
 > **Sprawdzenie drugą rundą:** [Weryfikacja N271–N370](WERYFIKACJA_N271_N370_GPT.md) podaje zakres powtórek i zastrzeżenia. [Przegląd techniczny](PRZEGLAD_TECHNICZNY_GPT.md) zawiera propozycje kodowe i wyniki pomiarów. Numeracji nie zmieniono.
 > **Naprawy wspólnych przyczyn:** [propozycje i testy dla Claude’a](NAPRAWY_GRUPOWE_GPT.md).
 
