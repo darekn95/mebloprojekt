@@ -5,6 +5,22 @@
 
 **Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
 
+### N376 [P2] — OTWARTE: Rozkrój wyświetla „Płyty do zamówienia” z poprzedniego zakresu pod nowym zakresem
+
+**Odtworzenie i wynik:** Techniczny → Rozkrój na płycie, projekt 41 szafek w dwóch pomieszczeniach, z odrębnymi własnymi płytami. W teście 3 szafki Kuchni (2400 × 1200) i 38 Biura (3000 × 1800). Poczekaj na plan Projektu, przełącz na „Pomieszczenie” dla Kuchni. Od razu podpis zakresu mówi „Kuchnia — 3 szafki”, pojawia się „przelicza się…”, ale sekcja „Płyty do zamówienia” nadal pokazuje m.in. 15 arkuszy Biura i 4 HDF. Po przeliczeniu Biuro znika, HDF spada do 1. Przełączenie wstecz chwilowo pokazuje listę samej Kuchni pod podpisem całego projektu. Odtworzone w obu buildach; w tej próbie to nie błąd CSV ani rzeczywiste zamówienie.
+
+**Sugestia dla Claude’a:** Wiązać wynik planu z zakresem i wersją wejścia. Nie pokazywać poprzednich ilości pod nowym nagłówkiem „Płyty do zamówienia”. Ukryć podsumowanie i akcje zależne od planu do gotowości albo jawnie etykietować poprzedni zakres, z rozróżnieniem bieżącego i poprzedniego.
+
+---
+
+### N377 [P3] — OTWARTE: Rozkrój podaje standardowy rozmiar i pole po okrawaniu jako opis własnych płyt
+
+**Odtworzenie i wynik:** Własna płyta 2400 × 1200 w Kuchni i 3000 × 1800 w Biurze. Po ukończeniu planu rozkroju podsumowanie pokazuje oba prawidłowe rozmiary zakupu. Główny opis karty nadal zaczyna się „Arkusz 2800 × 2100 mm, okrawany przed rozkrojem do 2761.2 × 2061.2 mm”; to samo w zakresie „Szafka” dla płyty 2400 × 1200. Odtworzono w obu buildach. To sprzeczny opis, nie stwierdzenie błędu wymiarów faktycznie użytych przez silnik (w odróżnieniu od N258).
+
+**Sugestia dla Claude’a:** Jeśli warto zostawić przykład standardu, nazwać go przykładem. Rozmiar kupny, pole użytkowe i typ stocku (arkusz lub własny kawałek) wyświetlać osobno przy każdej grupie z jej danych, nie z globalnych stałych.
+
+---
+
 ### N374 [P2] — OTWARTE: Przełączanie zakresu Wyceny dubluje widoczne pozycje lakierni
 
 **Odtworzenie i wynik:** W projekcie z dwoma pomieszczeniami ustaw na dwóch szafkach w tej samej kuchni lakierowanie frontów w RAL 9003 i RAL 9005; aktywna szafka ma RAL 9003. W Technicznym otwórz Wycenę: Projekt (poczekaj na rozkrój) → Pomieszczenie (poczekaj na rozkrój) → Projekt → Szafka. Przy zakresie Szafka w próbie widocznych jest sześć identycznych wierszy RAL 9003 po 164,40 zł zamiast jednego. Nadal są widoczne po ustaniu przeliczania, a „Razem” zostaje 676,95 zł. F5 przy tym samym zakresie wraca do jednego wiersza bez zmiany kwoty. Powtórzone w obu buildach web na projekcie 4 i 41 szafek. To błąd wyświetlania/spójności, nie potwierdzone naliczenie wielokrotnej opłaty.
