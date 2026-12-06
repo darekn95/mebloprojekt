@@ -1,3 +1,167 @@
+## Kolejne 100 błędów, partia 2 — 288–307
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N288 [P2] — OTWARTE: Ujemna cena zawiasów pomniejsza wycenę bez ostrzeżenia
+
+**Odtworzenie i wynik:** W Wycena obok 2 sztuk „Zawias wpuszczany” wpisz −70 zł. Pole ma minimum 0, ale przyjmuje wpis, zapisuje −140,00 zł w wierszu i odlicza od całości. Odrębne od N237 o przecinku i N234 o dwóch wariantach.
+
+**Sugestia dla Claude’a:** Odrzucić ujemną cenę jednostkową albo wprowadzić jawny mechanizm rabatu i etykietę.
+
+---
+
+### N289 [P3] — OTWARTE: Suma wyświetlonych pozycji wyceny różni się od „Razem”
+
+**Odtworzenie i wynik:** Jedna szafka 580 × 720 × 560 z frontem lakierowanym RAL 9003. Ustaw ceny obrzeża 20.01 oraz lakierni 300.01. Pozycje 5,488 m i 0,411 m² pokazują 109,81 i 123,30 zł; suma wszystkich widocznych pozycji to 727,11 zł, ale „Razem” wynosi 727,12 zł.
+
+**Sugestia dla Claude’a:** Stosować jedną konwencję zaokrąglania kwot i sum albo jawnie pokazywać korektę zaokrąglenia.
+
+---
+
+### N290 [P3] — OTWARTE: Zwykła płyta o długości 4100 mm wywołuje zalecenie kupienia blatu
+
+**Odtworzenie i wynik:** Własna płyta 4100 × 1000 mm, dwie ręczne formatki 2090 × 700 i 2070 × 700, bez blatu w projekcie. Rozkrój poprawnie liczy dwa arkusze tej płyty, ale ostrzeżenie nazywa ją „Blat” i twierdzi, że po skróceniu o 102 mm nie trzeba kupować kolejnego blatu.
+
+**Sugestia dla Claude’a:** Rozpoznawać grupę po rodzaju materiału, nie po samym nominalnym wymiarze.
+
+---
+
+### N291 [P2] — OTWARTE: Przycisk zamknięcia w 3D nic nie robi na zakładce „Półki”
+
+**Odtworzenie i wynik:** W obu Makietach otwórz 3D szafki z frontem i zakładkę „Półki”. Front otwiera się automatycznie; kliknij widoczne „otwarte”. Przycisk pozostaje w miejscu, rysunek i otwarcie drzwi są niezmienione.
+
+**Sugestia dla Claude’a:** Pozwolić zamknąć front lub wyłączyć kontrolkę z wyjaśnieniem, dlaczego bieżący widok go wymusza.
+
+---
+
+### N292 [P2] — OTWARTE: Rzut boczny wolnostojącej nie pozwala jej zaznaczyć kliknięciem
+
+**Odtworzenie i wynik:** W Makiecie przy wolnostojącej wybierz Szafka → Żadna i widok „Z boku”. Tekst podpowiada zaznaczenie szafki na rysunku. Kliknięcie widocznego korpusu go nie zaznacza.
+
+**Sugestia dla Claude’a:** Podłączyć zaznaczenie także w bocznym rzucie pojedynczej szafki lub ukryć podpowiedź w tym widoku.
+
+---
+
+### N293 [P3] — OTWARTE: Przełącznik „Fronty” nie zmienia bocznego rzutu dwóch poziomów
+
+**Odtworzenie i wynik:** W obu Makietach pokaż górny i dolny ciąg w rzucie „Z boku”. Przełącz „Fronty”. Zmienia się stan kontrolki, SVG jest identyczne i wyświetla front.
+
+**Sugestia dla Claude’a:** Przekazać ustawienie widoczności do bocznego rzutu, albo nie pokazywać tu nieobsługiwanej opcji.
+
+---
+
+### N294 [P3] — OTWARTE: Przełącznik pomocniczego rzutu z góry jest aktywny, ale niczego nie pokazuje
+
+**Odtworzenie i wynik:** W Makiecie wybierz tylko zaznaczoną szafkę i rzut przedni. Przełącznik pomocniczego „Z góry” jest dostępny i zmienia stan, ale liczba SVG zawsze wynosi 1 i pozostaje tylko rzut przedni.
+
+**Sugestia dla Claude’a:** Wyświetlać pomocniczy rzut także dla pojedynczej szafki lub stosownie ukryć przełącznik.
+
+---
+
+### N295 [P1] — OTWARTE: Zbiorcze zamówienie zlewa dwa niezamienne zestawy TIP-ON
+
+**Odtworzenie i wynik:** Projekt z szafką W800 z szufladą TANDEMBOX TIP-ON L1 30 kg i W600 z L5 65 kg. Indywidualne listy oraz PDF mają T60B3330 i T60B3560, synchronizatory 524 i 324 mm. Zbiorcza lista i PDF sprowadzają je do jednego wiersza „2 kpl.” bez obu wymiarów.
+
+**Sugestia dla Claude’a:** Grupować zestawy według SKU i zachować dyspozycje cięcia dla każdego wariantu.
+
+---
+
+### N296 [P2] — OTWARTE: Plan zakupu listew montażowych kupuje 13 m zamiast mieszczących się 12 m
+
+**Odtworzenie i wynik:** Dziesięć szafek z listwami do cięcia: 1200, 1000, 600, 400, 400, 400 oraz cztery razy 2000 mm. Program zamawia 13 m. W tej samej konwencji bez dodatkowego rzazu wystarczy 12 m: cztery pełne listwy, 1200+400+400 na 2 m oraz 1000 i 600+400 na osobnych listwach 1 m. Gdy usuwa się pełne sztuki, sam program znajduje ten układ 4 m dla reszty.
+
+**Sugestia dla Claude’a:** Oddzielić odcinki równe długości kupowanej listwy przed rozwiązywaniem układu, albo poprawić heurystykę przy większej liczbie pozycji.
+
+---
+
+### N297 [P2] — OTWARTE: „HDF jak korpus” w uwadze jednej szafki zmienia plecy w drugim pokoju
+
+**Odtworzenie i wynik:** Dwie szafki, biała w Kuchni i Wotan w Biurze, obie z plecami Sonoma. W ostrzeżeniu aktywnej kuchennej użyj „HDF jak korpus”. Zmienia HDF w obu pokojach, bez informacji o zakresie. „Zostaw” też zatwierdza w obu pokojach.
+
+**Sugestia dla Claude’a:** Ograniczyć akcję do szafki lub jawnie zapytać o zakres projektu.
+
+---
+
+### N298 [P2] — OTWARTE: Po zmianie koloru korpusu nie wraca nieaktualne potwierdzenie różnicy HDF
+
+**Odtworzenie i wynik:** Potwierdź pozostawienie HDF Sonoma przy białym korpusie. Z palety zmień tylko korpus na czarny. Plecy nadal są Sonoma i różnica koloru jest nowa, lecz potwierdzenie pozostaje aktywne i uwaga się nie pojawia. Inny przypadek niż ukrywanie identycznego ostrzeżenia N212.
+
+**Sugestia dla Claude’a:** Wiązać potwierdzenie z konkretną parą kolorów i unieważniać po faktycznej zmianie.
+
+---
+
+### N299 [P2] — OTWARTE: Zmiana nazwy korpusu odłącza płytę od jej arkusza i ceny
+
+**Odtworzenie i wynik:** Gdy korpus ma własną płytę za 511 zł z arkuszem 2350 × 1200, zmień tylko widoczne pole nazwy materiału korpusu (nie nazwę pozycji w bibliotece). Płyta traci ID i format arkusza, zachowuje stary dekor, a wycena wraca do 240 zł i domyślnego formatu. To osobne od N235 o cenie po edycji nazwy w bibliotece.
+
+**Sugestia dla Claude’a:** Rozdzielić lokalną etykietę od zmiany materiału lub przed odłączeniem wyświetlić skutki.
+
+---
+
+### N300 [P3] — OTWARTE: Formularz resztki uznaje 5 mm za poprawne, ale porzuca wpis bez komunikatu
+
+**Odtworzenie i wynik:** W Rozkroju → własny kawałek wpisz 5 × 500 mm. Pole wskazuje minimum 1 i uznaje liczbę za poprawną, ale kliknięcie „Dodaj” niczego nie dodaje ani nie zgłasza błędu. Wewnętrzny próg to 10 mm.
+
+**Sugestia dla Claude’a:** Stosować jedną granicę w polu i zapisie oraz wyświetlać powód odrzucenia.
+
+---
+
+### N301 [P2] — OTWARTE: Ujemna liczba sztuk resztki dodaje jeden nieistniejący kawałek
+
+**Odtworzenie i wynik:** Dodaj własny kawałek 1000 × 700 i wpisz −3 sztuki. Zamiast odrzucić liczbę spoza minimum 1, aplikacja zapisuje jedną sztukę. Plan może na niej rozłożyć zamówione płyty.
+
+**Sugestia dla Claude’a:** Wymagać dodatniej liczby całkowitej, nie uzupełniać zapasu automatycznie po błędzie.
+
+---
+
+### N302 [P2] — OTWARTE: Usunięcie własnej płyty z biblioteki ukrywa zachowane resztki tej płyty
+
+**Odtworzenie i wynik:** Zapisz resztkę własnej płyty 1200 × 1100, na której plan umieszcza formatkę. Usuń używaną płytę przez „Usuń z listy” (opis zapewnia, że szafki zachowają nazwę i kolor). Resztka pozostaje w zapisanych danych pod usuniętym ID, lecz znika z UI i nie jest już używana.
+
+**Sugestia dla Claude’a:** Pokazać zależne kawałki przed usunięciem lub zachować możliwość ich przypisania i edycji.
+
+---
+
+### N303 [P1] — OTWARTE: Przeciągnięcie piekarnika nad zajętą kolumną usuwa mikrofalę
+
+**Odtworzenie i wynik:** Makieta, wszystkie wolnostojące. Źródłowa 640 × 1400 × 560 ma piekarnik w dolnej wnęce. Docelowa 1200 × 1400 × 560 ma na dole dwie kolumny: po lewej mikrofalę, po prawej wolne miejsce. Przeciągnij piekarnik dokładnie na mikrofalę. Zielony cel akceptuje ruch, piekarnik znika ze źródła, a mikrofala z projektu bez komunikatu.
+
+**Sugestia dla Claude’a:** Sprawdzać zajętość faktycznie wybranej kolumny i nie zastępować sprzętu bez jawnej decyzji.
+
+---
+
+### N304 [P2] — OTWARTE: Makieta twierdzi, że jest 360 mm miejsca, choć górny ciąg wychodzi poza ścianę
+
+**Odtworzenie i wynik:** Ściana 1000 mm, dolny ciąg 640 mm, górny ciąg 1200 mm. Makieta prosta i szczegółowa piszą „na ścianie wolne 360 mm długości”, także po wyborze górnego. Szczegółowy rysunek pokazuje 1200 zabudowy na 1000 ściany, bez komunikatu o górnym ciągu.
+
+**Sugestia dla Claude’a:** Liczyć ograniczenia długości dla aktywnego piętra i ostrzegać o przekroczeniu w każdym.
+
+---
+
+### N305 [P3] — OTWARTE: Wyłączenie wymiarów z przodu dodaje nowy napis z wymiarami
+
+**Odtworzenie i wynik:** W Makiecie szczegółowej z zaznaczoną szafką w rzucie przednim wyłącz same wysokości. Pojawia się nowy napis „640 × 720”, którego wcześniej nie było. Napis pozostaje również po wyłączeniu szerokości. To widok z przodu, nie przypadek dwóch innych rzutów z N241.
+
+**Sugestia dla Claude’a:** Nie zastępować wyłączonych wymiarów etykietą, która ujawnia oba wyłączone wymiary.
+
+---
+
+### N306 [P2] — OTWARTE: Po dołączeniu drugiego pokoju wycena dwóch płyt scala ceny aż do odświeżenia
+
+**Odtworzenie i wynik:** Dołącz jako nowe pomieszczenie plik z własną płytą 18 mm o tej samej nazwie „Ten sam opis”, ale innym ID i kolorze. Ceny płyt to 120 i 400 zł. Bezpośrednio po dołączeniu wycena łączy je w 2 × 120 = 240 zł. F5 przy tej samej geometrii rozróżnia nazwę „(2)” i wycenia 520 zł. Dotyczy obejścia mechanizmu N95 na ścieżce dołączenia, nie kolizji ID N197.
+
+**Sugestia dla Claude’a:** Identyfikować arkusze w wycenie po ID i usuwać niejednoznaczność już podczas dołączania.
+
+---
+
+### N307 [P2] — OTWARTE: Włączenie wspólnego blatu nie ustawia zapowiedzianej pary wzmocnień
+
+**Odtworzenie i wynik:** W dolnym ciągu z korpusem o zwykłym wieńcu i bez wzmocnień włącz „Blat roboczy na całym ciągu”. Opis mówi, że pod wspólnym blatem nie ma wieńca i jest para wzmocnień. W CSV nadal występują 2 × 564 × 560 jako „Dno / wieniec”, identycznie jak przed zmianą.
+
+**Sugestia dla Claude’a:** Stosować tę samą uzgodnioną konfigurację pod blat przy włączaniu przełącznika i przy tworzeniu szafki w ciągu, lub ujawnić, co nie zostanie zmienione.
+
+---
+
 ## Kolejne 100 błędów, partia 1 — 271–287
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
