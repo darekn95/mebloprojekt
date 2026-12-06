@@ -1,3 +1,257 @@
+## 30 kolejnych zgłoszeń — audyt po N240
+
+**Wersja odtworzenia:** main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Przypadki odtworzono na kopiach i danych syntetycznych. Sprawdzono pobrane CSV i wygenerowane PDF tam, gdzie wskazano; nie składano zamówień ani nie testowano montażu fizycznie.
+
+#### Makiety i rysunki
+
+### N241 [P3] — OTWARTE: „Wymiary: żadne” nie obowiązuje w dwóch rzutach makiety
+
+**Odtworzenie i wynik:** Makieta szczegółowa, korpus 640 × 720 × 560 mm z blatem 38 mm. Wymiary → żadne. Z przodu wymiarów nie ma; z góry nadal np. 640 i 563, a z boku 583, 720 i 858.
+
+**Sugestia dla Claude’a:** Użyć wspólnej konfiguracji widoczności wymiarów dla wszystkich rzutów.
+
+---
+
+### N242 [P2] — OTWARTE: Po wyłączeniu obu poziomów makieta z góry nadal rysuje szafkę
+
+**Odtworzenie i wynik:** W obu makietach na jednej ścianie dół 640 × 720 × 560, góra 760 × 720 × 350. W widoku „Z góry” wyłącz „Ciąg górny” i „Ciąg dolny”. Front jest poprawnie pusty, ale z góry pozostaje zastępczy rzut dolnej szafki 640 × 560.
+
+**Sugestia dla Claude’a:** Pusty wynik filtrów to stan pusty; nie uruchamiać wtedy rysunku zastępczego aktywnej szafki.
+
+---
+
+### N243 [P2] — OTWARTE: „Wyposażenie” nie ukrywa piekarnika z widoku 3D
+
+**Odtworzenie i wynik:** Szafka wolnostojąca 640 × 1400 × 560, piekarnik w dolnej wnęce 590 mm. Makieta prosta lub szczegółowa → 3D → wyłącz „Wyposażenie”. Legenda sugeruje puste wnęki, ale SVG nie zmienia się (42 wielokąty w obu stanach).
+
+**Sugestia dla Claude’a:** Podłączyć przełącznik do sceny 3D, uwzględnić rozróżnienie między maskowaniem piekarnika a usuwaniem go z projektu.
+
+---
+
+### N244 [P2] — OTWARTE: Rysunki makiety obcinają blat z dużym nawisem
+
+**Odtworzenie i wynik:** Wolnostojąca szafka 640 mm, blat z płyty z nawisiem 250 mm po lewej, 300 po prawej, 140 z przodu, 90 z tyłu. Towarzyszący rzut z góry w trybie frontu ma pole x = −40…680 mm, natomiast blat x = −250…940 mm; SVG obcina krawędzie. Dedykowane „Z góry” pokazuje całość. Zmiana powiększenia nie odzyskuje obciętych fragmentów.
+
+**Sugestia dla Claude’a:** Wyznaczać obszar SVG po wszystkich elementach i nawisach, nie po samym obrysie korpusu.
+
+---
+
+### N245 [P1] — OTWARTE: Anulowany gest dotykowy zapisuje zmianę szerokości szafki
+
+**Odtworzenie i wynik:** Makieta prosta lub szczegółowa → „Tylko zaznaczona szafka”, wolnostojąca 640 × 720 × 560. Dotknij prawego uchwytu zmiany szerokości, przesuń do podglądu 750 mm i anuluj gest. W Chromium z symulacją dotyku przeglądarka wysyła `pointercancel`, bez `pointerup`. Pomimo anulowania aplikacja zapisuje 750 mm.
+
+**Sugestia dla Claude’a:** Obsłużyć anulowanie oddzielnie: usunąć podgląd i zachować wartość 640. Zapisywać tylko po zakończeniu gestu.
+
+---
+
+#### Geometria i montaż
+
+### N246 [P2] — OTWARTE: Cofnięta półka nadal przesuwa otwór zawiasu mimo braku wspólnej głębokości
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560 mm z jednymi drzwiami nakładanymi; pierwsze światło półki 86 mm, dół półki na y = 104 mm. Techniczny → Luzy drzwi → Dodatkowe cofnięcie półki: 150 mm. Mimo że zawias zajmuje 80 mm od frontu, aplikacja zgłasza kolizję i przesuwa dolny zawias z 100 na 44 mm względem frontu. W PDF współrzędna wiercenia od dołu boku to 47 zamiast nominalnych 103 mm. Odrębne od N226: tu przeszkody nie ma w głębokości.
+
+**Sugestia dla Claude’a:** Przed przesuwaniem sprawdzić przecięcie nie tylko wysokości, lecz także głębokości półki i zawiasu.
+
+---
+
+### N247 [P2] — OTWARTE: Krótki front ma dwa zawiasy na liście, ale nie ma wierceń
+
+**Odtworzenie i wynik:** Szafka 580 × 60 × 560 z jednymi standardowymi drzwiami nakładanymi, bez półek. Front ma 54 mm wysokości. Lista okuć zawiera dwa zawiasy, lecz w PDF nie ma żadnego punktu ich wiercenia. Uwagi dotyczą niskiego światła i minimalnej formatki, nie braku montażu zawiasów.
+
+**Sugestia dla Claude’a:** Walidować minimalną wysokość dla wybranego okucia i nie zamawiać zawiasów bez możliwych punktów montażowych lub wyraźnie wymagać innego otwierania.
+
+---
+
+### N248 [P1] — OTWARTE: Ujemne cofnięcie półki wysuwa ją przez zamknięty front
+
+**Odtworzenie i wynik:** W zwykłej szafce 580 × 720 × 560 z zamykanymi drzwiami nakładanymi i półką, Techniczny → Luzy drzwi → Dodatkowe cofnięcie półki: −40 mm. Program przyjmuje wartość bez ostrzeżenia, a PDF pokazuje głębokość półki 600 mm. Jej czoło jest 40 mm przed korpusem, w obszarze zamkniętych drzwi.
+
+**Sugestia dla Claude’a:** Nie przyjmować ujemnego cofnięcia lub jawnie obsłużyć wystawanie i sprawdzić kolizję z frontem.
+
+---
+
+### N249 [P1] — OTWARTE: Na wąskiej klapie otwory pod zawiasy zachodzą na siebie lub wypadają poza płytą
+
+**Odtworzenie i wynik:** Szafka 180 × 420 × 560 z klapą do góry. PDF wskazuje osie 60 i 84 mm dla zawiasów z puszką ⌀35, czyli odstęp tylko 24 mm. Przy szerokości szafki 90 mm punkty to −30 i 84 mm na płycie o szerokości 54 mm. Brak uwagi o zawiasach.
+
+**Sugestia dla Claude’a:** Sprawdzić granice i minimalne odległości otworów, a przy braku miejsca blokować taki plan i zaproponować inne okucie.
+
+---
+
+### N250 [P1] — OTWARTE: Podnośnik klapy można zostawić po stronie usuniętej przegrody
+
+**Odtworzenie i wynik:** Wczytaj poprawny projekt starszego formatu z szafką 1100 × 420 × 560, dwiema kolumnami i usuniętą środkową przegrodą (`noDiv`). Lewa kolumna ma klapę w górę z jednym podnośnikiem po prawej, prawa jest otwarta. Uwagi nie ostrzegają. PDF daje dwa punkty 313 i 337 mm na froncie, ale nie ma wiercenia korpusu po stronie bez przegrody. To zwykła szafka przelotowa, nie narożnik N187.
+
+**Sugestia dla Claude’a:** Sprawdzić faktyczne istnienie płyty po stronie podnośnika i wskazać poprawny bok albo zablokować niemożliwą konfigurację.
+
+---
+
+### N251 [P2] — OTWARTE: Plan wiercenia rozet drążka wskazuje −2 mm od krawędzi płyty
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560, otwarta kolumna, półka ze światłem 40 mm, drążek w tej wnęce. Uwagi sygnalizują −20 mm luzu pod drążkiem, ale PDF nadal każe wiercić rozety na obu bokach na −2 mm od dolnej krawędzi i lista zamawia drążek.
+
+**Sugestia dla Claude’a:** Nie generować wierceń poza płytą; przy błędzie wymiarowym jednoznacznie oznaczyć, że montaż nie jest możliwy, i wskazać korektę.
+
+---
+
+### N252 [P2] — OTWARTE: Wspornik środka drążka ma być przykręcony do nieistniejącej formatki
+
+**Odtworzenie i wynik:** Szafka 2150 × 2000 × 560, otwarta kolumna, obie górne spoiny bez wieńca i brak wzmocnienia. Drążek 2112 mm. Program informuje jednocześnie o braku górnej płyty i planuje w PDF wspornik WP-10 do „Wzmocnienia pod blatem”, którego nie ma w formatkach; wspornik jest na liście zakupów. W kontroli dodano tylko tylne wzmocnienie na głębokości 460–560 mm: znika ogólne ostrzeżenie o górze szafki, ale otwór podpory nadal przypada na pustą przestrzeń 280 mm od frontu.
+
+**Sugestia dla Claude’a:** Powiązać wspornik z faktyczną płytą; zgłosić brak podparcia albo poprosić o dodanie odpowiedniego elementu.
+
+---
+
+### N253 [P1] — OTWARTE: CSV Kornera zawiera przegrodę o ujemnym wymiarze
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560, dwie otwarte kolumny. Techniczny → Luzy drzwi → Cofnięcie przegród pionowych od frontu: 600 mm. Uwagi mówią „ma wymiar zero lub ujemny”, ale i PDF, i pobrany CSV mają przegrodę 684 × −40 mm; przy cofnięciu 560 mm CSV ma 0. Odrębne od N225: tu nieprawidłowa jest sama formatka, nie wiercenie.
+
+**Sugestia dla Claude’a:** Sprawdzać górną granicę cofnięcia. Wykluczyć formatki o niedodatnich wymiarach z zamówienia z wyraźnym komunikatem o niepełnym eksporcie.
+
+---
+
+#### Formatki i rozkrój
+
+### N254 [P2] — OTWARTE: Pole liczby sztuk pokazuje 1,5, ale zamówienie liczy 2
+
+**Odtworzenie i wynik:** W edytorze ręcznej formatki 710 × 75 mm wpisz 1,5 sztuki (przeglądarka oznacza naruszenie kroku). Po wyjściu z pola nadal widnieje 1,5, przy polu nie ma błędu, a CSV zapisuje 2 sztuki. Zmiana na 1 daje 1 sztukę.
+
+**Sugestia dla Claude’a:** Nie przyjmować ułamków jako ważnej ilości; jeśli aplikacja zaokrągla świadomie, wyświetlić ostateczną liczbę i wyjaśnić zmianę.
+
+---
+
+### N255 [P1] — OTWARTE: Zmiana nazwy ręcznej formatki przenosi ją z Kornera do lakierni
+
+**Odtworzenie i wynik:** W szafce z lakierowanymi frontami RAL 9003 dodaj prostokątną formatkę 710 × 75 mm z jawnie wybranej płyty korpusu Sonoma, z okleiną. Nazwij ją „Wkładka zapasowa”: jest w CSV pod WDCWIOLAM0295. Zmień tylko nazwę na „Front zapasowy”: znika z CSV, pojawia się jako MDF lakierowany 18 mm w tabeli lakierni, mimo że pole materiału nadal wskazuje płytę korpusu.
+
+**Sugestia dla Claude’a:** Ręczne formatki klasyfikować po jawnym wyborze materiału i procesu, nie według pierwszego słowa opisu. Zmiana nazwy nie może zmieniać sposobu zamówienia.
+
+---
+
+### N256 [P2] — OTWARTE: Ręczny podział drugiego blatu sprawdza pozycję w innej skali niż zapis
+
+**Odtworzenie i wynik:** Techniczny → Podział blatu → własne cięcie, druga ściana zabudowy L, blat długości 1181 mm. Pozycja 10 mm od lewego końca nie zapisuje się i nie dostaje komunikatu. Pozycja 300 daje 300 + 881 mm. Pozycja 1190 mimo przekroczenia długości zapisuje się, lecz plan ją ignoruje.
+
+**Sugestia dla Claude’a:** Sprawdzać wartości w lokalnym układzie formatki i jawnie odrzucać punkt poza blatem.
+
+---
+
+### N257 [P2] — OTWARTE: Ręczny podział pojedynczego blatu jest opisany jako cięcie na styku z okleiną
+
+**Odtworzenie i wynik:** Jedna szafka, jeden prosty blat roboczy 1200 × 600, ręczny podział na 400 i 800 mm. Uwagi twierdzą, że cięcie jest na styku korpusów i łączenie będzie oklejone, choć nie ma styku szafek. CSV zamawia oba kawałki z okleiną tylko po zewnętrznych końcach, bez okleiny na łączeniu.
+
+**Sugestia dla Claude’a:** Opis wyprowadzać z faktycznego rodzaju cięcia i z faktycznie zapisanych krawędzi.
+
+---
+
+### N258 [P1] — OTWARTE: Rozkrój HDF Sonoma sprawdza niewłaściwy rozmiar arkusza
+
+**Odtworzenie i wynik:** Szafka H = 2800, W = 580, D = 400 mm, plecy HDF Dąb Sonoma 578 × 2798. W CSV jest właściwy WDCHDFLAK0005, którego [karta Kornera](https://kornergo.pl/pl/p/PL-HDF-HD3000-DAB-SONOMA-2.85X2.07-3I/9013) podaje 2850 × 2070 mm. Plan przyjmuje 2800 × 2100 przed obcięciem, odrzuca plecy i proponuje podział. Przy 2850 × 2070 i tym samym okrawaniu aplikacji formatka mieści się po obróceniu. Formatka kontrolna 2500 × 2040 przechodzi tylko na ogólnych wymiarach, nie na katalogowych przy tym samym okrawaniu; 700 × 570 przechodzi na obu. Nie potwierdzono efektywnego marginesu technologicznego Kornera dla SKU.
+
+**Sugestia dla Claude’a:** Ujednolicić nominalne wymiary wybranego materiału dla ostrzeżeń, rozkroju i PDF, zachowując prawidłowy kod w CSV. Test obu przypadków granicznych i małej formatki.
+
+---
+
+### N259 [P2] — OTWARTE: Rozkrój obiecuje oszczędzić arkusz blatu po skróceniu, które nic nie daje
+
+**Odtworzenie i wynik:** Trzy blaty bez możliwości obrotu 2800 × 600, 2800 × 600 i 2700 × 600 na arkuszach 4100 × 600. Aplikacja używa trzech arkuszy i sugeruje skrócenie pierwszego o 103 mm, aby użyć dwóch. Kontrolnie wprowadzono 2697 mm: nadal trzy arkusze, żadna para nie mieści się na jednym.
+
+**Sugestia dla Claude’a:** Przed pokazaniem oszczędności rzeczywiście przeliczyć wskazany wariant. Nie opierać wskazówki wyłącznie na sumie wymiarów.
+
+---
+
+### N260 [P2] — OTWARTE: Aplikacja każe dzielić płyty, choć wszystkie mieszczą się na dodanym własnym kawałku
+
+**Odtworzenie i wynik:** Własna płyta o standardowym arkuszu 600 × 500, korpus 580 × 720 × 560. Dodaj własny kawałek 1700 × 1600 w Rozkroju. Plan pokazuje 0 kupowanych arkuszy, 1 własny i brak odrzuconych części; wszystkie cztery formatki korpusu leżą na kawałku. Uwagi nadal oznaczają boki 720 × 560 i dno 544 × 560 jako błędy i proponują niepotrzebny podział.
+
+**Sugestia dla Claude’a:** Odróżniać niemożność cięcia ze standardowego arkusza od udanego rozkroju z faktycznie zapisanych kawałków. Pokazywać brak zakupu i nie sugerować zmian korpusu.
+
+---
+
+#### Wycena i materiały
+
+### N261 [P2] — OTWARTE: Wycena przypisuje obrzeże 22 mm do płyty grubości 25 mm
+
+**Odtworzenie i wynik:** Projekt z korpusem z własnej płyty 25 mm i drugim ze standardowej 18 mm. Wycena podaje wyłącznie „Obrzeże 22 × 2 mm” (8,4 mb za 28,39 zł), wliczając krawędzie płyty grubszej niż taśma. Nie ma ostrzeżenia.
+
+**Sugestia dla Claude’a:** Rozdzielić pozycje według odpowiedniej szerokości, albo zgłosić konieczność wyboru pasującej taśmy; nie sugerować 22 mm do 25 mm.
+
+---
+
+### N262 [P2] — OTWARTE: Jawne 0 zł za własną płytę zostaje w danych, ale wycena liczy 240 zł
+
+**Odtworzenie i wynik:** Na aktywnej własnej płycie z ceną 350 zł wybierz Płyty → Edytuj → Cena za arkusz. Wpisz 0 i zapisz. W danych pozostaje 0; wycena używa domyślnej stawki 240, a edytor po ponownym otwarciu wygląda jak pusty.
+
+**Sugestia dla Claude’a:** Rozróżniać jawne zero od pustej wartości. Jeśli zero nie ma być dozwolone, wyświetlić ten warunek przed zapisaniem.
+
+---
+
+### N263 [P2] — OTWARTE: Edytor własnej płyty po cichu podstawia inne wymiary niż wpisane
+
+**Odtworzenie i wynik:** Otwórz własną płytę 18 mm, 2800 × 2100. Wpisz arkusz 150 × 0 i grubość −5. Zapis zamyka formularz bez błędu; aplikacja tworzy wartości 200 × 2070 × 1 mm zamiast odrzucić wpis. W próbie kontrolki przeglądarki również nie zgłaszały błędu.
+
+**Sugestia dla Claude’a:** Nie zapisywać cichych zamienników dla niemożliwych wymiarów; wskazać każde błędne pole i dopuszczalny zakres.
+
+---
+
+### N264 [P1] — OTWARTE: Wycena podaje końcową kwotę mimo pominiętego arkusza
+
+**Odtworzenie i wynik:** Formatka 1200 × 400 na własnym arkuszu 900 × 700 zostaje odrzucona. Karta Wycena bez ostrzeżenia pokazuje normalne „Razem” 549,07 zł i 0 arkuszy własnej płyty. Po zmianie tylko arkusza na 1500 × 700 formatka się mieści i całość rośnie do 1111,73 zł (własna płyta 511 zł i formatowanie 51,66 zł). To brak sygnału niepełnej ceny, osobny od N204 w PDF.
+
+**Sugestia dla Claude’a:** Wskazać w wycenie odrzuconą formatkę i pokazywać kwotę jako niepełną do rozwiązania problemu.
+
+---
+
+#### Projekt i obsługa
+
+### N265 [P1] — OTWARTE: Przycisk podziału szerokiej szafy może wyczyścić ekran aplikacji
+
+**Odtworzenie i wynik:** Wczytaj działający projekt szafy przesuwnej 6500 × 2400 × 600 z czterema skrzydłami i ośmioma kolumnami wnętrza. W „Uwagi” kliknij „Podziel na dwie szafy”. Po kliknięciu cały interfejs staje się pusty (`Cannot read properties of undefined (reading 'shelfTargets')`). W zapisanym stanie nadal była wcześniejsza szafa 6500 mm, więc nie stwierdzono trwałej utraty projektu. W próbie kontrolnej z czterema kolumnami ten przycisk nie powodował pustego ekranu.
+
+**Sugestia dla Claude’a:** Sprawdzić wynik podziału oraz poprawić indeksy zaznaczonych kolumn przed podstawieniem nowego widoku; zachować stan przed operacją, jeśli wynik jest nieprawidłowy.
+
+---
+
+### N266 [P2] — OTWARTE: Wybór dolnego i górnego ciągu tej samej ściany ma identyczną etykietę
+
+**Odtworzenie i wynik:** Dwa ciągi na jednej ścianie (dolny i górny); Techniczny → Ciąg meblowy → Należy do ciągu. W menu są dwie pozycje „Ściana 1”. Wybór drugiej faktycznie przenosi szafkę na górę, choć etykieta pozostaje identyczna. Pasek szafek potrafi już dopisać „ciąg dolny/górny”.
+
+**Sugestia dla Claude’a:** Użyć tych rozróżnień w opcjach i wartości wybranej.
+
+---
+
+### N267 [P2] — OTWARTE: Wąski ekran obcina sterowanie rysunkami w Technicznym
+
+**Odtworzenie i wynik:** Chromium, 390 × 844 i typowa szafka 640 × 720 × 560. Szerokość strony rośnie do 577 px; przełączniki „Z boku”, „Z góry”, „Z tyłu” i „3D” wychodzą poza prawą krawędź, podobnie część pól Korpusu. W obu Makietach ten sam ekran mieści się na szerokość.
+
+**Sugestia dla Claude’a:** Zawijać kontrolki, a przewijanie szerokich tabel ograniczyć do ich kart. Test widoczności wszystkich przełączników bez przewijania całej strony w bok.
+
+---
+
+### N268 [P2] — OTWARTE: Importu pliku nie można uruchomić klawiaturą
+
+**Odtworzenie i wynik:** W nagłówku wciśnij Tab po „Zapisz do pliku”. Fokus przechodzi od razu do „Zestawienie PDF”. „Wczytaj plik” działa myszą, ale jest etykietą ukrytego inputu bez fokusowalnego przycisku.
+
+**Sugestia dla Claude’a:** Udostępnić fokusowalny przycisk otwierający wybór pliku i sprawdzić Tab oraz Enter we wspólnym nagłówku.
+
+---
+
+### N269 [P2] — OTWARTE: „Pokaż rysunek” nie otwiera zwiniętej karty rysunku
+
+**Odtworzenie i wynik:** W Technicznym kliknij „Zwiń wszystkie”, potem „Pokaż rysunek”. Strona się przewija, lecz karta rysunku zostaje zwinięta (52 px, bez SVG; wciąż „Rozwiń sekcję”).
+
+**Sugestia dla Claude’a:** Najpierw rozwinąć kartę, potem przewinąć do widocznego rysunku.
+
+---
+
+### N270 [P2] — OTWARTE: Okno „Nowy projekt” przepuszcza fokus do elementów pod spodem
+
+**Odtworzenie i wynik:** Otwórz „Nowy projekt”. Esc nie zamyka okna, fokus pozostaje na przycisku wywołującym, a kolejne Tab przechodzą np. do pokoju i duplikacji szafek za oknem zamiast do kreatora.
+
+**Sugestia dla Claude’a:** Nadać dialogowi semantykę modalną, przenieść fokus do środka, ograniczyć Tab do okna oraz obsłużyć Esc i powrót fokusu.
+
+---
+
 ## 20 nowych zgłoszeń — audyt po N220
 
 **Wersja odtworzenia:** main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Projekty i kody z prób są syntetyczne. Sprawdzono pobrane CSV i wygenerowane PDF tam, gdzie wskazano; nie składano zamówień ani nie weryfikowano fizycznego montażu.
