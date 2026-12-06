@@ -33129,7 +33129,12 @@ export default function App() {
      2026-09-30). Tylko dla testow (`audytwycena`, `kolory`): ostatni policzony
      rozkroj lezy w `window.__audytRozkroj` (z `aktualny`, gdy zgadza sie
      z biezacymi formatkami). */
-  const pokazPlan = naSzafke("rozkroj") ? planSzafki : autoGotowy;
+  /* Karta pokazuje plan caly czas (uzytkownik 2026-09-30): po edycji w tym samym zakresie poprzedni wynik zostaje z „przelicza
+     się…” (karta nie zwija sie na 1–5 s po kazdej zmianie, formularz wlasnych kawalkow nie znika). Plan z INNEGO zakresu
+     (przelaczenie Projekt / Pomieszczenie / Szafka) — nie, tylko status (audyt GPT N376: „Płyty do zamówienia” Biura pod
+     naglowkiem Kuchni). Wycena bierze wylacznie aktualny plan (`autoGotowy`). */
+  const autoTenZakres = !!autoPlan && String(autoPlan.key).startsWith(rozkrojZakresKlucz + "|");
+  const pokazPlan = naSzafke("rozkroj") ? planSzafki : autoTenZakres ? autoPlan : null;
   useEffect(() => {
     if (typeof window !== "undefined")
       window.__audytRozkroj = autoPlan ? { scope: autoPlan.scope, groups: autoPlan.groups, aktualny: autoAktualny } : null;
@@ -33893,7 +33898,8 @@ export default function App() {
           )}
 
           {/* Rozkroj widac caly czas (uzytkownik 2026-09-30) — liczy sie sam w tle (`autoPlan`). */}
-          <Card id="rozkroj" title={!kartyOsobno && zCaloscia ? "Rozkrój na płycie" : `Rozkrój na płycie${autoScope === "project" ? (zamTylkoPokoj ? ` — pomieszczenie „${roomName(project, pokoj)}”` : " — cały projekt") : ""}`}>
+          <Card id="rozkroj" title={!kartyOsobno && zCaloscia ? "Rozkrój na płycie" : `Rozkrój na płycie${autoScope === "project" ? (zamTylkoPokoj ? ` — pomieszczenie „${roomName(project, pokoj)}”` : " — cały projekt") : ""}`}
+              right={pokazPlan && !autoAktualny && !naSzafke("rozkroj") ? <span data-el="rozkroj-przelicza" role="status" className="text-xs text-stone-400">przelicza się…</span> : null}>
               {zakresKarty("rozkroj")}
               {!pokazPlan ? (
                 <p data-el="rozkroj-oczekiwanie" role="status" className="text-xs text-stone-500">
