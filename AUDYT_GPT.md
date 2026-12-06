@@ -1,4 +1,17 @@
 > **Sprawdzenie drugą rundą:** [Weryfikacja N271–N370](WERYFIKACJA_N271_N370_GPT.md) podaje zakres powtórek i zastrzeżenia. [Przegląd techniczny](PRZEGLAD_TECHNICZNY_GPT.md) zawiera propozycje kodowe i wyniki pomiarów. Numeracji nie zmieniono.
+> **Naprawy wspólnych przyczyn:** [propozycje i testy dla Claude’a](NAPRAWY_GRUPOWE_GPT.md).
+
+## Dalsze testy funkcjonalne — od N371
+
+**Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
+
+### N371 [P2] — OTWARTE: Obniżenie dołu górnego ciągu przesuwa także górę, choć dialog mówi „góra zostaje”
+
+**Odtworzenie i wynik:** Powiąż górny ciąg z dolnym. Ustaw prześwit 120 mm i H720 górnej szafki. Na makiecie (prostej lub szczegółowej) w przednim rzucie przeciągnij dolną krawędź tak, aby dialog podał „dół o 170 mm niżej”. Wybierz „Cały ciąg górny … góra zostaje”. Zapisany prześwit to 0 mm (ruch dołu o 120), ale H rośnie do 890 (+170), więc góra przesuwa się z 840 do 890 mm ponad blatem (+50). Odtworzono w obu makietach w obu kompilacjach lokalnych.
+
+**Sugestia dla Claude’a:** W `dolCiagu` obliczyć rzeczywisty ruch po ograniczeniu prześwitu i użyć tego samego wyniku do zmiany H i treści dialogu, albo odrzucić niemożliwy ruch przed zapisem. [Grupa: geometria górnego ciągu](NAPRAWY_GRUPOWE_GPT.md#1-geometria-zabudowy-górnej-jeden-wynik-dla-gestu-pola-rysunku-i-ostrzeżenia).
+
+---
 
 ## Kolejne 100 błędów, partia 6 — 362–370
 
