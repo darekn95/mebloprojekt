@@ -4,13 +4,13 @@ Punkt odniesienia: web `695f13a3487572f2d15a72b14a2f92c217926974`. Propozycje i 
 
 ## 1. Geometria zabudowy górnej: jeden wynik dla gestu, pola, rysunku i ostrzeżenia
 
-**Zgłoszenia:** N371 i N312 (zaakceptowane operacje nie spełniają obiecanego położenia). N313, N314, N320, N332 to przypadki do sprawdzenia przy tej samej zmianie, ale nie naprawią się automatycznie po usunięciu jednego ograniczenia.
+**Zgłoszenia:** N371 i N312 (zaakceptowane operacje nie spełniają obiecanego położenia), N372 (niewykonalna akcja jest oferowana, a po wyborze odrzucana bez informacji). N313, N314, N320, N332 to przypadki do sprawdzenia przy tej samej zmianie, ale nie naprawią się automatycznie po usunięciu jednego ograniczenia.
 
 **Pierwszy mały PR.** W `dolCiagu` (`szafki.jsx:27192–27206`) powiązany ciąg ogranicza `clearance` do zera, ale odejmuje pełne `dy` od H. Najpierw wyliczyć jedną faktyczną zmianę po uwzględnieniu min. prześwitu i min. wysokości, następnie użyć jej do położenia, wysokości i komunikatu. Można zamiast przycinania jawnie odrzucić niemożliwą wartość; nie wolno zastosować różnego przesunięcia do dołu i do wymiaru H przy obietnicy stałej góry. Z głównego obliczenia brać też pozycję podglądu; nie obliczać ograniczeń drugi raz w dialogu (28673–28685).
 
 **Rozwinięcie bez dużej przebudowy.** Wspólny resolver geometrii górnego ciągu: poziom montażu, górna krawędź referencyjna i rzeczywisty maksymalny obrys oraz sufit tej samej ściany. Pole edycji powinno zapisywać tę wartość, której użyje resolver (dla powiązanego ciągu np. przeliczyć prześwit, nie trzymać ignorowanego `mountY`). Niedozwolona zmiana zostawia model bez zmian i pokazuje przyczynę przy polu. „Do sufitu” korzysta z tego samego sprawdzenia wykonalności.
 
-**Odbiór:** N371: 120 mm prześwitu, szafka 720, przeciąganie o 170 w dół – odmowa bez zmian albo realny ruch maks. 120, H maks. 840 i niezmieniona góra. Kontrole: przesuwanie bez zmiany H, przypadek w obie strony mieszczący się w limicie, ciąg bez powiązanego dołu, dwie szafki różnych wysokości, sufit niższy niż wysokość wymaganej zabudowy. Porównać obie makiety, wartości w Technicznym i zapis po F5.
+**Odbiór:** N372: H720/H300, ruch dołu o +130 mm – opcja skrócenia całego ciągu opisuje granicę 50 mm (H300 do H250), nie zamyka się bez wyjaśnienia i nie zapisuje szafki poniżej limitu. N371: 120 mm prześwitu, szafka 720, przeciąganie o 170 w dół – odmowa bez zmian albo realny ruch maks. 120, H maks. 840 i niezmieniona góra. Kontrole: przesuwanie bez zmiany H, przypadek w obie strony mieszczący się w limicie, ciąg bez powiązanego dołu, dwie szafki różnych wysokości, sufit niższy niż wysokość wymaganej zabudowy. Porównać obie makiety, wartości w Technicznym i zapis po F5.
 
 ## 2. Bramka „gotowe do zamówienia” dla formatek i okuć
 
@@ -21,3 +21,11 @@ Po obliczeniach zwracać jawny wynik: prawidłowe pozycje, zablokowane pozycje i
 ## 3. Wspólne dane produkcyjne, różne widoki
 
 **Zgłoszenia testowe:** N219, N295, N324, N346. To jeden wspólny model danych, lecz dwa osobne kroki wdrożenia: (a) stabilna tożsamość i ilości według szafek, materiałów i SKU; (b) znormalizowane położenie po obrocie oraz sprawdzenie otworów na faktycznej płycie nośnej. Porównać reguły `projectCutList`, zbiorczego PDF i mapowania `kornerProjektu` (ostatnie w okolicy 31793–31795). Nie grupować po etykiecie wyświetlanej. CSV Kornera nadal bez wierceń, PDF montażowy z nimi. **Odbiór:** dwa niezamienne TIP-ON nie zlewają się; niesymetryczny otwór po obrocie ma właściwe współrzędne; otwór poza nośnikiem nie jest prezentowany jako instrukcja montażu.
+
+## 4. Jedna operacja użytkownika, jedna pozycja w historii
+
+**Zgłoszenia:** N373 (grupowa wysokość), N342 (przeniesienie sprzętu). Pokrewne N201 (Ctrl+Z w polu uruchamia historię projektu) i N240 (odrzucony szkic nazwy zaśmieca historię) wymagają też rozdzielenia edycji tekstu od historii.
+
+`zmienWys` (ok. 27160–27176) zapisuje wybraną szafkę przed wyborem zakresu, a `wysDla` (ok. 27206–27215) wykonuje drugi zapis. W pierwszym małym PR: przed rozstrzygnięciem trzymać podgląd poza historią; identyfikować aktualne szafki po ID, przygotować końcowy projekt zależnie od wybranej opcji i zapisać raz. Ustalić osobno semantykę zamknięcia bez wyboru („Anuluj” i „Tylko ta szafka” nie powinny być ukrytymi odpowiednikami). Ten sam wzorzec użyć w przenoszeniu sprzętu, bez mieszania tego z przebudową zapisu.
+
+**Odbiór:** w N373 potwierdzenie „Cały ciąg” daje 850/850; jeden Ctrl+Z odtwarza 720/720, jedno ponowienie odtwarza 850/850. Dodać kontrolę „Tylko ta szafka”, anulowanie oraz rysunek i zapis po F5. W N342 jedno cofnięcie odtwarza zarówno źródło, jak i cel.
