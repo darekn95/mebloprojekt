@@ -1,3 +1,5 @@
+> **Sprawdzenie drugą rundą:** [Weryfikacja N271–N370](WERYFIKACJA_N271_N370_GPT.md) podaje zakres powtórek i zastrzeżenia. [Przegląd techniczny](PRZEGLAD_TECHNICZNY_GPT.md) zawiera propozycje kodowe i wyniki pomiarów. Numeracji nie zmieniono.
+
 ## Kolejne 100 błędów, partia 6 — 362–370
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
@@ -194,11 +196,11 @@
 
 ---
 
-### N335 [P1] — OTWARTE: Otwory zawiasów prawej klapy są podane w układzie szerokości całej szafki
+### N335 [P3] — CZYTELNOŚĆ PDF: Instrukcja prawej półki wymaga przeliczenia otworów z układu całej szafki
 
-**Odtworzenie i wynik:** Korpus 1160 × 840 × 560 z dwiema kolumnami. W prawej dolna klapa do góry z dwoma podnośnikami, nad nią półka stała na granicy światła 410 mm, góra otwarta. Zamówiona półka ma 553 × 560. PDF w jej instrukcji podaje otwory 664 i 1040 mm, oba poza płytą. Ta sama konfiguracja w lewej kolumnie daje 84 i 460.
+**Odtworzenie i wynik:** Korpus 1160 × 840 × 560 z dwiema kolumnami. W prawej dolna klapa do góry z dwoma podnośnikami, nad nią półka stała na granicy światła 410 mm, góra otwarta. Zamówiona półka ma 553 × 560. PDF w instrukcji półki podaje 664 i 1040 mm i jawnie definiuje punkt odniesienia: od wewnętrznej strony lewego boku szafki. To nie są odległości od krawędzi półki ani dowód otworów poza płytą. Po przeliczeniu na układ półki odpowiadają 84 i 460 mm. Przy pracy z odłączoną płytą instrukcja wymaga ręcznego przeliczenia.
 
-**Sugestia dla Claude’a:** Przeliczyć osie względem konkretnej półki, a trzy przypadki (lewa, prawa, nierówne szerokości) sprawdzać względem granic płyty.
+**Sugestia dla Claude’a:** Podawać wymiar lokalny konkretnej półki wraz z podpisem punktu odniesienia; wymiar globalny opcjonalnie zachować na rysunku całej szafki.
 
 ---
 
@@ -252,7 +254,7 @@
 
 ### N342 [P2] — OTWARTE: Cofnięcie pojedynczego przeciągnięcia sprzętu przywraca tylko połowę operacji
 
-**Odtworzenie i wynik:** Po jednym rzeczywistym przeciągnięciu piekarnika z szafki źródłowej do drugiej Ctrl+Z #1 cofa zmianę celu, ale piekarnik nadal nie wraca do źródła. Dopiero Ctrl+Z #2 odtwarza stan początkowy. Dotyczy historii operacji, niezależnie od dopuszczalności zamiany innego sprzętu.
+**Odtworzenie i wynik:** Po jednym rzeczywistym przeciągnięciu piekarnika z szafki źródłowej do drugiej pojedyncze Ctrl+Z nie odtwarza stanu początkowego. Potwierdzone także po ruchu do pustej kolumny. Kolejne cofnięcie jest konieczne, ale przegląd nie ustala stałej liczby kroków dla wszystkich wariantów. Dotyczy atomowości historii, odrębnie od nadpisywania zajętej kolumny.
 
 **Sugestia dla Claude’a:** Zapis ruchu obu szafek w jednej transakcji historii i test jednego Ctrl+Z.
 
@@ -326,11 +328,11 @@
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
 
-### N308 [P1] — OTWARTE: Zawieszka ma oś wiercenia 18 mm powyżej obniżonej przegrody
+### N308 [P1] — OTWARTE: Instrukcja umieszcza górną krawędź zawieszki 18 mm nad obniżoną przegrodą
 
-**Odtworzenie i wynik:** Wisząca szafka 1300 × 420 × 560 z dwiema kolumnami, przegroda „niższa o płytę” i górne poziome wzmocnienie. PDF zamawia przegrodę 366 × 560, lecz ustawia otwór zawieszki na 384 mm od jej dołu; „Uwagi” nie zgłaszają błędu.
+**Odtworzenie i wynik:** Wisząca szafka 1300 × 420 × 560 z dwiema kolumnami, przegroda „niższa o płytę” i górne poziome wzmocnienie. PDF zamawia przegrodę 366 × 560, lecz pokazuje wysokość górnej krawędzi zawieszki 384 mm od dołu (instrukcja: dwa wkręty od wewnątrz, bez wiercenia). To nie jest oś otworu. Niezgodność wysokości z obrysem przegrody nie dostaje ostrzeżenia.
 
-**Sugestia dla Claude’a:** Nie przypisywać zawieszki do krótkiej przegrody bez sprawdzenia osi; dobrać faktycznie dostępną płytę.
+**Sugestia dla Claude’a:** Nie przypisywać zawieszki do krótkiej przegrody bez sprawdzenia położenia mocowania; dobrać faktycznie dostępną płytę.
 
 ---
 
@@ -432,7 +434,7 @@
 
 ### N321 [P2] — OTWARTE: Kolejność własnych kawałków wymusza zakup arkusza, chociaż obie formatki mają miejsce
 
-**Odtworzenie i wynik:** Własna płyta 2350 × 1200 za 511 zł, ręczne elementy 900 × 500 i 720 × 620, posiadane kawałki 1000 × 800 i 900 × 500. Plan tnie 900 × 500 z większego kawałka i kupuje pełny arkusz dla 720 × 620. Niezależne próby dowodzą, że mniejszy element mieści się na 900 × 500, a drugi na 1000 × 800 bez zakupu.
+**Odtworzenie i wynik:** Własna płyta 2350 × 1200 za 511 zł, ręczne elementy 900 × 500 i 720 × 620, posiadane kawałki 1000 × 800 i 900 × 500. Plan tnie 900 × 500 z większego kawałka i planuje dokupienie pełnego arkusza dla 720 × 620. Próby potwierdzają, że formatka 900 × 500 mieści się na kawałku 900 × 500, a formatka 720 × 620 na 1000 × 800. Nie składano rzeczywistego zamówienia.
 
 **Sugestia dla Claude’a:** Przydzielać ciasno dopasowane kawałki najpierw lub porównywać kilka kolejności, z priorytetem liczby kupowanych arkuszy.
 
@@ -504,7 +506,7 @@
 
 ### N330 [P2] — OTWARTE: Wycena szafy przesuwnej wygląda na pełną mimo brakujących cen okuć
 
-**Odtworzenie i wynik:** Szafa NOVO S 1650 × 2140 × 600, dwa skrzydła. Dziewięć wymaganych produktów (tory górny i dolny EVO, wózki, rączki, pozycjonery itd.) ma dodatnie ilości, puste pola i cenę domyślną 0/„—”. Wycena wyświetla „Razem” jak pełny koszt bez uwagi o tych brakach.
+**Odtworzenie i wynik:** Szafa NOVO S 1650 × 2140 × 600, dwa skrzydła. Dziewięć wymaganych produktów (tor górny GTV i tor dolny EVO, wózki, rączki, pozycjonery itd.) ma dodatnie ilości, puste pola i cenę domyślną 0/„—”. Wycena wyświetla „Razem” jak pełny koszt bez uwagi o tych brakach.
 
 **Sugestia dla Claude’a:** Odróżniać brak ceny od ceny 0, pokazywać liczbę niepoliczonych pozycji i oznaczać sumę jako niepełną.
 
@@ -580,7 +582,7 @@
 
 ### N295 [P1] — OTWARTE: Zbiorcze zamówienie zlewa dwa niezamienne zestawy TIP-ON
 
-**Odtworzenie i wynik:** Projekt z szafką W800 z szufladą TANDEMBOX TIP-ON L1 30 kg i W600 z L5 65 kg. Indywidualne listy oraz PDF mają T60B3330 i T60B3560, synchronizatory 524 i 324 mm. Zbiorcza lista i PDF sprowadzają je do jednego wiersza „2 kpl.” bez obu wymiarów.
+**Odtworzenie i wynik:** Projekt z szafką W800 z szufladą TANDEMBOX TIP-ON L1 (ustawienie testowe 30 kg, nie katalogowa nośność zestawu) i W600 z L5 65 kg. Indywidualne listy oraz PDF mają T60B3330 i T60B3560, synchronizatory 524 i 324 mm. Zbiorcza lista i PDF sprowadzają je do jednego wiersza „2 kpl.” bez obu wymiarów.
 
 **Sugestia dla Claude’a:** Grupować zestawy według SKU i zachować dyspozycje cięcia dla każdego wariantu.
 
@@ -596,13 +598,13 @@
 
 ### N297 [P2] — OTWARTE: „HDF jak korpus” w uwadze jednej szafki zmienia plecy w drugim pokoju
 
-**Odtworzenie i wynik:** Dwie szafki, biała w Kuchni i Wotan w Biurze, obie z plecami Sonoma. W ostrzeżeniu aktywnej kuchennej użyj „HDF jak korpus”. Zmienia HDF w obu pokojach, bez informacji o zakresie. „Zostaw” też zatwierdza w obu pokojach.
+**Odtworzenie i wynik:** Dwie szafki, biała w Kuchni i Wotan w Biurze, obie z plecami Sonoma. W ostrzeżeniu aktywnej kuchennej użyj „HDF jak korpus”. Zmienia HDF w obu pokojach, bez informacji o zakresie. „Zostaw” też zatwierdza w obu pokojach. Kod celowo stosuje obie akcje w całym projekcie; usterka dotyczy niewidocznego dla użytkownika zakresu, nie losowej zmiany stanu.
 
 **Sugestia dla Claude’a:** Ograniczyć akcję do szafki lub jawnie zapytać o zakres projektu.
 
 ---
 
-### N298 [P2] — OTWARTE: Po zmianie koloru korpusu nie wraca nieaktualne potwierdzenie różnicy HDF
+### N298 [P2] — OTWARTE: Stare potwierdzenie różnicy HDF zostaje po zmianie koloru korpusu
 
 **Odtworzenie i wynik:** Potwierdź pozostawienie HDF Sonoma przy białym korpusie. Z palety zmień tylko korpus na czarny. Plecy nadal są Sonoma i różnica koloru jest nowa, lecz potwierdzenie pozostaje aktywne i uwaga się nie pojawia. Inny przypadek niż ukrywanie identycznego ostrzeżenia N212.
 
@@ -676,7 +678,7 @@
 
 ### N307 [P2] — OTWARTE: Włączenie wspólnego blatu nie ustawia zapowiedzianej pary wzmocnień
 
-**Odtworzenie i wynik:** W dolnym ciągu z korpusem o zwykłym wieńcu i bez wzmocnień włącz „Blat roboczy na całym ciągu”. Opis mówi, że pod wspólnym blatem nie ma wieńca i jest para wzmocnień. W CSV nadal występują 2 × 564 × 560 jako „Dno / wieniec”, identycznie jak przed zmianą.
+**Odtworzenie i wynik:** W dolnym ciągu z korpusem o zwykłym wieńcu i bez wzmocnień włącz „Blat roboczy na całym ciągu”. Opis mówi, że pod wspólnym blatem nie ma wieńca i jest para wzmocnień. W CSV nadal występują 2 × 564 × 560 jako „Dno / wieniec”, identycznie jak przed zmianą. Aplikacja ma osobną uwagę i przycisk usunięcia wieńca; zgłoszenie dotyczy niespójności opisu przełącznika z jego bezpośrednim skutkiem.
 
 **Sugestia dla Claude’a:** Stosować tę samą uzgodnioną konfigurację pod blat przy włączaniu przełącznika i przy tworzeniu szafki w ciągu, lub ujawnić, co nie zostanie zmienione.
 
@@ -734,9 +736,9 @@
 
 ---
 
-### N277 [P1] — OTWARTE: Podział dużej szafy powiela półki i drążek zamiast dzielić wnętrze
+### N277 [P1] — OTWARTE: Podział dużej szafy kopiuje ustawienia wnętrza i zmienia plan cięć drążka
 
-**Odtworzenie i wynik:** Szafa przesuwna 6500 × 2400 × 600, cztery kolumny z 0, 1, 2 i 3 półkami oraz drążek wyłącznie w ostatniej. Przycisk „Podziel na dwie szafy” daje dwa korpusy po 3250 mm. Każdy zachowuje pełny zestaw, czyli łącznie 12 zamiast 6 półek i 2 zamiast 1 drążka. Brak zapowiedzi powielenia.
+**Odtworzenie i wynik:** Szafa przesuwna 6500 × 2400 × 600, cztery kolumny z 0, 1, 2 i 3 półkami oraz drążek wyłącznie w ostatniej. Przycisk „Podziel na dwie szafy” daje dwa korpusy po 3250 mm. Każdy zachowuje konfigurację czterech kolumn (0, 1, 2 i 3 półki). W liście montażowej jeden odcinek drążka 1591 mm zmienia się na dwa po 783 mm; nadal kupowana jest jedna sztuka rury 2 m. Drugie odtworzenie nie potwierdziło 12 półek w zamówieniu (zbiorczy wiersz po podziale: 6). Brak informacji o sposobie podziału wnętrza.
 
 **Sugestia dla Claude’a:** Rozdzielić elementy wnętrza między wynikowe korpusy lub pokazać zmianę i zażądać jawnej decyzji o powieleniu.
 
