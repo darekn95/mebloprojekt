@@ -5,6 +5,14 @@
 
 **Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
 
+### N379 [P3] — OTWARTE: Długi tytuł projektu daje identyczne nazwy różnych plików CSV Kornera
+
+**Odtworzenie i wynik:** Nadaj projektowi długi tytuł, np. „Projekt kuchni i biura duża realizacja Osiedle Słoneczny Zakątek dokumentacja produkcyjna QA”. Zapisz CSV ze scope „Pomieszczenie” dla Kuchni i dla Biura, a następnie z „Projekt”. Zawartość jest poprawnie różna: 6 szt. formatek Kuchni, 6 Biura i 12 razem. Wszystkie trzy pobrania proponują jednak identyczną nazwę `formatki-korner-Projekt-kuchni-i-biura-duza-realizacja-Osiedle-Sloneczny-Zak.csv`. Przy krótkiej nazwie „Projekt QA” pliki mają odpowiednio „Kuchnia”, „Biuro” lub sam tytuł projektu. Pobrano i sprawdzono 12 plików (3 zakresy × 2 tytuły × 2 buildy), nic nie zamawiano. Ryzyko pomylenia plików na dysku, nie nieprawidłowy zakres treści CSV.
+
+**Sugestia dla Claude’a:** Przekazywać do `kornerPlik` zakres jako osobną część i rezerwować miejsce na przyrostek; obcinać tytuł projektu, nie oznaczenie zakresu. Rozróżnić projekt, pomieszczenie i szafkę; dla długich lub znormalizowanych do tej samej postaci nazw zostawić krótki identyfikator. Nie zmieniać kolumn CSV.
+
+---
+
 ### N378 [P3] — OTWARTE: Dołączenie pokoju zmienia wycenę względem wczytanego pliku bez zapowiedzi
 
 **Odtworzenie i wynik:** W projekcie źródłowym z jedną szafką w Wycena wpisz 77 zł/szt. dla zawiasu nakładanego (2 szt., 154 zł) i użyj „Zapisz do pliku”. W JSON cena jest zachowana. W osobnym projekcie bez własnej stawki wczytaj ten plik i wybierz „Dodaj jako nowe pomieszczenie”. Podgląd nie mówi o cenach, a po dołączeniu w zakresie tej szafki stawka wraca do domyślnych 3 zł za sztukę (6 zł). W tej samej próbie całe „Razem” tej szafki różni się o 148 zł (748,73 → 600,73). Kontrola „Zastąp cały projekt” zachowuje 77 zł. Odtworzone w obu buildach. Kod celowo zachowuje cennik docelowy przy dołączaniu: zgłoszenie dotyczy braku informacji, nie zmiany przyjętej reguły.
