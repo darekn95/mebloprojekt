@@ -1,3 +1,95 @@
+## Kolejne 100 błędów, partia 5 — 351–361
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N351 [P2] — OTWARTE: Własne kody Kornera giną po zmianie nazwy wyświetlanej materiału
+
+**Odtworzenie i wynik:** Zwykła Sonoma 18 mm. W Korner ustaw testowe kody QATESTPLATE/QATESTEDGE i sprawdź obecność w CSV. Zmień tylko „Nazwa w zestawieniach” z „Płyta” na „Korpus roboczy”. Kolor i grubość nie zmieniają się, ale CSV przechodzi na WDCWIOLAM0295/SIGOBRABS1119. Nadpisanie zostało pod starą nazwą.
+
+**Sugestia dla Claude’a:** Utrzymywać nadpisane kody dla tożsamości materiału niezależnie od etykiety, albo wyświetlić skutki przed użyciem innej pozycji.
+
+---
+
+### N352 [P3] — OTWARTE: Przycisk korekty szczeliny nad przegrodą pogarsza problem
+
+**Odtworzenie i wynik:** Korpus 1100 × 720 × 560 z dwiema kolumnami i drzwiami nakładanymi. Nałożenie na przegrodę 4 mm przy płycie 18 mm: uwaga o szczelinie 10 mm, góra zakresu 5 mm. Jedna z proponowanych akcji „Zmniejsz nałożenie do 3 mm” zwiększa szczelinę do 12 mm i ostrzeżenie pozostaje.
+
+**Sugestia dla Claude’a:** Oceniać proponowane wartości na rzeczywistym wymiarze; nie oferować naprawy, która pogarsza błąd.
+
+---
+
+### N353 [P2] — OTWARTE: Nowa szuflada dostaje uchwyt mimo ustawienia „podfrez zamiast uchwytu”
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 560, V-BOX, podfrez 25 mm zamiast uchwytu i jedna szuflada bez uchwytu. Kliknij „+ szuflada”. Oba fronty dostają podfrez, ale nowa szuflada dziedziczy domyślny uchwyt i zamówienie/PDF dodają 1 uchwyt bez zmiany trybu.
+
+**Sugestia dla Claude’a:** W nowej szufladzie dziedziczyć tryb bez uchwytu, pozostawiając użytkownikowi możliwość jawnego włączenia.
+
+---
+
+### N354 [P1] — OTWARTE: Wyczyszczenie pola wysokości zapisuje cały ciąg z szafkami o wysokości 1 mm
+
+**Odtworzenie i wynik:** Ciąg z trzema szafkami H720 i obok niezależna H720. W Technicznym → Ciąg meblowy → Wysokość i głębokość wyczyść wspólną wysokość i naciśnij Tab, bez wpisania zastępstwa. Zapis przyjmuje [1,1,1,720]; poza ostrzeżeniami CSV ma front −5 i HDF −1. Główny błąd to masowe zastosowanie pustej edycji.
+
+**Sugestia dla Claude’a:** Traktować pustą wartość jako niezakończoną edycję i nie zmieniać szafek, dopóki użytkownik nie potwierdzi ważnego wymiaru.
+
+---
+
+### N355 [P2] — OTWARTE: Import nie utrzymuje powiązań szafek, jeśli identyfikator ciągu jest liczbą
+
+**Odtworzenie i wynik:** Wczytaj syntetyczny projekt z bieżącą geometrią, jednym `id:12` i trzema szafkami wskazującymi `runId:12`. Import zgłasza sukces, normalizuje identyfikator ciągu do tekstu, lecz zapisuje wszystkie szafki jako wolnostojące. Kontrola z identyfikatorem i odwołaniem zapisanym jako tekst jest poprawna.
+
+**Sugestia dla Claude’a:** Normalizować oba końce powiązania albo jawnie odrzucić format danych zamiast tracić przynależność.
+
+---
+
+### N356 [P2] — OTWARTE: Zmiana słojów i okleiny wypełnienia przesuwnego nie zmienia zamówienia
+
+**Odtworzenie i wynik:** Techniczny, szafa przesuwna Sonoma 1800 × 2200 z dwoma skrzydłami. Przy wypełnieniu 2121 × 861 kliknij „w poprzek” i włącz „przód 2121”. Nadpisania są w projekcie, ale wybór nadal wygląda na „wzdłuż”, oklejanie i trzy pobrane CSV są identyczne.
+
+**Sugestia dla Claude’a:** Uwzględnić obie ręczne zmiany w formatach drzwi przesuwnych albo wyłączyć niedziałające kontrolki ze wskazaniem powodu.
+
+---
+
+### N357 [P1] — OTWARTE: Lista zamawia tory 6000 mm z instrukcją „dociąć do 6464 mm”
+
+**Odtworzenie i wynik:** Szafa przesuwna W6500 H2400, cztery skrzydła, światło 6464 mm. Uwagi poprawnie podają limit 6000 i zakaz łączenia. Lista mimo to zamawia po 1 × 6000 toru górnego, dolnego i maskownicy, z tekstem „dociąć do 6464 mm”. To zamówienie niemożliwe, niezależne od przycisku podziału N265.
+
+**Sugestia dla Claude’a:** Oznaczyć pozycje niedostępne i nie przedstawiać ich jako nadających się do zamówienia przy niemożliwym świetle.
+
+---
+
+### N358 [P2] — OTWARTE: Kreator narożnika nie mieści się na mobilnym ekranie w poziomie
+
+**Odtworzenie i wynik:** Techniczny, okno 667 × 320, na istniejącej ścianie wybierz „+ nowy ciąg”. Dialog obejmuje y=−108…428, a „Utwórz ciąg” jest poza ekranem na y=382…412. Przewijanie przesuwa wyłącznie edytor pod dialogiem, nie umożliwiając utworzenia ciągu. To inny dialog niż „Nowy projekt”.
+
+**Sugestia dla Claude’a:** Dostosować wysokość kreatora narożnika do viewportu i umieścić akcje wewnątrz przewijanej lub stale widocznej części.
+
+---
+
+### N359 [P3] — OTWARTE: Czytnik widzi tę samą nazwę dla „przeczytane” i „przywróć” przy uwagach
+
+**Odtworzenie i wynik:** Oznacz uwagę jako odczytaną, rozwiń przeczytane i sprawdź odwrotną akcję. Przy obu operacjach nazwa kontrolki dla czytnika brzmi tylko „✓”, mimo różnych tooltipów.
+
+**Sugestia dla Claude’a:** Nadać jednoznaczne, różne etykiety i powiązać je z konkretną uwagą.
+
+---
+
+### N360 [P2] — OTWARTE: Dwie odmienne formatki mogą mieć bajt w bajt identyczne opisy w CSV
+
+**Odtworzenie i wynik:** Dwie ręczne 390 × 170 nazwane „Maskownica dekoracyjna prawa nad wysoką zabudową kuchenną — NAD OKNEM” i analogicznie „POD OKNEM”, w tej samej szafce. PDF zachowuje końcówki. CSV ucina oba opisy i Info2 w tym samym miejscu; całe dwa wiersze mają identyczne bajty, mimo komunikatu „cała nazwa w Info2”. Inne pole i źródło niż N192.
+
+**Sugestia dla Claude’a:** Zachować rozróżniający stały identyfikator lub końcówkę w limitach kolumn, a komunikat dostosować do faktycznego skrócenia.
+
+---
+
+### N361 [P2] — OTWARTE: Plan kołków półki dopuszcza nachodzące otwory i wiercenie na samej krawędzi
+
+**Odtworzenie i wynik:** Szafka 580 × 720 × 120 z półką ruchomą. Ustaw kołki 59 mm od przodu i tyłu. PDF daje osie Ø5 na 59 i 61 mm na każdym boku, otwory nachodzą o 3 mm; brak uwagi o kołkach. Kontrola 50/50 daje 50 i 70. Drugi przypadek: D560, ustaw 0/0, wtedy osie przypadają dokładnie na 0 i 560 mm.
+
+**Sugestia dla Claude’a:** Sprawdzać pełną średnicę od krawędzi i odstęp między osiami przed wydrukiem; oba przykłady to jedna walidacja.
+
+---
+
 ## Kolejne 100 błędów, partia 4 — 332–350
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
