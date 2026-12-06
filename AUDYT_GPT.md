@@ -5,6 +5,14 @@
 
 **Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
 
+### N378 [P3] — OTWARTE: Dołączenie pokoju zmienia wycenę względem wczytanego pliku bez zapowiedzi
+
+**Odtworzenie i wynik:** W projekcie źródłowym z jedną szafką w Wycena wpisz 77 zł/szt. dla zawiasu nakładanego (2 szt., 154 zł) i użyj „Zapisz do pliku”. W JSON cena jest zachowana. W osobnym projekcie bez własnej stawki wczytaj ten plik i wybierz „Dodaj jako nowe pomieszczenie”. Podgląd nie mówi o cenach, a po dołączeniu w zakresie tej szafki stawka wraca do domyślnych 3 zł za sztukę (6 zł). W tej samej próbie całe „Razem” tej szafki różni się o 148 zł (748,73 → 600,73). Kontrola „Zastąp cały projekt” zachowuje 77 zł. Odtworzone w obu buildach. Kod celowo zachowuje cennik docelowy przy dołączaniu: zgłoszenie dotyczy braku informacji, nie zmiany przyjętej reguły.
+
+**Sugestia dla Claude’a:** W podglądzie powiedzieć, że dołączenie zachowa cennik projektu docelowego, a niestandardowe ceny z pliku nie przejdą; pokazać liczbę różnic. Jeśli kiedykolwiek dodać przejęcie cen, tylko jako jawną opcję, bez zmiany wyceny istniejących pokoi po cichu.
+
+---
+
 ### N376 [P2] — OTWARTE: Rozkrój wyświetla „Płyty do zamówienia” z poprzedniego zakresu pod nowym zakresem
 
 **Odtworzenie i wynik:** Techniczny → Rozkrój na płycie, projekt 41 szafek w dwóch pomieszczeniach, z odrębnymi własnymi płytami. W teście 3 szafki Kuchni (2400 × 1200) i 38 Biura (3000 × 1800). Poczekaj na plan Projektu, przełącz na „Pomieszczenie” dla Kuchni. Od razu podpis zakresu mówi „Kuchnia — 3 szafki”, pojawia się „przelicza się…”, ale sekcja „Płyty do zamówienia” nadal pokazuje m.in. 15 arkuszy Biura i 4 HDF. Po przeliczeniu Biuro znika, HDF spada do 1. Przełączenie wstecz chwilowo pokazuje listę samej Kuchni pod podpisem całego projektu. Odtworzone w obu buildach; w tej próbie to nie błąd CSV ani rzeczywiste zamówienie.
@@ -1518,6 +1526,8 @@ Sprawdzone na `main` `695f13a3487572f2d15a72b14a2f92c217926974`, w obu lokalnych
 **Odtworzenie:** przygotuj dwa testowe pliki JSON z własnym kawałkiem o tym samym identyfikatorze, ale innych wymiarach (w próbie: 900 × 600 oraz 1100 × 500 mm). Dołącz plik jako nowe pomieszczenie. Po dołączeniu oba wpisy mają ten sam identyfikator. Po kolejnym dołączeniu w próbie kliknięcie „Usuń ten kawałek” przy 900 × 600 usunęło też wpisy 1100 × 500; lista w zapisie stała się pusta. Odtworzone przez rzeczywisty import JSON i kliknięcie w karcie rozkroju.
 
 **Sugestia dla Claude’a:** przy łączeniu nadać niezależnym kawałkom unikatowe identyfikatory, a w przypadku tego samego fizycznego kawałka wyjaśnić konflikt zamiast niejawnie go mnożyć. **Test odbioru:** po imporcie i odświeżeniu usunięcie jednej widocznej pozycji nie usuwa drugiej bez zgody.
+
+**Uzupełnienie 6.12, oba buildy (zapisane przez UI):** Zapisz projekt zawierający jeden własny kawałek 1900 × 850 mm (`qty=1`) i formatkę 1800 × 800. Wczytaj jego plik jako „Zastąp cały projekt”, a następnie dołącz ten sam plik jako kolejny pokój. Po dołączeniu rozkrój fizycznie używa **dwóch** kawałków o tym samym ID, nie tylko powiela wpis: w próbie na pierwszym kładzie formatkę QA, na drugim drzwi i bok. Jeśli to ta sama sztuka zapisana w kopii, drugi kawałek nie istnieje. Nie ustalano, o ile zmieniłaby się całkowita liczba nowych arkuszy po usunięciu powtórki. To skutek tego samego konfliktu co N198, nie nowy numer.
 
 ---
 
