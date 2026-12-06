@@ -1,0 +1,59 @@
+{
+  "name": "QA geometria",
+  "active": 0,
+  "rooms": [
+    {
+      "id": "p1",
+      "name": "QA"
+    }
+  ],
+  "runs": [],
+  "items": [
+    {
+      "roomId": "p1",
+      "cab": {
+        "name": "QA geometria",
+        "W": 580,
+        "H": 420,
+        "D": 560,
+        "legs": {
+          "on": false
+        },
+        "plinth": {
+          "on": false
+        },
+        "back": "hdf",
+        "levels": [
+          {
+            "h": null,
+            "cols": [
+              {
+                "kind": "drawers",
+                "w": null,
+                "doors": 1,
+                "shelfTargets": [
+                  null
+                ],
+                "drawers": [
+                  {
+                    "system": "dxs",
+                    "h": 100,
+                    "nl": 500
+                  }
+                ],
+                "rails": [
+                  {
+                    "orient": "front",
+                    "pos": "bottom",
+                    "h": 120,
+                    "atDepth": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
