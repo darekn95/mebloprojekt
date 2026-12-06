@@ -40,6 +40,9 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
     kolejność montażu (w karcie „Notatka montażowa” i na stronie szafki w PDF): przykręć prawe jednym
     konfirmatem, obróć je na nim (leżące do pionu), zamontuj lewe (łby od strony prawej kolumny), obróć
     prawe z powrotem i przykręć jego prawy koniec;
+  - Cofnięcie przegród tak duże, że przegroda ma mniej niż 60 mm (`MIN_PART`) — błąd z przyciskiem „Cofnięcie przegród N mm”
+    (`przegrodycof:`, największe, przy którym przegroda ma 60 mm); formatka o wymiarze zero lub ujemnym nie idzie do zamówienia, CSV
+    ani rozkroju (audyt GPT N253).
   - **Cofnięcie przegród pionowych od frontu** (`cab.przegrodyCof`, użytkownik 2026-11-22: „brak możliwości manipulowania głębokościami
     przegród pionowych”) — wszystkie przegrody pionowe szafki krótsze o tyle z przodu (formatka, wiercenia od przedniej krawędzi
     przegrody, rysunki); za drzwiami przesuwnymi większe z tego i strefy drzwi (`przegrodyCofOf`). Pole w zakładce Przegroda makiety

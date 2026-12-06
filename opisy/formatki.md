@@ -92,6 +92,11 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Listwa dystansowa** (może być z kawałków): mieści się w całości na arkuszu swojej płyty — w pliku jedna sztuka (Korner układa
   sam); dłuższa niż arkusz po okrawaniu — najmniejsza liczba równych odcinków (800 z arkusza 825 × 800 → „Listwa dystansowa z 2
   odcinków” 400 × 60 × 2) i uwaga w panelu (`korner-odcinki`); składa się ją przy montażu (audyt GPT N207).
+- **Dodatkowa formatka**: sztuki tylko całe (wpis 1,5 → 2, także w starym zapisie; N254); do lakierni idzie wg wybranej płyty („z frontów”
+  przy lakierowanych frontach), nie wg nazwy — „Front zapasowy” z płyty korpusu zostaje w Kornerze (N255).
+- **Arkusz HDF z katalogu Kornera**: HDF z palety (biały, Dąb Sonoma, Dąb wotan — kody WDCHDFLAK…) ma arkusz 2850 × 2070 („2.85X2.07”),
+  nie ogólne 2800 × 2100 — rozkrój, kontrola „nie mieści się” i zakup liczą z niego (`arkuszKatalogowy`, okrawanie jak zwykle); inny kod
+  wpisany w panelu przy tej płycie — rozmiar ogólny (audyt GPT N258).
 - **Formatka węższa niż 30 mm do docięcia** (`MIN_DOCIECIE`, błąd w uwagach) nie idzie do pliku Kornera — panel pokazuje ją w ramce
   „pominięte” (`korner-pominiete`) z wymiarem i szafką (`zaWaskaDoPliku`, audyt GPT N229).
 - **Kod blatu w Kornerze** zapamiętany osobno dla każdego koloru i arkusza blatu (`kluczKornera`: blat → `<id>|arkusz:<ark>`) — dwa blaty

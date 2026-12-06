@@ -53,6 +53,9 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
 ## Kontrole i przyciski
 
 - **Formatka większa niż arkusz po okrawaniu** — błąd z jej nazwą i wymiarem; blat dłuższy niż arkusz — błąd z podziałem (`opisy/ciagi.md`).
+- **Zużycie blatu** (audyt GPT N259): podpowiedź o skróceniu pokazuje się tylko wtedy, gdy skrócony wariant naprawdę wchodzi na arkusz
+  mniej (pasy wzdłuż arkusza, rzaz; 2800 + 2800 + 2700 na 4100 — bez podpowiedzi, bo żadna para się nie mieści); podaje kawałek
+  i najmniejsze skrócenie, które to daje.
 - **Zużycie blatu**: gdy do zmieszczenia na jednym arkuszu mniej brakuje najwyżej 200 mm — ostrzeżenie „brakuje N mm … nie trzeba kupować kolejnego blatu”, z przykładem skrócenia najdłuższego kawałka.
 - **Uwagi z rozkroju a pomieszczenia** (użytkownik 2026-10-24): przy kilku pomieszczeniach i zakresie „Cały projekt” uwaga o płycie (grupie rozkroju) jest w Uwagach tylko tam, gdzie ta płyta jest; w innych pomieszczeniach — niżej, „Do sprawdzenia w innych pomieszczeniach”, z nazwą pomieszczenia do kliknięcia (`rozkrojUwagi`, `data-el="uwagi-inne-pomieszczenia"`).
 - **Odpad arkusza**: arkusz płyty wykorzystany poniżej 15% przy kilku arkuszach — ostrzeżenie „duży odpad, po niewielkiej zmianie wszystko może się zmieścić na N − 1”.
@@ -79,6 +82,9 @@ nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii 
 W karcie „Płyty” przy kolorach płyty jest kwadrat „+”: płyta spoza wzornika (np. Egger na zamówienie) z własną nazwą, grubością, wymiarem arkusza (domyślnie 2800 × 2070), ceną za arkusz i kolorem na rysunkach. Lista jest w projekcie (`project.plyty`), pod wzornikiem w osobnym rzędzie „Własne płyty” (ramka przerywana, znak „W”). Szafka wskazuje płytę (`mat[k].plyta`) — rozkrój układa jej formatki na jej arkuszu (okrawanym jak zwykły, po 19,4 mm z każdej strony), wycena bierze jej cenę. Zmiana płyty (✎) przechodzi do wszystkich szafek z nią; kolor z wzornika, własny kolor, nazwa albo grubość wpisane ręcznie odpinają szafkę od płyty; usunięcie płyty z listy zostawia szafkom jej nazwę i kolor.
 
 ## Własne kawałki płyty (2026-10-24)
+
+Formatka, która nie mieści się na arkuszu płyty, ale mieści się na własnym kawałku tej płyty (`project.resztki`), ma w uwagach
+informację „mieści się na własnym kawałku N × M — rozkrój kładzie ją tam”, a nie błąd z podziałem (`matZKawalkami`, audyt GPT N260).
 
 Przy każdej płycie w rozkroju jest „+ mam własny kawałek tej płyty” (długość, szerokość, sztuki; `project.resztki`). Rozkrój najpierw kładzie formatki na własne kawałki (większe najpierw, bez okrawania — wpisujesz wymiar użyteczny), resztę na arkusze do kupienia. W „Płyty do zamówienia” i w wycenie liczą się tylko kupowane arkusze („+ N z własnych kawałków”), formatowanie liczy także własne kawałki. Rysunek własnego kawałka ma podpis „własny kawałek … — nie kupujesz”; ostrzeżenie o dużym odpadzie dotyczy tylko kupowanych arkuszy.
 

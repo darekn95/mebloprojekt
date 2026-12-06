@@ -23,6 +23,12 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 - **Zestawienie projektu**: jeden wiersz na produkt i wariant (nakładany i wpuszczany zawias to dwa wiersze, nóżka 100 kwadratowa i 150 okrągła też). Ilości się sumują. Oznaczenie modelu (tip-on AM-SVN-DL-MG-30, zawieszka ZK-ZAW-R0-10 — pole `model`) zostaje w opisie zbiorczego wiersza przed listą zastosowań; nie wchodzi w klucz ceny (N155).
 - **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję; pole ceny przyjmuje przecinek i kropkę — „3,10” = 3,10 zł,
   błędny wpis ma czerwoną ramkę i nie zmienia ceny, `PoleCeny`, N237):
+  - obrzeże 22 × 2 mm — do płyt do 20 mm (`OBRZEZE_22_MAX`); płyta grubsza (np. własna 25 mm) ma osobną pozycję „Obrzeże do płyty
+    25 mm” (szersza taśma — szerokość i cenę sprawdzić w cenniku; N261);
+  - własna płyta: cena pusta — z listy (240 / 223,10), wpisane 0 — jawne 0 zł (`cenaJawna`, N262); formularz płyty nie przyjmuje
+    grubości spoza 1–60 mm ani arkusza spoza 200–6000 mm — błąd przy polu zamiast cichego zamiennika (N263);
+  - formatka pominięta w rozkroju (większa niż arkusz) — nad „Razem” czerwona ramka „Wycena niepełna” z jej nazwą i wymiarem,
+    „Razem (niepełne)” (N264);
   - cena okucia zapisuje się pod kluczem wariantu (`kluczOkucia`) — nie przechodzi na inny wariant tego samego produktu (N234);
   - cena własnej płyty — pod jej identyfikatorem (`plytaw:<id>`), zapasowo pod starą nazwą; zmiana nazwy płyty jej nie gubi (N235);
   - **arkusze płyty** — liczba z rozkroju, cena wg materiału: biała 223,10 zł, w kolorze 240 zł (2800 × 2100 × 18), HDF 70 zł;

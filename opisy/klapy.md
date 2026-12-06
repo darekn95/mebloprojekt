@@ -72,7 +72,12 @@ wybranych drzwiach.
 
 ## Plan wierceń
 
-- **Zawiasy klapy**: puszka ⌀35 w klapie, prowadnik na płycie nad klapą (do góry) albo pod nią (w dół).
+- **Zawiasy klapy**: puszka ⌀35 w klapie, prowadnik na płycie nad klapą (do góry) albo pod nią (w dół). Rozstaw jak zawiasy drzwi
+  (`hingePositions`): 100 mm od krawędzi, na klapie węższej niż ok. 255 mm — na całej szerokości (oś 27,5 mm od krawędzi); klapa za
+  wąska na tyle zawiasów (osie bliżej niż 55 mm albo poza płytą) — błąd „klapa N mm jest za wąska na 2 zawiasy” (audyt GPT N249).
+- **Podnośnik po stronie bez płyty**: przy usuniętej przegrodzie (`noDiv`, przelot) po tej stronie nie ma do czego przykręcić płytki —
+  jeden podnośnik liczy się po drugiej stronie (ostrzeżenie z przyciskiem zapisania tej strony), dwa — jeden mocniejszy; z obu stron
+  bez płyty — błąd (audyt GPT N250; wcześniej tylko narożnik L, N187).
 - **Podnośnik PD-G00** — płytka na boku (albo przegrodzie / wsporniku):
   - wysokość: H mm pod spodem płyty z zawiasami; H zależy od kąta i nałożenia frontu, np. nakładane 90° → 234, wpuszczane 90° → 250;
   - 25 mm od przedniej krawędzi boku, przy wpuszczanych + grubość frontu.

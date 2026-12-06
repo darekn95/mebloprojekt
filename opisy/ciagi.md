@@ -115,7 +115,11 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   (stojącego), szafa i wolnostojąca go wyłączają. Ciąg górny bierze rodzaj od dolnego. Na liczenie wpływa tylko przez
   blat; reszta to makieta (paleta, AGD, ściana, szerokości do kliknięcia).
 - **Pasek ciągów**: „+ nowy ciąg”, „+ szafka”, „+ ciąg górny”, nazwa ściany (kliknięcie), „× usuń ciąg”, przenoszenie do innego pomieszczenia.
+  - „Należy do ciągu” (karta Ciąg meblowy): dolny i górny ciąg tej samej ściany mają dopisek „— ciąg dolny / — ciąg górny” (N266).
   - „× usuń ciąg” nie kasuje szafek — wracają między wolnostojące, bez wspólnego dna i wieńca ciągu (każda dostaje swoje; audyt GPT N239).
+  - Własne cięcie blatu wpisuje się w mm od lewego końca tego blatu (też drugiego blatu w L); poza blatem — komunikat pod polem (N256).
+    Opis podziału mówi, czy cięcie jest na styku korpusów, czy własne, i jak łączone: blat roboczy złączem bez okleiny na łączeniu,
+    płyta (wieniec, cokół) oklejona też na łączeniu (`opisCiec`, N257).
   - Nazwa szafki na pasku to szkic: zapisuje się (jedną zmianą w historii) po Enter albo wyjściu z pola, Esc przywraca poprzednią (N240).
 
 ## Kontrole i przyciski

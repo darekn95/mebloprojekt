@@ -25,6 +25,10 @@ więcej drzwi (skrzydeł); przy jednych można zamiast skrzydła dać klapę (`o
     nie ma — błąd „zawias X mm od dołu frontu nachodzi na … przesuń półkę albo zmień podział frontu” (`hingePositions` → `kolizje`).
   - Przy ostrzeżeniu „zawias przesunięty” jest przycisk **„Półki poza zawiasami”** (2026-11-24, np. szafa 2761 mm z 4 półkami — 6 przesuniętych zawiasów): półki w strefach zawiasów idą nad albo pod zawias (bliżej), światła min. 120 mm, a zawiasy wracają na zwykłe miejsca (`polkiPozaZawiasami` — to samo co przy wzorach z palety, `wzorBezUwag`; przycisk tylko, gdy próba coś zmienia — `przyciskPolekZawiasy`). Tylko przy kolizji **z półką** — przy zawiasie przesuniętym przez wzmocnienie (np. stojące czołowe w szafce w L: 614 → 600) przesuwanie półek nic nie da, przycisku nie ma; szafka w L liczona z kontekstem rogu (2026-11-26).
   - Przesunięte zawiasy idą do notatki montażowej w PDF.
+  - Półka cofnięta za zabudowę zawiasu (80 mm od lica korpusu, przy wpuszczanych + grubość frontu) nie jest przeszkodą — zawias jej nie
+    dotyka i zostaje na 100 mm (audyt GPT N246: cofnięcie 150 przesuwało zawias ze 100 na 44 mm).
+- **Front niższy niż zawias** (55 mm): błąd „nie ma go gdzie przykręcić”, zawiasy nie idą do zamówienia (audyt GPT N247: front 54 mm
+  miał 2 zawiasy na liście i żadnego wiercenia).
 - **Strona zawiasów** przy jednych drzwiach, po kolei:
   1. ustawiona przy kolumnie („zawias”);
   2. ustawiona dla całej szafki;

@@ -123,6 +123,16 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N241–N270 (2026-12-06, commit f86eee5 na galezi GPT): wszystkie odtworzone; suita `audytgpt20` (UI), funkcje —
+koniec `funkcje` (N246–N260). Zmiany, o ktorych test musi wiedziec:
+- HDF z palety (bialy, Sonoma, wotan) ma arkusz z katalogu Kornera 2850 × 2070 (`arkuszKatalogowy`) — rozkroj HDF i naglowek arkusza
+  w PDF / karcie Rozkroj pokazuja 2850 × 2070, nie 2800 × 2100;
+- formatki o wymiarze <= 0 znikaja z `geo.panels` (zamowienie, CSV, rozkroj) — zostaje blad w uwagach;
+- obrzeze w wycenie dzieli sie wg grubosci plyty (`Obrzeże do płyty N mm` dla > 20 mm);
+- opis podzialu blatu: „cięte na styku korpusów (…), łączone złączem do blatów, bez okleiny na łączeniu” (blat roboczy) — stary tekst
+  „ciętych … i oklejonych także na łączeniu” zostal tylko dla plyty;
+- okno „Nowy projekt” to `OknoModalne` (`data-el="okno-nowy-projekt"`, role dialog): Esc zamyka, fokus na pierwszym przycisku / polu;
+- „Podziel na dwie szafy” tworzy nowe obiekty szafek — NIE zmieniac `cab` w miejscu po `computeGeo` (bryla jest zapamietana po obiekcie).
 [AI-INFO] Audyt GPT N221–N240 (2026-12-06, commity b6360f7 i 21c3a27 na galezi GPT): wszystkie odtworzone; suita `audytgpt19`
 (UI: N221–N224, N227), funkcje — koniec `funkcje` (N222, N225–N230). Zmiany, o ktorych test musi wiedziec:
 - naglowek makiety (pole sciany, „− / +”, wysokosc, rodzaj zabudowy) dotyczy ciagu wybranego w menu „Ciąg”, nie ciagu zaznaczonej

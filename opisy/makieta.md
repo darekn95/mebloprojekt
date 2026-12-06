@@ -628,6 +628,10 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
     Szafki wolnostojące z zakresu („Wszystkie ciągi”, zaznaczona wolnostojąca) — z góry pod rzutem ciągów, w jego skali (mierzonej
     z narysowanego rzutu, `MakWolneZGory`); w pokoju bez ciągów — wszystkie wolnostojące, nie sama zaznaczona. Z boku, 45° i 3D ich
     nie ma — pod rysunkiem napis „Szafki wolnostojące (N) nie są na tym rysunku” (`mak-wolne-poza-widokiem`; audyt GPT N223).
+    Wymiary z góry i z boku idą za listą „Wymiary” (przy „żadne” — bez wymiarów, N241); „Ciąg górny” i „Ciąg dolny” wyłączone —
+    rysunek pusty z napisem, bez zastępczego rzutu zaznaczonej szafki (N242); „Wyposażenie” wyłączone — także w 3D pojedynczej szafki (N243).
+    Rysunek szafki wolnostojącej obejmuje nawisy blatu z płyty (z boków, z przodu i z tyłu; N244). Przeciąganie przerwane przez
+    przeglądarkę (dotyk przejęty na przewijanie — `pointercancel`) działa jak Esc: podgląd znika, nic się nie zapisuje (N245).
     Z boku przy kilku ciągach wymiar „z frontem” każdego ciągu z jego szafek (dwa ciągi o tym samym profilu dawały „-Infinity”, N224).
     Widok „Z boku” pojedynczej szafki wiszącej (górna, biurko, RTV) — **podłoga i wymiar „N od podłogi”** (2026-11-24; `SideView` `odPodlogi` z `makOdPodlogi`, `data-el="podloga-bok"`); odstęp dłuższy niż 220 mm rysowany z przerwą (zygzak), ściana do podłogi. To samo w technicznym.
   - **Nazwa zaznaczonej szafki** przy wymiarach wzmocnień (szczegółowa, otwarte) — pod wzmocnieniami u góry (była chowana;
