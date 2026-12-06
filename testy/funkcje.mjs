@@ -33,7 +33,7 @@ src = src.replace(/^import React[^\n]*\n/, 'const React = { createElement: () =>
 src = src.replace(/export default function App/, 'function App');
 const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
-  'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
+  'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'bladPlikuProjektu', 'otwPoza', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
   'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs', 'arkuszKatalogowy', 'arkuszWlasnej', 'matZKawalkami', 'uwagiRozkroju', 'splitMsgs', 'opisCiec', 'packSheets'];
@@ -2500,6 +2500,45 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const pB = G.loadProject({ name: 'P', active: 0, rooms: [{ id: 'p1', name: 'K' }], runs: [RUNG('Gr', { tier: 'gorny', mountY: 100, H: 720 })], items: [{ ...szG('G0', 720), runId: 'Gr' }] });
     const r5 = G.ruchDoluCiagu(pB, 'Gr', -150, true);
     ok('ciąg górny bez dolnego: dół najniżej na podłodze (−100 z −150)', r5.dy === -100 && /podłodze/.test(r5.powod || ''), JSON.stringify(r5));
+  }
+  console.log('\n== Audyt GPT N274–N331 (partie 1–3) — zasady na funkcjach ==');
+  {
+    const M0 = G.defaultMaterials;
+    // N275: plik bez wymiarow szafek — blad, nie domyslna „Szafka 1”
+    ok('N275: pozycja `{}` w items — błąd „żadna pozycja nie ma opisu szafki”', /żadna pozycja nie ma opisu szafki/.test(G.bladPlikuProjektu({ items: [{}] }) || ''));
+    ok('N275: szafka bez głębokości — błąd', !!G.bladPlikuProjektu({ cab: { W: 600, H: 720 } }));
+    ok('N275: poprawny projekt — bez błędu', G.bladPlikuProjektu({ items: [{ cab: { W: 600, H: 720, D: 560 } }] }) === null);
+    // N274: active NaN z pliku — pierwsza szafka, nie pusty ekran
+    const pN = G.loadProject({ name: 'P', active: 'x', items: [{ cab: { name: 'A', W: 600, H: 720, D: 560 } }, { cab: { name: 'B', W: 600, H: 720, D: 560 } }] });
+    ok('N274: active „x” → 0', pN && pN.active === 0, pN && String(pN.active));
+    const pZ = G.loadProject({ name: 'P', active: 0, items: [{}, { cab: { name: 'B', W: 600, H: 720, D: 560 } }] });
+    ok('N275: loadProject pomija pozycję bez szafki (zostaje „B”)', pZ && pZ.items.length === 1 && pZ.items[0].cab.name === 'B', pZ && JSON.stringify(pZ.items.map((x) => x.cab.name)));
+    // N284 / N285: klapa do gory — plytka podnosnika na boku i liczba zawiasow
+    const klapa = (W, D, rails) => G.computeGeo(G.migrateCab({ name: 'K', W, H: 420, D, legs: { on: false }, plinth: { on: false },
+      ...(rails ? { joints: { topL: 'none', topR: 'none' } } : {}),
+      levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, klapa: 'gora', w: null, shelfTargets: [null], ...(rails ? { rails } : {}) }] }] }, M0), M0);
+    const k20 = klapa(580, 20);
+    ok('N284: bok 20 mm — błąd „płytka podnośnika … potrzeba co najmniej 40 mm”', k20.msgs.some((m) => m.level === 'error' && /płytka podnośnika .* potrzeba co najmniej 40 mm/.test(m.text)));
+    ok('N284: bok 560 — bez tego błędu', !klapa(580, 560).msgs.some((m) => /płytka podnośnika/.test(m.text) && m.level === 'error'));
+    const k960 = klapa(960, 560);
+    ok('N285: klapa 960 mm — 3 zawiasy (powyżej 900)', JSON.stringify(k960.doors.map((d) => (d.klapaZawiasy || []).length)) === '[3]', JSON.stringify(k960.doors.map((d) => d.klapaZawiasy)));
+    // N283: plaskie wzmocnienie tylko z tylu nie trzyma zawiasow klapy; z przodu — trzyma
+    const kTyl = klapa(580, 560, [{ orient: 'shelf', pos: 'top', fromBack: true, depth: 100 }]);
+    const kPrz = klapa(580, 560, [{ orient: 'shelf', pos: 'top', fromBack: false, depth: 100 }]);
+    ok('N283: płaskie wzmocnienie z tyłu — błąd „klapa nie ma w czym zawiesić zawiasów”', kTyl.msgs.some((m) => m.level === 'error' && /nie ma w czym zawiesić zawiasów/.test(m.text)));
+    ok('N283: płaskie wzmocnienie z przodu — bez tego błędu', !kPrz.msgs.some((m) => /nie ma w czym zawiesić zawiasów/.test(m.text)));
+    // N321: dwa wlasne kawalki — rozklad z najmniejszym zakupem (0 arkuszy, 2 kawalki)
+    const rowsK = [{ name: 'X', a: 900, b: 500, qty: 1, matLabel: 'M', matId: 'm1', rotatable: true, sheet: { w: 2350, h: 1200 } }, { name: 'Y', a: 720, b: 620, qty: 1, matLabel: 'M', matId: 'm1', rotatable: true, sheet: { w: 2350, h: 1200 } }];
+    const resK = [{ id: 'k1', matLabel: 'M', matId: 'm1', w: 1000, h: 800, qty: 1 }, { id: 'k2', matLabel: 'M', matId: 'm1', w: 900, h: 500, qty: 1 }];
+    const plK = G.buildCutPlan(rowsK, resK);
+    ok('N321: formatki 900×500 i 720×620 na kawałkach 1000×800 i 900×500 — 0 arkuszy do kupienia, 2 kawałki', plK.length === 1 && plK[0].kupic === 0 && plK[0].zWlasnych === 2, JSON.stringify(plK.map((g) => ({ kupic: g.kupic, zWlasnych: g.zWlasnych }))));
+    // N326: otwor poza formatka (takze na obroconej)
+    ok('N326: otwór v −30 — poza formatką', G.otwPoza({ w: 2400, h: 600 }, { u: 420, v: -30, du: 560, dv: 490 }) === true);
+    ok('N326: otwór w środku — nie poza', G.otwPoza({ w: 2400, h: 600 }, { u: 420, v: 50, du: 560, dv: 490 }) === false);
+    ok('N326: obrócona 600 × 2400 (a = 2400) — otwór u 1900 + 480 mieści się', G.otwPoza({ w: 600, h: 2400, rot: true }, { u: 1900, v: 50, du: 480, dv: 480 }) === false);
+    // N295: rozne modele okucia nie lacza sie w jeden wiersz
+    const ok2 = G.scalOkucia([{ name: 'Podnośnik', model: 'A', qty: 1 }, { name: 'Podnośnik', model: 'B', qty: 1 }]);
+    ok('N295: ten sam produkt, dwa modele — dwa wiersze', ok2.length === 2, JSON.stringify(ok2));
   }
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));

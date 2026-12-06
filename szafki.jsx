@@ -24019,6 +24019,9 @@ function PrintReport({ project }) {
       sharedRail={!!runsWithRail.has(it.runId || null)}
       wstawki={wstawkiOf(layout).filter((w) => w.cab.index === i)} />
   );
+  /* sprzet w ciagu nie ma kartki, wiec jego front (np. „Front zmywarki”) bylby tylko w rozkroju — przy samym sprzecie tabela
+     formatek idzie mimo jednej pozycji (audyt GPT N325) */
+  const zTabela = (p) => calyProjekt(p) || p.items.some((it) => it.cab && it.cab.sprzetCiagu);
   /* Kilka pomieszczen: rozdzial na kazde (kartki jego szafek i jego formatki
      z produktami), a na koncu zbiorcze zamowienie i rozkroj calego projektu. */
   const pokoje = roomsOf(project);
@@ -24034,7 +24037,7 @@ function PrintReport({ project }) {
           return (
             <React.Fragment key={r.id}>
               {tu.map(({ it, i }) => arkusz(it, i, nr++, r.name))}
-              {calyProjekt(wycinek) && (
+              {zTabela(wycinek) && (
                 <ReportProjectSheet project={wycinek} projectName={`${name} — ${r.name}`}
                   tytul={`Formatki pomieszczenia „${r.name}” — ${tu.length} ${plural(tu.length, "szafka", "szafki", "szafek")}`}
                   tytulProduktow={`Produkty pomieszczenia „${r.name}”`} />
@@ -24052,7 +24055,7 @@ function PrintReport({ project }) {
     <div className="print-only" style={{ color: "#1c1917", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
       <style>{PRINT_CSS}</style>
       {project.items.map((it, i) => arkusz(it, i, i, null))}
-      {calyProjekt(project) && <ReportProjectSheet project={project} projectName={name} />}
+      {zTabela(project) && <ReportProjectSheet project={project} projectName={name} />}
       <ReportCutPlan project={project} projectName={name} />
     </div>
   );
@@ -30626,6 +30629,19 @@ export default function App() {
   const [confirmNew, setConfirmNew] = useState(false);
   const [startSc, setStartSc] = useState({ w: "", h: "" });   // „Co projektujesz?” — szerokosc i wysokosc sciany
   const [printing, setPrinting] = useState(false);
+  /* Ctrl+P / „Drukuj” z menu przegladarki — bez zestawienia w drzewie drukowal sie sam edytor (audyt GPT N327). `beforeprint`
+     wstawia raport synchronicznie (flushSync — przegladarka bierze DOM zaraz po tym zdarzeniu), `afterprint` go zdejmuje. */
+  const [drukKlawisz, setDrukKlawisz] = useState(false);
+  useEffect(() => {
+    const przed = () => {
+      const fs = typeof window !== "undefined" && window.ReactDOM && window.ReactDOM.flushSync;
+      try { if (fs) fs(() => setDrukKlawisz(true)); else setDrukKlawisz(true); } catch (e) { setDrukKlawisz(true); }
+    };
+    const po = () => setDrukKlawisz(false);
+    window.addEventListener("beforeprint", przed);
+    window.addEventListener("afterprint", po);
+    return () => { window.removeEventListener("beforeprint", przed); window.removeEventListener("afterprint", po); };
+  }, []);
 
 
   // zestawienie renderujemy dopiero na zadanie, potem oddajemy je przegladarce
@@ -33222,20 +33238,26 @@ export default function App() {
        usluga oklejania PCV > 23 mm, tez za kazdy rozpoczety metr. Ta sama tasma — krawedzie plyt grubszych niz 20 mm. */
     const mbW = projectEdgeBlatMb + mbG, bokiW = projectEdgeBlatBoki + bokiG;
     if (mbW > 0) {
-      /* tasma ABS wg grubosci kazdej formatki (blat 28 → 33 mm, 38 → 43 mm, plyta 25 → 30 mm), nie wg blatu zaznaczonej szafki —
-         etykieta zbiorcza zmieniala sie z 33 na 43 po samym kliknieciu innej szafki (audyt GPT N331). Jedna grubosc — klucz ceny
-         jak dotad (`obrzezeBlat`); kilka — osobne wiersze, cena wpisana dawniej zostaje zapasem. */
+      /* Tasma ABS wg blatow w projekcie, nie wg blatu zaznaczonej szafki — etykieta zbiorcza zmieniala sie z 33 na 43 po samym
+         kliknieciu innej szafki (audyt GPT N331). Blat T → tasma T + 5 (28 → 33, 38 → 43). Plyta grubsza niz 22 mm idzie na tasme
+         „od blatow” (uzytkownik 2026-12-06, N261: „obrzeża są 2 rozmiary: 22 i od blatów”) — najgrubszego blatu w projekcie,
+         a bez blatu 43 (blat 38). Jedna szerokosc — klucz ceny jak dotad (`obrzezeBlat`); kilka — osobne wiersze, cena wpisana
+         dawniej zostaje zapasem. */
       const maOkl = (p) => ["a1", "a2", "b1", "b2"].some((k) => (p.edges || {})[k]);
       const tBlatu = [...new Set(lakierLista.filter((p) => p.matKey === "worktop" && maOkl(p)).map((p) => grOf(p)))];
-      const grupyABS = [...new Set([...tBlatu, ...grubsze])].sort((a, b) => a - b);
-      const zListy = grupyABS.length && Math.abs(grupyABS.reduce((a, T) => a + krawedzieMb(lakierLista, true, T), 0) - projectEdgeBlatMb) < 0.001;
-      (zListy ? grupyABS : [(mat.worktop || {}).thickness || 38]).forEach((T) => {
-        const mbB = zListy ? krawedzieMb(lakierLista, true, T) : projectEdgeBlatMb, bokiB = zListy ? krawedzieBoki(lakierLista, true, T) : projectEdgeBlatBoki;
-        const mbP = zListy ? (grubsze.includes(T) ? krawedzieMb(lakierLista, false, T) : 0) : mbG, bokiP = zListy ? (grubsze.includes(T) ? krawedzieBoki(lakierLista, false, T) : 0) : bokiG;
+      const najgrubszy = tBlatu.length ? Math.max(...tBlatu) : 38;
+      const tasmaPlyty = (T) => Math.max(najgrubszy, T) + 5;
+      const zListy = Math.abs(tBlatu.reduce((a, T) => a + krawedzieMb(lakierLista, true, T), 0) - projectEdgeBlatMb) < 0.001;
+      const szer = zListy ? [...new Set([...tBlatu.map((T) => T + 5), ...grubsze.map(tasmaPlyty)])].sort((x, y) => x - y) : [tasmaPlyty(0)];
+      szer.forEach((W) => {
+        const mbB = zListy ? tBlatu.filter((T) => T + 5 === W).reduce((a, T) => a + krawedzieMb(lakierLista, true, T), 0) : projectEdgeBlatMb;
+        const bokiB = zListy ? tBlatu.filter((T) => T + 5 === W).reduce((a, T) => a + krawedzieBoki(lakierLista, true, T), 0) : projectEdgeBlatBoki;
+        const tuPlyty = zListy ? grubsze.filter((T) => tasmaPlyty(T) === W) : grubsze;
+        const mbP = tuPlyty.reduce((a, T) => a + krawedzieMb(lakierLista, false, T), 0), bokiP = tuPlyty.reduce((a, T) => a + krawedzieBoki(lakierLista, false, T), 0);
         if (mbB + mbP <= 0) return;
-        const czyje = [mbB > 0 ? "blat" : null, mbP > 0 ? `płyta ${fmt(T)} mm` : null].filter(Boolean).join(" i ");
-        const wiele = zListy && grupyABS.length > 1;
-        add({ key: wiele ? `obrzezeBlat:${T + 5}` : "obrzezeBlat", ...(wiele ? { zapas: "obrzezeBlat" } : {}), label: `Obrzeże ABS ${fmt(T + 5)} × 2 mm — ${czyje}`,
+        const czyje = [mbB > 0 ? "blat" : null, mbP > 0 ? `płyta ${listPl(tuPlyty.map(fmt))} mm` : null].filter(Boolean).join(" i ");
+        const wiele = szer.length > 1;
+        add({ key: wiele ? `obrzezeBlat:${W}` : "obrzezeBlat", ...(wiele ? { zapas: "obrzezeBlat" } : {}), label: `Obrzeże ABS ${fmt(W)} × 2 mm — ${czyje}`,
           spec: [mbB > 0 ? `końce blatu roboczego ${qtyFmt(mbB)} mb (${zapasOpis(bokiB)})` : null,
             mbP > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbP)} mb (${zapasOpis(bokiP)})` : null].filter(Boolean).join(", ")
             + `; do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
@@ -37409,7 +37431,7 @@ export default function App() {
         </div>
       </main>
 
-      {printing && <PrintReport project={project} />}
+      {(printing || drukKlawisz) && <PrintReport project={project} />}
 
       {confirmNew && (
         <OknoModalne onClose={() => setConfirmNew(false)} etykieta="Nowy projekt — co projektujesz?" el="okno-nowy-projekt">
