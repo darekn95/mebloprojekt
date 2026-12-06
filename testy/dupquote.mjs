@@ -65,7 +65,7 @@ ok('obrzeże w wycenie', rowsTxt.some(r => /Obrzeże/.test(r)));
 ok('okucia w wycenie', rowsTxt.some(r => /Zawias|Uchwyt/.test(r)));
 
 // wpisz ceny i sprawdz sume
-const inputs = wy.locator('tbody input[type=number]');
+const inputs = wy.locator('tbody [data-el="pole-ceny"]');   // pola cen z przecinkiem (type=text, N237)
 const n = await inputs.count();
 console.log('  pól cenowych:', n);
 await inputs.nth(0).fill('200');           // plyta

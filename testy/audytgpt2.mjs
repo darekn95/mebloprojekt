@@ -143,7 +143,8 @@ console.log('\n== N18: dwa zawiasy w jednym miejscu ==');
    sie mieszcza — przyklad bledu to teraz H300 z 6 polkami (macierz szuflad). */
 await seed(proj([{ cab: cab({ H: 300, plinth: { on: false }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: Array(7).fill(null) }] }] }) }]));
 u = await uwagi();
-ok('H300, 6 półek: błąd „zawiasy nie mieszczą się między półkami”', /skrzydło 1: 2 zawiasy nie mieszczą się między półkami — po ich ominięciu wypadają w jednym miejscu/.test(u), linie(u, /zawias/));
+// od N226 (2026-12-06) brak miejsca z 30 mm luzu od wszystkich polek to blad „nachodzi na … nie ma … miejsca” (wczesniej N18 „nie mieszczą się”)
+ok('H300, 6 półek: błąd — zawiasy nie mają gdzie stanąć między półkami', /skrzydło 1: (2 zawiasy nie mieszczą się między półkami — po ich ominięciu wypadają w jednym miejscu|zawias \d+ mm od dołu frontu nachodzi na .* nie ma na tym froncie miejsca)/.test(u), linie(u, /zawias/));
 await seed(proj([{ cab: cab({ H: 250, plinth: { on: false }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] }) }]));
 ok('front ok. 245 mm bez półek: dwa zawiasy na całej wysokości, bez tego błędu', !/nie mieszczą się między półkami/.test(await uwagi()));
 await seed(proj([{ cab: cab({ levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null, null] }] }] }) }]));

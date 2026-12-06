@@ -30,14 +30,18 @@ const row = async (re) => wyc.evaluate((sec, src) => {
   const tr = [...sec.querySelectorAll('tbody tr')].find(t => rx.test(t.innerText));
   if (!tr) return null;
   const td = [...tr.querySelectorAll('td')];
-  return { cena: tr.querySelector('input')?.value, ph: tr.querySelector('input')?.placeholder, wart: td[3].innerText.trim() };
+  // pole ceny z przecinkiem (N237) — wartosc z kropka; „Formatowanie płyty” — stala stawka bez pola (`cena-stala`)
+  const st = tr.querySelector('[data-el="cena-stala"]');
+  return { cena: st ? null : (tr.querySelector('input')?.value || '').replace(',', '.'), ph: st ? null : (tr.querySelector('input')?.placeholder || '').replace(',', '.'),
+    stala: st ? st.innerText.trim().replace(',', '.') : null, wart: td[3].innerText.trim() };
 }, re.source);
 console.log('  płyta:      ', JSON.stringify(await row(/^Płyta /)));
 console.log('  formatowanie:', JSON.stringify(await row(/Formatowanie/)));
 console.log('  obrzeże:    ', JSON.stringify(await row(/Obrzeże/)));
 console.log('  oklejanie:  ', JSON.stringify(await row(/Oklejanie/)));
 ok('stara cena netto płyty ustąpiła brutto', (await row(/^Płyta /))?.cena === '' && (await row(/^Płyta /))?.ph === '240');
-ok('stare formatowanie ustąpiło', (await row(/Formatowanie/))?.cena === '' && (await row(/Formatowanie/))?.ph === '51.66');
+// od 2026-12-06 formatowanie to stala stawka Korner Go (KORUSLFOR0011, 51,66 brutto) bez pola — stara cena z projektu nie gra roli (N237)
+ok('stare formatowanie ustąpiło — stała stawka 51,66', (await row(/Formatowanie/))?.stala === '51.66', JSON.stringify(await row(/Formatowanie/)));
 ok('stare obrzeże ustąpiło', (await row(/Obrzeże/))?.cena === '' && (await row(/Obrzeże/))?.ph === '3.38');
 ok('ręcznie zmieniona cena została nietknięta', Number((await row(/Oklejanie/))?.cena) === 9.99, (await row(/Oklejanie/))?.cena);
 // recznie wpisana cena plyty pod stara nazwa ma przejsc na nowa etykiete

@@ -91,7 +91,7 @@ console.log('     ' + (msg ? msg.txt : '(brak)'));
 ok('ostrzeżenie o podziale blatu', !!msg, n.map((x) => x.txt.slice(0, 55)).join(' // '));
 ok('podaje długość 4040 mm', !!msg && /4040 mm/.test(msg.txt), msg && msg.txt);
 ok('tnie na styku 2420, nie po równo', !!msg && /2420 i 1620 mm/.test(msg.txt), msg && msg.txt);
-ok('mówi o oklejeniu łączenia', !!msg && /oklejonych także na łączeniu/.test(msg.txt), msg && msg.txt);
+ok('mówi o oklejeniu łączenia', !!msg && /oklejone także na łączeniu/.test(msg.txt), msg && msg.txt);
 p = await projRows();
 blat = p.filter((r) => /^Blat ciągu/.test(r));
 console.log('     ' + blat.join('\n     '));

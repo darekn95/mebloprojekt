@@ -119,7 +119,8 @@ const priceRow = async (re) => wyc.evaluate((sec, src) => {
   const tr = [...sec.querySelectorAll('tbody tr')].find(t => rx.test(t.innerText));
   if (!tr) return null;
   const td = [...tr.querySelectorAll('td')];
-  return { qty: td[1].innerText.trim(), cena: tr.querySelector('input')?.value, ph: tr.querySelector('input')?.placeholder, wart: td[3].innerText.trim() };
+  const st = tr.querySelector('[data-el="cena-stala"]');   // stala stawka formatowania (N237)
+  return { qty: td[1].innerText.trim(), cena: (tr.querySelector('input')?.value || '').replace(',', '.'), ph: st ? st.innerText.trim().replace(',', '.') : (tr.querySelector('input')?.placeholder || '').replace(',', '.'), wart: td[3].innerText.trim() };
 }, re.source);
 ok('obrzeże 3,38 brutto', (await priceRow(/Obrzeże/))?.ph === '3.38', JSON.stringify(await priceRow(/Obrzeże/)));
 ok('oklejanie 8,86 i pełne metry', (await priceRow(/Oklejanie/))?.ph === '8.86'

@@ -72,7 +72,7 @@ ok('ostrzeżenie o podziale', !!msg, n.map((x) => x.txt.slice(0, 50)).join(' // 
 ok('cięcie na styku 2400, nie po równo', !!msg && /2400 i 1600 mm/.test(msg.txt), msg && msg.txt);
 ok('nie ma już równego 2000 i 2000', !msg || !/2000 i 2000/.test(msg.txt), msg && msg.txt);
 ok('mówi, gdzie jest szew', !!msg && /2400 mm od lewej/.test(msg.txt), msg && msg.txt);
-ok('mówi o oklejeniu łączenia', !!msg && /oklejonych także na łączeniu/.test(msg.txt), msg && msg.txt);
+ok('mówi o oklejeniu łączenia', !!msg && /oklejone także na łączeniu/.test(msg.txt), msg && msg.txt);
 let rows = await cokRow();
 console.log('     ' + rows.join('\n     '));
 ok('dwie różne formatki 2400 i 1600', rows.length === 2
