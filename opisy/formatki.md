@@ -92,6 +92,10 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Listwa dystansowa** (może być z kawałków): mieści się w całości na arkuszu swojej płyty — w pliku jedna sztuka (Korner układa
   sam); dłuższa niż arkusz po okrawaniu — najmniejsza liczba równych odcinków (800 z arkusza 825 × 800 → „Listwa dystansowa z 2
   odcinków” 400 × 60 × 2) i uwaga w panelu (`korner-odcinki`); składa się ją przy montażu (audyt GPT N207).
+- **Formatka węższa niż 30 mm do docięcia** (`MIN_DOCIECIE`, błąd w uwagach) nie idzie do pliku Kornera — panel pokazuje ją w ramce
+  „pominięte” (`korner-pominiete`) z wymiarem i szafką (`zaWaskaDoPliku`, audyt GPT N229).
+- **Kod blatu w Kornerze** zapamiętany osobno dla każdego koloru i arkusza blatu (`kluczKornera`: blat → `<id>|arkusz:<ark>`) — dwa blaty
+  różnych kolorów nie dzielą kodu; stary wpis po samym id zostaje jako zapasowy (N231).
 - **Info1 (szafki)**: przy kilku szafkach z ilościami („Dolna A x 1, Dolna B x 3”), powtórzona nazwa z pomieszczeniem — podział sztuk
   nie ginie, a plik dla 1+3 różni się od 2+2 (audyt GPT N219).
 - **Komunikat „skopiowano N wierszy”** dotyczy listy, którą skopiowano: po zmianie zakresu albo kodów — „Dane się zmieniły od

@@ -460,7 +460,11 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   Wcześniej drugi sprzęt zastępował pierwszy.
 - **Szuflady**: „usuń szuflady” (`mak-szuflady-usun`) — kolumna / poziom wraca do jednych drzwi.
 - **Ściana**: wysokość (`run.ceiling`, pole `mak-sciana-wys` nad rysunkiem i w zakładce Ciąg); bez niej tło ściany
-  kończy się 300 mm nad szafkami; niższa niż szafki — ostrzeżenie i „wyrównaj do szafek” (`mak-sciana-wyrownaj`).
+  kończy się 300 mm nad szafkami; niższa niż szafki — ostrzeżenie i „wyrównaj do szafek” (`mak-sciana-wyrownaj`). Najwyższy punkt
+  liczy `szczytSciany`: szafki dolne z nóżkami / cokołem, **blat roboczy na nich** („ściana niższa niż szafki z blatem (858 mm)” —
+  720 + 100 + 38; audyt GPT N222) i szafki górne tej ściany.
+  Nagłówek nad rysunkiem (nazwa, „− / +” ściany, wysokość, rodzaj zabudowy) dotyczy ciągu **wybranego w menu „Ciąg”**, a przy
+  „Ciąg zaznaczonej szafki” — ciągu tej szafki (audyt GPT N221: przy wybranej B „+” zmieniał A). Paleta „Dodaj” — ciąg zaznaczonej szafki.
   Za krótka ściana: „wydłuż do N” w zakładce Ciąg i przycisk przy uwadze (`wallw:<mm>:<ciąg>`).
 - **Kolory płyt włączone** = prawdziwe kolory płyt (`realColors` w `projRys`). Karta Drzwi — grupy w osobnych wierszach.
   Nazwy szafek pod blatem na froncie. Napis „W × H” przy uchwytach tylko bez wymiarów na rysunku.
@@ -621,6 +625,10 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
     wymiary zaznaczonego wycięcia; „Fronty” znikają, jest **„Blat”** — blat zasłania szafki od góry, widać podział na kawałki
     („blat 1: N”, linia styku — `kawalkiBlatu`), zaznaczona szafka (obrys i znaczki) nad blatem; wyłączony — przezroczysty.
     Z boku, 45° i 3D — podgląd (zaznaczanie z boku i w 45°).
+    Szafki wolnostojące z zakresu („Wszystkie ciągi”, zaznaczona wolnostojąca) — z góry pod rzutem ciągów, w jego skali (mierzonej
+    z narysowanego rzutu, `MakWolneZGory`); w pokoju bez ciągów — wszystkie wolnostojące, nie sama zaznaczona. Z boku, 45° i 3D ich
+    nie ma — pod rysunkiem napis „Szafki wolnostojące (N) nie są na tym rysunku” (`mak-wolne-poza-widokiem`; audyt GPT N223).
+    Z boku przy kilku ciągach wymiar „z frontem” każdego ciągu z jego szafek (dwa ciągi o tym samym profilu dawały „-Infinity”, N224).
     Widok „Z boku” pojedynczej szafki wiszącej (górna, biurko, RTV) — **podłoga i wymiar „N od podłogi”** (2026-11-24; `SideView` `odPodlogi` z `makOdPodlogi`, `data-el="podloga-bok"`); odstęp dłuższy niż 220 mm rysowany z przerwą (zygzak), ściana do podłogi. To samo w technicznym.
   - **Nazwa zaznaczonej szafki** przy wymiarach wzmocnień (szczegółowa, otwarte) — pod wzmocnieniami u góry (była chowana;
     zgłoszenie: „czemu szafka 1 c2 nie jest opisana?”).

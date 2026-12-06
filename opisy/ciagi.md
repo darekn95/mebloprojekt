@@ -54,6 +54,8 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   - **Dno i góra** (użytkownik 2026-11-08, „zawsze do wyboru”): dno wspólne / osobne, góra — wspólny wieniec / osobne wieńce / blat z płyty (na bokach) / blat roboczy (bez wieńca, para wzmocnień pod blat ciągu); domyślnie jak pierwsza szafka. Osobne dno albo wieńce same przełączają na dwie przegrody — przy jednej łączników z obu stron nie da się skręcić po kolei (`scalSzafki(…, opcje)`, `data-el="scal-dno"` / `"scal-gora"`). Przy osobnych dnach — nóżki: „osobne po 4” (każda część jak szafka, od 900 mm para pośrodku) albo „wspólne na łączeniu” (skrajne + para pod stykiem przegród; „zależy jak duże szafki”), zmiana też w karcie nóżek (`legs.uStyku`, `data-el="scal-nozki"` / `"nozki-styk"`). „Blat roboczy” w ciągu bez blatu włącza blat roboczy ciągu.
   - **Dodatkowe formatki** wszystkich scalanych szafek przechodzą do scalonej (każda z nowym identyfikatorem, ze słojami i oklejaniem
     ustawionymi przy niej; płyty — jak cała scalona szafka); okienko o tym mówi (audyt GPT N213 — zostawały tylko z pierwszej).
+  - Okienko scalania pamięta skład ciągu (`podpisScalania`): gdy w tym czasie ciąg się zmieni (dodana / usunięta / przemianowana
+    szafka), okienko się zamyka z komunikatem „zmienił się skład ciągu … wybierz szafki jeszcze raz” (audyt GPT N238).
   - Warunki (`scalenieBlad`, „Nie da się scalić: …”): obok siebie w jednym ciągu, ta sama wysokość, głębokość i podział na poziomy, bez szafki w L, wycięć i przeszkód.
   - **Różne płyty** (audyt GPT N88, 2026-10-28): szafka ma jeden zestaw płyt, więc przy różnych płytach zaznaczonych szafek (korpus, fronty, półki, plecy — te, które szafka naprawdę zamawia, z dekorem i grubością) kreator pokazuje różnice i wybór „płyty jak w [szafka]” (domyślnie pierwsza od lewej); scalona szafka bierze płyty, grubość i ustawienia „z tej samej płyty co korpus” z wybranej (`roznePlyty`, `scalSzafki(…, wzor)`). Wcześniej po cichu płyty pierwszej.
   - **Dwie przegrody** (użytkownik 2026-10-29, zamiast dawnych „podwójnych” boków, które zostawiały osobne szafki) — jedna szafka, wspólny wieniec i dno; na każdym styku dwie przegrody obok siebie, jak boki osobnych szafek (`col.przegrodaPodw` na ostatniej kolumnie każdej szafki poza ostatnią), więc wnętrza kolumn zostają jak były (2 × 600 → 564 / 564), a na kolumny idzie tylko luz między korpusami. Fronty zakrywają każdy swoją przegrodę, jak w osobnych szafkach (zawias nakładany, nie półnakładany). Przegrody skręcone 4 wkrętami — zasady w `opisy/korpus.md`. Przegrody „przelotowej” (od dołu do góry, wieniec i dno w kawałkach) nie ma — w praktyce to to samo co jedna przegroda (użytkownik 2026-10-29).
@@ -113,6 +115,8 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   (stojącego), szafa i wolnostojąca go wyłączają. Ciąg górny bierze rodzaj od dolnego. Na liczenie wpływa tylko przez
   blat; reszta to makieta (paleta, AGD, ściana, szerokości do kliknięcia).
 - **Pasek ciągów**: „+ nowy ciąg”, „+ szafka”, „+ ciąg górny”, nazwa ściany (kliknięcie), „× usuń ciąg”, przenoszenie do innego pomieszczenia.
+  - „× usuń ciąg” nie kasuje szafek — wracają między wolnostojące, bez wspólnego dna i wieńca ciągu (każda dostaje swoje; audyt GPT N239).
+  - Nazwa szafki na pasku to szkic: zapisuje się (jedną zmianą w historii) po Enter albo wyjściu z pola, Esc przywraca poprzednią (N240).
 
 ## Kontrole i przyciski
 

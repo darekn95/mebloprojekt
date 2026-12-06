@@ -20,7 +20,9 @@ więcej drzwi (skrzydeł); przy jednych można zamiast skrzydła dać klapę (`o
   - Waga: płyta frontu 680 kg/m³ plus lustro (szkło 2500 kg/m³).
 - **Rozstaw zawiasów**: środek 100 mm od górnej i dolnej krawędzi frontu, reszta równo.
   - Gdy przy 100 mm zawiasy wypadłyby bliżej niż ich wysokość (55 mm) — przy dwóch zawiasach front niższy niż ok. 255 mm — rozkładają się na całą wysokość frontu (środek 27,5 mm od krawędzi).
-  - Zawias, który trafia na półkę albo wzmocnienie przy licu, jest przesuwany nad nią lub pod nią z luzem 30 mm.
+  - Zawias, który trafia na półkę albo wzmocnienie przy licu, jest przesuwany nad nią lub pod nią z luzem 30 mm — w najbliższe miejsce
+    z luzem 30 mm od **wszystkich** przeszkód na froncie (wcześniej omijał jedną, a lądował na sąsiedniej — audyt GPT N226). Takiego miejsca
+    nie ma — błąd „zawias X mm od dołu frontu nachodzi na … przesuń półkę albo zmień podział frontu” (`hingePositions` → `kolizje`).
   - Przy ostrzeżeniu „zawias przesunięty” jest przycisk **„Półki poza zawiasami”** (2026-11-24, np. szafa 2761 mm z 4 półkami — 6 przesuniętych zawiasów): półki w strefach zawiasów idą nad albo pod zawias (bliżej), światła min. 120 mm, a zawiasy wracają na zwykłe miejsca (`polkiPozaZawiasami` — to samo co przy wzorach z palety, `wzorBezUwag`; przycisk tylko, gdy próba coś zmienia — `przyciskPolekZawiasy`). Tylko przy kolizji **z półką** — przy zawiasie przesuniętym przez wzmocnienie (np. stojące czołowe w szafce w L: 614 → 600) przesuwanie półek nic nie da, przycisku nie ma; szafka w L liczona z kontekstem rogu (2026-11-26).
   - Przesunięte zawiasy idą do notatki montażowej w PDF.
 - **Strona zawiasów** przy jednych drzwiach, po kolei:

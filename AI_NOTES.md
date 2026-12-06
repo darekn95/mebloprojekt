@@ -123,6 +123,18 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N221–N240 (2026-12-06, commity b6360f7 i 21c3a27 na galezi GPT): wszystkie odtworzone; suita `audytgpt19`
+(UI: N221–N224, N227), funkcje — koniec `funkcje` (N222, N225–N230). Zmiany, o ktorych test musi wiedziec:
+- naglowek makiety (pole sciany, „− / +”, wysokosc, rodzaj zabudowy) dotyczy ciagu wybranego w menu „Ciąg”, nie ciagu zaznaczonej
+  szafki (`runPokaz`); paleta „Dodaj” — dalej ciag zaznaczonej;
+- „ściana niższa niż szafki” liczy blat (`szczytSciany`), napis „… z blatem (N mm)”;
+- widok „Z góry” makiety ma pod rzutem ciagow `mak-wolnostojace-gora` (wolnostojace z zakresu) — test liczacy `makieta-szafka`
+  w calym widoku zobaczy wiecej szafek; z boku / 3D / 45° napis `mak-wolne-poza-widokiem`;
+- „Formatowanie płyty” w wycenie bez pola (`cena-stala`, 51,66), pozostale ceny w `PoleCeny` (`type="text"`, przecinek dozwolony);
+- nazwa szafki na pasku zapisuje sie dopiero po Enter / wyjsciu z pola (szkic) — test wpisujacy nazwe musi nacisnac Enter;
+- „+ wzmocnienie” drugi raz stawia wzmocnienie z tylu (`fromBack: true`), trzeci — na dole; dwa identyczne — blad z `wzmusun:`;
+- plytka polka (< 110 mm) na kolkach / trojkatach — blad „dwa … z każdej strony … wypadają w tym samym miejscu” (N228; rozstaw do
+  decyzji uzytkownika — `BLEDY.md`, „Do decyzji”).
 [AI-INFO] Audyt GPT N200 (drugi objaw) i N201–N217 (2026-12-05, commit 7430b59 na galezi GPT): wszystkie odtworzone i poprawione,
 suita `audytgpt18` (funkcje — koniec `funkcje`). Zmiany, o ktorych test musi wiedziec:
 - przelaczenie szafki / pomieszczenia nie wchodzi juz do historii (`setWidok`) — Cofnij po samym kliknieciu w inna szafke nie wraca

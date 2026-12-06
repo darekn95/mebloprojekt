@@ -21,9 +21,13 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
   - **rura na wieszaki ⌀25** — każda docięta na światło kolumny − 2 mm; zakup w odcinkach 0,5 / 1 / 1,5 / 2 / 2,5 / 3 m jak listwa (`ruraWiersz`: najmniej metrów, docinki na krótsze rury, najchętniej odcinki do 2 m — 2,5 i 3 m tylko dla rury dłuższej niż 2 m; wiersz „kupić … / potrzeba / odpad / cięcie” — tak samo w zamówieniu pomieszczenia i projektu, z nazwami szafek przy docinkach; audyt GPT N90: tam plan znikał, zostawał opis „drążek na wieszaki w szafie”), 15 zł/m; **rozety** 2 na rurę, 1 zł (ceny użytkownika 2026-10-24); **podpora rury GTV WP-10** — 1 na rurę dłuższą niż 2 m, gdy kliknięto „Podpora rury na środku” (N181/N182), 4 zł (cena użytkownika 2026-10-31).
   - **kątownik Sevroll 40343** — 1 na szufladę V-BOX szerszą niż 600 mm, z 4 wkrętami 3,5 × 13 (N178), 4 zł (cena użytkownika 2026-10-31).
 - **Zestawienie projektu**: jeden wiersz na produkt i wariant (nakładany i wpuszczany zawias to dwa wiersze, nóżka 100 kwadratowa i 150 okrągła też). Ilości się sumują. Oznaczenie modelu (tip-on AM-SVN-DL-MG-30, zawieszka ZK-ZAW-R0-10 — pole `model`) zostaje w opisie zbiorczego wiersza przed listą zastosowań; nie wchodzi w klucz ceny (N155).
-- **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję):
+- **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję; pole ceny przyjmuje przecinek i kropkę — „3,10” = 3,10 zł,
+  błędny wpis ma czerwoną ramkę i nie zmienia ceny, `PoleCeny`, N237):
+  - cena okucia zapisuje się pod kluczem wariantu (`kluczOkucia`) — nie przechodzi na inny wariant tego samego produktu (N234);
+  - cena własnej płyty — pod jej identyfikatorem (`plytaw:<id>`), zapasowo pod starą nazwą; zmiana nazwy płyty jej nie gubi (N235);
   - **arkusze płyty** — liczba z rozkroju, cena wg materiału: biała 223,10 zł, w kolorze 240 zł (2800 × 2100 × 18), HDF 70 zł;
-  - **formatowanie płyty** — 51,66 zł za arkusz;
+  - **formatowanie płyty** — stała stawka z cennika Korner Go (`KORNER_FORMATOWANIE`: KORUSLFOR0011, 42,00 zł netto / 51,66 zł brutto
+    za arkusz), bez pola do zmiany — w wycenie stawka i kwota (decyzja użytkownika 2026-12-06, audyt GPT N237);
   - **obrzeże 22 × 2 mm** — 3,38 zł/mb; do każdego oklejanego boku 9 cm zapasu;
   - **oklejanie prostoliniowe** — 8,86 zł za każdy rozpoczęty metr (od okleiny z zapasem, w górę);
   - **blat roboczy**:
