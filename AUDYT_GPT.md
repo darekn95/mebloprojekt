@@ -1,3 +1,159 @@
+## Kolejne 100 błędów, partia 4 — 332–350
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N332 [P1] — OTWARTE: Edycja wysokości sufitu dla góry nie zmienia sprawdzenia kolizji
+
+**Odtworzenie i wynik:** Na ścianie z połączonym dołem i górą obie wysokości pomieszczenia początkowo 2600. W Technicznym na górnym ciągu wpisz 1400. Pole i dane góry pokazują 1400, ale uwagi dalej używają wartości dołu 2600 i podają 1030 mm wolnego. Faktyczna góra na 1570 przekracza nowy sufit o 170. Kontrola: ustawienie 1400 w obu wpisach pokazuje kolizję.
+
+**Sugestia dla Claude’a:** Wysokość fizycznej ściany trzymać w jednym miejscu i spójnie odczytywać, nie przyjmować po cichu większej wartości.
+
+---
+
+### N333 [P1] — OTWARTE: Sugerowana blenda do sufitu potrafi wprowadzić kolizję, której wcześniej nie było
+
+**Odtworzenie i wynik:** Na ścianie H1080 górna zabudowa kończy się na 1070 mm, a prześwit nad dołem już wynosi 0. Użyj „Blenda 100 mm do sufitu — szafki górne niżej”. Nie ma miejsca na obniżenie, ale program dodaje pełną blendę 100 mm i kończy na 1170, 90 mm ponad sufitem.
+
+**Sugestia dla Claude’a:** Przed dodaniem blendy sprawdzić możliwe obniżenie i realną przestrzeń; zaproponować niższą lub nie zmieniać projektu.
+
+---
+
+### N334 [P1] — OTWARTE: Wyłączenie wspólnego wieńca tworzy osobny wieniec w szafce, która go nie miała
+
+**Odtworzenie i wynik:** W ciągu jest szafka 600 × 720 × 560 z oboma złączami góry „bez wieńca”, CSV nie ma wieńca, boki 720 × 560. Włącz i wyłącz „Wspólny wieniec z płyty na całym ciągu”. Ciąg pozostaje, ale aplikacja zachowuje górne złącza nakładane, skraca boki do 702 i dodaje wieniec 600 × 560. To odrębne od rozwiązania całego ciągu N239.
+
+**Sugestia dla Claude’a:** Zachować poprzednią konstrukcję szafek i przywracać ją po wyłączeniu wspólnego elementu.
+
+---
+
+### N335 [P1] — OTWARTE: Otwory zawiasów prawej klapy są podane w układzie szerokości całej szafki
+
+**Odtworzenie i wynik:** Korpus 1160 × 840 × 560 z dwiema kolumnami. W prawej dolna klapa do góry z dwoma podnośnikami, nad nią półka stała na granicy światła 410 mm, góra otwarta. Zamówiona półka ma 553 × 560. PDF w jej instrukcji podaje otwory 664 i 1040 mm, oba poza płytą. Ta sama konfiguracja w lewej kolumnie daje 84 i 460.
+
+**Sugestia dla Claude’a:** Przeliczyć osie względem konkretnej półki, a trzy przypadki (lewa, prawa, nierówne szerokości) sprawdzać względem granic płyty.
+
+---
+
+### N336 [P1] — OTWARTE: Ta sama pozycja wzmocnienia powoduje inną kontrolę zawiasu zależnie od strony wpisu
+
+**Odtworzenie i wynik:** Korpus 580 × 720 × 560, jedne lewe drzwi i dolne wzmocnienie pionowe 120 mm. „Od tyłu” 520 lub „od lica” 22 daje tę samą geometrię z=22–40, y=18–138 i konfirmaty 31 mm od frontu. Tylko druga opcja zgłasza kolizję i przesuwa dolny zawias z 103 do 196 mm. Pierwsza pozostawia kolizję bez uwagi.
+
+**Sugestia dla Claude’a:** Sprawdzać znormalizowane położenie w rzeczywistej geometrii bez względu na stronę odczytu.
+
+---
+
+### N337 [P2] — OTWARTE: Rozkrój kupuje dwa arkusze dla sześciu formatek mieszczących się na jednym bez obrotu
+
+**Odtworzenie i wynik:** Własny arkusz 1000 × 800, obszar użytkowy 961,2 × 761,2. Przy wymuszonym usłojeniu formatki 120×202, 178×202, 143×555, 155×555, 656×121 i 656×636 zajmują dwa arkusze. Poprawny układ przy rzazie 3 mm ma początki (0,0), (123,0), (0,205), (146,205), (304,0), (304,124), mieści się w 960 × 760 mm i nie zmienia usłojenia.
+
+**Sugestia dla Claude’a:** Przed dodatkowym zakupem próbować przynajmniej jednej alternatywnej kolejności cięć.
+
+---
+
+### N338 [P2] — OTWARTE: Długie etykiety zachodzą na sąsiednią formatkę i są obcinane w wydruku rozkroju
+
+**Odtworzenie i wynik:** Dwie 390 × 170 obok siebie z nazwami „Maskownica kuchenna prawa pod zabudowę z gniazdkiem” oraz „Wypełnienie szerokie pod okap wiszący prawa strona”. W PDF etykieta pierwszej zajmuje x=−271…661 zamiast 0…390, druga 167…1009 zamiast 393…783; ujemna część zostaje obcięta przez SVG. Osobne od drobnych napisów PDF-1.
+
+**Sugestia dla Claude’a:** Mierzyć czytelność i szerokość każdej etykiety względem jej pola; zastosować zawijanie, skrót albo identyfikator z legendą.
+
+---
+
+### N339 [P2] — OTWARTE: Strzałka w liście pomieszczeń od razu przenosi szafkę przed zatwierdzeniem
+
+**Odtworzenie i wynik:** Techniczny, trzy pokoje: bieżący, Sypialnia, Kuchnia. Z fokusem na zwiniętym „Przenieś do pomieszczenia” naciśnij tylko strzałkę w dół bez Enter. Szafka zapisuje się w Sypialni i zmienia się lista, zanim można przejść do Kuchni.
+
+**Sugestia dla Claude’a:** Rozdzielić wybór pokoju od zatwierdzenia przenosin.
+
+---
+
+### N340 [P2] — OTWARTE: Dwie przeciwległe krawędzie mają identyczny opis, ale zmieniają różne pola CSV
+
+**Odtworzenie i wynik:** W standardowym wierszu Dno/wieniec są dwa przyciski „bok 560” z identycznym tytułem i wyglądem. Osobne próby dodają kod SIGOBRABS1119 wyłącznie do dwóch różnych pól CSV. Nie da się poznać z opisu, który dotyczy której krawędzi.
+
+**Sugestia dla Claude’a:** Rozróżnić strony opisem lub ikoną powiązaną z orientacją rysunku i z kolejnością w CSV.
+
+---
+
+### N341 [P3] — OTWARTE: Informacja o zapisaniu pliku nie pojawia się jako komunikat dla czytnika
+
+**Odtworzenie i wynik:** Pobranie „Zapisz do pliku” działa, po nim pokazuje się „zapisano plik QA.json” w zwykłym elemencie tekstowym. Nie ma `role=status`, alertu, aktywnego regionu ani przeniesienia fokusu, więc stan operacji nie jest automatycznie komunikowany.
+
+**Sugestia dla Claude’a:** Ogłaszać wynik pobrania dostępnym statusem, także przy błędzie.
+
+---
+
+### N342 [P2] — OTWARTE: Cofnięcie pojedynczego przeciągnięcia sprzętu przywraca tylko połowę operacji
+
+**Odtworzenie i wynik:** Po jednym rzeczywistym przeciągnięciu piekarnika z szafki źródłowej do drugiej Ctrl+Z #1 cofa zmianę celu, ale piekarnik nadal nie wraca do źródła. Dopiero Ctrl+Z #2 odtwarza stan początkowy. Dotyczy historii operacji, niezależnie od dopuszczalności zamiany innego sprzętu.
+
+**Sugestia dla Claude’a:** Zapis ruchu obu szafek w jednej transakcji historii i test jednego Ctrl+Z.
+
+---
+
+### N343 [P3] — OTWARTE: Edytor półki bez wyjaśnienia zamienia wpisane 900 mm na 606 mm
+
+**Odtworzenie i wynik:** W Makiecie zakładka „Półki” → dwuklik półki. Dolne/górne światło jest 200/466. Wpisz 900 mm i kliknij OK: okno znika, model zapisuje 606, a po ponownym otwarciu widnieje 606/60 mm bez informacji o zmianie.
+
+**Sugestia dla Claude’a:** Pokazywać zakres i zgłosić przekroczenie przed potwierdzeniem; nie ukrywać korekty wymiaru.
+
+---
+
+### N344 [P2] — OTWARTE: Po anulowaniu dotykowego przeciągania przeszkody podgląd zostaje aktywny
+
+**Odtworzenie i wynik:** Makieta szczegółowa/Kolizje: chwyć przeszkodę ściany zapisaną na (80,120), przesuń i wykonaj systemowe anulowanie dotyku. Dane pozostają 80/120, ale SVG nadal pokazuje przestawioną przeszkodę; następujący zwykły ruch myszy bez kliknięcia dalej ją przesuwa. Odrębne od zapisanego anulowania szerokości N245.
+
+**Sugestia dla Claude’a:** Czyścić bieżący gest i odtwarzać rysunek zapisanej pozycji również na pointercancel.
+
+---
+
+### N345 [P2] — OTWARTE: Wyrównanie półek do sąsiedniej kolumny zmienia liczbę i położenie drążków
+
+**Odtworzenie i wynik:** Szafa 1150 × 1900 × 560, lewa z trzema światłami 510, 530 i auto oraz drążkami w 1 i 2, prawa z 555, 575 i auto. Makieta → Półki → kolumna 1 → „równo z kol. 2”. Półki się wyrównują, ale dwa drążki zmieniają się w jeden w otworze 3 bez informacji.
+
+**Sugestia dla Claude’a:** Modyfikować tylko półki; zachować przypisanie drążków do wnęk albo jawnie zapowiedzieć zmianę.
+
+---
+
+### N346 [P1] — OTWARTE: Cofnięta przegroda dostaje dwa otwory prowadnicy całkowicie poza płytą
+
+**Odtworzenie i wynik:** Korpus 1100 × 450 × 560, dwie kolumny, lewa z V-BOX NL400. Cofnij przegrodę od frontu o 480; ma tylko 80 mm głębokości. PDF daje dwa punkty −443 i −251 mm od jej przedniej krawędzi, a program nadal zamawia prowadnicę i radzi wydłużyć ją do 550. Przy braku cofnięcia punkty 37 i 229.
+
+**Sugestia dla Claude’a:** Dobierać prowadnicę z uwzględnieniem obu faktycznych płyt nośnych i wstrzymać instrukcję przy niedostatecznej przegrodzie.
+
+---
+
+### N347 [P2] — OTWARTE: W zbyt płytkiej szafce PDF drukuje wiercenia prowadnicy o długości zero
+
+**Odtworzenie i wynik:** Korpus 580 × 720 × 150 z jedną szufladą, automatyczna długość. Uwagi poprawnie podają za małą głębokość i w okuciach nie ma prowadnicy, ale PDF V-BOX nadal drukuje otwory 37 i 133 mm po obu stronach z dopiskiem „NL 0”.
+
+**Sugestia dla Claude’a:** Nie generować wierceń, gdy nie istnieje dopasowana prowadnica; w PDF zostawić jasny błąd.
+
+---
+
+### N348 [P2] — OTWARTE: „Popraw głębokość” z Makiety kieruje do niewidocznego pola
+
+**Odtworzenie i wynik:** Szafka 640 × 720 × 70, ostrzeżenie o małej głębokości. W obu Makietach klik „Popraw głębokość” pozostawia fokus na przycisku, bo pole techniczne jest ukryte. W Technicznym ten sam przycisk poprawnie ustawia fokus w widocznym polu liczbowym.
+
+**Sugestia dla Claude’a:** Otworzyć panel z widoczną edycją głębokości lub jawnie przełączyć tryb.
+
+---
+
+### N349 [P3] — OTWARTE: Pola kolorów korpusu i pleców nie mają nazw dla czytnika
+
+**Odtworzenie i wynik:** Techniczny → Płyty. Próbki korpusu i pleców dla czytnika pojawiają się jako dwa niedające się odróżnić pola tekstowe, oba z takim samym aktualnym kodem koloru; brak etykiet programowych.
+
+**Sugestia dla Claude’a:** Nadać każdemu polu nazwę zawierającą konkretny rodzaj materiału.
+
+---
+
+### N350 [P2] — OTWARTE: Czytnik nie rozróżnia materiałów w panelu eksportu Kornera
+
+**Odtworzenie i wynik:** W „Eksport do Korner Go” przejdź klawiszem Tab po wierszach HDF i Sonoma. Oba przełączniki eksportu są nienazwane, a różne pola kodu są odczytywane z tą samą podpowiedzią `np. WDCWIOLAM0263`. Zmiany dotyczą różnych rzeczywistych zamówień.
+
+**Sugestia dla Claude’a:** Połączyć programowe nazwy pól i przełączników z materiałem w odpowiednim wierszu.
+
+---
+
 ## Kolejne 100 błędów, partia 3 — 308–331
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
