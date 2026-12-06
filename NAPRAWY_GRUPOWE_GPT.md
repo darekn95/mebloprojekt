@@ -1,0 +1,23 @@
+# MebloProjekt — naprawy grupowe dla Claude’a
+
+Punkt odniesienia: web `695f13a3487572f2d15a72b14a2f92c217926974`. Propozycje i kryteria odbioru, nie wdrożone poprawki. [Odtworzenia w audycie](AUDYT_GPT.md) · [Przegląd techniczny](PRZEGLAD_TECHNICZNY_GPT.md).
+
+## 1. Geometria zabudowy górnej: jeden wynik dla gestu, pola, rysunku i ostrzeżenia
+
+**Zgłoszenia:** N371 i N312 (zaakceptowane operacje nie spełniają obiecanego położenia). N313, N314, N320, N332 to przypadki do sprawdzenia przy tej samej zmianie, ale nie naprawią się automatycznie po usunięciu jednego ograniczenia.
+
+**Pierwszy mały PR.** W `dolCiagu` (`szafki.jsx:27192–27206`) powiązany ciąg ogranicza `clearance` do zera, ale odejmuje pełne `dy` od H. Najpierw wyliczyć jedną faktyczną zmianę po uwzględnieniu min. prześwitu i min. wysokości, następnie użyć jej do położenia, wysokości i komunikatu. Można zamiast przycinania jawnie odrzucić niemożliwą wartość; nie wolno zastosować różnego przesunięcia do dołu i do wymiaru H przy obietnicy stałej góry. Z głównego obliczenia brać też pozycję podglądu; nie obliczać ograniczeń drugi raz w dialogu (28673–28685).
+
+**Rozwinięcie bez dużej przebudowy.** Wspólny resolver geometrii górnego ciągu: poziom montażu, górna krawędź referencyjna i rzeczywisty maksymalny obrys oraz sufit tej samej ściany. Pole edycji powinno zapisywać tę wartość, której użyje resolver (dla powiązanego ciągu np. przeliczyć prześwit, nie trzymać ignorowanego `mountY`). Niedozwolona zmiana zostawia model bez zmian i pokazuje przyczynę przy polu. „Do sufitu” korzysta z tego samego sprawdzenia wykonalności.
+
+**Odbiór:** N371: 120 mm prześwitu, szafka 720, przeciąganie o 170 w dół – odmowa bez zmian albo realny ruch maks. 120, H maks. 840 i niezmieniona góra. Kontrole: przesuwanie bez zmiany H, przypadek w obie strony mieszczący się w limicie, ciąg bez powiązanego dołu, dwie szafki różnych wysokości, sufit niższy niż wysokość wymaganej zabudowy. Porównać obie makiety, wartości w Technicznym i zapis po F5.
+
+## 2. Bramka „gotowe do zamówienia” dla formatek i okuć
+
+**Zgłoszenia:** N253 (ujemna formatka), N354 (puste pole tworzy nieprawidłowe formatki), N357 (niedostępna długość toru w liście zakupowej). Wspólna bramka chroni przed skutkiem; przyczyny na wejściu też wymagają lokalnych napraw.
+
+Po obliczeniach zwracać jawny wynik: prawidłowe pozycje, zablokowane pozycje i powód z ID szafki. Gotowy eksport dla aktywnego zakresu nie może po cichu pomijać lub wysyłać pozycji błędnych. Osobno pozwolić pobrać oznaczony szkic do weryfikacji. Wymiary muszą być dodatnie, wykończone elementy mieścić się w dozwolonej płycie lub długości handlowej, a ograniczenia dostawcy nie mogą być zastąpione instrukcją niewykonalnego docięcia. Puste pole w N354 naprawić dodatkowo przed zmianą projektu. **Odbiór:** w zakresie zawierającym błąd nie powstaje „gotowe” zamówienie; niezależne, poprawne pomieszczenie nadal da się wyeksportować.
+
+## 3. Wspólne dane produkcyjne, różne widoki
+
+**Zgłoszenia testowe:** N219, N295, N324, N346. To jeden wspólny model danych, lecz dwa osobne kroki wdrożenia: (a) stabilna tożsamość i ilości według szafek, materiałów i SKU; (b) znormalizowane położenie po obrocie oraz sprawdzenie otworów na faktycznej płycie nośnej. Porównać reguły `projectCutList`, zbiorczego PDF i mapowania `kornerProjektu` (ostatnie w okolicy 31793–31795). Nie grupować po etykiecie wyświetlanej. CSV Kornera nadal bez wierceń, PDF montażowy z nimi. **Odbiór:** dwa niezamienne TIP-ON nie zlewają się; niesymetryczny otwór po obrocie ma właściwe współrzędne; otwór poza nośnikiem nie jest prezentowany jako instrukcja montażu.
