@@ -16,12 +16,13 @@ Pozostałe zgłoszenia audytu wymagają osobnych zmian lub weryfikacji.
 
 ## Jak skorzystać
 
-- Na własnej gałęzi roboczej obejrzyj albo przejmij commit **„Wycena i Rozkrój: aktualny zakres i osobne wiersze lakierni (N374–N377)”** przez `git cherry-pick <SHA-commita>`. Nie scalaj do `main` bez osobnej decyzji.
+- Na własnej gałęzi roboczej obejrzyj albo przejmij commit **„Wycena i Rozkrój: aktualny zakres i osobne wiersze lakierni (N374–N377)”** przez `git cherry-pick <SHA-commita>`. Kolejny commit na gałęzi włącza ten sam test do `pelny.sh` (warto przejąć oba). Nie scalaj do `main` bez osobnej decyzji.
 - Zmiany produktowe są w `szafki.jsx`; `node scripts/generate-standalone.mjs` odtwarza `standalone.html`.
-- Test przeglądarkowy: `URL=http://127.0.0.1:5310/testy/mebloprojekt-app.html node testy/zakres-wyceny.mjs`. `URL` może wskazać `standalone.html`; test używa formularzy i Playwrighta z `testy/vendorpkg`. Opcjonalne `CHROMIUM` wskazuje własną binarkę. Projekt w teście jest syntetyczny; przeglądarka nie wysyła zamówień.
+- Test przeglądarkowy: `bash testy/pelny.sh /tmp/zakres-wyceny zakres-wyceny` z serwerem builda na porcie 5205. Dla standalone uruchom to samo z `STD=1` i serwerem na porcie 5199. Bez podawania nazw test jest automatycznie wykrywany przez `pelny.sh`. Opcjonalne `URL` i `CHROMIUM` wskazują własny adres i binarkę. Projekt jest syntetyczny; przeglądarka nie wysyła zamówień.
 - Regresja obliczeń: `node testy/funkcje.mjs`. Zakres testów przeglądarkowych tej zmiany ogranicza się do omawianej grupy, nie całego audytu.
 
 ## Wynik weryfikacji
 
 - Na bazie `3a1d766` test pokazał wszystkie cztery problemy. Po poprawce: 10/10 sprawdzeń w buildzie wstępnie kompilowanym i 10/10 w standalone (Chromium, zależności lokalne).
 - `testy/funkcje.mjs`: 618 zaliczonych sprawdzeń, 0 błędów; w tym testy aktualizacji Claude’a N336 i N363.
+- Integracja z `pelny.sh`: automatyczne wykrycie testu i 10/10 sprawdzeń na każdym z dwóch buildów. Nie oznacza to ponownego przebiegu wszystkich suit.

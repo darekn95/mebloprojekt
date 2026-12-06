@@ -1,7 +1,14 @@
 /* N374–N377: dwa pomieszczenia, dwa wymiary płyt i jedna cena lakierni.
-   URL wskazuje build artefaktu lub standalone; CHROMIUM opcjonalny. */
+   Domyślne adresy jak w pelny.sh; STD=1 wybiera standalone.
+   URL oraz CHROMIUM pozwalają wskazać inny build i binarkę. */
 import assert from 'node:assert/strict';
-import { chromium } from './vendorpkg/node_modules/playwright/index.mjs';
+import { existsSync } from 'node:fs';
+const localPlaywright = new URL('./vendorpkg/node_modules/playwright/index.mjs', import.meta.url);
+const playwright = await import(existsSync(localPlaywright)
+  ? localPlaywright.href : '/opt/node22/lib/node_modules/playwright/index.js');
+const { chromium } = playwright.default ?? playwright;
+const url = process.env.URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
+  : 'http://127.0.0.1:5205/mebloprojekt-app.html');
 
 const board = (id, nazwa, w, h, kolor) => ({ id, nazwa, kolor, grubosc: 18, cena: 300, arkusz: { w, h } });
 const kuchnia = board('p-k', 'Płyta QA Kuchnia', 2400, 1200, '#d8c3a0');
@@ -18,12 +25,15 @@ const fixture = {
   items: [item('k', 'K1', kuchnia, 'RAL 9003'), item('k', 'K2', kuchnia, 'RAL 9005'),
     item('k', 'K3', kuchnia), ...Array.from({ length: 38 }, (_, i) => item('b', 'B' + i, biuro))],
 };
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+const runnerChromium = '/opt/pw-browsers/chromium';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM || (existsSync(runnerChromium) ? runnerChromium : undefined),
+});
 const errors = [];
 let failures = 0;
 const check = (name, f) => {
-  try { f(); console.log('OK', name); }
-  catch (e) { failures++; console.error('BLAD', name, e.message); }
+  try { f(); console.log('  OK   ' + name); }
+  catch (e) { failures++; console.error('  BLAD ' + name + ' — ' + e.message); }
 };
 try {
   const page = await browser.newPage({ viewport: { width: 1450, height: 1100 }, locale: 'pl-PL' });
@@ -33,7 +43,7 @@ try {
     localStorage.setItem('mp-tryb', 'techniczny');
     localStorage.setItem('mp:zakresZam', 'projekt');
   }, fixture);
-  await page.goto(process.env.URL || 'http://127.0.0.1:5310/testy/mebloprojekt-app.html');
+  await page.goto(url);
   const rozkroj = page.locator('#rozkroj');
   const quote = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Wycena', exact: true }) });
   await quote.getByRole('heading', { name: 'Wycena', exact: true }).click();
