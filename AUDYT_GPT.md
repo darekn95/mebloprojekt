@@ -5,6 +5,22 @@
 
 **Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
 
+### N374 [P2] — OTWARTE: Przełączanie zakresu Wyceny dubluje widoczne pozycje lakierni
+
+**Odtworzenie i wynik:** W projekcie z dwoma pomieszczeniami ustaw na dwóch szafkach w tej samej kuchni lakierowanie frontów w RAL 9003 i RAL 9005; aktywna szafka ma RAL 9003. W Technicznym otwórz Wycenę: Projekt (poczekaj na rozkrój) → Pomieszczenie (poczekaj na rozkrój) → Projekt → Szafka. Przy zakresie Szafka w próbie widocznych jest sześć identycznych wierszy RAL 9003 po 164,40 zł zamiast jednego. Nadal są widoczne po ustaniu przeliczania, a „Razem” zostaje 676,95 zł. F5 przy tym samym zakresie wraca do jednego wiersza bez zmiany kwoty. Powtórzone w obu buildach web na projekcie 4 i 41 szafek. To błąd wyświetlania/spójności, nie potwierdzone naliczenie wielokrotnej opłaty.
+
+**Sugestia dla Claude’a:** W `wycenaZ` wspólny klucz stawki `lakier` ma prawo zostać, ale nie może być równocześnie kluczem Reacta dla każdego wiersza. Dać osobny stabilny `rowId` każdego koloru i grubości; sprawdzić także inne współdzielone stawki. Testować liczbę wierszy po wielokrotnej zmianie zakresu bez F5, nie tylko statyczny widok.
+
+---
+
+### N375 [P3] — OTWARTE: „Razem” pokazuje sumę częściową w trakcie rozkroju, a komunikat myli zakres szafki z projektem
+
+**Odtworzenie i wynik:** Techniczny → Wycena. W projekcie testowym 41 szafek, z czego 3 w Kuchni, zmień zakres z „Projekt” na „Pomieszczenie”. Przed gotowym rozkrojem są komunikat „Przeliczam rozkrój” i normalny podpis „Razem” przy 653,45 zł, bez płyt i formatowania. Po przeliczeniu kwota rośnie do 1358,43 zł. Przełącz z powrotem na Projekt, a zaraz na „Szafka”: wycena tej szafki od razu ma formatowanie 103,32 zł, ale wciąż mówi, że formatowanie dopiero się pojawi. W obu buildach. Odrębne od N264: tu plan jeszcze się liczy; w N264 plan jest gotowy, lecz odrzucił formatkę.
+
+**Sugestia dla Claude’a:** Status gotowości i sumę wyprowadzać z tego samego wyniku i zakresu; plan szafki jest obliczany od razu. Dopóki brakuje pozycji rozkroju, podpisać sumę „Częściowa — bez płyty i formatowania” albo wstrzymać „Razem” do aktualnego planu.
+
+---
+
 ### N372 [P2] — OTWARTE: Dialog obiecuje skrócenie całego górnego ciągu, po kliknięciu bez wyjaśnienia nic się nie zmienia
 
 **Odtworzenie i wynik:** Powiąż górny ciąg z dolnym; prześwit 120 mm, górne szafki H720 i H300. W rzucie frontowym makiety przesuń dolną krawędź szafki H720 w górę tak, by dialog podał 130 mm. Wybierz „Cały ciąg górny — dół o 130 mm wyżej, góra zostaje”. Dialog znika, oba H i prześwit pozostają bez zmian, brak komunikatu o odmowie. W kodzie operacja jest odrzucana, bo druga szafka miałaby H170, poniżej limitu 250 mm użytego w tej operacji. To nie jest błąd samego ograniczenia; dialog nie powinien oferować niewykonalnej zmiany jako gotowej do zastosowania.
