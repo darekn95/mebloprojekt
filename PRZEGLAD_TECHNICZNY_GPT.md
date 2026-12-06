@@ -38,8 +38,8 @@ Pomiary pokazują, dlaczego codzienna praca może być płynna, a przy dużym pr
 
 | Szafki | UI obecnie | Sam Babel | UI po prekompilacji | Rozkrój gotowy po pojedynczej edycji |
 |---:|---:|---:|---:|---:|
-| 1 | 6,13–8,43 s (2 prób) | 5,31–7,17 s | 0,23–0,34 s (2 prób) | 1,09–1,13 s |
-| 60 | 7,77 s (1 prób) | 6,90 s | 0,25–0,37 s (2 prób) | 5,24–5,28 s |
+| 1 | 6,13–8,43 s (2 próby) | 5,31–7,17 s | 0,23–0,34 s (2 próby) | 1,09–1,13 s |
+| 60 | 7,49–7,77 s (2 próby) | ok. 6,90 s | 0,25–0,37 s (2 próby) | 5,17–5,28 s |
 
 Wnioski są dwa: kompilacja w przeglądarce dominuje na zimnym starcie, a prekompilacja nie zmienia zadeklarowanego oczekiwania na aktualny rozkrój po edycji. Nie ma podstaw, żeby na podstawie tych danych zmieniać warstwę rysunku albo przepisywać aplikację.
 
