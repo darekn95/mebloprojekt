@@ -29,7 +29,11 @@ const PALETA_BY_HEX = new Map(PALETA.map(([n, h]) => [h.toLowerCase(), n]));
 const paletteName = (hex) => PALETA_BY_HEX.get(String(hex || "").toLowerCase()) || null;
 const nazwaKoloru = (m) => (m && (paletteName(m.color) || m.decor || m.color)) || "—";
 // HDF innego koloru niz korpus i nie zostawiony swiadomie (`kolorOk`)
-const hdfInnyKolor = (mat) => !!(mat && mat.back && mat.board && String(mat.back.color || "").toLowerCase() !== String(mat.board.color || "").toLowerCase() && !mat.back.kolorOk);
+/* potwierdzenie „Zostaw” dotyczy tej pary kolorow (HDF | korpus) — po zmianie koloru korpusu ostrzezenie wraca (audyt GPT N298);
+   stare `kolorOk: true` z zapisu dostaje pare przy wczytaniu (`migrateMat`) */
+const hdfParaKolorow = (mat) => `${String((mat.back || {}).color || "").toLowerCase()}|${String((mat.board || {}).color || "").toLowerCase()}`;
+const hdfInnyKolor = (mat) => !!(mat && mat.back && mat.board && String(mat.back.color || "").toLowerCase() !== String(mat.board.color || "").toLowerCase()
+  && mat.back.kolorOk !== hdfParaKolorow(mat) && mat.back.kolorOk !== true);
 // kolor spoza wzornika trzeba nazwac samemu, inaczej do zamowienia poszloby
 // bezuzyteczne "kolor wlasny"
 const colorLabel = (m) => ((m && m.decor) || "").trim() || paletteName(m && m.color) || "kolor własny";
@@ -45,6 +49,8 @@ const plytaWlasna = (project, id) => (id && ((project && project.plyty) || []).f
    arkuszu” w `computeGeo` (bez projektu) liczy z niego (audyt GPT N99) */
 const matZPlyty = (pl, m) => ({ ...m, name: pl.nazwa, thickness: pl.grubosc, color: pl.kolor, decor: pl.nazwa, plyta: pl.id,
   ...(pl.arkusz ? { arkusz: { w: pl.arkusz.w, h: pl.arkusz.h } } : {}) });
+// najmniejszy wlasny kawalek plyty (bok) — ta sama granica w polu formularza i przy zapisie (audyt GPT N300)
+const RESZTKA_MIN = 10;
 const bezPlyty = (m) => { const o = { ...m }; delete o.plyta; delete o.arkusz; return o; };
 /* material `m` innej szafki dostaje te sama wlasna plyte co `src`: z listy projektu (pelne dane), a gdy jej tam nie ma — dane `src`
    (nazwa, kolor, dekor, grubosc, arkusz); arkusz poprzedniej plyty nie zostaje (audyt GPT N208) */
@@ -1597,7 +1603,9 @@ const listwaZakup = (kawalki, ODC = LISTWA_ODCINKI) => {
       const pelna = Math.max(0, Math.round(k.dl));
       const mn = Math.max(0, Math.round(Math.min(pelna, k.min ?? pelna)));
       const ile = krotsze ? mn : pelna;
-      const calych = ile > MAX ? Math.floor(ile / MAX) - (ile % MAX === 0 ? 1 : 0) : 0;
+      /* kawalek rowny wielokrotnosci odcinka (2000, 4000) to od razu pelne odcinki — nic sie z nim nie zmiesci, a liczony w ukladaniu
+         przepychal reszte ponad 9 kawalkow do zachlannego ukladu (audyt GPT N296: 13 m zamiast 12 m) */
+      const calych = ile >= MAX ? Math.floor(ile / MAX) : 0;
       for (let i = 0; i < calych; i++) sztangi.push({ dl: MAX, kawalki: [{ dl: MAX, gdzie: k.gdzie, skrot: 0 }] });
       const r = ile - calych * MAX;
       if (r > 0) reszty.push({ dl: r, pelna: pelna - calych * MAX, gdzie: k.gdzie });
@@ -1688,7 +1696,9 @@ const scalOkucia = (lista) => {
   if (rury.length) lista = [...lista.filter((h) => !rury.includes(h)), ruraWiersz(rury)];
   lista.forEach((h) => {
     // `wariant` — cecha handlowa (ksztalt i wysokosc nozki, typ zawiasu): inny wariant to inny wiersz
-    const k = `${h.name}|${h.unit}|${h.pack || 0}|${h.wariant || ""}|${h.use ? "" : h.specSzt || h.spec}`;
+    /* `model` (kod produktu) tez rozdziela wiersze — dwa zestawy TIP-ON T60B3330 i T60B3560 to nie „2 kpl.” jednego (audyt GPT N295);
+       cena dalej po nazwie i wariancie (`kluczOkucia`) */
+    const k = `${h.name}|${h.unit}|${h.pack || 0}|${h.wariant || ""}|${h.model || ""}|${h.use ? "" : h.specSzt || h.spec}`;
     const e = map.get(k);
     // `czesci` — wiersz z kilkoma zastosowaniami (wkrety 4 × 30: wzmocnienia, zawieszki…, N163)
     const uzyciaH = h.use ? (h.czesci && h.czesci.length ? h.czesci : [{ use: h.use, qty: h.qty }]) : null;
@@ -1697,6 +1707,8 @@ const scalOkucia = (lista) => {
       return;
     }
     e.qty += h.qty;
+    // dlugosci do dociecia (reling / drazek synchronizacji) z kazdej szafki — zostaja w zbiorczym wierszu (N295)
+    if (h.docinki) e.docinki = [...(e.docinki || []), ...h.docinki];
     if (h.sztuk) { e.sztuk = (e.sztuk || 0) + h.sztuk; e.spec = (e.specSzt || "").replace("{n}", e.sztuk); }
     if (!e.uzycia) return;
     uzyciaH.forEach((x) => {
@@ -1714,7 +1726,8 @@ const scalOkucia = (lista) => {
       : uzycia.map((u) => `${u.use} — ${qtyFmt(u.qty)} ${h.unit}`).join("; ");
     // `model` — oznaczenie produktu (tip-on, zawieszka), zeby zbiorcza lista nie gubila go (N155)
     const cecha = [h.model, h.wariant].filter(Boolean).join(", ");
-    return { ...h, spec: cecha ? `${cecha} — ${opis}` : opis };
+    const dl = h.docinki && h.docinki.length ? `; dociąć: ${[...new Set(h.docinki)].sort((a, b) => a - b).map((v) => `${fmt(v)} mm (${h.docinki.filter((x) => x === v).length} szt.)`).join(", ")}` : "";
+    return { ...h, spec: (cecha ? `${cecha} — ${opis}` : opis) + dl };
   });
 };
 
@@ -2043,7 +2056,7 @@ const etykietaBlatu = (label, h) => (h && h !== WORKTOP_DEPTHS[0] ? `${label} ·
    (uzytkownik 2026-10-17). */
 const wierszBlatu = (p, mat, matLabel) => {
   const h = arkuszBlatu(p, mat);
-  return { rotatable: false, matLabel: etykietaBlatu(matLabel, h), sheet: { w: WORKTOP_LEN, h } };
+  return { rotatable: false, matLabel: etykietaBlatu(matLabel, h), sheet: { w: WORKTOP_LEN, h }, blat: true };
 };
 
 // element wzmacniajacy w kolumnie (moze byc wiele)
@@ -2696,6 +2709,8 @@ const migrateMat = (rawMat) => {
     if (LEGACY_MAT_NAMES[n]) mm[k] = { ...mm[k], name: LEGACY_MAT_NAMES[n] };
   });
   mm.mirror = { ...mm.mirror, color: defaultMaterials.mirror.color }; // kolor lustra staly
+  // stare potwierdzenie HDF (bez pary kolorow) — dla kolorow z zapisu (N298)
+  if (mm.back && mm.back.kolorOk === true) mm.back = { ...mm.back, kolorOk: hdfParaKolorow(mm) };
   return mm;
 };
 // buduje stan projektu z wczytanych danych: obsluguje stary {cab,mat} i nowy {items,active}
@@ -3212,11 +3227,28 @@ const grupaCiagow = (runs, id) => {
    i w kazdym innym projekcie (audyt GPT N212). */
 const przeczytaneZ = (o) => { const t = o && Array.isArray(o.przeczytane) ? [...new Set(o.przeczytane.filter((x) => typeof x === "string"))] : [];
   return t.length ? { przeczytane: t } : {}; };
+/* Plik / tekst do wczytania (audyt GPT N274, N275): obiekt z pozycjami, kazda z opisem szafki (szerokosc, wysokosc, glebokosc
+   wieksze od zera), albo stary zapis jednej szafki (`cab`). Zwraca opis bledu albo null. Autozapis idzie przez `loadProject`
+   bez tej kontroli (pomija tylko pozycje bez szafki). */
+const bladPlikuProjektu = (d) => {
+  if (!d || typeof d !== "object" || Array.isArray(d)) return "to nie jest projekt (brak opisu)";
+  const ok = (c) => c && typeof c === "object" && !Array.isArray(c) && ["W", "H", "D"].every((k) => Number(c[k]) > 0);
+  if (Array.isArray(d.items)) {
+    if (!d.items.length) return "projekt nie ma szafek";
+    const zle = d.items.filter((it) => !it || !ok(it.cab)).length;
+    if (zle) return `${zle === d.items.length ? "żadna pozycja nie ma" : `${zle} z ${d.items.length} pozycji nie ma`} opisu szafki (szerokość, wysokość, głębokość)`;
+    return null;
+  }
+  if (d.cab) return ok(d.cab) ? null : "szafka bez szerokości, wysokości albo głębokości";
+  return "brak listy szafek";
+};
 const loadProject = (d) => {
   if (!d) return null;
   let items;
-  if (Array.isArray(d.items) && d.items.length) {
-    items = d.items.map((it) => {
+  // pozycja bez opisu szafki (np. `{}`) nie staje sie domyslna „Szafką 1” (audyt GPT N275) — pomijamy ja
+  const zSzafka = Array.isArray(d.items) ? d.items.filter((it) => it && it.cab && typeof it.cab === "object" && !Array.isArray(it.cab)) : [];
+  if (zSzafka.length) {
+    items = zSzafka.map((it) => {
       const mat = migrateMat(it.mat);
       return { cab: migrateCab(it.cab, mat), mat,
         runId: it.runId || null, roomId: it.roomId != null ? String(it.roomId) : null,
@@ -3268,7 +3300,9 @@ const loadProject = (d) => {
     const run = it.runId && runs.find((r) => r.id === it.runId);
     it.roomId = run ? run.roomId : jest(it.roomId) ? it.roomId : rooms[0].id;
   });
-  const active = Math.min(Math.max(0, Math.round(d.active || 0)), items.length - 1);
+  // zaznaczona szafka spoza listy albo nie liczba (np. "brak") — pierwsza; NaN dawal pusty ekran (audyt GPT N274)
+  const active0 = Math.round(Number(d.active));
+  const active = Number.isFinite(active0) ? Math.min(Math.max(0, active0), items.length - 1) : 0;
   // trzymamy wylacznie ceny wpisane recznie; domyslne siedza przy pozycjach
   const prices = { ...(d.prices && typeof d.prices === "object" ? d.prices : {}) };
   if (!(Number(d.wersja) >= PROJEKT_WERSJA))
@@ -3898,7 +3932,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   const add = (level, text) => msgs.push({ level, text });
   /* plecy HDF w innym kolorze niz korpus (uzytkownik 2026-11-22: „brak ostrzeżenia że jest inna i przycisku że zmień jak korpus albo
      zostaw tak jak jest”) — „Zostaw” zapisuje `mat.back.kolorOk` */
-  if (cab.back === "hdf" && hdfInnyKolor(mat)) add("warn", `Plecy HDF w innym kolorze niż korpus (HDF: ${nazwaKoloru(mat.back)}, korpus: ${nazwaKoloru(mat.board)}) — zwykle plecy są w kolorze korpusu.|hdfkorpus|hdfzostaw`);
+  if (cab.back === "hdf" && hdfInnyKolor(mat)) add("warn", `Plecy HDF w innym kolorze niż korpus (HDF: ${nazwaKoloru(mat.back)}, korpus: ${nazwaKoloru(mat.board)}) — zwykle plecy są w kolorze korpusu.|hdfkorpus:1|hdfkorpus|hdfzostaw:1|hdfzostaw`);
   // nadstawka na szafie (2026-11-22): stoi na wiencu szafy, przykrecona od srodka przez dno — kolejnosc montazu i dostep do wkretow
   const nadstawkaWkr = cab.nadstawka ? 2 * Math.max(2, Math.ceil((Number(cab.W) || 0) / 500)) : 0;
   if (cab.nadstawka) add("info", `Nadstawka stoi na szafie: postaw ją, gdy szafa już stoi i jest wypoziomowana, i przykręć od środka przez dno do wieńca szafy — wkręty 4 × 30, ${nadstawkaWkr} szt. (dwa rzędy); wkręcasz przez otwarte drzwi nadstawki. Bez zawieszek; do ściany możesz ją dodatkowo przykręcić kątownikami.`);
@@ -3916,10 +3950,19 @@ function computeGeoLiczy(cab, mat, ctx) {
   const grPlay = Math.max(0, Math.round(gr.play ?? 1));
 
   // plecy we frezie chowaja sie w korpusie, wiec nie doliczaja sie do glebokosci
+  const kolumnyCab = (cab.levels || []).flatMap((lv) => lv.cols || []);
+  const plecyKolumnZa = kolumnyCab.some((c) => c.backMode && c.backMode !== "inherit")
+    ? Math.max(0, ...kolumnyCab.map((c) => {
+      const m = c.backMode && c.backMode !== "inherit" ? c.backMode : cab.back;
+      return m === "none" ? 0 : m === "hdf" ? (mat.back || {}).thickness || 3 : t;
+    }))
+    : null;
   let carcassDepth = D;
   /* Odejmujemy tylko plecy na zewnatrz korpusu (HDF przybijany, plyta „na
-     zewnatrz”) — wewnetrzne nie zwiekszaja glebokosci (audyt GPT N25). */
-  if (!grooved && cab.depthIncludesBack && cab.back !== "none" && !(backIsBoard && backPos === "inside")) carcassDepth -= tb;
+     zewnatrz”) — wewnetrzne nie zwiekszaja glebokosci (audyt GPT N25). Plecy ustawione w kolumnach — te, ktore naprawde stoja za
+     korpusem (najgrubsze), nie globalny HDF (audyt GPT N310: plyta 18 w kolumnach, odjete 3 — calosc 575 zamiast 560). */
+  if (cab.depthIncludesBack && plecyKolumnZa != null) carcassDepth -= plecyKolumnZa;
+  else if (!grooved && cab.depthIncludesBack && cab.back !== "none" && !(backIsBoard && backPos === "inside")) carcassDepth -= tb;
   // front nakladany wystaje przed korpus; jesli podana glebokosc go zawiera, korpus jest plytszy
   if (cab.depthIncludesFront && frontyWystaja(cab)) carcassDepth -= tf;
   const hasBack = cab.back !== "none";
@@ -3933,13 +3976,6 @@ function computeGeoLiczy(cab, mat, ctx) {
      korpusem — za nim siedzi najgrubsza z nich, a wszystkie „brak” to nic za
      korpusem, choc globalnie sa plecy (audyt GPT N73: zostawalo 0 albo HDF 3 mm
      przy plycie 18 w kolumnie — szafka wchodzila plecami w sciane). */
-  const kolumnyCab = (cab.levels || []).flatMap((lv) => lv.cols || []);
-  const plecyKolumnZa = kolumnyCab.some((c) => c.backMode && c.backMode !== "inherit")
-    ? Math.max(0, ...kolumnyCab.map((c) => {
-      const m = c.backMode && c.backMode !== "inherit" ? c.backMode : cab.back;
-      return m === "none" ? 0 : m === "hdf" ? (mat.back || {}).thickness || 3 : t;
-    }))
-    : null;
   const plecyZa = plecyKolumnZa ?? (grooved ? Math.max(0, tb - grOff)   // wreg plytszy niz HDF: wystaje z tylu
     : hasBack && !(cab.back === "board" && backPos === "inside") ? tb : 0);
   const glebOdSciany = carcassDepth + plecyZa;
@@ -4279,7 +4315,9 @@ function computeGeoLiczy(cab, mat, ctx) {
             const y = o.to - DRAZEK_POD_PLYTA;
             /* os rury ponizej polowy rury nad plyta pod spodem — rury nie da sie zamontowac (audyt GPT N251: swiatlo 40 mm, rozety
                „−2 mm od krawedzi”, rura w zamowieniu): bez wiercen i bez zamowienia, blad z przyciskami */
-            return { k, y, z: Math.round(dividerDepth / 2), len: Math.max(0, Math.round(w - DRAZEK_KROTSZY)), pod: Math.round(y - o.from), swiatlo: Math.round(o.h),
+            /* os w polowie glebokosci przegrody liczonej od przodu korpusu — przy przegrodzie cofnietej (drzwi przesuwne, `przegrodyCof`)
+               polowa jej glebokosci od przodu korpusu wypadala przed nia: rozeta „−50 mm od przedniej krawedzi przegrody” (audyt GPT N282) */
+            return { k, y, z: Math.round(przegrodyCofG + dividerDepth / 2), len: Math.max(0, Math.round(w - DRAZEK_KROTSZY)), pod: Math.round(y - o.from), swiatlo: Math.round(o.h),
               podpora: !!rawCols[j].drazekPodpora, niemozliwa: y - o.from < DRAZEK_FI / 2 };
           })
         : [];
@@ -4510,6 +4548,11 @@ function computeGeoLiczy(cab, mat, ctx) {
       if (spL.fronty !== 2) return [jedno({ lo: clo, hi: chi, pierwszy: true, ostatni: true, lodowka: { nr: null, nazwa: "" } })];
       const pelna = chi - clo;
       const dol = spL.dolny > 0 ? Math.min(spL.dolny, Math.max(0, pelna - g.between - MIN_PART)) : Math.round((pelna - g.between) / 2);
+      /* wpisany dolny za wysoki — gorny front musi miec co najmniej MIN_PART; dotad obciecie o 12 mm szlo do zamowienia bez slowa
+         (audyt GPT N311: wpisane 1760, zamowione 1748) */
+      if (spL.dolny > 0 && dol < spL.dolny)
+        add("error", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}: dolny front lodówki — wpisano ${fmt(spL.dolny)} mm, a we wnęce (${fmt(Math.round(pelna))} mm frontów) `
+          + `na górny zostałoby ${fmt(Math.max(0, Math.round(pelna - g.between - spL.dolny)))} mm, mniej niż ${MIN_PART} mm. Liczę dolny ${fmt(Math.round(dol))} mm — sprawdź wymiar z karty lodówki.`);
       return [jedno({ lo: clo, hi: clo + dol, pierwszy: true, ostatni: false, lodowka: { nr: 0, nazwa: "dolny" } }),
         jedno({ lo: clo + dol + g.between, hi: chi, pierwszy: false, ostatni: true, lodowka: { nr: 1, nazwa: "górny" } })];
     }
@@ -5405,10 +5448,13 @@ function computeGeoLiczy(cab, mat, ctx) {
                 add("error", `${where}: klapa ma ${nZaw === 2 ? "co najmniej 2" : "najwyżej 4"} zawiasy, a wpisano ${fmt(wpisane)} — liczę ${nZaw}.`
                   + `|zawiasy:${lv.i}:${jKey}:0:${nZaw}`);
               const odstepK = (dw - 2 * HINGE_REF) / (nZaw - 1);
-              if (nZaw >= 3 && odstepK < ZAWIAS_MAX_ODSTEP)
+              /* „za dużo” tylko ponad to, co i tak dobiera automat (klapa ponad 900 mm — 3) i co wynika z odstepu — inaczej rada
+                 „wystarczą 3” przy 3 zawiasach, a przycisk „Ustaw 3” niczego nie zmienial (audyt GPT N285) */
+              const wystK = Math.max(zawiasowWystarczy(dw), dw > 900 ? 3 : 2);
+              if (nZaw > wystK && odstepK < ZAWIAS_MAX_ODSTEP)
                 add("warn", `${where}: za dużo zawiasów — klapa ${fmt(dw)} mm ma ${nZaw} zawiasy co ok. ${fmt(Math.round(odstepK))} mm, `
-                  + `a kolejny dokłada się dopiero przy odstępie ponad ${ZAWIAS_MAX_ODSTEP} mm (wystarczą ${zawiasowWystarczy(dw)}).`
-                  + `|zawiasy:${lv.i}:${jKey}:0:${zawiasowWystarczy(dw)}`);
+                  + `a kolejny dokłada się dopiero przy odstępie ponad ${ZAWIAS_MAX_ODSTEP} mm (wystarczą ${wystK}).`
+                  + `|zawiasy:${lv.i}:${jKey}:0:${wystK}`);
               const d = { lvl: lv.i, key: `d${lv.i}-${jKey}-0`, type: "klapa", klapa, colKey: `${lv.i}-${j}`,
                 x: dx, y: clo, w: dw, h: cbandH, iInGroup: 0, groupN: 1,
                 inset: cab.frontMode === "inset", gWallL: gwL, gWallR: gwR, colY0: ps.y0, colY1: ps.y1, seg: ps.seg,
@@ -7981,6 +8027,13 @@ function computeGeoLiczy(cab, mat, ctx) {
     const opis = `rozeta rury ⌀${DRAZEK_FI}: oś ${fmt(dr.z)} mm od przedniej krawędzi, ${DRAZEK_POD_PLYTA} mm pod półką, 2 wkręty 3,5 × 16`;
     drillAdd(lv.i, p.left.name, p.left.base, "rura na wieszaki", dr.y, opis + p.left.strona);
     drillAdd(lv.i, p.right.name, p.right.base, "rura na wieszaki", dr.y, opis + p.right.strona);
+    // kontrola: os rury na kazdej z dwoch plyt (przegroda / bok wewnetrzny cofniete) — audyt GPT N282
+    [p.left, p.right].forEach((sd) => {
+      const cofSd = !sd.name ? 0 : /^Przegroda/.test(sd.name) ? cofPrzegrod : /^Bok wewnętrzny/.test(sd.name) ? bwCof : 0;
+      if (sd.name && cofSd > 0 && dr.z - cofSd < DRAZEK_FI / 2)
+        add("error", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}, rura na wieszaki: oś rury ${fmt(dr.z)} mm od przodu korpusu wypada `
+          + `${dr.z - cofSd < 0 ? "przed" : "na samej krawędzi"} ${sd.name.toLowerCase()} (cofnięta o ${fmt(cofSd)} mm) — rozeta nie ma płyty. Zmniejsz cofnięcie.`);
+    });
     // plyta nad rura: polka nad tym swiatlem, a nad ostatnim — wieniec / polka przelotowa
     /* plyta nad rura — podpora WP-10 przykreca sie od spodu do tego, co naprawde jest nad osia rury: polka, wieniec / blat,
        polka przelotowa, a bez wienca — wzmocnienie siegajace osi w glab (audyt GPT N252: plan kazal przykrecic do „Wzmocnienia
@@ -8282,7 +8335,10 @@ function computeGeoLiczy(cab, mat, ctx) {
            wienca — w plaskie wzmocnienie pod blatem, przy blacie na bokach —
            w blat; bez dna klapy w dol nie ma w co zawiesic (analiza 2026-10-04:
            plan wiercil w „Wieniec”, ktorego nie bylo w formatkach). */
-        const plaskieNad = (c.rails || []).some((r) => r.orient === "shelf" && r.y0 >= (lv.y0 + lv.y1) / 2);
+        /* plaskie wzmocnienie nad klapa — tylko przy przedniej krawedzi: prowadnik zawiasu klapy siedzi przy froncie; samo tylne
+           wzmocnienie (460–560 mm) planu nie spelnia (audyt GPT N283: przednie zawiasy przykrecane do tylnego wzmocnienia) */
+        const plaskieNadAny = (c.rails || []).some((r) => r.orient === "shelf" && r.y0 >= (lv.y0 + lv.y1) / 2);
+        const plaskieNad = (c.rails || []).some((r) => r.orient === "shelf" && r.y0 >= (lv.y0 + lv.y1) / 2 && (r.z0 || 0) <= 2);
         // klapa w kolumnie podzielonej na polkach: zawiasy w polce granicznej (stalej)
         const segNad = gora && d.seg && d.seg.polkaNad != null, segPod = !gora && d.seg && d.seg.polkaPod != null;
         const nazwa = segNad || segPod
@@ -8293,7 +8349,9 @@ function computeGeoLiczy(cab, mat, ctx) {
             : `Półka przelotowa nad poziomem ${lv.i + 1}`)
           : (lv.i === 0 ? (hasBot ? "Dno" : null) : `Półka przelotowa pod poziomem ${lv.i + 1}`);
         if (!nazwa) {
-          add("error", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: klapa ${gora ? "do góry" : "w dół"} nie ma w czym zawiesić zawiasów — ${gora ? "nad nią nie ma wieńca ani płaskiego wzmocnienia" : "pod nią nie ma dna"}.`
+          add("error", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: klapa ${gora ? "do góry" : "w dół"} nie ma w czym zawiesić zawiasów — ${gora
+            ? (plaskieNadAny ? "nad nią nie ma wieńca, a płaskie wzmocnienie jest tylko z tyłu (prowadniki zawiasów idą przy przedniej krawędzi)" : "nad nią nie ma wieńca ani płaskiego wzmocnienia")
+            : "pod nią nie ma dna"}.`
             + (gora ? `|parablat:${lv.i}:${d.colJ}:${paraArg}` : ""));
           return;
         }
@@ -8339,6 +8397,16 @@ function computeGeoLiczy(cab, mat, ctx) {
         /* Plytka musi lezec na plycie w tym poziomie (bok, przegroda, wspornik) — nizej
            albo wyzej jest juz plyta miedzy poziomami albo koniec boku. Klapa w dol
            H200: srodek 263 mm, a bok ma 200 (audyt GPT N74); zamowienie bez uwagi. */
+        /* ta sama plytka w glebokosci boku (audyt GPT N284: korpus 20 mm, plan „25 mm od przedniej krawedzi”): srodek `odPrzodu` od
+           przedniej krawedzi plus promien plytki musi sie zmiescic na glebokosci boku */
+        const glBoku = Math.round(carcassDepth);
+        if (glBoku < odPrzodu + KLAPA_PLYTKA_R) {
+          if (k) k.plytkaPoza = true;
+          add("error", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: klapa ${gora ? "do góry" : "w dół"} — płytka ${gora ? "podnośnika GTV PD-G00" : "amortyzatora GTV PD-ECGDL"} `
+            + `(⌀29) ma środek ${fmt(odPrzodu)} mm od przedniej krawędzi boku, a bok ma tylko ${fmt(glBoku)} mm głębokości — potrzeba co najmniej ${fmt(odPrzodu + KLAPA_PLYTKA_R)} mm. `
+            + `Pogłęb szafkę albo daj drzwi.`);
+          return;
+        }
         const potrzeba = (gora ? PODNOSNIK_H[typ][kat] : AMORTYZATOR_H) + KLAPA_PLYTKA_R;
         const jest = Math.round(gora ? plytaY - (d.seg ? d.seg.y0 : lv.y0) : (d.seg ? d.seg.y1 : lv.y1) - plytaY);
         if (jest < potrzeba) {
@@ -8760,7 +8828,12 @@ function computeGeoLiczy(cab, mat, ctx) {
        dwie; dwie na tej samej przegrodzie nie wejda, bo wkrety z obu stron
        trafialyby w siebie (uzytkownik 2026-09-29). Bez przegrody zostaja dwie
        na bokach — para trzyma 95 kg (karta ZK-ZAW-R0-10). */
-    const przegrodyGora = dividers.filter((d) => d.level === levels.length - 1);
+    /* przegroda nizsza o plyte nie siega pod wieniec — zawieszka na niej wypadala 18 mm nad przegroda i nizej niz te na bokach
+       (audyt GPT N308); na takiej przegrodzie zawieszki nie ma */
+    const przegrodyGora = dividers.filter((d) => d.level === levels.length - 1 && !d.nizsza);
+    if (wisi && !postSide && W >= ZAWIESZKA_SZEROKA && dividers.some((d) => d.level === levels.length - 1 && d.nizsza))
+      add("info", `Przegroda niższa o płytę nie dochodzi pod wieniec — dodatkowej zawieszki na niej nie ma (zawieszki wiszą na jednej wysokości, na listwie).`
+        + (przegrodyGora.length ? "" : " Szafka wisi na 2 zawieszkach na bokach (para trzyma 95 kg)."));
     const naPrzegrodach = !wisi || postSide || W < ZAWIESZKA_SZEROKA ? []
       : przegrodyGora.length <= 2 ? przegrodyGora
       : [przegrodyGora[0], przegrodyGora[przegrodyGora.length - 1]];
@@ -8857,7 +8930,12 @@ function computeGeoLiczy(cab, mat, ctx) {
           : `Ścianka niesie ciężar szafki — złącz ją mocno z ${nad}${zWiencem ? ": 2 konfirmaty przez wieniec albo 2 trójkąty pod nim" : ", np. 2 trójkątami"}.`)
         + inne.map((a) => "|" + a).join(""));
     };
-    if (!postSide) {
+    /* bok plytszy niz zawieszka z odsunieciem od plecow (audyt GPT N309: korpus 35 mm, zawieszka 10 + 37,5 = 47,5 mm) — blad zamiast
+       planu, ktorego nie da sie wykonac */
+    if (Math.round(carcassDepth) < potrzeba)
+      add("error", `Szafka wisząca ma ${fmt(Math.round(carcassDepth))} mm głębokości, a zawieszka ZK-ZAW-R0-10 potrzebuje na boku ${fmt(potrzeba)} mm `
+        + `(${fmt(Math.round(odTyluBoku))} mm od tyłu i ${String(ZAWIESZKA_WYM.gl).replace(".", ",")} mm głębokości) — pogłęb szafkę albo powieś ją inaczej (listwa, wsporniki).`);
+    else if (!postSide) {
       naBoku(true);
       naBoku(false);
       // przegroda konczy sie na plecach (backIntrusion od tylu), wiec 10 mm od jej tylnej krawedzi
@@ -8921,11 +8999,14 @@ function computeGeoLiczy(cab, mat, ctx) {
   if (tiponGroups.size) {
     [...tiponGroups.entries()].sort((a2, b2) => a2[0].localeCompare(b2[0])).forEach(([kJ, qty]) => {
       const [J, nlJ] = kJ.split("|"), u = TIPON_TBX.jednostki[J];
-      hardware.push({ name: TIPON_TBX_NAME, use: "szuflady TANDEMBOX push to open", spec: `${u.kod} — jednostka ${J} (szuflada ${u.kg}), NL ${nlJ} mm; jednostka, zabierak i 2 adaptery synchronizacji`, qty, unit: "kpl." });
+      hardware.push({ name: TIPON_TBX_NAME, use: "szuflady TANDEMBOX push to open", model: `${u.kod}, jednostka ${J}, NL ${nlJ} mm`,
+        spec: `${u.kod} — jednostka ${J} (szuflada ${u.kg}), NL ${nlJ} mm; jednostka, zabierak i 2 adaptery synchronizacji`, qty, unit: "kpl." });
     });
     const rel = tiponSync.filter((q) => q.typ === "reling"), kw = tiponSync.filter((q) => q.typ === "kw"), dl = (l) => [...new Set(l.map((q) => q.L))].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ");
-    if (rel.length) hardware.push({ name: "Reling synchronizacji TIP-ON BLUMOTION", use: "szuflady TANDEMBOX TIP-ON (wnętrze od 287 mm)", spec: `T60.1125W, okrągły — dociąć: ${dl(rel)} (LW − 240)`, qty: rel.length, unit: "szt." });
-    if (kw.length) hardware.push({ name: "Synchronizacja TIP-ON BLUMOTION (kwadratowa)", use: "szuflady TANDEMBOX TIP-ON (wnętrze 238–286 mm)", spec: `T60.300D — dociąć: ${dl(kw)} (LW − 214)`, qty: kw.length, unit: "szt." });
+    if (rel.length) hardware.push({ name: "Reling synchronizacji TIP-ON BLUMOTION", use: "szuflady TANDEMBOX TIP-ON (wnętrze od 287 mm)", model: "T60.1125W, LW − 240",
+      spec: `T60.1125W, okrągły — dociąć: ${dl(rel)} (LW − 240)`, qty: rel.length, unit: "szt.", docinki: rel.map((q) => q.L) });
+    if (kw.length) hardware.push({ name: "Synchronizacja TIP-ON BLUMOTION (kwadratowa)", use: "szuflady TANDEMBOX TIP-ON (wnętrze 238–286 mm)", model: "T60.300D, LW − 214",
+      spec: `T60.300D — dociąć: ${dl(kw)} (LW − 214)`, qty: kw.length, unit: "szt.", docinki: kw.map((q) => q.L) });
     if (tiponUchwyt) {
       hardware.push({ name: "Uchwyt relingu synchronizacji TIP-ON BLUMOTION", use: "najniższa szuflada TIP-ON nad dnem / przegrodą, korpus od 750 mm", spec: "T60B000H — przy prowadnicy 3–6 mm nad dnem (oś wkrętów 36–39 mm)", qty: tiponUchwyt, unit: "szt." });
       hardware.push({ name: "Kątownik podpierający dno TANDEMBOX", use: "najniższa szuflada TIP-ON nad dnem / przegrodą, korpus od 750 mm", spec: "Z96.2011 — podpiera dno szuflady (reling synchronizacji nie zawadzi o wieniec)", qty: tiponUchwyt, unit: "szt." });
@@ -8945,7 +9026,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   if (drazkiPush.length) {
     hardware.push({ name: "Drążek synchronizujący V-BOX 3D Slim PUSH II", use: "szuflady push to open",
       spec: `ind. ${VBOX_PUSH.drazek}, ${VBOX_PUSH.drazekL} mm — dociąć: LS ${[...new Set(drazkiPush)].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ")} (LW − ${VBOX_PUSH.lsOdLW})`,
-      qty: drazkiPush.length, unit: "szt." });
+      qty: drazkiPush.length, unit: "szt.", docinki: drazkiPush.slice() });
     hardware.push({ name: "Mocowania drążka synchronizującego V-BOX PUSH II", use: "2 kpl. na drążek",
       spec: `ind. ${VBOX_PUSH.mocowania}`, qty: 2 * drazkiPush.length, unit: "kpl." });
   }
@@ -8961,7 +9042,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     + `(instrukcja Sevroll: „${DXS.nadDnem} (min.)”) — przykręcaj do kreski z planu wierceń, nie kładź prowadnicy na dnie.`);
   // TANDEM TIP-ON: synchronizacja na szuflade (zalecana przez Blum), front 3,5 mm od korpusu
   if (tandemSync.length) {
-    hardware.push({ name: "Reling synchronizacji TIP-ON do TANDEM", use: "szuflady TANDEM z TIP-ON", spec: `${TANDEM_TIPON.sync}, profil 1140 mm — dociąć: ${[...new Set(tandemSync)].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ")} (LW − ${TANDEM_TIPON.syncOdLW})`, qty: tandemSync.length, unit: "szt." });
+    hardware.push({ name: "Reling synchronizacji TIP-ON do TANDEM", use: "szuflady TANDEM z TIP-ON", spec: `${TANDEM_TIPON.sync}, profil 1140 mm — dociąć: ${[...new Set(tandemSync)].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ")} (LW − ${TANDEM_TIPON.syncOdLW})`, qty: tandemSync.length, unit: "szt.", docinki: tandemSync.slice() });
     add("info", `Szuflady TANDEM z TIP-ON (${tandemSync.length}): front co najmniej ${fmt(TANDEM_TIPON.fs).replace(".", ",")} mm od korpusu (FS) — inaczej nie da się go nacisnąć; synchronizacja w zamówieniu (Blum ją zaleca); uchwyt niepotrzebny.`);
     if (tandemSync.some((v) => v + TANDEM_TIPON.syncOdLW > TANDEM_TIPON.lwMax)) add("warn", `Szuflady TANDEM z TIP-ON: profil synchronizacji ${TANDEM_TIPON.sync} pasuje do wnętrza do ${TANDEM_TIPON.lwMax} mm — szersza szuflada bez synchronizacji otwiera się słabiej.`);
   }
@@ -9740,10 +9821,10 @@ function geoPrzesuwne(cab, mat, ctx) {
     note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` }];
   const torL = przesuwneTor(SO), nListew = 2 * n, naListwe = Math.max(1, Math.floor(PRZES.LISTWA_DL / Math.max(1, w.DLP)));
   const hw = [
-    { name: "Tor górny GTV", use: "drzwi przesuwne — pod wieńcem, w świetle korpusu", spec: `A-TG, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (76 × 38)`, qty: 1, unit: "szt." },
-    { name: "Tor dolny EVO", use: "drzwi przesuwne — na dnie, w świetle korpusu", spec: `A-TDEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (45 × 8)`, qty: 1, unit: "szt." },
-    { name: "Maskownica toru dolnego EVO", use: "drzwi przesuwne — na torze dolnym", spec: `A-MEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm`, qty: 1, unit: "szt." },
-    { name: "Rączka NOVO S", use: "drzwi przesuwne — po dwie na skrzydło", spec: `A-R18NOVS-270, ${fmt(PRZES.RACZKA_DL)} mm, dociąć do ${fmt(w.DR)} mm`, qty: 2 * n, unit: "szt." },
+    { name: "Tor górny GTV", use: "drzwi przesuwne — pod wieńcem, w świetle korpusu", spec: `A-TG, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (76 × 38)`, qty: 1, unit: "szt.", model: `A-TG ${fmt(torL)} mm`, docinki: [SO] },
+    { name: "Tor dolny EVO", use: "drzwi przesuwne — na dnie, w świetle korpusu", spec: `A-TDEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (45 × 8)`, qty: 1, unit: "szt.", model: `A-TDEVO ${fmt(torL)} mm`, docinki: [SO] },
+    { name: "Maskownica toru dolnego EVO", use: "drzwi przesuwne — na torze dolnym", spec: `A-MEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm`, qty: 1, unit: "szt.", model: `A-MEVO ${fmt(torL)} mm`, docinki: [SO] },
+    { name: "Rączka NOVO S", use: "drzwi przesuwne — po dwie na skrzydło", spec: `A-R18NOVS-270, ${fmt(PRZES.RACZKA_DL)} mm, dociąć do ${fmt(w.DR)} mm`, qty: 2 * n, unit: "szt.", docinki: Array(2 * n).fill(Math.round(w.DR)) },
     { name: "Kątownik 18 mm (listwa pozioma)", use: "drzwi przesuwne — listwa górna i dolna skrzydła", spec: `A-K18-300, ${fmt(PRZES.LISTWA_DL)} mm: ${nListew} × ${fmt(w.DLP)} mm`, qty: Math.ceil(nListew / naListwe), unit: "szt." },
     { name: "Wózek dolny EVO", use: "drzwi przesuwne — dwa na skrzydło", spec: "A-WD-EVO, regulacja 0–10 mm, skrzydło do 50 kg", qty: 2 * n, unit: "szt." },
     { name: "Prowadnik górny 18 mm", use: "drzwi przesuwne — dwa na skrzydło", spec: "A-PG-18", qty: 2 * n, unit: "szt." },
@@ -15720,7 +15801,7 @@ const blatNadSzafka = (project, full, index, arm) => {
   return out.kolor ? out : null;
 };
 
-function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, arm, blat, wstawki, druk }) {
+function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, arm, blat, wstawki, druk, wnetrze = null }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="gora" />;
   const matR = matRysunku(cab, matIn);
   const mat = texMat(matR, cab.texture, cab.textureDir);
@@ -15877,14 +15958,15 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
         <rect key={"post-" + q.nazwa} x={q.x0} y={q.v0} width={q.x1 - q.x0} height={q.v1 - q.v0}
           fill={shc} stroke={INK} strokeWidth="2" />
       ))}
-      {/* wieniec widoczny z gory jako plyta na calej glebokosci */}
+      {/* wieniec widoczny z gory jako plyta na calej glebokosci; w makiecie przelacznik „Wieniec” / „Blat” (audyt GPT N271):
+          „kryje” — plyta zaslania wnetrze, „widac” — sam obrys przerywany */}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} x={q.x0} y={geo.isBlat ? -tOvB : 0}
+        <rect key={"wk" + k} data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -tOvB : 0}
           width={q.x1 - q.x0}
           height={geo.isBlat ? geo.blatDepth : cd}
-          fill={bf} stroke={INK}
+          fill={wnetrze === "widac" ? "none" : bf} stroke={INK} strokeDasharray={wnetrze === "widac" ? "10 7" : undefined}
           strokeWidth={geo.isBlat ? 2 : 1}
-          opacity={geo.isBlat ? 0.45 : 0.25} />
+          opacity={wnetrze === "kryje" ? 0.97 : geo.isBlat ? 0.45 : 0.25} />
       ))}
       <OtworyZGory geo={geo} polki={false} />
       {/* elementy wzmacniajace z gory (y=0 tyl; glebokosc od tylu = cd - z0 - zLen) */}
@@ -18069,7 +18151,8 @@ const kornerUwagi = (wiersze, kody = {}) => {
   return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
     dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0),
     // wyciecia i otwory: Korner tnie prostokat, opis ich jest tylko w Info2 (niewidoczne) — do obrobki recznej (sesja lokalna 2026-12-04)
-    obrobka: w.filter((x) => (x.otwory && x.otwory.length) || /wycięci|otw[oó]r/i.test(x.name || "")),
+    // z danych formatki (otwory), nie z nazwy — „Maskownica otworu” 710 × 75 bez otworu dawala uwage (audyt GPT N280)
+    obrobka: w.filter((x) => x.otwory && x.otwory.length),
     // listwy podzielone na odcinki (N207) — po jednej pozycji na nazwe
     odcinki: w.filter((x, i, t) => x.odcinki && t.findIndex((y) => y.odcinki && y.name === x.name && y.szafki === x.szafki) === i) };
 };
@@ -18518,14 +18601,16 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
       return { label: "Podziel na dwie szafy", run: () => runFix && runFix(action) };
     if (action === "bwuchwyt") return { label: "Dodaj uchwyty", run: () => runFix && runFix(action) };
     if (action === "bwpush") return { label: "Push to open (prowadnice PUSH)", run: () => runFix && runFix(action) };
-    if (action === "hdfkorpus") return { label: "HDF jak korpus", run: () => runFix && runFix(action) };
+    if (action === "hdfkorpus:1") return { label: "HDF jak korpus — ta szafka", run: () => runFix && runFix(action) };
+    if (action === "hdfkorpus") return { label: "HDF jak korpus — wszystkie szafki projektu", run: () => runFix && runFix(action) };
     // sloje frontow (2026-12-05): szafka albo caly ciag
     if (/^slojefronty(boki|ciag)?:(dl|szer)$/.test(action)) {
       const [k, st] = action.split(":");
       const kier = st === "dl" ? "wzdłuż (pionowo)" : "w poprzek (poziomo)";
       return { label: k === "slojefrontyboki" ? "Fronty jak boki" : k === "slojefrontyciag" ? `Fronty w ciągu ${kier}` : `Fronty ${kier}`, run: () => runFix && runFix(action) };
     }
-    if (action === "hdfzostaw") return { label: "Zostaw HDF tak jak jest", run: () => runFix && runFix(action) };
+    if (action === "hdfzostaw:1") return { label: "Zostaw HDF — ta szafka", run: () => runFix && runFix(action) };
+    if (action === "hdfzostaw") return { label: "Zostaw HDF — wszystkie szafki projektu", run: () => runFix && runFix(action) };
     if (action.startsWith("bwfront:")) return { label: `Front ${fmt(Number(action.split(":")[1]))} mm poniżej dna`, run: () => runFix && runFix(action) };
     if (action === "bwkol") return { label: "Szuflady po ok. 700 mm", run: () => runFix && runFix(action) };
     if (action.startsWith("przegrodycof:")) {
@@ -23306,6 +23391,8 @@ function buildCutPlan(rows, resztki = []) {
     return {
       matLabel: list[0].matLabel,
       matIds,
+      // grupa blatu roboczego (wiersze z `wierszBlatu`), nie zwykla plyta o dlugosci 4100 (audyt GPT N290)
+      blat: list.some((r) => r.blat),
       // arkusz do zamowienia — blat ma swoj (4100 × 600/1200), plyta 2800 × 2100
       arkusz: sh ? (sh.sheet.zakup || { w: sh.sheet.w, h: sh.sheet.h }) : { w: SHEET_W, h: SHEET_H },
       ...kupne,
@@ -23338,7 +23425,8 @@ const uwagiRozkroju = (g0) => {
   const n = g.sheets.length;
   if (n < 2) return out;
   const naN = (k) => (k === 1 ? "jednym arkuszu" : `${k} arkuszach`);
-  const blat = g.arkusz && Math.max(g.arkusz.w, g.arkusz.h) === WORKTOP_LEN;
+  // blat roboczy po rodzaju materialu, nie po dlugosci arkusza — wlasna plyta 4100 × 1000 to nie „Blat” (audyt GPT N290)
+  const blat = g.blat === true;
   if (blat) {
     // blat nie jest obracany: dlugosc kawalka biegnie wzdluz dluzszego boku arkusza
     const wzdluzX = g.sheetW >= g.sheetH;
@@ -23992,7 +24080,7 @@ function ReportCutPlan({ project, projectName }) {
           <tr>
             <th>Płyta</th>
             <th>Arkusz (do rozkroju)</th>
-            <th className="num">Arkuszy</th>
+            <th className="num">Arkuszy do kupienia</th>
             <th className="num">Wykorzystanie</th>
             <th className="num">Cięć</th>
             <th>Największy zrzut</th>
@@ -24003,7 +24091,8 @@ function ReportCutPlan({ project, projectName }) {
             <tr key={i}>
               <td>{bezArkusza(g.matLabel)}{g.rejected.length > 0 && <span style={{ color: "#b91c1c", fontWeight: 600 }}> — plan niepełny</span>}</td>
               <td>{arkuszOpis(g)}</td>
-              <td className="num">{g.sheets.length}</td>
+              {/* arkusze do kupienia osobno od wlasnych kawalkow (audyt GPT N278: „Arkuszy 1” przy 0 do kupienia i 1 wlasnym) */}
+              <td className="num" data-el="pdf-arkuszy">{g.kupic ?? g.sheets.length}{g.zWlasnych > 0 ? ` + ${g.zWlasnych} z własnych kawałków` : ""}</td>
               <td className="num">{fmt(g.usedPct)}%</td>
               <td className="num">{g.cuts}</td>
               <td>{g.biggestRect ? `${fmt(g.biggestRect.w)} × ${fmt(g.biggestRect.h)} mm` : "—"}</td>
@@ -25162,6 +25251,7 @@ function MakietaUchwyty({ cab, geo, zakladka, widok, podglad, kolZ, szcz, blat, 
     // z wzmocnieniami na rysunku (ramki z wymiarami u gory szafki) napis schodzi pod nie
     const podWzm = szcz ? Math.max(160, ...(geo.levels || []).flatMap((lv) => lv.cols.flatMap((col) => (col.rails || []).filter((r) => r && fy(r.y1) < 300).map((r) => fy(r.y0))))) + 70 : 60;
     // szer. × wys. przy uchwytach — tylko gdy rysunek nie ma wymiarow (uzytkownik 2026-11-11: „co to za wymiar i czy tu powinien być?”)
+    // — czyli w makiecie prostej; w szczegolowej wymiary wlacza / wylacza lista „Wymiary”, napis ich nie zastepuje (audyt GPT N305)
     // pod nazwa szafki (na froncie, 62 / 150 przy wycieciu) — nie na niej (przeglad 2026-11-11: „600 × 2000” na „Słupek”)
     const yNazwy = makNazwaOd(cab, geo);
     if (!bezWn) out.push(napis("wn", W / 2, Math.max(podWzm, yNazwy + 95), `${fmt(cab.W)} × ${fmt(cab.H)}`));
@@ -25664,27 +25754,45 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
 /* przycisk z rozwijana lista (pomieszczenie, ciag, widok) — w stylu przelacznikow makiety */
 function Rozwijana({ etykieta, wartosc, opcje, onWybierz, el }) {
   const [otw, setOtw] = useState(false);
-  const ref = useRef(null);
+  const ref = useRef(null), przyciskRef = useRef(null), listaRef = useRef(null);
   useEffect(() => {
     if (!otw) return undefined;
     const zamknij = (e) => { if (ref.current && !ref.current.contains(e.target)) setOtw(false); };
     document.addEventListener("pointerdown", zamknij);
     return () => document.removeEventListener("pointerdown", zamknij);
   }, [otw]);
+  /* klawiatura jak w zwyklej liscie (audyt GPT N273): strzalki otwieraja i chodza po opcjach, Home / End, Escape zamyka
+     i oddaje fokus przyciskowi, Tab poza liste ja zamyka; Enter / spacja na opcji — jak klik */
+  const opcjeEl = () => (listaRef.current ? [...listaRef.current.querySelectorAll('[role="option"]')] : []);
+  const fokus = (k) => { const l = opcjeEl(); if (!l.length) return; const i = k === "akt" ? Math.max(0, l.findIndex((b) => b.getAttribute("aria-selected") === "true")) : k === "ost" ? l.length - 1 : 0; l[i].focus(); };
+  const [fokusNa, setFokusNa] = useState(null);
+  useEffect(() => { if (otw && fokusNa) { fokus(fokusNa); setFokusNa(null); } }, [otw, fokusNa]);
+  const zamknijDoPrzycisku = () => { setOtw(false); if (przyciskRef.current) przyciskRef.current.focus(); };
+  const klawPrzycisk = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setOtw(true); setFokusNa(e.key === "ArrowUp" ? "ost" : "akt"); }
+    else if (e.key === "Escape" && otw) { e.preventDefault(); e.stopPropagation(); setOtw(false); }
+  };
+  const klawLista = (e) => {
+    const l = opcjeEl(), i = l.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); if (!l.length) return; const n = i < 0 ? 0 : (i + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length; l[n].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); fokus(e.key === "Home" ? "pierw" : "ost"); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); zamknijDoPrzycisku(); }
+    else if (e.key === "Tab") setOtw(false);
+  };
   const akt = opcje.find((o) => o.v === wartosc);
   return (
     <div ref={ref} className="relative" data-el={el}>
-      <button onClick={() => setOtw((v) => !v)} aria-expanded={otw} aria-haspopup="listbox"
+      <button ref={przyciskRef} onClick={() => { setOtw((v) => !v); if (!otw) setFokusNa("akt"); }} onKeyDown={klawPrzycisk} aria-expanded={otw} aria-haspopup="listbox"
         className="flex items-center gap-1.5 rounded-full border border-teal-600 bg-white px-3 py-1 text-xs font-medium text-stone-800 hover:bg-teal-50">
         <span className="text-stone-500">{etykieta}:</span> {akt ? akt.l : "—"}
         <span aria-hidden="true" className="text-[10px] text-stone-500">▾</span>
       </button>
       {otw && (
-        <div role="listbox" className="absolute left-0 z-30 mt-1 min-w-[13rem] rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
+        <div ref={listaRef} role="listbox" aria-label={etykieta} onKeyDown={klawLista} className="absolute left-0 z-30 mt-1 min-w-[13rem] rounded-lg border border-stone-200 bg-white p-1 shadow-lg">
           {opcje.map((o) => (
             <button key={o.v} role="option" aria-selected={o.v === wartosc} data-v={o.v}
-              onClick={() => { setOtw(false); onWybierz(o.v); }}
-              className={`block w-full rounded px-2.5 py-1.5 text-left text-xs ${o.v === wartosc ? "bg-teal-700 text-white" : "hover:bg-stone-100"}`}>
+              onClick={() => { zamknijDoPrzycisku(); onWybierz(o.v); }}
+              className={`block w-full rounded px-2.5 py-1.5 text-left text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${o.v === wartosc ? "bg-teal-700 text-white" : "hover:bg-stone-100 focus:bg-stone-100"}`}>
               {o.l}
               {o.opis && <span className={`block text-[10px] ${o.v === wartosc ? "text-teal-50" : "text-stone-500"}`}>{o.opis}</span>}
             </button>
@@ -26591,7 +26699,12 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         if (suf == null || !wsz.length) return [];
         const nY = suf - Math.max(...wsz.map((x) => Math.round(Number(x.cab.H) || 0) + dolGornej(x.cab) + blendaH(x.cab)));
         const bezBl = !wsz.some((x) => blendaH(x.cab));
-        return [...(nY >= 0 && nY !== Y ? [<Btn key="suf" el="mak-gorny-do-sufitu" onClick={() => ustaw(nY)}>do sufitu ({fmt(suf)}{bezBl ? "" : ", z blendą"})</Btn>] : []),
+        /* ciag gorny nad dolnym nie zejdzie nizej niz blat dolnego (przeswit 0) — gdy i tak nie siegnie sufitu, przycisk przesuwal
+           go na sam blat, a gora zostawala ponad sufitem (audyt GPT N312); zamiast niego napis, o ile szafki sa za wysokie */
+        const minY = run.wall ? Y - Math.round(run.clearance ?? 500) : 0;
+        if (nY < minY && nY !== Y) return [<span key="sufnie" data-el="mak-gorny-sufit-za-nisko" className="text-[11px] text-amber-700">
+          do sufitu ({fmt(suf)}) się nie da — szafki górne są o {fmt(minY - nY)} mm za wysokie{run.wall ? " nawet bez prześwitu nad blatem" : ""}</span>];
+        return [...(nY >= minY && nY !== Y ? [<Btn key="suf" el="mak-gorny-do-sufitu" onClick={() => ustaw(nY)}>do sufitu ({fmt(suf)}{bezBl ? "" : ", z blendą"})</Btn>] : []),
           // korpus pod sufit z blenda (2026-11-15: zawieszki potrzebuja luzu nad szafka) — szafki nizej o 100, blenda do sufitu
           ...(bezBl ? [<Btn key="sufb" el="mak-gorny-do-sufitu-blenda" onClick={() => zmienProjekt((p) => gornyBlendaDoSufitu(p, run.id))}>do sufitu z blendą {fmt(BLENDA_DO_SUFITU)}</Btn>] : [])]; })()], "mak-gorny-dol-w");
   };
@@ -26632,10 +26745,16 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     if (!run || run.tier !== "gorny") return null;
     const Y = tierMountY(project, run), wsz = project.items.filter((x) => x.runId === run.id && !wolneCiagu(x.cab));
     const G = Math.round(Y + (run.H != null ? run.H : Math.max(0, ...wsz.map((x) => (Number(x.cab.H) || 0) + dolGornej(x.cab)))));
+    // najwyzsza szafka ciagu moze siegac wyzej niz wysokosc wspolna ciagu (audyt GPT N313: pole 2128, a szafka 895 siega 2303)
+    const Gmax = Math.round(Y + Math.max(0, ...wsz.map((x) => (Number(x.cab.H) || 0) + dolGornej(x.cab))));
     return wiersz(k, "góra szafek górnych od podłogi — cały ciąg górny", [
-      <input key={`g${G}`} type="number" step="10" defaultValue={G} data-el="mak-gorny-gora" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-        onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (v !== G && v - Y >= 250) ciag.setRunShared(run.id, { H: v - Y }); }}
-        className="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />], "mak-gorny-gora-w");
+      <input key={`g${G}`} type="number" step="10" min={Y + 250} defaultValue={G} data-el="mak-gorny-gora" onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        onBlur={(e) => { const el = e.currentTarget, v = Math.round(Number(el.value));
+          if (v !== G && v - Y >= 250) { ciag.setRunShared(run.id, { H: v - Y }); return; }
+          /* odrzucony wpis nie zostaje w polu jak aktualny (audyt GPT N314: „10” po Enter, model bez zmian) — wraca wymiar i powod */
+          if (v !== G) { el.value = String(G); el.setCustomValidity(`Góra co najmniej ${fmt(Y + 250)} mm — szafka górna ma najmniej 250 mm wysokości.`); el.reportValidity(); setTimeout(() => el.setCustomValidity(""), 2500); } }}
+        className="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />,
+      ...(Gmax > G ? [<span key="max" data-el="mak-gorny-gora-max" className="text-[11px] text-stone-500">najwyższa szafka sięga {fmt(Gmax)} mm</span>] : [])], "mak-gorny-gora-w");
   };
   /* Polozenie ciagu gornego wzdluz sciany (uzytkownik 2026-11-14: „nie ma opcji do przesunięcia górnej szafki o wymiar ani od lewej
      ani od prawej ani żeby była przyległa do słupka”): od lewej / od prawej (`run.offsetFrom`), ile mm (`run.offset`), „Przy słupku”
@@ -27672,7 +27791,7 @@ function MakListaCiagu({ project, idx, wybierz, usun, rodzaj }) {
 }
 
 /* szafki wolnostojace pomieszczenia — obok siebie, z odstepem (nie stoja w ciagu) */
-function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladka, skala, zGory, wymiary, wymOpcje, tylkoZGory = false }) {
+function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladka, skala, zGory, wymiary, wymOpcje, tylkoZGory = false, wnetrze = null }) {
   const wymK = (k) => !wymOpcje || wymOpcje[k] !== false;
   // z wymiarami (makieta szczegolowa) — wiecej miejsca miedzy szafkami i wokol na linie wymiarowe
   const ODST = wymiary ? 420 : 200, M = wymiary ? 200 : 40;
@@ -27730,7 +27849,8 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
       <svg viewBox={`-40 ${-40 - tylMax} ${total + 80} ${glMax + tylMax + 80}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 80, glMax + tylMax + 80)} data-el="makieta-wolnostojace-zgory">
         {czesci.map((c) => (
           <g key={c.i} transform={`translate(${c.x}, 0)`} onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
-            <CabTop cab={c.it.cab} geo={c.geo} mat={c.mat} showShelves />
+            {/* „Wieniec” / „Blat” nad rysunkiem: wlaczony — kryje wnetrze, wylaczony — widac je (audyt GPT N271) */}
+            <CabTop cab={c.it.cab} geo={c.geo} mat={c.mat} showShelves wnetrze={wnetrze} />
             {/* nazwa szafki na rzucie (jak „Ściana A” przy ciagach) — bez niej nie bylo wiadomo, czyj to obrys (N223) */}
             {tylkoZGory && <text x={c.geo.W / 2} y={c.geo.carcassDepth / 2} textAnchor="middle" dominantBaseline="middle" fontSize="40" fill="#44403c"
               stroke="#fff" strokeWidth="6" paintOrder="stroke" fontFamily="ui-monospace, monospace" pointerEvents="none" data-el="nazwa-z-gory">{c.it.cab.name}</text>}
@@ -27767,7 +27887,7 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
    rzutu (`mak-zgory`) albo widoku z przodu (`ciag-z-przodu`), tez przy zoomie; wczesniej rysowane na cala szerokosc okna (Komoda
    900 kilka razy wieksza niz szafki w ciagu obok). Bez ciagow (albo gdy rysunku ciagow nie ma) — w skali rysunku makiety.
    `przod` — propsy widoku z przodu (`open`, `maxH`, `nakladka`, `wymiary`, `wymOpcje`); bez niego sam rzut z gory. */
-function MakWolneWSkali({ project, items, onPick, zazn, zCiagow, skala, przod = null }) {
+function MakWolneWSkali({ project, items, onPick, zazn, zCiagow, skala, przod = null, wnetrze = null }) {
   const ref = useRef(null);
   const [skalaC, setSkalaC] = useState(null);   // null — jeszcze nie zmierzona, 0 — nie ma rysunku ciagow do zmierzenia
   const zPrzodu = !!przod;
@@ -27791,7 +27911,7 @@ function MakWolneWSkali({ project, items, onPick, zazn, zCiagow, skala, przod = 
       {zCiagow && <p className="mb-1 text-xs text-stone-500">Szafki wolnostojące</p>}
       {(!zCiagow || skalaC != null) && (zPrzodu
         ? <MakietaWolnostojace project={project} items={items} onPick={onPick} zazn={zazn} skala={sk} {...przod} />
-        : <MakietaWolnostojace project={project} items={items} open={false} onPick={onPick} zazn={zazn} skala={sk} tylkoZGory />)}
+        : <MakietaWolnostojace project={project} items={items} open={false} onPick={onPick} zazn={zazn} skala={sk} tylkoZGory wnetrze={wnetrze} />)}
     </div>
   );
 }
@@ -28538,6 +28658,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         return { i: c.idx, rodz: "kol", li: liN, j: 0 };
       }
     }
+    /* kolumna ze sprzetem — bez zastepowania go po cichu (audyt GPT N303: piekarnik przeciagniety na mikrofale ja kasowal) */
+    const kCel = kolumnaW(it.cab.levels, li, j);
+    if (kCel && kCel.sprzet) {
+      const juz = (SPRZETY[kCel.sprzet.typ] || {}).pelna || "sprzęt";
+      setKomunikat(`W tej kolumnie stoi już ${juz.toLowerCase()} — „${a.nazwa}” upuść na wolną kolumnę albo najpierw usuń ${juz.toLowerCase()}.`); return;
+    }
     zmien(c.idx, (cab) => {
       const k = kolumnaW(cab.levels, li, j); if (!k) return;
       k.kind = "doors"; POLA_KLAPY.forEach((pole) => delete k[pole]); k.sprzet = a.dane ? { ...a.dane } : { typ: a.typ };
@@ -28554,9 +28680,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     if (!makCelPrzeniesienia(project, { typ }, celIdx)) { setKomunikat(`${nazwa} — tu nie stanie; wybierz szafkę w zielonej ramce.`); return false; }
     const c0 = e ? celZ(e) : null, c = c0 && c0.idx === celIdx ? c0 : { idx: celIdx, li: null, j: null };
     const a0 = typ === "lodowka" ? MAK_LOD_ZAB : MAK_AGD_ID[typ] || { id: typ, nazwa, rodz: "kol", typ };
-    zmien(z.idx, makWyjmijSprzet(geoSzafki(z.idx), z.li, z.j));
+    // najpierw w nowe miejsce — gdy tam nie wejdzie (kolumna zajeta), zostaje w starym (audyt GPT N303)
     const sel = wstawAgd({ ...a0, dane: k0.sprzet }, c);
-    if (sel) pokazAgd(sel);
+    if (!sel) return false;
+    zmien(z.idx, makWyjmijSprzet(geoSzafki(z.idx), z.li, z.j));
+    pokazAgd(sel);
     return true;
   };
   przeniesSprzetRef.current = przeniesSprzet;
@@ -28669,6 +28797,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   };
   // domyslnie ciag zaznaczonej szafki (z pietrem nad nim) — caly pokoj na raz jest za drobny do chwytania polek
   const [ciagId, setCiagId] = useState("aktywny");
+  /* „Tylko zaznaczona szafka” bez zaznaczonej („Szafka” → „Żadna”, klik obok, usuniecie) — rysunek pokazywal dawna szafke, a naglowek
+     „żadna” (audyt GPT N272): zakres przechodzi jawnie na „Wszystkie ciągi”; ponowny wybor „Tylko zaznaczona szafka” zaznacza ostatnia */
+  useEffect(() => { if (ciagId === "szafka" && !zaznM) setCiagId("wszystkie"); }, [ciagId, zaznM]);
   // przelaczniki rysunku (pamieta przegladarka)
   const [przel, setPrzel] = useState(() => { try { const { powieksz, ...p } = JSON.parse(localStorage.getItem("mp-mak-przel") || "{}"); return { zgory: true, gorny: true, dolny: true, fronty: true, kolory: true, ...p }; } catch (e) { return { zgory: true, gorny: true, dolny: true, fronty: true, kolory: true }; } });
   // projekt do rysunku: jasne kolory w prostej i w szczegolowej z wylaczonymi „Kolorami płyt”
@@ -28883,7 +29014,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const nakladkaPrzod = (cab, geo, idx) => (geoRysunku.current[idx] = geo) && <MakietaUchwyty cab={cab} geo={geo} zakladka={akt} widok="front" podglad={podglad && podglad.idx === idx && podglad.widok !== "top" ? podglad : null}
     gorna={(() => { const it = project.items[idx], r = it && it.runId ? (project.runs || []).find((q) => q.id === it.runId) : null; return !!r && r.tier === "gorny" && !cab.sprzetCiagu; })()}
     szcz={tryb === "szczegolowa" && widokRys === "open" && (akt === "wzmocnienia" || (wymiaryRys && wym.wzm !== false && !["szuflady", "polki", "drzwi", "przegroda"].includes(akt)))}
-    blatSzcz={tryb === "szczegolowa"} bezWn={wymiaryRys && wym.szer !== false && wym.wys !== false} bezFr={wymiaryRys && wym.fronty !== false} bezSw={wymiaryRys && wym.swiatla !== false}
+    blatSzcz={tryb === "szczegolowa"} bezWn={tryb === "szczegolowa"} bezFr={wymiaryRys && wym.fronty !== false} bezSw={wymiaryRys && wym.swiatla !== false}
     blat={geo.isWorktop && wymiaryRys && wym.blat !== false ? (() => { const it = project.items[idx], t = ((it && it.mat && it.mat.worktop) || {}).thickness || 38;
       return { t, wierzch: cabTopY(cab, geo) + t }; })() : null}
     kolZ={kolZ && kolZ.idx === idx && ["drzwi", "szuflady", "polki"].includes(akt) ? (akt === "polki" ? { ...kolZ, nr: null } : kolZ) : null} />;
@@ -29011,7 +29142,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             opcje={[{ v: "szafka", l: "Tylko zaznaczona szafka", opis: "duży rysunek do przeciągania" }, { v: "aktywny", l: "Ciąg zaznaczonej szafki", opis: "z ciągiem górnym nad nim" }, { v: "wszystkie", l: "Wszystkie ciągi", opis: wolne.length ? "i szafki wolnostojące" : "" },
               ...runs.filter((r) => r.tier !== "gorny").map((r) => { const g = runs.find((x) => x.tier === "gorny" && x.wall === r.id), nG = g ? runItems(project, g.id).length : 0;
                 return { v: r.id, l: r.name || "Ciąg", opis: `${runItems(project, r.id).length} szafek` + (nG ? ` + ${nG} ${plural(nG, "górna", "górne", "górnych")}` : "") }; })]}
-            onWybierz={setCiagId} />
+            onWybierz={(v) => { if (v === "szafka" && !zaznM) setZaznM(true); setCiagId(v); }} />
           <Rozwijana el="mak-szafka" etykieta="Szafka" wartosc={zaznM ? project.active : -1}
             opcje={[{ v: -1, l: "Żadna", opis: "zakładki pokażą, co można dodać" }, ...itemsInRoom(project, pokoj).map(({ it, i }) => ({ v: i, l: it.cab.name || `Szafka ${i + 1}`,
               opis: `${fmt(it.cab.W)} × ${fmt(it.cab.H)} · ${it.runId ? ((project.runs || []).find((r) => r.id === it.runId) || {}).name || "ciąg" : "wolnostojąca"}` }))]}
@@ -29029,17 +29160,23 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           const runN = runPokaz.tier === "gorny" ? (project.runs || []).find((r) => r.id === runPokaz.wall) || runPokaz : runPokaz;
           // zajete miejsce na scianie = szafki albo wiecej, gdy narożnik zabiera czesc sciany (jak uwaga `runWideMsgs`)
           const szafkiDl = Math.round(runJoints(project, runN).total);
-          const dlug = Math.max(szafkiDl, Math.round(((projectLayout(project).info.get(runN.id) || {}).len) || 0));
+          const dlug0 = Math.max(szafkiDl, Math.round(((projectLayout(project).info.get(runN.id) || {}).len) || 0));
+          /* ciag gorny na tej scianie tez musi sie zmiescic (audyt GPT N304: gorny 1200 na scianie 1000, a naglowek „wolne 360” z dolnego) —
+             wolne i alarm od dluzszego z pieter */
+          const gorneSc = (project.runs || []).filter((r) => r.tier === "gorny" && r.wall === runN.id);
+          const dlugG = gorneSc.reduce((m, g) => Math.max(m, Math.round(runJoints(project, g).total), Math.round(((projectLayout(project).info.get(g.id) || {}).len) || 0)), 0);
+          const dlug = Math.max(dlug0, dlugG), zGornego = dlugG > dlug0;
           const scW = runWallW(project, runN);
           const ustaw = (v) => ciag.setRun(runN.id, { wallW: v > 0 ? Math.round(v) : null });
           const krok = "h-6 w-7 rounded border border-stone-300 bg-white text-sm leading-none text-stone-700 hover:border-teal-600";
           /* alarm (makieta „Dodaj”): ciag dluzszy niz sciana — „Poszerz ścianę do N mm” albo „Usuń szafkę „X”” (ostatnia w ciagu) */
-          const ost = runItems(project, runN.id).slice(-1)[0];
+          const runUs = zGornego ? gorneSc.slice().sort((a2, b2) => runJoints(project, b2).total - runJoints(project, a2).total)[0] : runN;
+          const ost = runItems(project, runUs.id).slice(-1)[0];
           const alarm = rodzajPokaz !== "wolnostojaca" && scW > 0 && scW < dlug ? (
             <div data-el="mak-alarm-sciana" role="alert" className="mb-1 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
-              <span><b>Ciąg nie mieści się na ścianie</b> — {fmt(dlug)} mm na ścianie {fmt(scW)} mm, brakuje {fmt(dlug - scW)} mm.</span>
+              <span><b>{zGornego ? "Ciąg górny" : "Ciąg"} nie mieści się na ścianie</b> — {fmt(dlug)} mm na ścianie {fmt(scW)} mm, brakuje {fmt(dlug - scW)} mm.</span>
               <button data-el="mak-alarm-poszerz" onClick={() => ustaw(dlug)} className="rounded border border-amber-500 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100">Poszerz ścianę do {fmt(dlug)} mm</button>
-              {ost && usunPozycje && runItems(project, runN.id).length > 1 && <button data-el="mak-alarm-usun" onClick={() => usunPozycje(ost.i)}
+              {ost && usunPozycje && runItems(project, runUs.id).length > 1 && <button data-el="mak-alarm-usun" onClick={() => usunPozycje(ost.i)}
                 className="rounded border border-amber-500 bg-white px-2 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100">Usuń {ost.it.cab.sprzetCiagu && !wolneCiagu(ost.it.cab) ? `„${sprzetCiagu(ost.it.cab).pelna}”` : `szafkę „${ost.it.cab.name || "szafka"}”`}</button>}
             </div>) : null;
           return (<>
@@ -29080,8 +29217,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 })()}
               </span>}
               {rodzajPokaz !== "wolnostojaca" && scW > 0 && (scW >= dlug
-                ? <span className="text-teal-700" data-el="mak-wolne">na ścianie wolne {fmt(scW - dlug)} mm długości</span>
-                : <span className="font-medium text-amber-700" data-el="mak-wolne">na ścianie brakuje {fmt(dlug - scW)} mm długości</span>)}
+                ? <span className="text-teal-700" data-el="mak-wolne">na ścianie wolne {fmt(scW - dlug)} mm długości{zGornego ? " (od ciągu górnego — dłuższego)" : ""}</span>
+                : <span className="font-medium text-amber-700" data-el="mak-wolne">na ścianie brakuje {fmt(dlug - scW)} mm długości{zGornego ? " (ciąg górny)" : ""}</span>)}
             </div>
             {alarm}
           </>);
@@ -29094,7 +29231,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             className="flex h-6 w-6 items-center justify-center rounded text-stone-500 hover:bg-stone-100 hover:text-stone-800"><span className="text-[10px]">▼</span></button>
           {MAK_PRZEL.filter(([k]) => (maPietra || (k !== "gorny" && k !== "dolny")) && ((k !== "kolory" && k !== "wymiary") || tryb === "szczegolowa")
             // „Fronty” — w widoku z przodu, 45° i 3D; „Blat” — gdy jest rzut z gory (nad widokiem z przodu albo widok „Z góry”)
-            && (k !== "fronty" || widokM !== "gora") && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory)) && (k !== "agd" || maAgd)).map(([k, l]) => (k === "wymiary"
+            /* „Fronty” z boku i „Z góry” poza widokiem z przodu albo przy „Tylko zaznaczona szafka” (duzy rysunek jednej szafki, bez rzutu
+               nad nim) nic nie zmienialy (audyt GPT N293, N294) — tam ich nie ma */
+            && (k !== "fronty" || (widokM !== "gora" && widokM !== "bok")) && (k !== "zgory" || (widokM === "przod" && !samaSzafka))
+            && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory)) && (k !== "agd" || maAgd)).map(([k, l]) => (k === "wymiary"
             ? <MakWymiaryMenu key={k} wym={wym} ustaw={(v) => setPrzel((p) => ({ ...p, wymiary: true, wym: v }))} />
             : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
           ))}
@@ -29193,7 +29333,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           const wolneTu = pokazWolne && !samaSzafka ? wolne : [];
           const wolneZGory = wolneTu.length > 0 && (
             <MakWolneWSkali project={projRys} items={wolneTu.map(({ i }) => ({ it: projRys.items[i], i }))} onPick={wybierz}
-              zazn={zaznM ? project.active : null} zCiagow={zCiagow} skala={skala} />);
+              zazn={zaznM ? project.active : null} zCiagow={zCiagow} skala={skala} wnetrze={przel.blat !== false ? "kryje" : "widac"} />);
           const wolnePoza = zCiagow && wolneTu.length > 0 && w !== "gora" && (
             <p className="mt-1 text-[11px] text-stone-500" data-el="mak-wolne-poza-widokiem">{`Szafki wolnostojące (${wolneTu.length}) nie są na tym rysunku — są w widokach „Z przodu” i „Z góry”.`}</p>);
           const obracany = (dziecko) => (
@@ -29211,13 +29351,15 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           return (
             <div data-el="mak-widok-inny" data-widok={w}>
               {w === "bok" && zoomuj(zCiagow ? <AssemblySideView project={projRys} runs={rysowane} showDims={wymBok} onPick={wybierz} zazn={zaznM ? project.active : null} agd={przel.agd !== false} />
-                : g0 && <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymBok} showHardware={false} odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} />)}
+                : g0 && <div data-el="mak-bok-szafka" className="cursor-pointer" onClick={() => wybierz(project.active)} title="Kliknij, żeby zaznaczyć szafkę">
+                  {/* klik zaznacza te szafke — podpowiedz pod rysunkiem to obiecuje (audyt GPT N292) */}
+                  <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymBok} showHardware={false} odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} /></div>)}
               {/* rzut z gory jako glowny widok (uzytkownik 2026-11-13: „w widoku z góry nie działa przesuwanie elementów np. płyty do
                   szafki obok”) — jak rzut nad widokiem z przodu (`mak-zgory`): przeciaganie plyty / zlewu / sprzetu na blacie, ramki,
                   znaczki szerokosci i glebokosci zaznaczonej szafki, wymiary zaznaczonego wyciecia */}
               {w === "gora" && zoomuj(zCiagow ? <div data-el="mak-zgory"><AssemblyTopView project={projRys} runs={rysowane} showDims={wymGora} showShelves showHardware={false} onPick={wybierz} zazn={zaznM ? project.active : null} blatKryje={przel.blat !== false}
                 nakladka={nakladkaGora} wycZazn={akt === "dodaj" && dodajCo === "agd" && selAgd && selAgd.rodz === "wyc" ? selAgd : null} /></div>
-                : wolneTu.length ? null : g0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymGora} showShelves showHardware={false} />)}
+                : wolneTu.length ? null : g0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymGora} showShelves showHardware={false} wnetrze={przel.blat !== false ? "kryje" : "widac"} />)}
               {w === "gora" && wolneZGory}
               {wolnePoza}
               {bezZastepczej && !(w === "gora" && wolneTu.length) && <p className="py-6 text-center text-sm text-stone-500" data-el="mak-widok-pusty">
@@ -29225,7 +29367,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               {/* otwarte / zamkniete i kat otwarcia (uzytkownik 2026-11-12: „brak na rysunku otwarte, zamknięte i suwaka do otwierania”,
                   jak w trybie technicznym) — przycisk ten sam co przelacznik „Fronty” */}
               {(w === "3d" || w === "iso") && <div className="mb-1 flex flex-wrap items-center gap-2" data-el="mak-3d-otwarcie">
-                <MiniBtn tone={widokRys === "open" ? "on" : "plain"} onClick={() => setPrzel((p) => ({ ...p, fronty: widokRys === "open" }))}>{widokRys === "open" ? "otwarte" : "zamknięte"}</MiniBtn>
+                {/* zakladka Polki / Przegroda / Wzmocnienia otwiera fronty na sile — przycisk bez dzialania mylil (audyt GPT N291):
+                    wylaczony z wyjasnieniem */}
+                {widokRys !== widok
+                  ? <span data-el="mak-3d-wymuszone" className="rounded border border-stone-200 bg-stone-50 px-2 py-0.5 text-xs text-stone-500"
+                      title="W tej zakładce fronty są otwarte, żeby było widać wnętrze — zamkniesz je w innej zakładce (np. Szafka)">otwarte — w tej zakładce zawsze</span>
+                  : <MiniBtn tone={widokRys === "open" ? "on" : "plain"} onClick={() => setPrzel((p) => ({ ...p, fronty: widokRys === "open" }))}>{widokRys === "open" ? "otwarte" : "zamknięte"}</MiniBtn>}
                 {widokRys === "open" && <label className="flex items-center gap-2"><span className="text-xs text-stone-500">kąt</span>
                   <input type="range" min={0} max={110} step={1} value={kat3d} data-el="mak-3d-kat" onChange={(e) => setKat3d(Number(e.target.value))} className="w-32 accent-teal-700" />
                   <span className="w-10 font-mono text-xs text-stone-500">{kat3d}°</span></label>}
@@ -29264,7 +29411,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         {pokazWolne && wolne.length > 0 && (
           <MakWolneWSkali project={projRys} items={wolne.map(({ i }) => ({ it: projRys.items[i], i }))} onPick={wybierz} zazn={zaznM ? project.active : null}
             zCiagow={wybrane.length > 0} skala={skala}
-            przod={{ open: widokRys === "open", maxH, nakladka: nakladkaPrzod, zGory: !wybrane.length && przel.zgory, wymiary: wymiaryRys, wymOpcje: wym }} />
+            przod={{ open: widokRys === "open", maxH, nakladka: nakladkaPrzod, zGory: !wybrane.length && przel.zgory, wymiary: wymiaryRys, wymOpcje: wym,
+              wnetrze: przel.blat !== false ? "kryje" : "widac" }} />
         )}
         </>}
         {!wybrane.length && !wolne.length && <p className="text-sm text-stone-500">W tym pomieszczeniu nie ma jeszcze szafek.</p>}
@@ -29691,19 +29839,32 @@ export default function App() {
     if (f.k && !f.id) setZmianaKoloru({ idx: project.active, k: f.k });
   }, [setProject, project.active, project.plyty]);
   // szafki z usunieta plyta zostaja z jej nazwa, grubością i kolorem — bez arkusza i ceny z listy
-  const usunPlyte = useCallback((id) => setProject((p) => ({ ...p,
-    plyty: (p.plyty || []).filter((q) => q.id !== id),
-    items: p.items.map((it) => (COLORED_KEYS.some((k2) => it.mat[k2] && it.mat[k2].plyta === id)
-      ? { ...it, mat: Object.fromEntries(Object.entries(it.mat).map(([k2, v]) => [k2, v && v.plyta === id ? bezPlyty(v) : v])) } : it)) })), [setProject]);
+  /* wlasne kawalki tej plyty (`resztki` z jej id) ida za szafkami — dostaja tozsamosc odpietej plyty (nazwa, kolor, grubosc);
+     wczesniej zostawaly pod usunietym id, znikaly z ekranu i z rozkroju (audyt GPT N302) */
+  const usunPlyte = useCallback((id) => setProject((p) => {
+    let odpieta = null;
+    p.items.forEach((it) => COLORED_KEYS.forEach((k2) => { const v = it.mat[k2]; if (!odpieta && v && v.plyta === id) odpieta = { m: bezPlyty(v), k: k2 }; }));
+    const pl = (p.plyty || []).find((q) => q.id === id);
+    if (!odpieta && pl) odpieta = { m: bezPlyty(matZPlyty(pl, {})), k: "board" };
+    const resztki = odpieta ? (p.resztki || []).map((q) => (q.matId === `plyta:${id}`
+      ? { ...q, matId: tozsamoscPlyty(odpieta.m), matLabel: matLabelOf(odpieta.m, odpieta.k) } : q)) : p.resztki;
+    return { ...p, plyty: (p.plyty || []).filter((q) => q.id !== id), ...(resztki ? { resztki } : {}),
+      items: p.items.map((it) => (COLORED_KEYS.some((k2) => it.mat[k2] && it.mat[k2].plyta === id)
+        ? { ...it, mat: Object.fromEntries(Object.entries(it.mat).map(([k2, v]) => [k2, v && v.plyta === id ? bezPlyty(v) : v])) } : it)) }; }), [setProject]);
 
   /* Wlasne kawalki plyty do rozkroju (`project.resztki`) — formularz w karcie rozkroju. */
   const [formResztki, setFormResztki] = useState(null);
+  /* bledny wpis nie znika po cichu (audyt GPT N300: 5 mm — „Dodaj” nic nie robil) ani nie zamienia sie na 1 szt. (N301: −3 szt.):
+     zostaje w formularzu z powodem (`blad`) */
   const dodajResztke = useCallback((f) => {
-    const w = Math.round(Number(f.w) || 0), h = Math.round(Number(f.h) || 0);
-    if (w < 10 || h < 10) return;
+    const w = Math.round(Number(f.w)), h = Math.round(Number(f.h));
+    const qS = String(f.qty ?? "").trim(), q = qS === "" ? 1 : Number(qS);
+    const blad = !(w >= RESZTKA_MIN) || !(h >= RESZTKA_MIN) ? `długość i szerokość — co najmniej ${RESZTKA_MIN} mm`
+      : !(Number.isInteger(q) && q >= 1) ? "liczba sztuk — cała, od 1" : null;
+    if (blad) { setFormResztki({ ...f, blad }); return; }
     setProject((p) => ({ ...p, resztki: [...(p.resztki || []), { id: `rk${Date.now().toString(36)}`, matLabel: f.matLabel, ...(f.matId ? { matId: f.matId } : {}),
       // tak, jak wpisano: dlugosc wzdluz slojow kawalka — zamiana na dluzszy bok gubila kierunek slojow (audyt GPT N236)
-      w, h, qty: Math.max(1, Math.round(Number(f.qty) || 1)) }] }));
+      w, h, qty: q }] }));
     setFormResztki(null);
   }, [setProject]);
   const usunResztke = useCallback((id) => setProject((p) => ({ ...p, resztki: (p.resztki || []).filter((q) => q.id !== id) })), [setProject]);
@@ -30275,8 +30436,12 @@ export default function App() {
      (`importOferta`); pusty projekt — od razu zastepuje */
   const [importOferta, setImportOferta] = useState(null);
   const applyImportText = (raw, pytaj = true) => {
+    // nowy plik kasuje propozycje poprzedniego — po bledzie „Zastąp” nie wczytywal juz starego pliku (audyt GPT N287)
+    setImportOferta(null);
     try {
       const d = JSON.parse(raw);
+      const blad = bladPlikuProjektu(d);
+      if (blad) { setSaved(`nieprawidłowy plik projektu — ${blad}`); return; }
       const proj = loadProject(d);
       if (!proj) throw new Error("zły format");
       if (pytaj && (project.items || []).length > 0) { setImportOferta({ proj, nazwa: proj.name || "", szafek: (proj.items || []).length, pokoi: roomsOf(proj).length }); setTransfer(null); return; }
@@ -30294,15 +30459,19 @@ export default function App() {
     if (!importOferta) return;
     const imp = importOferta.proj, uw = [];
     dolaczJakoPomieszczenia(project, imp, uw);
-    setProject((p) => dolaczJakoPomieszczenia(p, imp));
+    /* po dolaczeniu ta sama normalizacja co przy wczytaniu (F5): dwie wlasne plyty o tej samej nazwie dostaja „(2)” od razu — wycena
+       laczyla je w 2 × 120 zl az do odswiezenia (audyt GPT N306) */
+    setProject((p) => { const d = dolaczJakoPomieszczenia(p, imp); try { return naprawProjekt(loadProject(JSON.parse(JSON.stringify(d)))) || d; } catch (e) { return d; } });
     setSaved("dodano jako nowe pomieszczenie"); setImportOferta(null); setImportUwagi(uw.length ? uw : null);
   };
 
   const importProject = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setImportOferta(null);
     const reader = new FileReader();
     reader.onload = () => applyImportText(String(reader.result));
+    reader.onerror = () => setSaved("nie udało się odczytać pliku");
     reader.readAsText(file);
     e.target.value = "";
   };
@@ -31093,19 +31262,35 @@ export default function App() {
     if (action === "przesdziel") {
       setProject((p) => { const i = p.active, it = p.items[i]; if (!it || !przesuwneOn(it.cab)) return p;
         const W1 = Math.round(it.cab.W / 2), W2 = Math.round(it.cab.W) - W1, PB = (it.cab.przesuwne || {}).podwBoki || {};
-        const polowa = (W, pb, name) => { const cab = { ...JSON.parse(JSON.stringify(it.cab)), W, name, przesuwne: { ...it.cab.przesuwne, n: null, odsun: null, podwBoki: pb } };
+        /* wnetrze dzielimy, nie powielamy (audyt GPT N277: kazda polowa dostawala wszystkie 4 kolumny — 0, 1, 2 i 3 polki — a drazek
+           z ostatniej kolumny wypadal w obu): kolumny ze srodkiem w lewej polowie szafy ida do lewej, reszta do prawej; brakujace
+           miejsca w polowie — pusta kolumna (bez polek i drazka), nadmiarowe — zostaja w opisie uwagi */
+        const tB = Math.round(Number(((it.mat || {}).board || {}).thickness) || 18);
+        const strona = (lv) => { const cs = lv.cols || [], n = cs.length, znane = cs.reduce((a, c) => a + (Number(c.w) > 0 ? Number(c.w) : 0), 0);
+          const bez = cs.filter((c) => !(Number(c.w) > 0)).length, wAuto = bez ? Math.max(0, (it.cab.W - znane - tB * (n + 1)) / bez) : 0;
+          // kolumna przez srodek szafy (np. jedna na calej szerokosci poziomu nadstawki) — do obu polowek
+          let x = tB; return cs.map((c) => { const w = Number(c.w) > 0 ? Number(c.w) : wAuto, x0 = x, x1 = x + w, m = it.cab.W / 2; x += w + tB;
+            const l = Math.min(x1, m) - x0, r = x1 - Math.max(x0, m); return l > w * 0.25 && r > w * 0.25 ? "LP" : l >= r ? "L" : "P"; }); };
+        const pominiete = [];
+        const polowa = (W, pb, name, gdzie) => { const cab0 = JSON.parse(JSON.stringify(it.cab));
+          cab0.levels = (cab0.levels || []).map((lv) => { const st = strona(lv), cols = (lv.cols || []).filter((c, j) => st[j].includes(gdzie));
+            return { ...lv, cols: cols.length ? cols : [{ ...JSON.parse(JSON.stringify((lv.cols || [])[gdzie === "L" ? 0 : (lv.cols || []).length - 1] || {})), shelfTargets: [null], drazki: [] }] }; });
+          const cab = { ...cab0, W, name, przesuwne: { ...it.cab.przesuwne, n: null, odsun: null, podwBoki: pb } };
           const x = { ...it, cab }; let geo; try { geo = computeGeo(cabDoGeo({ ...p, items: p.items.map((q, k) => (k === i ? x : q)) }, x), x.mat); } catch (e) { return x; }
           const t = Math.round(Number(((x.mat || {}).board || {}).thickness) || 18), sw = przesuwneKolumny(cab, geo, t); if (!sw) return x;
           /* nowy obiekt szafki, nie zmiana `cab.levels` w miejscu: bryla tego obiektu jest juz zapamietana (8 kolumn), a surowe
              mialy 4 — karta czytala kolumne, ktorej nie ma, i ekran byl pusty (audyt GPT N265) */
-          const levels = (cab.levels || []).map((lv) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
-            while (cols.length < sw.length) cols.push(JSON.parse(JSON.stringify(cols[cols.length - 1])));
+          const levels = (cab.levels || []).map((lv, li) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
+            if ((lv.cols || []).length > sw.length) pominiete.push(`${name}, poziom ${li + 1}: ${(lv.cols || []).length - sw.length} ${plural((lv.cols || []).length - sw.length, "kolumna", "kolumny", "kolumn")}`);
+            while (cols.length < sw.length) cols.push({ ...JSON.parse(JSON.stringify(cols[cols.length - 1])), shelfTargets: [null], drazki: [] });
             return { ...lv, cols: cols.map((c, k) => ({ ...c, w: sw[k] })) }; });
           return { ...x, cab: { ...cab, levels } }; };
         const zajete = new Set(p.items.map((q) => (q.cab.name || "").trim())), baza = (it.cab.name || "Szafa").trim();
         let k = 2; while (zajete.has(`${baza} ${k}`)) k++;
-        const a = polowa(W1, { L: !!PB.L, R: false }, it.cab.name), b = polowa(W2, { L: false, R: !!PB.R }, `${baza} ${k}`);
+        const a = polowa(W1, { L: !!PB.L, R: false }, it.cab.name, "L"), b = polowa(W2, { L: false, R: !!PB.R }, `${baza} ${k}`, "P");
         const items = [...p.items.slice(0, i), a, b, ...p.items.slice(i + 1)];
+        setSaved(`podzielono na dwie szafy — wnętrze rozdzielone: lewe kolumny do „${a.cab.name}”, prawe do „${b.cab.name}”`
+          + (pominiete.length ? `; nie zmieściły się (mniej skrzydeł): ${pominiete.join(", ")}` : ""));
         return { ...p, items, active: i }; });
       return;
     }
@@ -31265,9 +31450,13 @@ export default function App() {
           sloje: Object.fromEntries(Object.entries(x.cab.sloje || {}).filter(([n]) => !SLOJE_FRONTY.test(n))) } } : x)) }; });
       return;
     }
-    if (action === "hdfkorpus" || action === "hdfzostaw") {
-      setProject((p) => ({ ...p, items: p.items.map((x) => (x.cab.back === "hdf" && hdfInnyKolor(x.mat)
-        ? { ...x, mat: { ...x.mat, back: action === "hdfkorpus" ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.decor || "" } : { ...x.mat.back, kolorOk: true } } } : x)) })); return; }
+    /* zakres jawnie w nazwie przycisku (audyt GPT N297: jeden klik w uwadze kuchni zmienial plecy w biurze): „…:1” — tylko zaznaczona
+       szafka, bez — wszystkie szafki projektu z ta roznica */
+    if (/^hdf(korpus|zostaw)(:1)?$/.test(action)) {
+      const korpus = action.startsWith("hdfkorpus"), tylkoTa = action.endsWith(":1");
+      setProject((p) => ({ ...p, items: p.items.map((x, i) => ((!tylkoTa || i === p.active) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
+        ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.decor || "", kolorOk: undefined }
+          : { ...x.mat.back, kolorOk: hdfParaKolorow(x.mat) } } } : x)) })); return; }
     // „slupeksc:<i>:<mm>” — slupek na koncu ciagu przy samej scianie: szpara 0, glebszy o nia (lico w linii)
     if (action.startsWith("slupeksc:")) { const [, ix, mm] = action.split(":"), d = Math.round(Number(mm) || 0);
       setProject((p) => ({ ...p, items: p.items.map((x, k) => (k === Number(ix) ? { ...x, wallGap: { bottom: 0, top: null }, cab: { ...x.cab, D: Math.round(x.cab.D) + d } } : x)) })); return; }
@@ -32825,7 +33014,8 @@ export default function App() {
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
   const priceOf = (key, def = 0, biezace = null) => {
     const v = prices[key];
-    if (typeof v === "number" && isFinite(v)) return v;
+    // ujemna cena (np. z wczytanego pliku) nie odejmuje od wyceny — jak puste pole: cena domyslna (audyt GPT N288)
+    if (typeof v === "number" && isFinite(v) && v >= 0) return v;
     /* Ceny okuc zapisane pod starym kluczem (nazwa | opis z iloscia — audyt GPT
        N29): jesli pod ta nazwa jest jedna cena, bierzemy ja zamiast domyslnej.
        Klucz innego, biezacego wariantu tego produktu to nie stara cena — cena zawiasu nakladanego szla tez na wpuszczany
@@ -32974,7 +33164,9 @@ export default function App() {
         spec: h.spec + (h.pack ? ` — ${h.qty} szt.` : ""),
         qty: hwQty(h), unit: hwUnit(h), def: hwDefaultPrice(h) });
     });
-    const sum = rows.reduce((a, r) => a + r.qty * r.price, 0);
+    /* „Razem” = suma kwot wierszy po zaokragleniu do grosza (jak sa pokazane) — inaczej suma widocznych pozycji roznila sie
+       od „Razem” o grosz (audyt GPT N289: 727,11 vs 727,12) */
+    const sum = rows.reduce((a, r) => a + Math.round(r.qty * r.price * 100), 0) / 100;
     return { rows, sum };
   };
   const planWlasne = autoAktualny ? autoPlan.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0;
@@ -33035,8 +33227,11 @@ export default function App() {
     if (pokoje.length < 2 || zamTylkoPokoj || !wszystkie.length) return { tu: wszystkie, inne: [] };
     const maty = (roomId) => {
       const zb = new Set();
-      projectParts(projektPomieszczenia(project, roomId)).forEach((part) => part.panels.forEach((q) =>
-        zb.add(matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambig))));
+      /* blat roboczy na wezszym / szerszym arkuszu ma w rozkroju etykiete „… · arkusz 1200” — bez tego uwaga o blacie kuchni
+         szla do „innych pomieszczeń” bez nazwy pokoju (audyt GPT N279) */
+      projectParts(projektPomieszczenia(project, roomId)).forEach((part) => part.panels.forEach((q) => {
+        const l = matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambig), ark = q.matKey === "worktop" ? arkuszBlatu(q, part.mat) : null;
+        zb.add(ark ? etykietaBlatu(l, ark) : l); }));
       return zb;
     };
     const tutaj = maty(pokoj);
@@ -33076,8 +33271,12 @@ export default function App() {
     // w makiecie karta technicznego jest schowana — uwagi stoja pod rysunkiem makiety
     const mak = makieta && document.querySelector('[data-el="makieta-uwagi"]');
     if (mak) { mak.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    przewinWKolumnie(notesRef.current, PRZYPIETY_ODSTEP)
-      || notesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (przewinWKolumnie(notesRef.current, PRZYPIETY_ODSTEP)) return;
+    /* okno przewijane calosciowo (telefon): odstep od faktycznej wysokosci przyklejonego naglowka — na 390 px zawiniety naglowek
+       ma ok. 230 px i zaslanial ostrzezenie przy stalym `scroll-mt-24` (audyt GPT N286) */
+    const el = notesRef.current; if (!el) return;
+    const hdr = document.querySelector('header[data-el="naglowek"]'), hH = hdr ? Math.max(wysNaglowka, hdr.getBoundingClientRect().height) : wysNaglowka;
+    window.scrollTo({ behavior: "smooth", top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - hH - PRZYPIETY_ODSTEP) });
   };
 
   // HDF na plecy jest za cienki na obrzeze — nie dajemy nawet klikac
@@ -33298,10 +33497,12 @@ export default function App() {
                   </tr>
                 </thead>
                 <tbody className="font-mono">
-                  {cutList.filter((p) => !jestLakier(p)).map((p, i) => (
-                    <tr key={i} className={"border-b border-stone-100" + (podswietl === p.name ? " bg-blue-50" : "")}>
+                  {cutList.filter((p) => !jestLakier(p)).map((p, i) => { const reczna = String(p.klucz || "").startsWith("#dodatkowa:"); return (
+                    <tr key={i} className={"border-b border-stone-100" + (podswietl === p.name && !reczna ? " bg-blue-50" : "")}>
                       <td className="py-2 pr-3 font-sans">
-                        {/* klik — podswietlenie na rysunku 3D szafki; drugi klik zdejmuje */}
+                        {/* klik — podswietlenie na rysunku 3D szafki; drugi klik zdejmuje. Formatka dopisana recznie nie ma bryly —
+                            bez przycisku (audyt GPT N281: „Bok” 710 × 75 podswietlal prawdziwe boki 720 × 560 i oba wiersze) */}
+                        {reczna ? <span data-el="formatka-nazwa-reczna" title="Formatka dopisana ręcznie — nie ma jej na rysunku">{p.name}</span> :
                         <button data-el="formatka-nazwa" title={podswietl === p.name ? "Zdejmij podświetlenie" : "Pokaż na rysunku 3D"}
                           onClick={() => {
                             if (podswietl === p.name) { setPodswietl(null); return; }
@@ -33313,7 +33514,7 @@ export default function App() {
                           }}
                           className={"text-left hover:underline " + (podswietl === p.name ? "font-semibold text-blue-700" : "")}>
                           {p.name}
-                        </button>
+                        </button>}
                       </td>
                       <td className="py-2 pr-3 font-sans text-stone-500">{matLabelOf(plytaFormatki(p, mat), p.matKey, ambig)}</td>
                       <td className="py-2 pr-3 text-right">{fmt(p.a)}</td>
@@ -33337,7 +33538,7 @@ export default function App() {
                         ) : p.matKey === "worktop" ? "wzdłuż" : "dowolnie"}
                       </td>
                     </tr>
-                  ))}
+                  ); })}
                 </tbody>
               </table>
             </div>
@@ -33587,13 +33788,14 @@ export default function App() {
                     {formResztki && formResztki.grupa === kluczGrupyRozkroju(g) ? (
                       <span className="flex flex-wrap items-center gap-1" data-el="resztka-formularz">
                         {[["w", "długość"], ["h", "szerokość"], ["qty", "szt."]].map(([kl, op]) => (
-                          <input key={kl} type="number" min={1} step={1} placeholder={op} value={formResztki[kl] ?? ""} title={op}
-                            onChange={(e) => setFormResztki({ ...formResztki, [kl]: e.target.value })}
+                          <input key={kl} type="number" min={kl === "qty" ? 1 : RESZTKA_MIN} step={1} placeholder={op} value={formResztki[kl] ?? ""} title={op}
+                            onChange={(e) => setFormResztki({ ...formResztki, [kl]: e.target.value, blad: null })}
                             className={(kl === "qty" ? "w-14" : "w-20") + " rounded border border-stone-300 bg-white px-1 py-0.5 font-mono text-[11px] focus:border-teal-600 focus:outline-none"} />
                         ))}
                         <span className="text-[11px] text-stone-500">długość — wzdłuż słojów kawałka</span>
                         <button onClick={() => dodajResztke(formResztki)} className="rounded bg-teal-700 px-2 py-0.5 text-white hover:bg-teal-800">Dodaj</button>
                         <button onClick={() => setFormResztki(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">Anuluj</button>
+                        {formResztki.blad && <span role="alert" data-el="resztka-blad" className="w-full text-[11px] text-red-700">Nie dodano: {formResztki.blad}.</span>}
                       </span>
                     ) : (
                       <MiniBtn onClick={() => setFormResztki({ grupa: kluczGrupyRozkroju(g), matLabel: g.matLabel, matId: (g.matIds || [])[0] || null, w: "", h: "", qty: 1 })}
@@ -33950,7 +34152,7 @@ export default function App() {
           <button onClick={() => setPrinting(true)}
             title="Zestawienie z rysunkami i listami — zapisz jako PDF w oknie druku"
             className="text-xs font-medium text-teal-700 hover:underline">Zestawienie PDF</button>
-          <button onClick={() => setConfirmNew(true)}
+          <button onClick={() => { setStartSc({ w: "", h: "" }); setConfirmNew(true); }}
             className="text-xs text-stone-500 hover:text-stone-800 hover:underline">Nowy projekt</button>
           {errors.length > 0 && (
             <button onClick={scrollToNotes} title="Przejdź do uwag"
@@ -34728,7 +34930,7 @@ export default function App() {
                   <CardSub title="Blat">
                   {!ciagWisi && (
                     <Field label="Blat roboczy"
-                      hint="Blat idzie nad całym ciągiem. Szafki pod nim nie mają wieńca — usztywnia je para wzmocnień.">
+                      hint="Blat idzie nad całym ciągiem. Nowe szafki pod nim są bez wieńca — usztywnia je para wzmocnień. Szafki, które już mają wieniec, zostają z nim (uwaga z przyciskiem zamiany na parę wzmocnień).">
                       <Check checked={!!runInfo.run.worktop} label="Blat roboczy na całym ciągu"
                         onChange={(v) => setRun(runInfo.run.id, { worktop: v })} />
                     </Field>
@@ -36614,13 +36816,19 @@ export default function App() {
                     : k === "shelf" ? "Półki"
                     : k === "back" ? "Plecy" : "Lustro"
                 }>
-                  <input value={mat[k].name} placeholder="Płyta"
-                    title={`Nazwa w zestawieniach: ${matLabelOf(mat[k], k, ambig)}`}
-                    onChange={(e) => setMat({ ...mat, [k]: { ...bezPlyty(mat[k]), name: e.target.value } })}
-                    className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none" />
+                  {/* plyta z listy projektu (wlasna, z arkuszem i cena): zmiana nazwy po cichu ja odpinala — arkusz i cena wracaly do
+                      domyslnych (audyt GPT N299). Teraz nazwa tylko do odczytu, odpiecie jawnym przyciskiem ze skutkiem w opisie. */}
+                  <input value={mat[k].name} placeholder="Płyta" readOnly={!!mat[k].plyta} data-el="mat-nazwa" data-k={k}
+                    title={mat[k].plyta ? "Płyta z listy projektu — nazwę zmienisz na liście płyt albo po odłączeniu" : `Nazwa w zestawieniach: ${matLabelOf(mat[k], k, ambig)}`}
+                    onChange={(e) => { if (!mat[k].plyta) setMat({ ...mat, [k]: { ...bezPlyty(mat[k]), name: e.target.value } }); }}
+                    className={"w-full rounded border border-stone-300 px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none " + (mat[k].plyta ? "bg-stone-50 text-stone-600" : "bg-white")} />
                   <span className="mt-1 block font-mono text-[11px] text-stone-400">
                     {matLabelOf(mat[k], k, ambig)}
                   </span>
+                  {mat[k].plyta && <span className="mt-0.5 block text-[11px] text-stone-500" data-el="mat-z-listy">
+                    płyta z listy projektu{mat[k].arkusz ? ` — arkusz ${fmt(mat[k].arkusz.w)} × ${fmt(mat[k].arkusz.h)}` : ""}; zmiana grubości albo koloru też ją odłączy.{" "}
+                    <button type="button" data-el="mat-odlacz" className="underline hover:text-stone-800" onClick={() => setMat({ ...mat, [k]: bezPlyty(mat[k]) })}
+                      title="Zostaje nazwa, kolor i grubość; arkusz i cena — jak dla zwykłej płyty">Odłącz od listy</button></span>}
                 </Field>
                 </div>
                 <div className="w-20">
@@ -37115,6 +37323,8 @@ export default function App() {
                   }}
                   className="flex flex-col items-start rounded border border-stone-300 px-3 py-1.5 text-left hover:border-teal-600 hover:bg-teal-50">
                   <span className="text-sm font-medium text-stone-800">{l}</span><span className="text-[11px] text-stone-500">{opis}</span>
+                  {/* pusta szafka nie ma sciany — wpisane wymiary nie ida do projektu; mowimy to wprost (audyt GPT N366) */}
+                  {k === "pusty" && (startSc.w !== "" || startSc.h !== "") && <span className="text-[11px] text-amber-700" data-el="start-pusty-bez-sciany">bez ściany — wpisanych wymiarów ściany nie użyje</span>}
                 </button>))}
             </div>
             <div className="flex justify-end gap-2">
