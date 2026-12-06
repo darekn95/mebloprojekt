@@ -1,3 +1,143 @@
+## Kolejne 100 błędów, partia 1 — 271–287
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N271 [P3] — OTWARTE: Wieniec na wolnostojącej szafce nie znika mimo wyłączenia
+
+**Odtworzenie i wynik:** W obu Makietach dla wolnostojącej 640 × 720 × 560: „Z góry” → wyłącz „Wieniec”. Stan przycisku zmienia się, całe SVG pozostaje identyczne i wnętrze nadal jest zasłonięte.
+
+**Sugestia dla Claude’a:** Podłączyć przełącznik do rzutu pojedynczej szafki i potwierdzić, że stan wyłączony odsłania wnętrze.
+
+---
+
+### N272 [P2] — OTWARTE: Makieta nadal pokazuje dawną szafkę po wybraniu „Żadna”
+
+**Odtworzenie i wynik:** W obu Makietach wybierz „Tylko zaznaczona szafka”, potem menu „Szafka” → „Żadna”. Nagłówek pokazuje brak wybranej szafki i filtr zaznaczenia jednocześnie, ale poprzednia szafka wciąż jest jedyną na rysunku.
+
+**Sugestia dla Claude’a:** Po odznaczeniu albo nie rysować żadnej szafki, albo jawnie przełączyć filtr na pomieszczenie.
+
+---
+
+### N273 [P3] — OTWARTE: Menu „Widok” ignoruje Escape i nawigację strzałkami
+
+**Odtworzenie i wynik:** W obu Makietach ustaw fokus na „Widok” i naciśnij Enter. Lista pięciu opcji się otwiera. Escape niczego nie zamyka, a strzałka w dół nie przechodzi od przycisku do opcji.
+
+**Sugestia dla Claude’a:** Wprowadzić standardową obsługę klawiatury listy: strzałki, Enter i Escape z powrotem fokusu.
+
+---
+
+### N274 [P2] — OTWARTE: Import z błędną zaznaczoną szafką może pozostawić pusty ekran
+
+**Odtworzenie i wynik:** Do zdrowej aplikacji wczytaj poprawny poza polem `active` projekt: dla tego pola tekst `brak`. Podgląd oferuje „Zastąp”. Po zatwierdzeniu strona jest pusta (`reading 'cab'`); odświeżenie przywraca wcześniejszy autosave. Odrębne od N265, które występuje przy podziale w działającym edytorze.
+
+**Sugestia dla Claude’a:** Walidować lub przywrócić poprawny indeks wybranej szafki przed zastąpieniem.
+
+---
+
+### N275 [P2] — OTWARTE: Dowolny JSON bez geometrii może zastąpić istniejący projekt
+
+**Odtworzenie i wynik:** Wczytaj poprawny składniowo plik `{"name":"przypadkowy JSON","items":[{}]}`. Podgląd twierdzi, że zawiera szafkę; jawne kliknięcie „Zastąp” zapisuje wygenerowaną „Szafkę 1”. Plik nie zawierał żadnego opisu korpusu.
+
+**Sugestia dla Claude’a:** Sprawdzać wymagane dane przed pokazaniem opcji zastąpienia; celową migrację starszych plików odróżnić od brakującego projektu.
+
+---
+
+### N276 [P3] — OTWARTE: Kreator kolejnego projektu zachowuje wymiary poprzedniego
+
+**Odtworzenie i wynik:** Utwórz Kuchnię z szerokością ściany 3120 i sufitem 2540. Otwórz niezależny „Nowy projekt”, wybierz Pokój bez wpisania wymiarów. Pola nadal są wypełnione poprzednimi danymi i wymiary zapisują się w nowym projekcie.
+
+**Sugestia dla Claude’a:** Inicjować formularz niezależnego projektu od pustych wartości albo udostępnić jawne „Użyj poprzednich wymiarów”.
+
+---
+
+### N277 [P1] — OTWARTE: Podział dużej szafy powiela półki i drążek zamiast dzielić wnętrze
+
+**Odtworzenie i wynik:** Szafa przesuwna 6500 × 2400 × 600, cztery kolumny z 0, 1, 2 i 3 półkami oraz drążek wyłącznie w ostatniej. Przycisk „Podziel na dwie szafy” daje dwa korpusy po 3250 mm. Każdy zachowuje pełny zestaw, czyli łącznie 12 zamiast 6 półek i 2 zamiast 1 drążka. Brak zapowiedzi powielenia.
+
+**Sugestia dla Claude’a:** Rozdzielić elementy wnętrza między wynikowe korpusy lub pokazać zmianę i zażądać jawnej decyzji o powieleniu.
+
+---
+
+### N278 [P2] — OTWARTE: Zbiorczy PDF liczy własny kawałek jak arkusz w podsumowaniu
+
+**Odtworzenie i wynik:** Dla płyty 600 × 500 dodaj posiadany kawałek 1700 × 1600 i rozłóż na nim cały korpus 580 × 720 × 560. Ekran pokazuje 0 do kupienia + 1 własny. PDF przy nominalnym 600 × 500 wpisuje „Arkuszy” 1; dopiero oddzielna strona rysunku ujawnia użycie własnego kawałka 1700 × 1600.
+
+**Sugestia dla Claude’a:** W PDF osobno podawać liczbę arkuszy do kupienia i użytych własnych kawałków, niezależnie od nominalnego formatu.
+
+---
+
+### N279 [P2] — OTWARTE: Ostrzeżenie rozkroju szerokiego blatu trafia do błędnej sekcji bez pokoju
+
+**Odtworzenie i wynik:** Tylko Kuchnia ma szerokie blaty 2050 × 920 oraz 2070 × 920 na 4100 × 1200, Biuro ma wyłącznie 620 × 580 na 4100 × 600. W zakresie „Projekt”, także przy aktywnej Kuchni, uwaga o 23 mm trafia do „Do sprawdzenia w innych pomieszczeniach”, bez nazwy pokoju i bez linku. Zakres „Pomieszczenie” w Kuchni przywraca ją lokalnie.
+
+**Sugestia dla Claude’a:** Powiązać ostrzeżenia ze źródłowym pokojem i identyfikatorem materiału uwzględniającym arkusz, nie z etykietą.
+
+---
+
+### N280 [P3] — OTWARTE: Słowo „otworu” w nazwie prostokątnej formatki wywołuje zalecenie wycięcia otworu
+
+**Odtworzenie i wynik:** Zwykła prostokątna dodatkowa formatka 710 × 75 mm bez otworu, nazwana „Maskownica otworu”, wywołuje komunikat Kornera „1 formatka ma wycięcie albo otwór”, z zaleceniem obróbki ręcznej. Zmiana samej nazwy na „Maskownica przejścia” usuwa ostrzeżenie; wymiary, kod i okleina są bez zmian.
+
+**Sugestia dla Claude’a:** Rozpoznawać obróbkę z danych geometrii lub jawnej instrukcji, nie z nazwy własnej.
+
+---
+
+### N281 [P3] — OTWARTE: Kliknięcie ręcznej formatki włącza zaznaczenie innych, właściwych boków korpusu
+
+**Odtworzenie i wynik:** Do szafki z bokami 720 × 560 dopisz ręczny element 710 × 75 o nazwie „Bok”. Kliknij „Pokaż na rysunku 3D” w wierszu 710 × 75. W tabeli zaznaczają się oba wiersze, a rysunek koloruje fizyczne boki 720 × 560. Ręczna płyta nie jest częścią geometrii.
+
+**Sugestia dla Claude’a:** Wyłączyć funkcję dla pozycji bez geometrii, a inne elementy wiązać z wierszem identyfikatorem zamiast nazwy.
+
+---
+
+### N282 [P1] — OTWARTE: Rozeta drążka ma ujemny wymiar wiercenia przy cofniętej przegrodzie
+
+**Odtworzenie i wynik:** Korpus 1230 × 2000 × 800, dwie kolumny, lewa z drążkiem. Techniczny → Luzy drzwi → cofnij przegrodę od frontu o 300 mm. PDF podaje rozetę 250 mm od frontu boku i −50 mm od przedniej krawędzi przegrody. Uwagi nie zgłaszają błędu. Dotyczy rozet, nie kołków półek z N225.
+
+**Sugestia dla Claude’a:** Przeliczyć punkt do współrzędnych każdej płyty i sprawdzić, czy obie rozety leżą na płytach fizycznie.
+
+---
+
+### N283 [P1] — OTWARTE: Przednie zawiasy klapy mają być zamocowane w tylnym wzmocnieniu
+
+**Odtworzenie i wynik:** Szafka 580 × 420 × 560 z klapą do góry, bez górnej płyty, tylko tylne wzmocnienie na głębokości 460–560 mm. Uwagi nie zgłaszają problemu, a PDF przydziela mocowanie przednich zawiasów do tego wzmocnienia.
+
+**Sugestia dla Claude’a:** Sprawdzać głębokość rzeczywistej płyty przy zawiasie, nie tylko poziom wysokości i istnienie dowolnego wzmocnienia.
+
+---
+
+### N284 [P2] — OTWARTE: Plan klapy podaje punkt 25 mm na boku o głębokości 20 mm
+
+**Odtworzenie i wynik:** Korpus 580 × 420 × 20 z klapą do góry. PDF wskazuje dla uchwytu podnośnika głębokość 25 mm od frontu. Uwagi wymieniają wąskie formatki, lecz nie blokują takiego mocowania.
+
+**Sugestia dla Claude’a:** Weryfikować granicę mocowania od przodu i tyłu boku oddzielnie od minimalnych wymiarów formatek.
+
+---
+
+### N285 [P3] — OTWARTE: Program proponuje trzy zawiasy na klapie, która już ma trzy
+
+**Odtworzenie i wynik:** W trybie automatycznym klapa do góry, szerokość korpusu 960 i wysokość 420. Aplikacja podaje „za dużo” i sugeruje 3; klik „Ustaw 3 zawiasy” nie usuwa ostrzeżenia, a PDF nadal ma trzy pozycje 84, 462, 840 mm.
+
+**Sugestia dla Claude’a:** Nie proponować korekty do bieżącej wartości; uzgodnić regułę ostrzeżenia z automatycznym doborem.
+
+---
+
+### N286 [P2] — OTWARTE: Skok do ostrzeżenia na telefonie chowa je pod nagłówkiem
+
+**Odtworzenie i wynik:** W Technicznym na 390 × 844 typowa szafka 640 × 720 × 560 z ostrzeżeniem o froncie 636 mm. Kliknij u góry „1 ostrzeżenie”. Przewijanie ustawia ostrzeżenie na y=43–183, cały blok kończy się na y=200, a nagłówek przykrywa do y=227. W Makiecie szczegółowej ostrzeżenie pozostaje widoczne po takim skoku.
+
+**Sugestia dla Claude’a:** Przewijać z odstępem wynikającym z faktycznej wysokości przyklejonego nagłówka i testować na telefonie.
+
+---
+
+### N287 [P2] — OTWARTE: Po błędnym imporcie nadal można przez pomyłkę wczytać poprzedni plik
+
+**Odtworzenie i wynik:** Wybierz prawidłowy A.json projektu „Oferta A” i pozostaw podgląd otwarty. Wybierz inny B.json z uszkodzoną treścią. Komunikat prawidłowo odrzuca B, lecz opcje „Zastąp” i „Dodaj” nadal dotyczą A. Kliknięcie widocznego „Zastąp” rzeczywiście zapisuje A, choć to już nie jest ostatnio wybrany plik.
+
+**Sugestia dla Claude’a:** Czyścić wcześniejszą propozycję od razu przy zmianie pliku oraz blokować działania na starej propozycji po błędzie.
+
+---
+
 ## 30 kolejnych zgłoszeń — audyt po N240
 
 **Wersja odtworzenia:** main `695f13a3487572f2d15a72b14a2f92c217926974`, oba lokalne buildy webowe. Przypadki odtworzono na kopiach i danych syntetycznych. Sprawdzono pobrane CSV i wygenerowane PDF tam, gdzie wskazano; nie składano zamówień ani nie testowano montażu fizycznie.
