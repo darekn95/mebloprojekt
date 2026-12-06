@@ -33082,8 +33082,10 @@ export default function App() {
       Eksport do Korner Go
     </button>
   );
-  const rozkrojKlucz = useMemo(() => autoScope + "|" + JSON.stringify(rozkrojWejscie) + "|" + JSON.stringify(project.resztki || []),
-    [autoScope, rozkrojWejscie, project.resztki]);
+  const zakresAutoPlanu = autoScope === "cab" ? ["cab", project.active] : zamTylkoPokoj ? ["room", pokoj] : ["project"];
+  const rozkrojZakresKlucz = JSON.stringify(zakresAutoPlanu);
+  const rozkrojKlucz = useMemo(() => rozkrojZakresKlucz + "|" + JSON.stringify(rozkrojWejscie) + "|" + JSON.stringify(project.resztki || []),
+    [rozkrojZakresKlucz, rozkrojWejscie, project.resztki]);
 
   /* Rozkroj liczy sie sam, ROZKROJ_ZWLOKA (duzy projekt: ROZKROJ_ZWLOKA_DUZY)
      po ostatniej zmianie formatek — przy wpisywaniu wymiaru raz, na koncu.
@@ -33097,7 +33099,9 @@ export default function App() {
     }, project.items.length > ROZKROJ_DUZY ? ROZKROJ_ZWLOKA_DUZY : ROZKROJ_ZWLOKA);
     return () => clearTimeout(id);
   }, [rozkrojKlucz]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Poprzedni plan może zostać w pamięci, ale nie jest wynikiem bieżącego zakresu (N375–N376).
   const autoAktualny = !!autoPlan && autoPlan.key === rozkrojKlucz;
+  const autoGotowy = autoAktualny ? autoPlan : null;
   // rozkroj samej szafki — dla kart „Rozkrój” / „Wycena” na „Szafka” (jedna szafka liczy sie od razu)
   const planSzafkiPotrzebny = naSzafke("rozkroj") || naSzafke("wycena");
   const planSzafki = useMemo(() => (planSzafkiPotrzebny ? { key: "cab", scope: "cab", groups: buildCutPlan(wierszeRozkroju("cab"), project.resztki) } : null),
@@ -33108,7 +33112,7 @@ export default function App() {
      2026-09-30). Tylko dla testow (`audytwycena`, `kolory`): ostatni policzony
      rozkroj lezy w `window.__audytRozkroj` (z `aktualny`, gdy zgadza sie
      z biezacymi formatkami). */
-  const pokazPlan = naSzafke("rozkroj") ? planSzafki : autoPlan;
+  const pokazPlan = naSzafke("rozkroj") ? planSzafki : autoGotowy;
   useEffect(() => {
     if (typeof window !== "undefined")
       window.__audytRozkroj = autoPlan ? { scope: autoPlan.scope, groups: autoPlan.groups, aktualny: autoAktualny } : null;
@@ -33167,11 +33171,11 @@ export default function App() {
 
   // arkusze bierzemy z policzonego rozkroju — bez niego nie ma czego mnożyć
   const planSheets = useMemo(() => {
-    if (!autoAktualny) return null;
+    if (!autoGotowy) return null;
     const by = {};
-    autoPlan.groups.forEach((g) => { by[g.matLabel] = (by[g.matLabel] || 0) + (g.kupic ?? g.sheets.length); });
+    autoGotowy.groups.forEach((g) => { by[g.matLabel] = (by[g.matLabel] || 0) + (g.kupic ?? g.sheets.length); });
     return by;
-  }, [autoPlan, autoAktualny]);
+  }, [autoGotowy]);
 
   /* Rozkroj grupuje arkusze po samej etykiecie materialu, a cena zalezy jeszcze
      od koloru — stad podreczna mapa etykieta → { kolor, rola }. */
@@ -33285,7 +33289,8 @@ export default function App() {
        kolorow, pozycja na kazdy kolor / grubosc */
     const lakPoEt = new Map();
     lakierLista.filter(jestLakier).forEach((p) => { const k = matLabelOf(p.zPlyty, p.matKey); lakPoEt.set(k, [...(lakPoEt.get(k) || []), p]); });
-    lakPoEt.forEach((lista, et) => add({ key: "lakier", label: `${et} — lakiernia`,
+    // Wiersze mają tożsamość dekoru/grubości, lecz nadal odczytują i zapisują wspólną stawkę „lakier” (N374).
+    lakPoEt.forEach((lista, et) => add({ key: "lakier", rowId: `lakier:${et}`, label: `${et} — lakiernia`,
       spec: `${(() => { const n = lista.reduce((a, p) => a + p.qty, 0); return `${n} ${plural(n, "formatka", "formatki", "formatek")}`; })()}, cena za m² formatki razem z płytą MDF`,
       qty: m2Formatek(lista), unit: "m²", def: LAKIER_CENA }));
     projectHardware.forEach((h) => {
@@ -33298,7 +33303,7 @@ export default function App() {
     const sum = rows.reduce((a, r) => a + Math.round(r.qty * r.price * 100), 0) / 100;
     return { rows, sum };
   };
-  const planWlasne = autoAktualny ? autoPlan.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0;
+  const planWlasne = autoGotowy ? autoGotowy.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0;
   const quote = useMemo(() => wycenaZ(planSheets, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, planWlasne, projectCutList),
     [planSheets, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, prices, matByLabel, planWlasne, projectCutList]); // eslint-disable-line react-hooks/exhaustive-deps
   // wycena samej szafki (karta „Wycena” na „Szafka”): jej arkusze, obrzeze i okucia
@@ -33310,6 +33315,12 @@ export default function App() {
       planSzafki ? planSzafki.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0, cutList);
   })();
   const qW = quoteSzafki || quote;
+  const planWyceny = quoteSzafki ? planSzafki : autoGotowy;
+  const pominieteWyceny = (planWyceny?.groups || []).filter((g) => g.rejected.length);
+  const bezCenWyceny = qW.rows.filter((r) => r.qty > 0 && !r.staly && !(r.price > 0)
+    && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
+  const sumaWyceny = !planWyceny ? "Suma częściowa — bez płyty i formatowania"
+    : (pominieteWyceny.length || bezCenWyceny.length) ? "Razem (niepełne)" : "Razem";
 
   /* Szuflada bez miejsca na zadna skrzynke (`|szufbrak:<poziom>:<kolumna>` z `computeGeo`):
      „Zmniejsz do N szuflad” i „Zmień na DXS-3D” — kazdy tylko wtedy, gdy po nim kolumna
@@ -33865,13 +33876,15 @@ export default function App() {
           )}
 
           {/* Rozkroj widac caly czas (uzytkownik 2026-09-30) — liczy sie sam w tle (`autoPlan`). */}
-          {pokazPlan && (
-            <Card id="rozkroj" title={!kartyOsobno && zCaloscia ? "Rozkrój na płycie" : `Rozkrój na płycie${pokazPlan.scope === "project" ? (zamTylkoPokoj ? ` — pomieszczenie „${roomName(project, pokoj)}”` : " — cały projekt") : pokazPlan.scope === "cab" && zCaloscia ? ` — szafka „${cab.name}”` : ""}`}
-              right={!autoAktualny && !naSzafke("rozkroj") ? <span className="text-xs text-stone-400">przelicza się…</span> : null}>
+          <Card id="rozkroj" title={!kartyOsobno && zCaloscia ? "Rozkrój na płycie" : `Rozkrój na płycie${autoScope === "project" ? (zamTylkoPokoj ? ` — pomieszczenie „${roomName(project, pokoj)}”` : " — cały projekt") : ""}`}>
               {zakresKarty("rozkroj")}
+              {!pokazPlan ? (
+                <p data-el="rozkroj-oczekiwanie" role="status" className="text-xs text-stone-500">
+                  Przeliczam rozkrój dla bieżącego zakresu. Lista płyt pojawi się po przeliczeniu.
+                </p>
+              ) : <>
               <p className="text-xs text-stone-500">
-                Arkusz {fmt(SHEET_W)} × {fmt(SHEET_H)} mm, okrawany przed rozkrojem do
-                {" "}{fmt(USABLE_W)} × {fmt(USABLE_H)} mm, rzaz piły {KERF} mm. Układ jest
+                Wymiary arkusza i pole rozkroju podano przy każdej płycie. Rzaz piły {KERF} mm. Układ jest
                 gilotynowy — każde cięcie idzie przez cały pozostały kawałek, więc da się go
                 wykonać piłą panelową. Formatki oznaczone ↻ są obrócone; dzieje się to tylko tam,
                 gdzie słoje nie mają znaczenia. Zielonym obrysem zaznaczone są zrzuty, czyli
@@ -33882,7 +33895,15 @@ export default function App() {
               {pokazPlan.groups.map((g, gi) => (
                 <div key={gi} className="space-y-3 border-t border-stone-200 pt-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-sm font-medium text-stone-800">{g.matLabel}</span>
+                    <div>
+                      <span className="text-sm font-medium text-stone-800">{g.matLabel}</span>
+                      <span data-el="rozkroj-wymiary" className="block text-xs text-stone-500">
+                        Arkusz {fmt(g.arkusz.w)} × {fmt(g.arkusz.h)} mm
+                        {g.arkusz.w !== g.sheetW || g.arkusz.h !== g.sheetH
+                          ? ` · pole rozkroju ${fmt(g.sheetW)} × ${fmt(g.sheetH)} mm`
+                          : " · pole rozkroju: pełny wymiar"}
+                      </span>
+                    </div>
                     <span className="font-mono text-sm text-stone-600">
                       {g.kupic ?? g.sheets.length} {plural(g.kupic ?? g.sheets.length, "arkusz", "arkusze", "arkuszy")}{g.zWlasnych > 0 ? ` + ${g.zWlasnych} z własnych kawałków` : ""}
                       {" · wykorzystanie "}{fmt(g.usedPct)}%
@@ -33973,8 +33994,8 @@ export default function App() {
                   ))}
                 </div>
               </div>
+              </>}
             </Card>
-          )}
 
           {/* podpis mowi, czyje to okucia — przy kilku szafkach latwo pomylic karty */}
           {(kartyOsobno || !zCaloscia || naSzafke("produkty")) && (
@@ -34074,8 +34095,8 @@ export default function App() {
               wypuszcza okleinę z przodu i z tyłu), a usługę oklejania rozkrojownia liczy od
               tej okleiny za każdy <strong>rozpoczęty</strong> metr.
             </p>
-            {!planSheets && (
-              <p className="rounded border border-stone-200 bg-stone-50 px-2 py-1 text-xs text-stone-500">
+            {!planWyceny && (
+              <p role="status" className="rounded border border-stone-200 bg-stone-50 px-2 py-1 text-xs text-stone-500">
                 Przeliczam rozkrój — płyta i cięcie pojawią się w wycenie za chwilę.
               </p>
             )}
@@ -34091,7 +34112,7 @@ export default function App() {
                 </thead>
                 <tbody>
                   {qW.rows.map((r) => (
-                    <tr key={r.key} className="border-b border-stone-100">
+                    <tr key={r.rowId ?? r.key} className="border-b border-stone-100">
                       <td className="py-1.5 pr-3">
                         {r.label}
                         {r.spec && <span className="block font-mono text-[11px] text-stone-400">{r.spec}</span>}
@@ -34117,27 +34138,17 @@ export default function App() {
             </div>
             {/* formatki, ktorych rozkroj nie ulozyl (wieksze niz arkusz) — nie ma na nie arkuszy, wiec kwota jest za niska; mowimy to
                 przy „Razem” (audyt GPT N264: 549,07 zl bez slowa, po powiekszeniu arkusza 1111,73) */}
-            {(() => {
-              const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
-              const pom = planW ? planW.groups.filter((g) => (g.rejected || []).length) : [];
-              /* pozycje bez zadnej ceny (brak domyslnej i nic nie wpisano) — to nie to samo co jawne 0 (audyt GPT N330: 9 okuc drzwi
-                 przesuwnych z „—”, a „Razem” wygladalo na pelne) */
-              const bezCen = qW.rows.filter((r) => r.qty > 0 && !r.staly && !(r.price > 0) && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
-              if (!pom.length && !bezCen.length) return null;
-              return (
+            {(pominieteWyceny.length > 0 || bezCenWyceny.length > 0) && (
                 <div data-el="wycena-niepelna" role="alert" className="mb-2 rounded border border-red-300 bg-red-50 px-2 py-1.5 text-xs text-red-800">
                   <b>Wycena niepełna.</b>
-                  {pom.length > 0 && <>{" "}Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
-                  {pom.map((g) => `${g.matLabel}: ${[...new Set(g.rejected.map((r) => `${r.name} ${fmt(r.w)} × ${fmt(r.h)} mm`))].join(", ")}`).join("; ")}.
+                  {pominieteWyceny.length > 0 && <>{" "}Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
+                  {pominieteWyceny.map((g) => `${g.matLabel}: ${[...new Set(g.rejected.map((r) => `${r.name} ${fmt(r.w)} × ${fmt(r.h)} mm`))].join(", ")}`).join("; ")}.
                   {" "}Zmień wymiar albo arkusz płyty (karta Rozkrój).</>}
-                  {bezCen.length > 0 && <span data-el="wycena-bez-cen">{" "}Bez ceny ({bezCen.length}): {bezCen.map((r) => r.label).join(", ")} — wpisz cenę albo 0, jeśli to celowo za darmo.</span>}
+                  {bezCenWyceny.length > 0 && <span data-el="wycena-bez-cen">{" "}Bez ceny ({bezCenWyceny.length}): {bezCenWyceny.map((r) => r.label).join(", ")} — wpisz cenę albo 0, jeśli to celowo za darmo.</span>}
                 </div>
-              );
-            })()}
-            <div className="flex items-baseline justify-between border-t border-stone-200 pt-3">
-              <span className="text-xs uppercase tracking-wider text-stone-500">Razem{(() => { const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
-                const bezCen = qW.rows.some((r) => r.qty > 0 && !r.staly && !(r.price > 0) && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
-                return (planW && planW.groups.some((g) => (g.rejected || []).length)) || bezCen ? " (niepełne)" : ""; })()}</span>
+            )}
+            <div className="flex items-baseline justify-between gap-2 border-t border-stone-200 pt-3">
+              <span className="text-xs uppercase tracking-wider text-stone-500">{sumaWyceny}</span>
               <span className="font-mono text-lg" data-el="wycena-razem">{zl(qW.sum)} zł brutto</span>
             </div>
           </Card>
