@@ -1,3 +1,79 @@
+## Kolejne 100 błędów, partia 6 — 362–370
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N362 [P2] — OTWARTE: Szkic własnego kawałka z poprzedniego projektu da się zapisać do następnego
+
+**Odtworzenie i wynik:** W projekcie „Źródłowy” z Sonoma otwórz formularz resztki i zostaw niewpisaną do magazynu pozycję 1000 × 800. Wczytaj całkiem inny plik z Sonoma i wybierz „Zastąp cały projekt”. Nowy projekt nie ma resztek, ale dawny formularz nadal wyświetla 1000 × 800; „Dodaj” zapisuje ją już w projekcie docelowym.
+
+**Sugestia dla Claude’a:** Czyścić robocze formularze po zastąpieniu projektu lub jawnie zapytać o przeniesienie szkicu.
+
+---
+
+### N363 [P1] — OTWARTE: Szuflada DXS pomija blokadę dokładnie na licu korpusu
+
+**Odtworzenie i wynik:** Szafka 580 × 420 × 560 z jedną DXS-3D NL500 i bokiem 100. Ustaw dolne pionowe wzmocnienie na 120 mm przez szerokość i położenie „od lica” 0. Bryła między y=18–138 i z=0–18 przecina skrzynkę i tor od przodu, lecz aplikacja zamawia NL500, sugeruje NL550 i nie ostrzega. Po zmianie 0 na 1 mm ostrzeżenie wraca, mimo że kolizja nie znika.
+
+**Sugestia dla Claude’a:** Nie pomijać nośnika dla dokładnego zera; sprawdzać fizyczne przecięcia skrzynki i prowadnicy w całej drodze.
+
+---
+
+### N364 [P2] — OTWARTE: Zmiana na DXS usuwa ostrzeżenie mimo dalszego braku frontu szuflady
+
+**Odtworzenie i wynik:** Korpus 580 × 200 × 560 z jedną V-BOX NL500; ustaw podfrez na palce 200 mm, przez co front 194 mm znika. Aplikacja ostrzega, ale wskazuje „Zmień na DXS-3D”. Po akcji ostrzeżenie znika, PDF nadal nie zawiera frontu i drukuje prowadnice NL500.
+
+**Sugestia dla Claude’a:** Weryfikować dodatnią wysokość frontu bez względu na okucie i proponować korektę podfrezu, nie zmianę prowadnicy.
+
+---
+
+### N365 [P3] — OTWARTE: Pierwsze „Cofnij” nowego projektu usuwa część automatycznie utworzonej geometrii
+
+**Odtworzenie i wynik:** „Nowy projekt” → „Szafa w zabudowie”, 4650 × 2550. Szablon startuje z dwiema szafkami 2325 przed jakąkolwiek edycją. „Cofnij” już jest aktywne i scala je do jednej 4650, nie przywracając poprzedniego projektu.
+
+**Sugestia dla Claude’a:** Zapisywać geometrię wygenerowaną przy tworzeniu jako jeden stan bazowy, zamiast umieszczać pośredni stan w historii edycji.
+
+---
+
+### N366 [P3] — OTWARTE: Kreator pustej szafki przyjmuje wymiary ściany, ale ich nie zapisuje
+
+**Odtworzenie i wynik:** W „Nowy projekt” wpisz szerokość ściany 3300 i sufit 2400, po czym wybierz „Pusta szafka”. Projekt pozostaje bez ciągu i ignoruje oba wpisy; w następnym otwarciu kreatora wpisy są nadal widoczne. Inny przypadek niż przenoszenie wpisanych wymiarów przez dwa szablony korzystające ze ścian.
+
+**Sugestia dla Claude’a:** Ukryć te pola dla szablonu bez ściany lub jawnie zaproponować utworzenie pomieszczenia z podanymi wymiarami.
+
+---
+
+### N367 [P1] — OTWARTE: Wypełnienie przesuwne 25 mm ma profil przeznaczony dla 18 mm
+
+**Odtworzenie i wynik:** Szafa NOVO S 1800 × 2200 z dwojgiem drzwi, własna płyta frontu 25 mm. CSV i PDF zamawiają dwa wypełnienia 2121 × 861 mm z tej płyty, a lista akcesoriów zachowuje m.in. A-R18NOVS-270, kątownik 18 mm i A-PG-18. Brak uwagi o niezgodności grubości wypełnienia z profilem.
+
+**Sugestia dla Claude’a:** Walidować faktyczną grubość dla konkretnego profilu, a przy braku dopasowania wstrzymać zamówienie lub zaproponować zgodny materiał.
+
+---
+
+### N368 [P2] — OTWARTE: Lista profili aluminiowych zakłada sześć odcinków 1000 mm z dwóch nominalnych prętów po 3000 mm
+
+**Odtworzenie i wynik:** Szafa W3127 H2200 D600, trzy skrzydła NOVO S, bez pleców, płyta korpusu 3500 × 2100. Światło 3091 × 2164, skrzydło 1052 × 2124. W zamówieniu i PDF A-K18-300: sześć odcinków 1000 mm z dwóch prętów nominalnych 3000. Przy dodatnim rzazie z dokładnie 3000 mm mieszczą się tylko dwa pełne odcinki; potrzeba trzech prętów, chyba że faktyczny pręt jest dłuższy.
+
+**Sugestia dla Claude’a:** Uwzględnić rzaz dla profili i udokumentowany wymiar dostarczanego półproduktu, a przy braku wystarczającej długości zwiększyć ilość.
+
+---
+
+### N369 [P3] — OTWARTE: Widok „45°” staje się obracanym 3D bez zmiany nazwy
+
+**Odtworzenie i wynik:** W obu Makietach z dwoma ciągami ustaw „Widok: 45°”, wtedy jest to nieruchomy rzut. Zmień zakres na „Tylko zaznaczona szafka”. Przełącznik nadal pokazuje „Widok: 45°”, ale od tej chwili przeciągnięcie obraca model, a podpowiedź wskazuje sterowanie 3D zamiast zaznaczania szafki.
+
+**Sugestia dla Claude’a:** Zachować wybrany nieruchomy rzut albo zmienić widoczną wartość na aktywne 3D.
+
+---
+
+### N370 [P3] — OTWARTE: Wiersz wyceny podaje jednocześnie obrzeże 2 mm i materiał „do 1 mm”
+
+**Odtworzenie i wynik:** Zwykły projekt z dwiema szafkami 580 × 720 × 560 i standardowym obrzeżem białym/Sonoma. W Technicznym → Wycena wybierz „Projekt” albo „Pomieszczenie”. Nagłówek wiersza „Obrzeże 22 × 2 mm” ma w bezpośrednio przypisanym opisie „materiał do 1 mm”; oba opisy odnoszą się do tej samej ilości i tej samej ceny, a pod spodem usługa oklejania jest osobno. Obie wersje webowe popadają w tę samą sprzeczność.
+
+**Sugestia dla Claude’a:** Budować nazwę i opis z tych samych wymiarów obrzeża, bez niezależnie wpisanego progu grubości. Nie zakładać na tej podstawie, że stawka Kornera jest niewłaściwa.
+
+---
+
 ## Kolejne 100 błędów, partia 5 — 351–361
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
