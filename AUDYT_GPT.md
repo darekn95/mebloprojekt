@@ -5,9 +5,25 @@
 
 **Wersja odtwarzania:** web `695f13a3487572f2d15a72b14a2f92c217926974`. Próba syntetyczna, obie lokalne wersje webowe.
 
+### N372 [P2] — OTWARTE: Dialog obiecuje skrócenie całego górnego ciągu, po kliknięciu bez wyjaśnienia nic się nie zmienia
+
+**Odtworzenie i wynik:** Powiąż górny ciąg z dolnym; prześwit 120 mm, górne szafki H720 i H300. W rzucie frontowym makiety przesuń dolną krawędź szafki H720 w górę tak, by dialog podał 130 mm. Wybierz „Cały ciąg górny — dół o 130 mm wyżej, góra zostaje”. Dialog znika, oba H i prześwit pozostają bez zmian, brak komunikatu o odmowie. W kodzie operacja jest odrzucana, bo druga szafka miałaby H170, poniżej limitu 250 mm użytego w tej operacji. To nie jest błąd samego ograniczenia; dialog nie powinien oferować niewykonalnej zmiany jako gotowej do zastosowania.
+
+**Sugestia dla Claude’a:** Obliczać wykonalność dla wszystkich objętych szafek przed pokazaniem opcji, podać ograniczającą szafkę i dopuszczalny ruch. Przy potwierdzeniu zwrócić czytelny wynik, nie zamykać dialogu w ciszy. Wspólna funkcja z N371.
+
+---
+
+### N373 [P2] — OTWARTE: Jedno „Cofnij” po zmianie wysokości całego górnego ciągu zostawia jedną szafkę wyższą
+
+**Odtworzenie i wynik:** Dwie górne szafki H720 na wspólnym ciągu, prześwit 120. Przeciągnij górę jednej na H850. W dialogu „Wysokość w ciągu” wybierz „Cały ciąg”. Stan: H850/H850, H ciągu 850. Jeden Ctrl+Z zapisuje H850/H720 i H ciągu 720. Dopiero drugi Ctrl+Z przywraca H720/H720. Odrębna ścieżka od N342 (przenoszenie sprzętu), ten sam typ niespójnego cofania.
+
+**Sugestia dla Claude’a:** `zmienWys` zapisuje wybraną szafkę przed dialogiem, potem `wysDla` zapisuje resztę. Traktować ruch jako podgląd do wyboru zakresu, obliczyć ostateczny wariant i zapisać go raz. Jedno cofnięcie i jedno ponowienie powinny odtworzyć pełne stany, bez pośredniego rozjechania frontów.
+
+---
+
 ### N371 [P2] — OTWARTE: Obniżenie dołu górnego ciągu przesuwa także górę, choć dialog mówi „góra zostaje”
 
-**Odtworzenie i wynik:** Powiąż górny ciąg z dolnym. Ustaw prześwit 120 mm i H720 górnej szafki. Na makiecie (prostej lub szczegółowej) w przednim rzucie przeciągnij dolną krawędź tak, aby dialog podał „dół o 170 mm niżej”. Wybierz „Cały ciąg górny … góra zostaje”. Zapisany prześwit to 0 mm (ruch dołu o 120), ale H rośnie do 890 (+170), więc góra przesuwa się z 840 do 890 mm ponad blatem (+50). Odtworzono w obu makietach w obu kompilacjach lokalnych.
+**Odtworzenie i wynik:** Powiąż górny ciąg z dolnym. Ustaw prześwit 120 mm i H720 górnej szafki. Na makiecie (prostej lub szczegółowej) w przednim rzucie przeciągnij dolną krawędź tak, aby dialog podał „dół o 170 mm niżej”. Wybierz „Cały ciąg górny … góra zostaje”. Zapisany prześwit to 0 mm (ruch dołu o 120), ale H rośnie do 890 (+170), więc góra przesuwa się z 840 do 890 mm ponad blatem (+50). Odtworzono w obu makietach w obu kompilacjach lokalnych. Kontrola drugiej opcji w tym samym dialogu: „Cały ciąg w dół o 170 mm — wysokość szafek zostaje” zachowuje H720, ale przesuwa dół i górę tylko o 120 mm; dialog nie podaje ograniczenia. To dodatkowy wariant N371, nie osobny numer.
 
 **Sugestia dla Claude’a:** W `dolCiagu` obliczyć rzeczywisty ruch po ograniczeniu prześwitu i użyć tego samego wyniku do zmiany H i treści dialogu, albo odrzucić niemożliwy ruch przed zapisem. [Grupa: geometria górnego ciągu](NAPRAWY_GRUPOWE_GPT.md#1-geometria-zabudowy-górnej-jeden-wynik-dla-gestu-pola-rysunku-i-ostrzeżenia).
 
