@@ -17860,7 +17860,9 @@ function OknoModalne({ onClose, etykieta, el, children, szer = "max-w-sm" }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/40 p-4" onClick={() => onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={etykieta} data-el={el} tabIndex={-1}
-        className={`w-full ${szer} rounded-lg bg-white p-4 shadow-xl focus:outline-none`} onClick={(e) => e.stopPropagation()}>
+        /* okno nie wyzsze niz ekran, z wlasnym przewijaniem — na telefonie w poziomie (667 × 320) naglowek i „Anuluj” byly poza
+           ekranem i nie dalo sie ich przewinac (audyt GPT N315, N358) */
+        className={`w-full ${szer} overflow-y-auto overscroll-contain rounded-lg bg-white p-4 shadow-xl focus:outline-none`} style={{ maxHeight: "calc(100dvh - 2rem)" }} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -17889,10 +17891,11 @@ const AutoNum = ({ value, placeholder, onChange, fixed, warn, min }) => (
     } />
 );
 
+// wybrany przycisk oznaczony tez dla czytnika ekranu (`aria-pressed`), nie tylko kolorem (audyt GPT N316)
 const Seg = ({ value, onChange, options }) => (
-  <div className="flex rounded border border-stone-300 overflow-hidden">
+  <div className="flex rounded border border-stone-300 overflow-hidden" role="group">
     {options.map((o) => (
-      <button key={o.v} onClick={() => onChange(o.v)}
+      <button key={o.v} onClick={() => onChange(o.v)} aria-pressed={value === o.v}
         className={"flex-1 whitespace-nowrap px-2 py-1.5 text-xs transition-colors " +
           (value === o.v ? "bg-teal-700 text-white" : "bg-white text-stone-600 hover:bg-stone-100")}>
         {o.l}
@@ -19473,16 +19476,18 @@ function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey })
       ? Math.min(r.width, r.height * (vb.width / vb.height)) : r.width;
     zoomPamiec(resetKey).fit = dopasowana.current;
   });
+  /* „+” / „−” do najblizszego progu w tym kierunku — po rolce (np. 110%) „+” dawal 150%, przeskakujac 125% (audyt GPT N319) */
   const krok = (d) => setZoom((z) => {
     const i = ZOOM_KROKI.findIndex((k) => k >= z - 1e-6);
-    const j = Math.max(0, Math.min(ZOOM_KROKI.length - 1, (i < 0 ? ZOOM_KROKI.length - 1 : i) + d));
+    const naProgu = i >= 0 && Math.abs(ZOOM_KROKI[i] - z) < 1e-6;
+    const j = Math.max(0, Math.min(ZOOM_KROKI.length - 1, i < 0 ? (d > 0 ? ZOOM_KROKI.length - 1 : ZOOM_KROKI.length - 1) : d > 0 ? (naProgu ? i + 1 : i) : i - 1));
     return ZOOM_KROKI[j];
   });
   const wiekszy = zoom > 1;
   return (
     <div className={pelny ? "pelny-rys" : ""}>
       <style>{`.zoom-on svg{width:var(--zw)!important;max-width:none!important;max-height:none!important;height:auto!important}
-.pelny-rys .zoom-fit svg{max-height:calc(100vh - 230px)!important}`}</style>
+.pelny-rys .zoom-fit svg{max-height:max(160px, calc(100vh - 230px))!important}`}</style>
       <div className="mb-1 flex items-center justify-end gap-1">
         <span className="mr-1 text-[11px] text-stone-400">
           {wiekszy ? (obraca ? "Shift + przeciągnij, żeby przesunąć" : "przeciągnij, żeby przesunąć")
@@ -20859,11 +20864,16 @@ const kawalkiBlatu = (rt) => {
 };
 /* Wyciecia (plyta, zlew) w kawalku blatu: otwory formatki (u wzdluz, v od tylu — jak polki)
    i opis do nazwy. Kawalek liczy sie od poczatku blatu ciagu (`rt.x0`). */
+// otwor wychodzi poza formatke (w ukladzie a × b, `w`/`h` formatki na arkuszu — przy obroconej zamienione) — N326
+const otwPoza = (p, o) => { const a = p.rot ? p.h : p.w, b = p.rot ? p.w : p.h;
+  return o.u < 0 || o.v < 0 || o.u + o.du > a + 0.5 || o.v + o.dv > b + 0.5; };
 const wycieciaKawalka = (rt, k) => {
   const lista = (rt.wyciecia || []).map((q) => ({ q, u0: Math.max(q.x0 - rt.x0, k.u), u1: Math.min(q.x1 - rt.x0, k.v) }))
     .filter((o) => o.u1 - o.u0 > 1).sort((a2, b2) => a2.u0 - b2.u0);
   return {
-    otwory: lista.map((o) => ({ u: Math.round(o.u0 - k.u), v: Math.max(0, Math.round(rt.depth - o.q.odPrzodu - o.q.d)), du: Math.round(o.u1 - o.u0), dv: o.q.d })),
+    /* polozenie jak wpisane — wyciecie za glebokie (poza tylem blatu) nie jest po cichu przesuwane do tylnej krawedzi; na rysunku
+       rozkroju wystaje poza formatke na czerwono, a uwaga podaje przekroczenie (audyt GPT N326) */
+    otwory: lista.map((o) => ({ u: Math.round(o.u0 - k.u), v: Math.round(rt.depth - o.q.odPrzodu - o.q.d), du: Math.round(o.u1 - o.u0), dv: o.q.d })),
     opis: lista.length ? `${lista.length > 1 ? "wycięcia" : "wycięcie"} pod ${listPl(lista.map((o) => `${o.q.nazwa} ${fmt(o.q.w)} × ${fmt(o.q.d)}`))}` : "",
   };
 };
@@ -21469,13 +21479,17 @@ const worktopMsgs = (project, run) => {
       /* dwa wyciecia na jednym blacie (makieta „Dodaj”, 2026-11-13): nachodza na siebie — blad, mniej niz WYCIECIE_ZAPAS plyty miedzy
          nimi — ostrzezenie; raz na pare (od lewego), przycisk przesuwa lewe wyciecie w lewo, gdy zostaje zapas od konca blatu */
       (rt.wyciecia || []).slice(qi + 1).forEach((q2) => {
-        const lewe = q.x0 <= q2.x0 ? q : q2, prawe = lewe === q ? q2 : q, odst = Math.round(prawe.x0 - lewe.x1);
+        const lewe = q.x0 <= q2.x0 ? q : q2, prawe = lewe === q ? q2 : q, odstX = Math.round(prawe.x0 - lewe.x1);
+        /* odstep tez w glab blatu (od przodu) — dwa wyciecia jedno za drugim przy tym samym X nie nachodza (audyt GPT N323: 50 i 330
+           od frontu, glebokosc 180 — 100 mm blatu miedzy nimi, a uwaga mowila o nachodzeniu 220 mm) */
+        const odstZ = Math.round(Math.max(prawe.odPrzodu - (lewe.odPrzodu + lewe.d), lewe.odPrzodu - (prawe.odPrzodu + prawe.d)));
+        const odst = Math.max(odstX, odstZ), wGlab = odstZ > odstX;
         if (odst >= WYCIECIE_ZAPAS) return;
         const o = Math.round(prawe.x0 - WYCIECIE_ZAPAS - lewe.x1), ktoL = `Blat ciągu „${run.name}”, ${lewe.krotka} nad szafką „${lewe.nazwaSzafki}”`;
-        const fix = lewe.x0 - rt.x0 + o >= WYCIECIE_KONIEC ? `|wycblatu:${lewe.idx}:${lewe.k}:przesun:${lewe.przesun + o}` : "";
+        const fix = !wGlab && lewe.x0 - rt.x0 + o >= WYCIECIE_KONIEC ? `|wycblatu:${lewe.idx}:${lewe.k}:przesun:${lewe.przesun + o}` : "";
         out.push(odst < 0
           ? { level: "error", text: `${ktoL}: wycięcie nachodzi na wycięcie pod ${prawe.typ === "plyta" ? "płytę" : "zlew"} nad „${prawe.nazwaSzafki}” (${fmt(-odst)} mm) — przesuń jedno z nich.${fix}` }
-          : { level: "warn", text: `${ktoL}: między nim a wycięciem pod ${prawe.typ === "plyta" ? "płytę" : "zlew"} nad „${prawe.nazwaSzafki}” tylko ${fmt(odst)} mm blatu (co najmniej ${WYCIECIE_ZAPAS}).${fix}` });
+          : { level: "warn", text: `${ktoL}: między nim a wycięciem pod ${prawe.typ === "plyta" ? "płytę" : "zlew"} nad „${prawe.nazwaSzafki}” tylko ${fmt(odst)} mm blatu${wGlab ? " w głąb" : ""} (co najmniej ${WYCIECIE_ZAPAS}).${fix}` });
       });
       const naLaczeniu = granice.find((b) => b > u0 - WYCIECIE_ZAPAS && b < u1 + WYCIECIE_ZAPAS);
       if (naLaczeniu != null) {
@@ -23253,26 +23267,44 @@ function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H } = {}) {
 /* `q.zostalo` — ile sztuk kawalka jeszcze lezy: kawalek wziety przez jedna grupe rozkroju
    (np. blat z arkusza 600) nie jest juz do wziecia w drugiej (1200) — dotad ta sama resztka
    szla do obu i obie pokazywaly zakup 0 (audyt GPT N150). */
+/* Kolejnosc wlasnych kawalkow (audyt GPT N321: 900 × 500 cieta z wiekszego 1000 × 800, a 720 × 620 juz nigdzie nie weszla — plan
+   dokupowal arkusz, choc obie formatki mialy swoj kawalek): kilka kolejnosci (przy malej liczbie kawalkow wszystkie), wygrywa ta,
+   po ktorej zostaje najmniej formatek do kupnych arkuszy (pole), przy remisie — mniej uzytych kawalkow. `q.zostalo` dostaje wynik
+   zwycieskiej kolejnosci (dalej czyta je plan). */
 const naKawalki = (list, resztki) => {
-  const reszta = list.map((r) => ({ ...r }));
-  const wlasne = [];
-  [...resztki].sort((a, b) => b.w * b.h - a.w * a.h).forEach((q) => {
-    if (q.zostalo == null) q.zostalo = Math.max(1, Math.round(Number(q.qty) || 1));
-    while (q.zostalo > 0) {
-      const zostalo = reszta.filter((r) => r.qty > 0);
-      if (!zostalo.length) return;
-      const res = packSheets(zostalo, { sheetW: q.w, sheetH: q.h });
-      const s0 = res.sheets[0];
-      if (!s0 || !s0.parts.length) return;
-      /* zdejmujemy dokladnie te pozycje, ktore lezy na kawalku (`src`) — po nazwie i wymiarze
-         w obu ulozeniach schodzila czasem inna: 500 × 800 zamiast 800 × 500 przy zakazie
-         obrotu (audyt GPT N92) */
-      s0.parts.forEach((p) => { const r = zostalo[p.src]; if (r) r.qty -= 1; });
-      wlasne.push({ ...s0, wlasna: { w: q.w, h: q.h, id: q.id } });
-      q.zostalo -= 1;
-    }
-  });
-  return { reszta: reszta.filter((r) => r.qty > 0), wlasne };
+  const proba = (kolejnosc) => {
+    const reszta = list.map((r) => ({ ...r }));
+    const wlasne = [], zost = new Map();
+    kolejnosc.forEach((q) => {
+      let z = q.zostalo != null ? q.zostalo : Math.max(1, Math.round(Number(q.qty) || 1));
+      while (z > 0) {
+        const zostalo = reszta.filter((r) => r.qty > 0);
+        if (!zostalo.length) break;
+        const res = packSheets(zostalo, { sheetW: q.w, sheetH: q.h });
+        const s0 = res.sheets[0];
+        if (!s0 || !s0.parts.length) break;
+        /* zdejmujemy dokladnie te pozycje, ktore lezy na kawalku (`src`) — po nazwie i wymiarze
+           w obu ulozeniach schodzila czasem inna: 500 × 800 zamiast 800 × 500 przy zakazie
+           obrotu (audyt GPT N92) */
+        s0.parts.forEach((p) => { const r = zostalo[p.src]; if (r) r.qty -= 1; });
+        wlasne.push({ ...s0, wlasna: { w: q.w, h: q.h, id: q.id } });
+        z -= 1;
+      }
+      zost.set(q, z);
+    });
+    const r = reszta.filter((x) => x.qty > 0);
+    return { reszta: r, wlasne, zost, pole: r.reduce((a, x) => a + (Number(x.a) || 0) * (Number(x.b) || 0) * x.qty, 0) };
+  };
+  const pole = (q) => q.w * q.h;
+  const kolejnosci = [[...resztki].sort((a, b) => pole(b) - pole(a)), [...resztki].sort((a, b) => pole(a) - pole(b))];
+  if (resztki.length > 1 && resztki.length <= 5) {
+    const perm = (t) => (t.length <= 1 ? [t] : t.flatMap((x, i) => perm([...t.slice(0, i), ...t.slice(i + 1)]).map((r) => [x, ...r])));
+    kolejnosci.push(...perm([...resztki]));
+  }
+  let naj = null;
+  kolejnosci.forEach((k) => { const w = proba(k); if (!naj || w.pole < naj.pole - 0.5 || (Math.abs(w.pole - naj.pole) <= 0.5 && w.wlasne.length < naj.wlasne.length)) naj = w; });
+  resztki.forEach((q) => { if (naj.zost.has(q)) q.zostalo = naj.zost.get(q); });
+  return { reszta: naj.reszta, wlasne: naj.wlasne };
 };
 
 /* Formatki `dzielona` (listwa dystansowa z plyty, uzytkownik 2026-10-31: „nie musi być lity kawałek,
@@ -23539,10 +23571,12 @@ function SheetPlan({ sheet, sheetW, sheetH, index, total, maxH = 420 }) {
               fill={mixName(p.name)} stroke={INK} strokeWidth="4" />
             {/* wyciecie / otwor w formatce (uzytkownik 2026-11-04) — w ukladzie a × b formatki,
                 na arkuszu obrocone razem z nia */}
+            {/* obrocona (↻) — obrot o 90° w lewo, jak podpis (`rotate(-90)`): x = v, y = a − u − du. Sama zamiana osi (u ↔ v) to
+                odbicie lustrzane — otwor 12 / 120 na formatce 614 × 560 wypadal w (120, 12) zamiast (120, 522) (audyt GPT N324) */}
             {(p.otwory || []).map((o, k) => (
-              <rect key={"otw" + k} data-el="otwor-formatki" x={p.x + (p.rot ? o.v : o.u)} y={p.y + (p.rot ? o.u : o.v)}
-                width={p.rot ? o.dv : o.du} height={p.rot ? o.du : o.dv}
-                fill="#fafaf9" stroke={INK} strokeWidth="3" strokeDasharray="14 10" />
+              <rect key={"otw" + k} data-el="otwor-formatki" x={p.x + (p.rot ? o.v : o.u)} y={p.y + (p.rot ? p.h - o.u - o.du : o.v)}
+                width={p.rot ? o.dv : o.du} height={p.rot ? o.du : o.dv} data-poza={otwPoza(p, o) ? "1" : undefined}
+                fill="#fafaf9" stroke={otwPoza(p, o) ? "#b91c1c" : INK} strokeWidth={otwPoza(p, o) ? 8 : 3} strokeDasharray="14 10" />
             ))}
             {(() => {
               const pd = podpisFormatki(p);
@@ -26860,7 +26894,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       )),
       ...(k === "back" ? [<Btn key="jk" el="mak-plyta-hdf-korpus" on={akt.toLowerCase() === String(((it.mat || {}).board || {}).color || "").toLowerCase()}
         onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => ((i === idx || (run && x.runId === run.id)) && x.mat && x.mat.back && x.mat.board
-          ? { ...x, mat: { ...x.mat, back: { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.decor || "" } } } : x)) }))}>jak korpus{run ? " (cały ciąg)" : ""}</Btn>] : []),
+          ? { ...x, mat: { ...x.mat, back: { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "" } } } : x)) }))}>jak korpus{run ? " (cały ciąg)" : ""}</Btn>] : []),
       ...(run ? [<Btn key="c" el="mak-plyta-ciag" v={k} title="Ta sama płyta co w tej szafce (z dekorem, własna płyta z arkuszem i kodem) w pozostałych szafkach ciągu"
         onClick={() => plytaNaCiag(k)}>cały ciąg</Btn>] : []),
     ], "mak-plyta-wiersz");
@@ -29713,6 +29747,24 @@ export default function App() {
      jako szuflada nad makieta — te same pola, kontrole i zapis. `makPelne` — lista id kart (`Card id`). */
   const [makPelne, setMakPelne] = useState(null);
   const pelneWMak = makieta && tryb === "szczegolowa" && makPelne && makPelne.length ? makPelne : null;
+  /* szuflada „Wszystkie opcje” jak okno: Esc zamyka, Tab zostaje w niej (z przyciskiem „Zamknij”) — wczesniej Tab wychodzil pod
+     spod do „Kopiuj obok”, a Enter dokladal szafke przy otwartej szufladzie (audyt GPT N328) */
+  useEffect(() => {
+    if (!pelneWMak) return undefined;
+    const klaw = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); setMakPelne(null); return; }
+      if (e.key !== "Tab") return;
+      const pola = [document.querySelector('[data-el="mak-pelne-zamknij"]'), ...document.querySelectorAll('main[data-szuflada] button, main[data-szuflada] [href], main[data-szuflada] input, main[data-szuflada] select, main[data-szuflada] textarea, main[data-szuflada] [tabindex]:not([tabindex="-1"])')]
+        .filter((q) => q && !q.disabled && q.offsetParent !== null);
+      if (!pola.length) return;
+      const i = pola.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); pola[pola.length - 1].focus(); }
+      else if (!e.shiftKey && (i === -1 || i === pola.length - 1)) { e.preventDefault(); pola[0].focus(); }
+    };
+    document.addEventListener("keydown", klaw, true);
+    const z = document.querySelector('[data-el="mak-pelne-zamknij"]'); if (z) z.focus();
+    return () => document.removeEventListener("keydown", klaw, true);
+  }, [pelneWMak]);
   const otworzPelne = useCallback((ids) => { setMakPelne(ids);
     setTimeout(() => ids.forEach((id) => window.dispatchEvent(new CustomEvent("mp-karta", { detail: { id } }))), 0); }, []);
   const histRef = useRef({ past: [], future: [] });
@@ -29900,8 +29952,12 @@ export default function App() {
   }, [setProject]);
   const usunResztke = useCallback((id) => setProject((p) => ({ ...p, resztki: (p.resztki || []).filter((q) => q.id !== id) })), [setProject]);
 
+  /* numer zastapionego projektu — w kluczu powiekszenia rysunku: nowy projekt startuje od „Dopasuj”, a nie od 150% poprzedniego
+     (audyt GPT N318) */
+  const [nrProjektu, setNrProjektu] = useState(0);
   // zastepuje caly projekt (wczytanie / nowy) i czysci historie
   const replaceProject = useCallback((proj) => {
+    setNrProjektu((n) => n + 1);
     histRef.current = { past: [], future: [] };
     setHistLen({ undo: 0, redo: 0 });
     setProjectRaw(naprawProjekt(proj));
@@ -31486,7 +31542,9 @@ export default function App() {
     if (/^hdf(korpus|zostaw)(:1)?$/.test(action)) {
       const korpus = action.startsWith("hdfkorpus"), tylkoTa = action.endsWith(":1");
       setProject((p) => ({ ...p, items: p.items.map((x, i) => ((!tylkoTa || i === p.active) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
-        ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.decor || "", kolorOk: undefined }
+        /* kolor korpusu, ale nie nazwa handlowa wlasnej plyty laminowanej (audyt GPT N322: HDF dostawal „Egger QC36”, a CSV tracil kod
+           HDF) — przy wlasnej plycie dekor HDF pusty: nazwe / kod HDF w tym kolorze wybierasz sam */
+        ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "", kolorOk: undefined }
           : { ...x.mat.back, kolorOk: hdfParaKolorow(x.mat) } } } : x)) })); return; }
     // „slupeksc:<i>:<mm>” — slupek na koncu ciagu przy samej scianie: szpara 0, glebszy o nia (lico w linii)
     if (action.startsWith("slupeksc:")) { const [, ix, mm] = action.split(":"), d = Math.round(Number(mm) || 0);
@@ -33164,13 +33222,25 @@ export default function App() {
        usluga oklejania PCV > 23 mm, tez za kazdy rozpoczety metr. Ta sama tasma — krawedzie plyt grubszych niz 20 mm. */
     const mbW = projectEdgeBlatMb + mbG, bokiW = projectEdgeBlatBoki + bokiG;
     if (mbW > 0) {
-      const thB = (mat.worktop || {}).thickness || 38;
-      const czyje = [projectEdgeBlatMb > 0 ? "blat" : null, mbG > 0 ? `płyta ${listPl(grubsze.map(fmt))} mm` : null].filter(Boolean).join(" i ");
-      add({ key: "obrzezeBlat", label: `Obrzeże ABS ${fmt(thB + 5)} × 2 mm — ${czyje}`,
-        spec: [projectEdgeBlatMb > 0 ? `końce blatu roboczego ${qtyFmt(projectEdgeBlatMb)} mb (${zapasOpis(projectEdgeBlatBoki)})` : null,
-          mbG > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbG)} mb (${zapasOpis(bokiG)})` : null].filter(Boolean).join(", ")
-          + `; do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
-        qty: zZapasem(mbW, bokiW), unit: "mb", def: DEFAULT_PRICES.obrzezeBlat });
+      /* tasma ABS wg grubosci kazdej formatki (blat 28 → 33 mm, 38 → 43 mm, plyta 25 → 30 mm), nie wg blatu zaznaczonej szafki —
+         etykieta zbiorcza zmieniala sie z 33 na 43 po samym kliknieciu innej szafki (audyt GPT N331). Jedna grubosc — klucz ceny
+         jak dotad (`obrzezeBlat`); kilka — osobne wiersze, cena wpisana dawniej zostaje zapasem. */
+      const maOkl = (p) => ["a1", "a2", "b1", "b2"].some((k) => (p.edges || {})[k]);
+      const tBlatu = [...new Set(lakierLista.filter((p) => p.matKey === "worktop" && maOkl(p)).map((p) => grOf(p)))];
+      const grupyABS = [...new Set([...tBlatu, ...grubsze])].sort((a, b) => a - b);
+      const zListy = grupyABS.length && Math.abs(grupyABS.reduce((a, T) => a + krawedzieMb(lakierLista, true, T), 0) - projectEdgeBlatMb) < 0.001;
+      (zListy ? grupyABS : [(mat.worktop || {}).thickness || 38]).forEach((T) => {
+        const mbB = zListy ? krawedzieMb(lakierLista, true, T) : projectEdgeBlatMb, bokiB = zListy ? krawedzieBoki(lakierLista, true, T) : projectEdgeBlatBoki;
+        const mbP = zListy ? (grubsze.includes(T) ? krawedzieMb(lakierLista, false, T) : 0) : mbG, bokiP = zListy ? (grubsze.includes(T) ? krawedzieBoki(lakierLista, false, T) : 0) : bokiG;
+        if (mbB + mbP <= 0) return;
+        const czyje = [mbB > 0 ? "blat" : null, mbP > 0 ? `płyta ${fmt(T)} mm` : null].filter(Boolean).join(" i ");
+        const wiele = zListy && grupyABS.length > 1;
+        add({ key: wiele ? `obrzezeBlat:${T + 5}` : "obrzezeBlat", ...(wiele ? { zapas: "obrzezeBlat" } : {}), label: `Obrzeże ABS ${fmt(T + 5)} × 2 mm — ${czyje}`,
+          spec: [mbB > 0 ? `końce blatu roboczego ${qtyFmt(mbB)} mb (${zapasOpis(bokiB)})` : null,
+            mbP > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbP)} mb (${zapasOpis(bokiP)})` : null].filter(Boolean).join(", ")
+            + `; do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
+          qty: zZapasem(mbB + mbP, bokiB + bokiP), unit: "mb", def: DEFAULT_PRICES.obrzezeBlat });
+      });
       add({ key: "oklejanieBlat", label: "Oklejanie prostoliniowe PCV > 23 mm",
         spec: `usługa od okleiny z zapasem: ${qtyFmt(zZapasem(mbW, bokiW))} mb w górę do pełnego metra`,
         qty: Math.ceil(zZapasem(mbW, bokiW) - 1e-9), unit: "mb", def: DEFAULT_PRICES.oklejanieBlat });
@@ -34022,18 +34092,24 @@ export default function App() {
             {(() => {
               const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
               const pom = planW ? planW.groups.filter((g) => (g.rejected || []).length) : [];
-              if (!pom.length) return null;
+              /* pozycje bez zadnej ceny (brak domyslnej i nic nie wpisano) — to nie to samo co jawne 0 (audyt GPT N330: 9 okuc drzwi
+                 przesuwnych z „—”, a „Razem” wygladalo na pelne) */
+              const bezCen = qW.rows.filter((r) => r.qty > 0 && !r.staly && !(r.price > 0) && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
+              if (!pom.length && !bezCen.length) return null;
               return (
                 <div data-el="wycena-niepelna" role="alert" className="mb-2 rounded border border-red-300 bg-red-50 px-2 py-1.5 text-xs text-red-800">
-                  <b>Wycena niepełna.</b> Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
+                  <b>Wycena niepełna.</b>
+                  {pom.length > 0 && <>{" "}Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
                   {pom.map((g) => `${g.matLabel}: ${[...new Set(g.rejected.map((r) => `${r.name} ${fmt(r.w)} × ${fmt(r.h)} mm`))].join(", ")}`).join("; ")}.
-                  {" "}Zmień wymiar albo arkusz płyty (karta Rozkrój).
+                  {" "}Zmień wymiar albo arkusz płyty (karta Rozkrój).</>}
+                  {bezCen.length > 0 && <span data-el="wycena-bez-cen">{" "}Bez ceny ({bezCen.length}): {bezCen.map((r) => r.label).join(", ")} — wpisz cenę albo 0, jeśli to celowo za darmo.</span>}
                 </div>
               );
             })()}
             <div className="flex items-baseline justify-between border-t border-stone-200 pt-3">
               <span className="text-xs uppercase tracking-wider text-stone-500">Razem{(() => { const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
-                return planW && planW.groups.some((g) => (g.rejected || []).length) ? " (niepełne)" : ""; })()}</span>
+                const bezCen = qW.rows.some((r) => r.qty > 0 && !r.staly && !(r.price > 0) && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
+                return (planW && planW.groups.some((g) => (g.rejected || []).length)) || bezCen ? " (niepełne)" : ""; })()}</span>
               <span className="font-mono text-lg" data-el="wycena-razem">{zl(qW.sum)} zł brutto</span>
             </div>
           </Card>
@@ -34044,6 +34120,9 @@ export default function App() {
     <div className="min-h-screen bg-stone-100 text-stone-900" data-tryb={makieta ? "makieta" : "techniczny"}>
       {/* tryb makiety: paski pomieszczen i ciagow z naglowka zastepuja przyciski z lista nad rysunkiem makiety */}
       {makieta && <style>{'[data-tryb="makieta"] header [data-pasek], [data-tryb="makieta"] header [data-tech] { display: none; }'}</style>}
+      {/* okna na srodku ekranu (pytania, kreator rogu, tekst projektu) nie wyzsze niz ekran, z wlasnym przewijaniem — na telefonie
+          w poziomie przyciski byly poza ekranem (audyt GPT N315, N358) */}
+      <style>{'.fixed.inset-0.items-center > .shadow-xl { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }'}</style>
       <header ref={naglowekRef} data-el="naglowek"
         className="print-hide sticky top-0 z-10 border-b border-stone-300 bg-stone-50/95 backdrop-blur"
         style={naglowekZaWysoki ? { maxHeight: limitNaglowka, overflowY: "auto" } : undefined}>
@@ -34808,11 +34887,18 @@ export default function App() {
                       <Num value={runInfo.run.gap} min={0}
                         onChange={(v) => setRun(runInfo.run.id, { gap: Math.max(0, Math.round(Number(v) || 0)) })} />
                     </Field>
+                    {/* ciag gorny powiazany z dolnym: poziom wynika z przeswitu nad blatem — pole pokazuje rzeczywisty poziom i zmienia
+                        przeswit, a nie ignorowany `mountY` (audyt GPT N320: 1220 → 2540 zapisane, rysunek bez zmian) */}
+                    {runInfo.run.tier === "gorny" && runInfo.run.wall ? (() => { const Yg = tierMountY(project, runInfo.run), dolBlatu = Yg - Math.round(runInfo.run.clearance ?? 500);
+                      return <Field label="Poziom montażu" hint={`Dół szafek górnych od podłogi — zmienia prześwit nad blatem ciągu dolnego (teraz ${fmt(Math.round(runInfo.run.clearance ?? 500))} mm); najniżej ${fmt(dolBlatu)}.`}>
+                        <Num value={Yg} min={dolBlatu}
+                          onChange={(v) => setRun(runInfo.run.id, { clearance: Math.max(0, Math.round((Number(v) || 0) - dolBlatu)) })} />
+                      </Field>; })() : (
                     <Field label="Poziom montażu"
                       hint="0 = ciąg stoi na podłodze; wyżej = ciąg wiszący.">
                       <Num value={runInfo.run.mountY || 0} min={0}
                         onChange={(v) => setRun(runInfo.run.id, { mountY: Math.max(0, Math.round(Number(v) || 0)) })} />
-                    </Field>
+                    </Field>)}
                   </div>
                   </CardSub>
                   <CardSub title="Narożnik"
@@ -37112,7 +37198,7 @@ export default function App() {
               </div>
             }>
             <ZoomBox obraca={view === "3d"} pelny={pelnyRys} onPelny={() => setPelnyRys((v) => !v)}
-              resetKey={`${scope}|${view}|${project.active}`}>
+              resetKey={`${nrProjektu}|${scope}|${view}|${project.active}`}>
               {scopeRuns ? (
                 view === "iso" ? (
                   <div className="space-y-3">
