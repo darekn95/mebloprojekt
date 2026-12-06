@@ -8,14 +8,14 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
 ### Rozkrój
 
 - **Grupy**: osobno dla każdego materiału (tożsamość płyty: nazwa, kolor, dekor, grubość — albo id płyty własnej) i formatu arkusza. Formatki całego projektu łączą się tylko przy tej samej tożsamości (audyt GPT N170: dekory Oak i Ash o tym samym kolorze były w jednym wierszu i jednej grupie). Ten sam dekor z blatu 600 i 1200 to dwie grupy. Blaty (i HDF) w kilku kolorach pod jedną nazwą dostają kolor w etykiecie i osobne arkusze (audyt GPT N140). Tak samo dwie płyty w kolorach spoza wzornika pod jedną nazwą: zamiast dwóch „kolor własny” etykieta ma kod koloru („Płyta kolor #cc2222”); liczą się tylko płyty, których szafka używa (front i półki z własnej płyty tylko przy odznaczonym „z tej samej płyty co korpus”).
-- **Arkusz płyty**: 2800 × 2100 mm, po okrawaniu zostaje 2761,2 × 2061,2 mm — to realne maksimum jednej formatki. Rzaz piły 3 mm.
+- **Standardowy arkusz płyty**: 2800 × 2100 mm, po okrawaniu zostaje 2761,2 × 2061,2 mm. Karta pokazuje przy każdej grupie jej arkusz nominalny i rzeczywiste pole rozkroju, niezależnie od standardu; jeżeli są równe, pokazuje „pełny wymiar”. Rzaz piły 3 mm.
 - **Układ**: formatki układane tak, żeby dało się je wyciąć prostymi cięciami piły panelowej.
   - Formatka obraca się, gdy jej słoje są „dowolnie”; „wzdłuż” — leży długością wzdłuż dłuższego boku arkusza (słoje arkusza), „w poprzek” — szerokością (wymiary zamienione, bez obracania). Stan słojów każdej formatki: kolumna „Słoje” w tabeli formatek szafki (`opisy/formatki.md`), domyślnie z „Kierunek usłojenia ma znaczenie”.
   - Plecy z HDF obracają się zawsze.
 - **Blat roboczy**: własny arkusz 4100 × 600 albo 4100 × 1200 mm, nigdy nie obracany (fabryczny profil z przodu). Rzaz 3 mm liczy się tak samo jak na płycie: kawałki 2300 + 1799 = 4099 mm z rzazem to 4102 — nie wejdą w jeden arkusz 4100 (ostrzeżenie „brakuje 2 mm”).
 - **Podpis formatki na arkuszu** (ekran i PDF — ten sam rysunek): każda formatka ma podpis, który nie wychodzi poza nią. Duża — wymiar i nazwa poziomo, jak dawniej. Mniejsza albo wąska (dawniej bez podpisu: wstawka 720 × 60, front szuflady 170 × 460; cokół 100 z nazwą wystającą poza formatkę) — napis wzdłuż dłuższego boku, w wąskiej pionowej obrócony, mniejszy; wymiar zawsze, nazwa, gdy się zmieści (decyzja użytkownika 2026-10-29, audyt GPT PDF-1).
-- **Przeliczanie** samo: 1 s po ostatniej zmianie formatek, przy ponad 40 szafkach 5 s.
-- **Liczba arkuszy** idzie do wyceny („arkusze płyty”, „formatowanie”).
+- **Przeliczanie** samo: 1 s po ostatniej zmianie formatek, przy ponad 40 szafkach 5 s. Karta zostaje widoczna, ale pokazuje status zamiast rysunków, listy płyt i uwag z poprzedniego wyniku. Dla zakresu „Szafka” plan jest liczony od razu, gdy wybrano go w karcie.
+- **Liczba arkuszy** idzie do wyceny („arkusze płyty”, „formatowanie”). Przed gotowym planem kwota ma podpis „Suma częściowa — bez płyty i formatowania”. To inny stan niż „Razem (niepełne)” po odrzuceniu formatki lub przy braku ceny.
 
 ### Zestawienie PDF
 
@@ -75,7 +75,7 @@ nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii 
 
 - **Rozkrój**: `buildCutPlan`, `autoPlan`, rysunek arkusza `SheetPlan` z podpisem `podpisFormatki` (`PODPIS_MIN`, `szerPodpisu`), `uwagiRozkroju`, `arkuszBlatu`, `wierszBlatu`; stałe `SHEET_W/H`, `USABLE_W/H`, `KERF`, `PROG_ODPADU`, `BLAT_BRAKUJE`, `ROZKROJ_ZWLOKA*`.
 - **PDF**: `ReportSheet` (strona szafki, klasy `rp-page`, `rp-widok`), strony rozkroju `rp-arkusz`, `PRINT_CSS`; skala napisów `drukKUkladu`, `kolumnaDruk`, `ulozLegendy`.
-- **Testy**: `cutplan`, `arkusz`, `arkuszstd`, `fit`, `fitall`, `fitstd`, `fitallstd`, `audytwycena`, `pdf`, `pdfczytelnosc`, `podpisyrozkroju`, `grain`.
+- **Testy**: `zakres-wyceny` (N374–N377), `cutplan`, `arkusz`, `arkuszstd`, `fit`, `fitall`, `fitstd`, `fitallstd`, `audytwycena`, `pdf`, `pdfczytelnosc`, `podpisyrozkroju`, `grain`.
 
 ## Własne płyty (2026-10-24)
 
