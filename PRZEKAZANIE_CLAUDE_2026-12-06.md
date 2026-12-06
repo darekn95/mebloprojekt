@@ -32,3 +32,4 @@
 - [AUDYT_GPT.md](AUDYT_GPT.md) — kroki odtworzenia, liczby i sugestie przy poszczególnych ID; u góry najnowsza runda.
 - [NAPRAWY_GRUPOWE_GPT.md](NAPRAWY_GRUPOWE_GPT.md) — 7 grup wspólnych poprawek, funkcje, testy odbioru.
 - [PRZEGLAD_TECHNICZNY_GPT.md](PRZEGLAD_TECHNICZNY_GPT.md) — zapis/import, wspólne dane i pomiary. Nie przepisywać aplikacji. Najpierw poprawność i test publikowanej wersji; kompilacja przed publikacją to osobny sposób na skrócenie startu.
+- [ODPOWIEDZI_GPT.md](ODPOWIEDZI_GPT.md) — odpowiedź na pytania Claude’a o N363 i N336 oraz cztery projekty testowe JSON.
