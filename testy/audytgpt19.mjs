@@ -60,6 +60,15 @@ console.log('\n== N223: „Wszystkie ciągi i szafki wolnostojące” z góry �
   ok('z góry: rzut ciągów dalej jest', (await gora.locator('[data-el="mak-zgory"]').count()) === 1);
   await gora.locator('[data-el="mak-wolnostojace-gora"] [data-el="makieta-szafka"]').first().click(); await page.waitForTimeout(400);
   ok('klik w nią z góry zaznacza Komodę', (await zap()).active === 2);
+  ok('z góry: podpis „Komoda” na rzucie', (await gora.locator('[data-el="nazwa-z-gory"]').allTextContents()).includes('Komoda'));
+  // z przodu — Komoda w skali ciagow, nie na cala szerokosc okna (wczesniej kilka razy wieksza niz szafki 600 obok)
+  await seed(P, 'szczegolowa', 'przod');
+  await ciag('wszystkie');
+  const skale = await page.evaluate(() => {
+    const s = (el) => el && el.getBoundingClientRect().width / el.viewBox.baseVal.width;
+    return { ciag: s(document.querySelector('[data-el="ciag-z-przodu"]')), wolne: s(document.querySelector('[data-el="mak-wolnostojace-przod"] [data-el="makieta-wolnostojace"]')) };
+  });
+  ok('z przodu: Komoda w tej samej skali co ciągi', skale.ciag > 0 && skale.wolne > 0 && Math.abs(skale.wolne / skale.ciag - 1) < 0.02, JSON.stringify(skale));
   // z boku — wprost, ze jej tu nie ma
   await seed(P, 'szczegolowa', 'bok');
   await ciag('wszystkie');

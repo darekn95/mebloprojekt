@@ -626,7 +626,8 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
     („blat 1: N”, linia styku — `kawalkiBlatu`), zaznaczona szafka (obrys i znaczki) nad blatem; wyłączony — przezroczysty.
     Z boku, 45° i 3D — podgląd (zaznaczanie z boku i w 45°).
     Szafki wolnostojące z zakresu („Wszystkie ciągi”, zaznaczona wolnostojąca) — z góry pod rzutem ciągów, w jego skali (mierzonej
-    z narysowanego rzutu, `MakWolneZGory`); w pokoju bez ciągów — wszystkie wolnostojące, nie sama zaznaczona. Z boku, 45° i 3D ich
+    z narysowanego rzutu, `MakWolneWSkali`), z nazwą na rzucie (`nazwa-z-gory`); z przodu tak samo — w skali widoku ciągów
+    (`ciag-z-przodu`), nie na całą szerokość okna; w pokoju bez ciągów — wszystkie wolnostojące, nie sama zaznaczona. Z boku, 45° i 3D ich
     nie ma — pod rysunkiem napis „Szafki wolnostojące (N) nie są na tym rysunku” (`mak-wolne-poza-widokiem`; audyt GPT N223).
     Wymiary z góry i z boku idą za listą „Wymiary” (przy „żadne” — bez wymiarów, N241); „Ciąg górny” i „Ciąg dolny” wyłączone —
     rysunek pusty z napisem, bez zastępczego rzutu zaznaczonej szafki (N242); „Wyposażenie” wyłączone — także w 3D pojedynczej szafki (N243).

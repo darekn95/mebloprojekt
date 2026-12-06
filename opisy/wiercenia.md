@@ -48,9 +48,11 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
 
 - **Kołki nie mieszczą się na półce** (przód + tył ≥ głębokość najpłytszej) — błąd z „Ustaw 50 / 50 mm” (na płytkiej półce mniej — tyle, ile się zmieści). To samo na półce ramienia szafki w L (N136).
 - **Płytka półka** (duże cofnięcie, np. 460 mm przy korpusie 560 — półka 100 mm): dwa kołki albo dwa trójkąty z jednej strony (50 mm od
-  przedniej i tylnej krawędzi) wypadają w jednym miejscu albo zamieniają się kolejnością — błąd z przyciskami: cofnięcie, przy którym otwory
-  mijają się o 10 mm (`polkicof`), i „konfirmaty” (na krótkim styku jeden pośrodku; nie, gdy sąsiad ma konfirmaty). Audyt GPT N228; jak
-  rozstawić łączniki na płytkiej półce — do decyzji (`BLEDY.md`).
+  przedniej i tylnej krawędzi) wypadałyby w jednym miejscu albo zamieniały się kolejnością. Idą bliżej krawędzi — na ćwiartki głębokości
+  półki, min. 20 mm od krawędzi i min. 10 mm między sobą (`odKrawedziPolki`; decyzja użytkownika 2026-12-06 „dwa bliżej krawędzi”,
+  audyt GPT N228): półka 100 → 25 i 25 mm, w planie wierceń i w otworach sąsiada; informacja z nowymi odległościami. Półka płytsza niż
+  50 mm (nawet 20 + 20 się nie mieści) — błąd z przyciskami: cofnięcie, przy którym otwory mijają się o 10 mm (`polkicof`), i „konfirmaty”
+  (na krótkim styku jeden pośrodku; nie, gdy sąsiad ma konfirmaty).
 - **Dwa wzmocnienia w tym samym miejscu** (te same ustawienia położenia) — błąd z przyciskiem „Usuń wzmocnienie N” (`wzmusun:`); „+ wzmocnienie”
   stawia nowe w pierwszym wolnym miejscu: góra z przodu, góra z tyłu, dół z przodu, dół z tyłu (audyt GPT N227).
 - **Kołki / trójkąty po obu stronach przegrody** trafiłyby w siebie (albo w konfirmaty z drugiej strony): przesunięte inaczej niż zwykle — informacja z przyciskami „Półki kolumny N na trójkątach / na konfirmatach”; nie da się rozsunąć — błąd z tymi przyciskami (audyt GPT N75, decyzje użytkownika 2026-10-22 i 2026-10-24).

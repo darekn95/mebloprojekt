@@ -134,7 +134,9 @@ console.log('\n== N261: płyta 25 mm — osobne obrzeże w wycenie ==');
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
   const wy = await otworz(/^Wycena/);
   const t = await wy.innerText();
-  ok('wycena: „Obrzeże 22 × 2 mm” i osobno „Obrzeże do płyty 25 mm”', /Obrzeże 22 × 2 mm/.test(t) && /Obrzeże do płyty 25 mm/.test(t), t.split('\n').filter((l) => /Obrzeże/.test(l)).join(' / '));
+  // decyzja uzytkownika 2026-12-06: plyta grubsza niz 20 mm — obrzeze „od blatow” (ABS 43 × 2) i usluga PCV > 23 mm
+  ok('wycena: „Obrzeże 22 × 2 mm” i „Obrzeże ABS 43 × 2 mm — płyta 25 mm” z usługą PCV > 23 mm', /Obrzeże 22 × 2 mm/.test(t) && /Obrzeże ABS 43 × 2 mm — płyta 25 mm/.test(t)
+    && /Oklejanie prostoliniowe PCV > 23 mm/.test(t), t.split('\n').filter((l) => /Obrzeże|Oklejanie/.test(l)).join(' / '));
 }
 
 console.log('\n== N262 / N263: formularz własnej płyty — jawne 0 zł, błędne wymiary ==');

@@ -945,6 +945,15 @@ const POLKA_MIN_GL = 100;
 const KOLEK_PRZED_WYCIECIEM = 30;
 // polka do tej glebokosci jest „waska” — tam kolki przesuwamy najpierw na zewnatrz (do 40 mm od krawedzi)
 const POLKA_WASKA = 300;
+/* Plytka polka (decyzja uzytkownika 2026-12-06 po audycie GPT N228: „dwa bliżej krawędzi”): gdy dwa kolki / trojkaty z jednej strony
+   (a od przedniej, b od tylnej krawedzi) nie mijaja sie o KOLEK_PRZESUN, ida blizej krawedzi — na cwiartkach glebokosci polki, min.
+   KOLEK_OD_KRAWEDZI od krawedzi i min. KOLEK_PRZESUN miedzy soba. null — nie zmieszcza sie i tak (polka plytsza niz 50 mm). */
+const odKrawedziPolki = (gl, a, b) => {
+  if (gl - a - b >= KOLEK_PRZESUN) return [a, b];
+  let e = Math.max(KOLEK_OD_KRAWEDZI, Math.round(gl / 4));
+  if (gl - 2 * e < KOLEK_PRZESUN) e = Math.floor((gl - KOLEK_PRZESUN) / 2);
+  return e >= KOLEK_OD_KRAWEDZI ? [e, e] : null;
+};
 /* Mocowanie polek w kolumnach: kolki podporowe (przestawne), konfirmaty albo
    trojkaty meblowe (uzytkownik 2026-09-29) — po dwa na strone polki, przy jej
    przedniej i tylnej krawedzi, KONF_OD_KRAWEDZI od nich. */
@@ -7994,7 +8003,8 @@ function computeGeoLiczy(cab, mat, ctx) {
   })));
   {
     const pin = cab.shelfPin || {};
-    const pinF = num(pin.dFront) ?? 50, pinB = num(pin.dBack) ?? 50;
+    const pinF0 = num(pin.dFront) ?? 50, pinB0 = num(pin.dBack) ?? 50;
+    const pinF = pinF0, pinB = pinB0;
     /* Otwory musza lezec na polce i nie wpasc na siebie: przod < tyl. Dotad
        plan pisal np. „700 i −140 mm od przedniej krawedzi” bez zadnej uwagi
        (audyt GPT N16). Sprawdzamy na najplytszej polce na kolkach. */
@@ -8004,7 +8014,8 @@ function computeGeoLiczy(cab, mat, ctx) {
       const gl = glPolek.length ? Math.min(...glPolek) : null;
       // przycisk: 50 / 50, a na plytkiej polce tyle, ile sie zmiesci (otwory min. KOLEK_PRZESUN od siebie)
       const zal = Math.min(50, Math.floor((gl - KOLEK_PRZESUN) / 2));
-      if (gl !== null && (pinF < 0 || pinB < 0 || pinF + pinB >= gl))
+      // plytka polka — kolki ida blizej krawedzi (N228, `odKrawedziPolki`); blad tylko przy ujemnych albo gdy i tak sie nie mieszcza
+      if (gl !== null && (pinF < 0 || pinB < 0 || (pinF + pinB >= gl && !odKrawedziPolki(gl, pinF, pinB))))
         add("error", `Kołki półek ${fmt(pinF)} mm od przodu i ${fmt(pinB)} mm od tyłu nie mieszczą się na półce głębokości ${fmt(Math.round(gl))} mm — `
           + `otwory wypadłyby poza płytą albo na siebie.` + (zal > 0 ? `|kolki:${zal}:${zal}` : ""));
     }
@@ -8016,6 +8027,9 @@ function computeGeoLiczy(cab, mat, ctx) {
            w L) — wiertacz ma przed soba plyte boku, a nie polke. */
         const przod = frontCut + (c.shFront || 0);
         const gl = c.shD ?? shelfDepth;
+        // plytka polka — kolki i trojkaty blizej krawedzi (`odKrawedziPolki`, N228)
+        const [pinF, pinB] = odKrawedziPolki(gl, pinF0, pinB0) || [pinF0, pinB0];
+        const [trF, trB] = odKrawedziPolki(gl, KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI) || [KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI];
         const pinNote = `⌀5, ${fmt(przod + pinF)} i ${fmt(przod + gl - pinB)} mm od przedniej krawędzi płyty; wysokość = spód półki`;
         /* Po drugiej stronie przegrody polka na tej samej wysokosci — otwory
            z obu stron trafilyby w siebie w plycie 18 mm. Kolki od tej kolumny
@@ -8042,8 +8056,10 @@ function computeGeoLiczy(cab, mat, ctx) {
           const pk = frontCut + (k.shFront || 0), gk = k.shD ?? shelfDepth;
           const mq = mocPolki(k, q);
           if (mq === "confirmat") return konfirmatyPoz(gk, pk).map((z) => ({ z, y: q.y + ts / 2, r: KONF_R }));
-          const zs = mq === "trojkaty" ? [pk + KONF_OD_KRAWEDZI, pk + gk - KONF_OD_KRAWEDZI]
-            : mq === "pins" ? [pk + pinF, pk + gk - pinB] : [];
+          const odT = odKrawedziPolki(gk, KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI) || [KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI];
+          const odK = odKrawedziPolki(gk, pinF0, pinB0) || [pinF0, pinB0];
+          const zs = mq === "trojkaty" ? [pk + odT[0], pk + gk - odT[1]]
+            : mq === "pins" ? [pk + odK[0], pk + gk - odK[1]] : [];
           return zs.map((z) => ({ z, y: q.y, r: KOLEK_R }));
         }).filter((h) => Math.abs(h.y - y) < KOLEK_R + KONF_R + OTW_SCIANKA + 1) : []);
         const rozsun = ([a, b], y, sasiad) => {
@@ -8119,10 +8135,10 @@ function computeGeoLiczy(cab, mat, ctx) {
            srodka polki. Po stronie ramienia szafki w L — w plytach wzmocnienia. */
         {
           const trNote = (y, sasiad) => {
-            const r = rozsun([przod + KONF_OD_KRAWEDZI, przod + gl - KONF_OD_KRAWEDZI], y, sasiad);
+            const r = rozsun([przod + trF, przod + gl - trB], y, sasiad);
             if (!r) nieDaSie.push(y);
             if (r && r.kier) przesuniete.push({ y, ...r });
-            const [x, z] = r ? r.o : [przod + KONF_OD_KRAWEDZI, przod + gl - KONF_OD_KRAWEDZI];
+            const [x, z] = r ? r.o : [przod + trF, przod + gl - trB];
             return `2 rzędy — pod półką, przy jej przedniej i tylnej krawędzi: ${fmt(x)} i ${fmt(z)} mm od przedniej krawędzi płyty; wysokość = spód półki`
               + (r && r.kier ? `; przesunięte o ${r.ile} mm ${r.kier} — ${coPoDrugiej(sasiad, y)}` : "");
           };
@@ -8154,16 +8170,24 @@ function computeGeoLiczy(cab, mat, ctx) {
            krawedzi) wypadaly w tym samym otworze („510 i 510”) albo zamienialy sie kolejnoscia (audyt GPT N228). Blad
            z przyciskami: mniejsze cofniecie (otwory mijaja sie o KOLEK_PRZESUN) albo konfirmaty (krotki styk — jeden). */
         if (!(przyKatL && przyKatP))
-          [["pins", pinF, pinB, "dwa kołki"], ["trojkaty", KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI, "dwa trójkąty"]].forEach(([m, a, b, co]) => {
+          [["pins", pinF0, pinB0, "dwa kołki"], ["trojkaty", KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI, "dwa trójkąty"]].forEach(([m, a, b, co]) => {
             const lista = (c.shelves || []).filter((s) => mocPolki(c, s) === m);
             const potrzeba = a + b + KOLEK_PRZESUN, d = Math.round(gl - a - b);
             if (!lista.length || gl >= potrzeba) return;
+            // przesuniete blizej krawedzi (decyzja uzytkownika 2026-12-06) — informacja z nowymi odleglosciami
+            const blizej = odKrawedziPolki(gl, a, b);
+            if (blizej) {
+              add("info", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}: ${lista.length > 1 ? "półki na wysokości" : "półka na wysokości"} ${listPl([...new Set(lista.map((s) => fmt(Math.round(s.y - lv.y0))))])} mm `
+                + `${lista.length > 1 ? "mają" : "ma"} tylko ${fmt(Math.round(gl))} mm głębokości — ${co} z każdej strony bliżej krawędzi: ${fmt(blizej[0])} mm od przedniej `
+                + `i ${fmt(blizej[1])} mm od tylnej (zwykle ${fmt(a)} i ${fmt(b)}; plan wierceń).`);
+              return;
+            }
             const cof = Math.max(0, Math.round(cab.shelfExtraSetback || 0)), naCof = cof - (potrzeba - Math.round(gl));
             const przyciski = (c.shD == null && naCof >= 0 ? `|polkicof:${naCof}` : "") + (konfObok ? "" : `|polkimont:${lv.i}:${c.j}:confirmat`);
             add("error", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}: ${lista.length > 1 ? "półki na wysokości" : "półka na wysokości"} ${listPl([...new Set(lista.map((s) => fmt(Math.round(s.y - lv.y0))))])} mm ${lista.length > 1 ? "mają" : "ma"} tylko ${fmt(Math.round(gl))} mm głębokości — `
               + `${co} z każdej strony (${fmt(a)} mm od przedniej i ${fmt(b)} mm od tylnej krawędzi) `
               + (d === 0 ? "wypadają w tym samym miejscu" : d < 0 ? "zamieniają się kolejnością (przedni za tylnym)" : `są tylko ${fmt(d)} mm od siebie`)
-              + `. Potrzeba co najmniej ${fmt(potrzeba)} mm głębokości — zmniejsz cofnięcie półki`
+              + ` — nawet bliżej krawędzi (${KOLEK_OD_KRAWEDZI} mm od nich) się nie mieszczą. Potrzeba co najmniej ${fmt(2 * KOLEK_OD_KRAWEDZI + KOLEK_PRZESUN)} mm głębokości — zmniejsz cofnięcie półki`
               + (konfObok ? "." : " albo daj półki tej kolumny na konfirmatach (na krótkim styku jeden pośrodku).") + przyciski);
           });
         // zwykle przesuniecie (do srodka, a na waskiej polce na zewnatrz) idzie tylko do planu wiercen; inne — z podpowiedzia
@@ -12123,7 +12147,7 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
     : [];
 
   return (
-    <svg viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }}>
+    <svg viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }} data-el="ciag-z-przodu">
       {/* jeden zestaw wzorow slojow na cala elewacje — id wzoru bierze sie
           z koloru, wiec powtarzanie ich przy kazdej szafce dalo by duplikaty */}
       <GrainDefsProjektu project={project} />
@@ -27707,6 +27731,9 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
         {czesci.map((c) => (
           <g key={c.i} transform={`translate(${c.x}, 0)`} onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
             <CabTop cab={c.it.cab} geo={c.geo} mat={c.mat} showShelves />
+            {/* nazwa szafki na rzucie (jak „Ściana A” przy ciagach) — bez niej nie bylo wiadomo, czyj to obrys (N223) */}
+            {tylkoZGory && <text x={c.geo.W / 2} y={c.geo.carcassDepth / 2} textAnchor="middle" dominantBaseline="middle" fontSize="40" fill="#44403c"
+              stroke="#fff" strokeWidth="6" paintOrder="stroke" fontFamily="ui-monospace, monospace" pointerEvents="none" data-el="nazwa-z-gory">{c.it.cab.name}</text>}
             {c.i === zazn && <rect pointerEvents="none" data-el="makieta-zaznaczona" x={0} y={0} width={c.geo.W} height={c.geo.carcassDepth} fill="none" stroke={MAK_AKCENT} strokeWidth="12" />}
           </g>
         ))}
@@ -27736,16 +27763,19 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
   );
 }
 
-/* Szafki wolnostojace w widoku „Z góry” makiety (audyt GPT N223): pod rzutem ciagow — w jego skali, zmierzonej z narysowanego
-   rzutu (`mak-zgory`, tez przy zoomie), bez ciagow — w skali rysunku makiety. */
-function MakWolneZGory({ project, items, onPick, zazn, zCiagow, skala }) {
+/* Szafki wolnostojace pod ciagami w makiecie szczegolowej (audyt GPT N223) — w skali rysunku ciagow, zmierzonej z narysowanego
+   rzutu (`mak-zgory`) albo widoku z przodu (`ciag-z-przodu`), tez przy zoomie; wczesniej rysowane na cala szerokosc okna (Komoda
+   900 kilka razy wieksza niz szafki w ciagu obok). Bez ciagow (albo gdy rysunku ciagow nie ma) — w skali rysunku makiety.
+   `przod` — propsy widoku z przodu (`open`, `maxH`, `nakladka`, `wymiary`, `wymOpcje`); bez niego sam rzut z gory. */
+function MakWolneWSkali({ project, items, onPick, zazn, zCiagow, skala, przod = null }) {
   const ref = useRef(null);
-  const [skalaC, setSkalaC] = useState(null);
+  const [skalaC, setSkalaC] = useState(null);   // null — jeszcze nie zmierzona, 0 — nie ma rysunku ciagow do zmierzenia
+  const zPrzodu = !!przod;
   useEffect(() => {
     if (!zCiagow) return undefined;
     const kont = ref.current && ref.current.parentElement;
-    const svg = kont && kont.querySelector('[data-el="mak-zgory"] svg');
-    if (!svg) return undefined;
+    const svg = kont && kont.querySelector(zPrzodu ? '[data-el="ciag-z-przodu"]' : '[data-el="mak-zgory"] svg');
+    if (!svg) { setSkalaC(0); return undefined; }
     const licz = () => {
       const vb = svg.viewBox && svg.viewBox.baseVal, w = svg.getBoundingClientRect().width;
       if (vb && vb.width > 0 && w > 0) setSkalaC((s) => (s && Math.abs(s - w / vb.width) < 1e-4 ? s : w / vb.width));
@@ -27754,11 +27784,14 @@ function MakWolneZGory({ project, items, onPick, zazn, zCiagow, skala }) {
     if (typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(licz); ro.observe(svg);
     return () => ro.disconnect();
-  }, [zCiagow, project]);
+  }, [zCiagow, project, zPrzodu]);
+  const sk = zCiagow ? skalaC || skala || null : skala;
   return (
-    <div ref={ref} className={zCiagow ? "mt-2" : ""} data-el="mak-wolnostojace-gora">
+    <div ref={ref} className={zCiagow || zPrzodu ? "mt-2" : ""} data-el={zPrzodu ? "mak-wolnostojace-przod" : "mak-wolnostojace-gora"} data-skala={sk ? sk.toFixed(4) : ""}>
       {zCiagow && <p className="mb-1 text-xs text-stone-500">Szafki wolnostojące</p>}
-      {(!zCiagow || skalaC) && <MakietaWolnostojace project={project} items={items} open={false} onPick={onPick} zazn={zazn} skala={zCiagow ? skalaC : skala} tylkoZGory />}
+      {(!zCiagow || skalaC != null) && (zPrzodu
+        ? <MakietaWolnostojace project={project} items={items} onPick={onPick} zazn={zazn} skala={sk} {...przod} />
+        : <MakietaWolnostojace project={project} items={items} open={false} onPick={onPick} zazn={zazn} skala={sk} tylkoZGory />)}
     </div>
   );
 }
@@ -29159,7 +29192,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
              z boku, 3D i 45° ich nie ma — mowimy to wprost */
           const wolneTu = pokazWolne && !samaSzafka ? wolne : [];
           const wolneZGory = wolneTu.length > 0 && (
-            <MakWolneZGory project={projRys} items={wolneTu.map(({ i }) => ({ it: projRys.items[i], i }))} onPick={wybierz}
+            <MakWolneWSkali project={projRys} items={wolneTu.map(({ i }) => ({ it: projRys.items[i], i }))} onPick={wybierz}
               zazn={zaznM ? project.active : null} zCiagow={zCiagow} skala={skala} />);
           const wolnePoza = zCiagow && wolneTu.length > 0 && w !== "gora" && (
             <p className="mt-1 text-[11px] text-stone-500" data-el="mak-wolne-poza-widokiem">{`Szafki wolnostojące (${wolneTu.length}) nie są na tym rysunku — są w widokach „Z przodu” i „Z góry”.`}</p>);
@@ -29229,11 +29262,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             onPick={wybierz} zazn={zaznM ? project.active : null} maxH={maxHPrzod} nakladka={nakladkaPrzod} skala={skala} sciana={rodzajPokaz === "wolnostojaca" ? null : scianaH || "auto"} wymOpcje={wym} />
         )}
         {pokazWolne && wolne.length > 0 && (
-          <div className="mt-2">
-            {wybrane.length > 0 && <p className="mb-1 text-xs text-stone-500">Szafki wolnostojące</p>}
-            <MakietaWolnostojace project={projRys} items={wolne.map(({ i }) => ({ it: projRys.items[i], i }))} open={widokRys === "open"} onPick={wybierz} zazn={zaznM ? project.active : null} maxH={maxH} nakladka={nakladkaPrzod}
-              skala={!wybrane.length ? skala : null} zGory={!wybrane.length && przel.zgory} wymiary={wymiaryRys} wymOpcje={wym} />
-          </div>
+          <MakWolneWSkali project={projRys} items={wolne.map(({ i }) => ({ it: projRys.items[i], i }))} onPick={wybierz} zazn={zaznM ? project.active : null}
+            zCiagow={wybrane.length > 0} skala={skala}
+            przod={{ open: widokRys === "open", maxH, nakladka: nakladkaPrzod, zGory: !wybrane.length && przel.zgory, wymiary: wymiaryRys, wymOpcje: wym }} />
         )}
         </>}
         {!wybrane.length && !wolne.length && <p className="text-sm text-stone-500">W tym pomieszczeniu nie ma jeszcze szafek.</p>}
@@ -32898,37 +32929,39 @@ export default function App() {
        (uzytkownik 2026-09-29). */
     const zZapasem = (mb, boki) => Math.round(mb * 1000 + boki * OBRZEZE_ZAPAS) / 1000;
     const zapasOpis = (boki) => `${boki} ${boki === 1 ? "bok" : boki % 10 >= 2 && boki % 10 <= 4 && (boki % 100 < 10 || boki % 100 >= 20) ? "boki" : "boków"}`;
-    // plyty grubsze niz OBRZEZE_22_MAX — osobne pozycje (szersza tasma), reszta 22 × 2 (N261)
+    /* Plyty grubsze niz OBRZEZE_22_MAX (np. wlasna 25 mm) — obrzeze „od blatow” (uzytkownik 2026-12-06: „obrzeża są 2 rozmiary:
+       22 i od blatów”): ta sama szeroka tasma ABS co konce blatu roboczego i usluga PCV > 23 mm; reszta 22 × 2 (audyt GPT N261) */
     const grubsze = [...new Set(lakierLista.filter((p) => p.matKey !== "worktop" && grOf(p) > OBRZEZE_22_MAX
       && ["a1", "a2", "b1", "b2"].some((k) => (p.edges || {})[k])).map((p) => grOf(p)))].sort((a, b) => a - b);
-    const grubMb = grubsze.map((gr) => ({ gr, mb: krawedzieMb(lakierLista, false, gr), boki: krawedzieBoki(lakierLista, false, gr) }));
-    const mb22 = Math.max(0, projectEdgeMb - grubMb.reduce((a, q) => a + q.mb, 0)), boki22 = Math.max(0, projectEdgeBoki - grubMb.reduce((a, q) => a + q.boki, 0));
+    const mbG = grubsze.reduce((a, gr) => a + krawedzieMb(lakierLista, false, gr), 0), bokiG = grubsze.reduce((a, gr) => a + krawedzieBoki(lakierLista, false, gr), 0);
+    const mb22 = Math.max(0, projectEdgeMb - mbG), boki22 = Math.max(0, projectEdgeBoki - bokiG);
     add({ key: "obrzeze", label: "Obrzeże 22 × 2 mm",
       spec: `materiał do 1 mm: ${qtyFmt(mb22)} mb krawędzi + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok (${zapasOpis(boki22)})`
         + (grubsze.length ? ` — płyty do ${OBRZEZE_22_MAX} mm` : ""),
       qty: zZapasem(mb22, boki22), unit: "mb", def: DEFAULT_PRICES.obrzeze });
-    grubMb.forEach(({ gr, mb, boki }) => add({ key: `obrzeze:${gr}`, label: `Obrzeże do płyty ${fmt(gr)} mm`,
-      spec: `taśma szersza niż płyta (22 mm nie zakryje ${fmt(gr)} mm) — sprawdź szerokość i cenę w cenniku; do 1 mm: ${qtyFmt(mb)} mb + ${OBRZEZE_ZAPAS / 10} cm na każdy bok (${zapasOpis(boki)})`,
-      qty: zZapasem(mb, boki), unit: "mb", def: DEFAULT_PRICES.obrzeze }));
     /* Konce blatu roboczego: obrzeze szersze od blatu (38 → 43 mm) i osobna
-       usluga oklejania PCV > 23 mm, tez za kazdy rozpoczety metr. */
-    if (projectEdgeBlatMb > 0) {
+       usluga oklejania PCV > 23 mm, tez za kazdy rozpoczety metr. Ta sama tasma — krawedzie plyt grubszych niz 20 mm. */
+    const mbW = projectEdgeBlatMb + mbG, bokiW = projectEdgeBlatBoki + bokiG;
+    if (mbW > 0) {
       const thB = (mat.worktop || {}).thickness || 38;
-      add({ key: "obrzezeBlat", label: `Obrzeże ABS ${fmt(thB + 5)} × 2 mm — blat`,
-        spec: `końce blatu roboczego, do 1 mm: ${qtyFmt(projectEdgeBlatMb)} mb + ${OBRZEZE_ZAPAS / 10} cm na każdy koniec (${zapasOpis(projectEdgeBlatBoki)})`,
-        qty: zZapasem(projectEdgeBlatMb, projectEdgeBlatBoki), unit: "mb", def: DEFAULT_PRICES.obrzezeBlat });
+      const czyje = [projectEdgeBlatMb > 0 ? "blat" : null, mbG > 0 ? `płyta ${listPl(grubsze.map(fmt))} mm` : null].filter(Boolean).join(" i ");
+      add({ key: "obrzezeBlat", label: `Obrzeże ABS ${fmt(thB + 5)} × 2 mm — ${czyje}`,
+        spec: [projectEdgeBlatMb > 0 ? `końce blatu roboczego ${qtyFmt(projectEdgeBlatMb)} mb (${zapasOpis(projectEdgeBlatBoki)})` : null,
+          mbG > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbG)} mb (${zapasOpis(bokiG)})` : null].filter(Boolean).join(", ")
+          + `; do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
+        qty: zZapasem(mbW, bokiW), unit: "mb", def: DEFAULT_PRICES.obrzezeBlat });
       add({ key: "oklejanieBlat", label: "Oklejanie prostoliniowe PCV > 23 mm",
-        spec: `usługa od okleiny z zapasem: ${qtyFmt(zZapasem(projectEdgeBlatMb, projectEdgeBlatBoki))} mb w górę do pełnego metra`,
-        qty: Math.ceil(zZapasem(projectEdgeBlatMb, projectEdgeBlatBoki) - 1e-9), unit: "mb", def: DEFAULT_PRICES.oklejanieBlat });
+        spec: `usługa od okleiny z zapasem: ${qtyFmt(zZapasem(mbW, bokiW))} mb w górę do pełnego metra`,
+        qty: Math.ceil(zZapasem(mbW, bokiW) - 1e-9), unit: "mb", def: DEFAULT_PRICES.oklejanieBlat });
     }
     // rozkrojownia liczy oklejanie za kazdy ROZPOCZETY metr, wiec w gore
     /* Usluga liczy sie od okleiny razem z zapasem, w gore do pelnego metra — tak
        rozlicza firma (przyklady uzytkownika 2026-09-29: bok 1000 → 1,09 mb
        okleiny → 2 mb uslugi; 1000 + 1000 + 500 + 500 → 3,36 → 4). */
-    if (projectEdgeMb > 0)
+    if (mb22 > 0)
       add({ key: "oklejanie", label: "Oklejanie prostoliniowe",
-        spec: `usługa od okleiny z zapasem: ${qtyFmt(zZapasem(projectEdgeMb, projectEdgeBoki))} mb w górę do pełnego metra`,
-        qty: Math.ceil(zZapasem(projectEdgeMb, projectEdgeBoki) - 1e-9), unit: "mb", def: DEFAULT_PRICES.oklejanie });
+        spec: `usługa od okleiny z zapasem: ${qtyFmt(zZapasem(mb22, boki22))} mb w górę do pełnego metra`,
+        qty: Math.ceil(zZapasem(mb22, boki22) - 1e-9), unit: "mb", def: DEFAULT_PRICES.oklejanie });
     /* MDF lakierowany z lakierni — za m² formatki, cena z plyta (uzytkownik 2026-11-26: 400 zl); jedna cena dla wszystkich
        kolorow, pozycja na kazdy kolor / grubosc */
     const lakPoEt = new Map();

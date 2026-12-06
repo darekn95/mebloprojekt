@@ -143,8 +143,12 @@ koniec `funkcje` (N246–N260). Zmiany, o ktorych test musi wiedziec:
 - „Formatowanie płyty” w wycenie bez pola (`cena-stala`, 51,66), pozostale ceny w `PoleCeny` (`type="text"`, przecinek dozwolony);
 - nazwa szafki na pasku zapisuje sie dopiero po Enter / wyjsciu z pola (szkic) — test wpisujacy nazwe musi nacisnac Enter;
 - „+ wzmocnienie” drugi raz stawia wzmocnienie z tylu (`fromBack: true`), trzeci — na dole; dwa identyczne — blad z `wzmusun:`;
-- plytka polka (< 110 mm) na kolkach / trojkatach — blad „dwa … z każdej strony … wypadają w tym samym miejscu” (N228; rozstaw do
-  decyzji uzytkownika — `BLEDY.md`, „Do decyzji”).
+- plytka polka (< 110 mm) na kolkach / trojkatach — lacznik bliżej krawedzi (`odKrawedziPolki`, decyzja 2026-12-06), informacja
+  „… bliżej krawędzi: 25 mm od przedniej i 25 mm od tylnej”; blad tylko ponizej 50 mm glebokosci (N228);
+- plyta grubsza niz 20 mm — krawedzie w wierszu `obrzezeBlat` („Obrzeże ABS 43 × 2 mm — płyta 25 mm”) i `oklejanieBlat`; wiersza
+  „Obrzeże do płyty N mm” juz nie ma (N261, decyzja 2026-12-06);
+- wolnostojace pod ciagami z przodu tez w skali ciagow (`mak-wolnostojace-przod`, svg ciagow `ciag-z-przodu`) — renderuja sie dopiero
+  po zmierzeniu (efekt), test musi chwile poczekac.
 [AI-INFO] Audyt GPT N200 (drugi objaw) i N201–N217 (2026-12-05, commit 7430b59 na galezi GPT): wszystkie odtworzone i poprawione,
 suita `audytgpt18` (funkcje — koniec `funkcje`). Zmiany, o ktorych test musi wiedziec:
 - przelaczenie szafki / pomieszczenia nie wchodzi juz do historii (`setWidok`) — Cofnij po samym kliknieciu w inna szafke nie wraca

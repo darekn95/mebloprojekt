@@ -140,7 +140,8 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Wybór pustego pomieszczenia (lista „Pomieszczenie”) — okienko „„…” jest puste”: + Dodaj szafkę / Usuń to pomieszczenie / Zostań tutaj; samo przejście nic nie dodaje | 05.12 (audyt GPT N217, `pusty-pokoj`, `audytgpt18`) |
 | Nagłówek nad rysunkiem (nazwa ciągu, „− / +” i pole ściany, wysokość, rodzaj zabudowy) — ciąg wybrany w menu „Ciąg”; przy „Ciąg zaznaczonej szafki” — ciąg tej szafki; paleta „Dodaj” zostaje przy zaznaczonej | jest (06.12, audyt GPT N221) |
 | „Ściana niższa niż szafki” i „wyrównaj do szafek” liczą z blatem roboczym („z blatem (858 mm)”) | jest (06.12, audyt GPT N222) |
-| Widok „Z góry”: szafki wolnostojące z zakresu pod rzutem ciągów, w tej samej skali; bez ciągów — wszystkie wolnostojące; z boku / 3D / 45° — napis, że ich tam nie ma | jest (06.12, audyt GPT N223) |
+| Widok „Z góry”: szafki wolnostojące z zakresu pod rzutem ciągów, w tej samej skali, z nazwą na rzucie; bez ciągów — wszystkie wolnostojące; z boku / 3D / 45° — napis, że ich tam nie ma | jest (06.12, audyt GPT N223; rysunek pokazowy do akceptacji) |
+| Widok „Z przodu”: szafki wolnostojące pod ciągami w skali ciągów (wcześniej na całą szerokość okna, kilka razy większe) | jest (06.12, przy N223; rysunek pokazowy do akceptacji) |
 | Wymiary z góry i z boku idą za listą „Wymiary” (przy „żadne” — bez wymiarów we wszystkich rzutach) | jest (06.12, audyt GPT N241) |
 | „Ciąg górny” i „Ciąg dolny” wyłączone — rysunek pusty z napisem (z góry, z boku, 3D), bez zastępczego rzutu zaznaczonej szafki | jest (06.12, audyt GPT N242) |
 | „Wyposażenie” wyłączone — sprzęt znika też z 3D pojedynczej szafki | jest (06.12, audyt GPT N243) |

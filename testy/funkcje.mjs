@@ -2385,16 +2385,21 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const P2 = { ...P, runs: [{ ...P.runs[0], worktop: false }] };
     ok('N222: bez blatu — 820, bez „z blatem”', JSON.stringify(G.szczytSciany(P2, P2.runs[0])) === '{"szczyt":820,"zBlatem":false}', JSON.stringify(G.szczytSciany(P2, P2.runs[0])));
   }
-  // N228: polka cofnieta o 460 (100 mm glebokosci) — dwa trojkaty / kolki w jednym miejscu: blad z przyciskami
+  // N228 (decyzja uzytkownika 2026-12-06: „dwa bliżej krawędzi”): polka 100 mm — kolki / trojkaty na cwiartkach (25 i 75), informacja;
+  // polka plytsza niz 50 mm — blad z przyciskami
   {
     const g28 = (moc, cof) => geo({ name: 'T', W: 580, H: 720, D: 560, shelfMount: moc, shelfExtraSetback: cof, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [null, null] }] }] });
-    for (const [moc, co] of [['trojkaty', 'trójkąty'], ['pins', 'kołki']]) {
-      const m100 = g28(moc, 460).msgs.find((x) => x.level === 'error' && new RegExp(`dwa ${co} z każdej strony`).test(x.text));
-      const m90 = g28(moc, 470).msgs.find((x) => x.level === 'error' && new RegExp(`dwa ${co} z każdej strony`).test(x.text));
-      ok(`N228: ${co}, półka 100 mm — błąd „w tym samym miejscu”, przyciski cofnięcie 450 i konfirmaty`, !!m100 && /ma tylko 100 mm głębokości/.test(m100.text)
-        && /wypadają w tym samym miejscu/.test(m100.text) && /\|polkicof:450\|polkimont:0:0:confirmat$/.test(m100.text), m100 ? m100.text : '(brak)');
-      ok(`N228: ${co}, półka 90 mm — „zamieniają się kolejnością”`, !!m90 && /zamieniają się kolejnością/.test(m90.text), m90 ? m90.text.slice(0, 160) : '(brak)');
-      ok(`N228: ${co}, półka 260 mm (cofnięcie 300) — bez tego błędu`, !g28(moc, 300).msgs.some((x) => /z każdej strony \(/.test(x.text)));
+    const pozycje = (g, re) => (g.drillPlan || []).filter((e) => /^Bok lewy/.test(e.panel)).flatMap((e) => e.rows.filter((r) => re.test(r.kind)).map((r) => r.note));
+    for (const [moc, co, re] of [['trojkaty', 'trójkąty', /trójkąt/], ['pins', 'kołki', /kołek/]]) {
+      const g100 = g28(moc, 460);
+      const n100 = pozycje(g100, re)[0] || '';
+      ok(`N228: ${co}, półka 100 mm — 485 i 535 mm od przedniej krawędzi boku (25 i 75 na półce), informacja, bez błędu`, /485 i 535 mm od przedniej/.test(n100)
+        && g100.msgs.some((m) => m.level === 'info' && new RegExp(`dwa ${co} z każdej strony bliżej krawędzi: 25 mm od przedniej i 25 mm od tylnej`).test(m.text))
+        && !g100.msgs.some((m) => m.level === 'error' && /z każdej strony|nie mieszczą się na półce/.test(m.text)), n100 + ' // ' + g100.msgs.filter((m) => /strony|półce/.test(m.text)).map((m) => m.level + ' ' + m.text.slice(0, 120)).join(' | '));
+      const g40 = g28(moc, 520);
+      const m40 = g40.msgs.find((m) => m.level === 'error' && new RegExp(`dwa ${co} z każdej strony`).test(m.text));
+      ok(`N228: ${co}, półka 40 mm — błąd „nawet bliżej krawędzi … się nie mieszczą” z przyciskami`, !!m40 && /nawet bliżej krawędzi/.test(m40.text) && /\|polkicof:\d+\|polkimont:0:0:confirmat$/.test(m40.text), m40 ? m40.text.slice(-200) : JSON.stringify(g40.msgs.map((m) => m.text.slice(0, 80))));
+      ok(`N228: ${co}, półka 260 mm (cofnięcie 300) — jak dotąd (50 mm od krawędzi), bez uwag`, !g28(moc, 300).msgs.some((x) => /z każdej strony/.test(x.text)) && /350 i 510 mm od przedniej/.test(pozycje(g28(moc, 300), re)[0] || ''));
     }
   }
   // N246–N253 (audyt GPT po N240): geometria i montaz
