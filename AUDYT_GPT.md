@@ -1,3 +1,199 @@
+## Kolejne 100 błędów, partia 3 — 308–331
+
+**Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
+
+### N308 [P1] — OTWARTE: Zawieszka ma oś wiercenia 18 mm powyżej obniżonej przegrody
+
+**Odtworzenie i wynik:** Wisząca szafka 1300 × 420 × 560 z dwiema kolumnami, przegroda „niższa o płytę” i górne poziome wzmocnienie. PDF zamawia przegrodę 366 × 560, lecz ustawia otwór zawieszki na 384 mm od jej dołu; „Uwagi” nie zgłaszają błędu.
+
+**Sugestia dla Claude’a:** Nie przypisywać zawieszki do krótkiej przegrody bez sprawdzenia osi; dobrać faktycznie dostępną płytę.
+
+---
+
+### N309 [P2] — OTWARTE: Korpus o głębokości 35 mm dostaje zawieszkę wymagającą 47,5 mm
+
+**Odtworzenie i wynik:** Wisząca szafka H420, D35. Program każe ręcznie dociąć bok do 35 mm i drukuje zawieszkę z odsunięciem 10 mm od tyłu i korpusem okucia 37,5 mm, czyli 47,5 mm łącznie. Nie ostrzega o braku miejsca na zawieszkę.
+
+**Sugestia dla Claude’a:** Walidować obrys okucia na rzeczywistym wymiarze po docięciu, nie na zaokrąglonym wymiarze zamawianym.
+
+---
+
+### N310 [P2] — OTWARTE: Opcja uwzględnienia pleców w głębokości używa globalnej zamiast rzeczywistej grubości
+
+**Odtworzenie i wynik:** Korpus 900 × 720 × 560, zaznacz „Podana głębokość zawiera plecy”, globalnie HDF, lecz dla obu kolumn ustaw plecy z płyty 18 mm. Korpus ma głębokość 557, a po dodaniu pleców całość 575 zamiast 560. Kontrola: bez pleców w obu kolumnach jest tylko 557. Brak uwagi.
+
+**Sugestia dla Claude’a:** Obliczać odsadzenie według pleców faktycznie użytych w kolumnach, sprawdzić wynikowy wymiar łącznie.
+
+---
+
+### N311 [P2] — OTWARTE: Wpisany podział frontów lodówki jest samoczynnie obcięty o 12 mm
+
+**Odtworzenie i wynik:** Lodówka zamontowana na stałe, korpus 600 × 1816 × 570, dwa fronty. W polu modelu wpisz dolny 1760 mm. PDF zamawia dolny 1748 mm i górny 60 mm; nie ma komunikatu o zmianie podziału, tylko informacja o mocowaniu.
+
+**Sugestia dla Claude’a:** Jawnie walidować oba wymiary lub pokazać korektę i wymagać potwierdzenia przed użyciem w zamówieniu.
+
+---
+
+### N312 [P2] — OTWARTE: „Do sufitu” przemieszcza górną zabudowę, choć dopasowanie jest niemożliwe
+
+**Odtworzenie i wynik:** Połączone piętra: blat na 858 mm, górne korpusy 720 mm, sufit 1500 mm. Użyj „do sufitu (1500)”. Program zapisuje prześwit 0, obniża początek z 1408 do 858 i zostawia górę na 1578 mm, nadal 78 mm ponad sufitem.
+
+**Sugestia dla Claude’a:** Przed zastosowaniem sprawdzić wykonalność; zaproponować niższą szafkę albo podać, że nie da się ustawić bez zmiany wysokości.
+
+---
+
+### N313 [P2] — OTWARTE: Odczyt wysokości górnego ciągu nie uwzględnia wyższej szafki
+
+**Odtworzenie i wynik:** Górny ciąg ma wartość referencyjną 720 mm i wysokość montażu 1408, jedna jego szafka ma 895 mm. Pole „góra szafek górnych od podłogi — cały ciąg” pokazuje 2128 mm, choć najwyższa szafka sięga 2303 mm.
+
+**Sugestia dla Claude’a:** Etykietować wysokość referencyjną albo raportować rzeczywisty maksymalny obrys oraz jego różnicę.
+
+---
+
+### N314 [P2] — OTWARTE: Pole góry górnego ciągu pokazuje odrzucony wymiar jako aktualny
+
+**Odtworzenie i wynik:** Pole góry pokazuje 2128 mm. Wpisz 10 i zatwierdź Enterem. Nadal widać 10, mimo że model pozostał na 720 mm wysokości korpusu i brak błędu. F5 przywraca 2128.
+
+**Sugestia dla Claude’a:** Po odrzuconym wpisie przywrócić rzeczywisty wymiar i pokazać przyczynę.
+
+---
+
+### N315 [P2] — OTWARTE: Kreator projektu na telefonie w poziomie ucina przycisk Anuluj
+
+**Odtworzenie i wynik:** Przy 667 × 320 „Nowy projekt” otwiera okno o wysokości 420 px obejmujące y=−50…370. Nagłówek i Anuluj są poza ekranem; próba przewijania nie zmienia położenia. To problem dopasowania panelu, odrębny od pułapki fokusu N270.
+
+**Sugestia dla Claude’a:** Ograniczyć wysokość okna do viewportu i umożliwić wewnętrzne przewijanie, z zawsze dostępnymi akcjami.
+
+---
+
+### N316 [P3] — OTWARTE: Przełączniki rysunku nie ujawniają czytnikowi wybranego stanu
+
+**Odtworzenie i wynik:** W Technicznym przełącz „Zamk.” na „Z boku”. Klasa i wygląd zaznaczenia zmieniają się, ale dostępnościowe reprezentacje sześciu przycisków są identyczne i żadna nie podaje aktywnego trybu. To wspólny wzorzec komponentu segmentów.
+
+**Sugestia dla Claude’a:** Udostępnić wybrany stan przez aria-pressed lub poprawnie zbudowaną grupę opcji.
+
+---
+
+### N317 [P2] — OTWARTE: Pełny ekran rysunku w niskim oknie daje SVG o wysokości 0
+
+**Odtworzenie i wynik:** W oknie 820 × 220 zwykły rysunek techniczny ma SVG wysokości 396 px. Po kliknięciu „Pełny ekran” obiekt ma 0 px, ponieważ limit `100vh−230px` staje się zerem.
+
+**Sugestia dla Claude’a:** Zachować minimalną przestrzeń na rysunek albo przeorganizować paski w niskim oknie.
+
+---
+
+### N318 [P3] — OTWARTE: Niezależny nowy projekt dziedziczy powiększenie starego rysunku
+
+**Odtworzenie i wynik:** W Technicznym ustaw 150%, potem „Nowy projekt” → „Pusta szafka”. Pierwszy rysunek odziedziczy 150% i stary obszar dopasowania; opis produktu przewiduje domyślne „Dopasuj” dla nowego rysunku.
+
+**Sugestia dla Claude’a:** Trzymać powiększenie na tożsamość projektu/szafki lub resetować do Dopasuj po zastąpieniu projektu.
+
+---
+
+### N319 [P3] — OTWARTE: Przycisk „+” po skalowaniu rolką przeskakuje poziom powiększenia
+
+**Odtworzenie i wynik:** Użyj Ctrl z rolką do poziomu 110%; kliknięcie „+” podnosi do 150%, pomijając przewidziane 125%.
+
+**Sugestia dla Claude’a:** Wybierać pierwszy kolejny próg wyższy od bieżącego, bez dodatkowego przesunięcia indeksu.
+
+---
+
+### N320 [P2] — OTWARTE: Ustawienie poziomu montażu górnego ciągu zapisuje liczbę, lecz nie rusza rysunku
+
+**Odtworzenie i wynik:** Na ścianie z powiązanym dołem 720 i górą 350, prześwit 500 mm, Techniczny → Ciąg meblowy → Poziom montażu górnego ustaw z 1220 na 2540. Pole i projekt przyjmują zmianę, ale współrzędne oraz viewBox rysunku Całość są takie same. Kontrola: zwiększenie prześwitu o 300 przesuwa górę o 300.
+
+**Sugestia dla Claude’a:** Pokazywać skuteczną wysokość wynikającą z prześwitu albo przeliczać prześwit przy zmianie poziomu montażu.
+
+---
+
+### N321 [P2] — OTWARTE: Kolejność własnych kawałków wymusza zakup arkusza, chociaż obie formatki mają miejsce
+
+**Odtworzenie i wynik:** Własna płyta 2350 × 1200 za 511 zł, ręczne elementy 900 × 500 i 720 × 620, posiadane kawałki 1000 × 800 i 900 × 500. Plan tnie 900 × 500 z większego kawałka i kupuje pełny arkusz dla 720 × 620. Niezależne próby dowodzą, że mniejszy element mieści się na 900 × 500, a drugi na 1000 × 800 bez zakupu.
+
+**Sugestia dla Claude’a:** Przydzielać ciasno dopasowane kawałki najpierw lub porównywać kilka kolejności, z priorytetem liczby kupowanych arkuszy.
+
+---
+
+### N322 [P2] — OTWARTE: „HDF jak korpus” przejmuje obcy dekor i usuwa domyślny kod HDF
+
+**Odtworzenie i wynik:** Korpus z własnej płyty w kolorze Sonoma o nazwie „Egger QC36”, plecy białe ze sprawnym WDCHDFLAK0001. Kliknij „HDF jak korpus”. HDF przejmuje nazwę handlową płyty laminowanej, a CSV zapisuje zwykłe „HDF” bez kodu lub propozycji dostępnej Sonoma. To osobne od zakresu tej akcji i rozmiaru arkusza.
+
+**Sugestia dla Claude’a:** Dopasowywać kolor w rodzinie HDF, użyć prawidłowej pozycji katalogowej lub poprosić o wybór zamiast kopiować dekor laminatu.
+
+---
+
+### N323 [P2] — OTWARTE: Dwa odrębne otwory blatu uznane są za nakładające się
+
+**Odtworzenie i wynik:** Blat 900 × 600, dwa wycięcia 220 × 180 z tym samym X=340, 50 i 330 mm od frontu. Rysunki i PDF pokazują 100 mm prześwitu głębokości, jednak „Uwagi” twierdzą, że otwory zachodzą na siebie o 220 mm i sugerują przesunięcie w bok.
+
+**Sugestia dla Claude’a:** Sprawdzać przecięcie w dwóch kierunkach, nie tylko wspólne X.
+
+---
+
+### N324 [P1] — OTWARTE: Obrócona formatka ma odbity zamiast obróconego otworu na wydruku rozkroju
+
+**Odtworzenie i wynik:** Formatka 614 × 560 z prostokątnym otworem 80 × 60, w punkcie (12 od lewej, 120 od tyłu), musi się obrócić na arkuszu 600 × 700. Pozycja z symbolem ↻ i wymiarem 560 × 614 pokazuje punkt lokalny (120,12), co jedynie zamienia osie. Rzeczywiste obroty dają (380,12) albo (120,522) w tej konwencji.
+
+**Sugestia dla Claude’a:** Stosować właściwy obrót razem z przesunięciem względem krawędzi. Sprawdzić niesymetryczne położenie w wydruku; nie dodawać danych CNC do CSV.
+
+---
+
+### N325 [P2] — OTWARTE: PDF samodzielnej zmywarki nie zawiera tabeli zamawianego frontu
+
+**Odtworzenie i wynik:** Projekt tylko z jedną zintegrowaną zmywarką 600 lub 450 mm, bez wspólnego blatu. Aplikacja i rzeczywisty CSV pokazują „Front zmywarki” 814 × 596 lub 814 × 446. PDF rysuje rozkrój, ale nie ma tabeli zamówienia z tym frontem.
+
+**Sugestia dla Claude’a:** Pokazać sekcję formatek także w raportach z pojedynczym urządzeniem bez osobnej tabeli korpusu.
+
+---
+
+### N326 [P1] — OTWARTE: Rozkrój sam przesuwa za duże wycięcie blatu do innej pozycji
+
+**Odtworzenie i wynik:** Blat 900 × 600, wycięcie 220 × 460 ustawione 200 mm od przodu. Uwagi poprawnie podają przekroczenie tyłu o 60 mm, lecz plan ekranowy i PDF obcinają pozycję początku do 0 od tyłu, czyli przesuwają całe wycięcie na 140 mm od przodu. Rysunek nie sygnalizuje przesunięcia.
+
+**Sugestia dla Claude’a:** Nie przesuwać obróbki bez zgody; pokazać rzeczywistą geometrię jako niepoprawną lub wykluczyć ją z planu z widoczną uwagą.
+
+---
+
+### N327 [P2] — OTWARTE: Klawiszowy awaryjny wydruk daje edytor zamiast raportu produkcyjnego
+
+**Odtworzenie i wynik:** Przeglądarkowe Ctrl+P drukuje surowy interfejs z paskiem, polami i ostrzeżeniami, bez sekcji raportu PDF. W tej samej próbie przycisk „Zestawienie PDF” tworzy pięć stron raportu. Komunikat błędu własnego przycisku poleca Ctrl+P jako zastępstwo, ale wynik nie jest równoważny.
+
+**Sugestia dla Claude’a:** Zapewnić ten sam dedykowany układ druku w ścieżce awaryjnej lub wskazywać prawdziwy sposób odzyskania raportu.
+
+---
+
+### N328 [P2] — OTWARTE: W otwartych „Wszystkich opcjach” klawiatura duplikuje szafkę pod panelem
+
+**Odtworzenie i wynik:** Makieta szczegółowa → „Wszystkie opcje”. Esc nie zamyka panelu. Tab przechodzi za niego do „Kopiuj obok”; Enter faktycznie zapisuje trzecią szafkę obok dwóch poprzednich, a panel nadal jest otwarty. Odrębny panel i operacja od formularza „Nowy projekt” N270.
+
+**Sugestia dla Claude’a:** Ograniczyć fokus do otwartego panelu, zablokować elementy pod spodem i obsłużyć Esc.
+
+---
+
+### N329 [P2] — OTWARTE: Przemianowanie górnego ciągu zostawia różne nazwy dla tego samego elementu
+
+**Odtworzenie i wynik:** W Technicznym ustaw własną „Nazwa ciągu” powiązanej góry na „Górne osobno”. Pole „Należy do ciągu” pokazuje tę nazwę, a pasek „Ściana 1 — ciąg górny”. Zmiana dolnej nazwy na „Szafa dzienna” aktualizuje tylko napis w pasku. Obie nazwy odnoszą się do jednego ciągu.
+
+**Sugestia dla Claude’a:** Ustalić jeden model nazewnictwa: własna nazwa górnego w obu miejscach lub wspólna nazwa ściany bez odrębnej edycji.
+
+---
+
+### N330 [P2] — OTWARTE: Wycena szafy przesuwnej wygląda na pełną mimo brakujących cen okuć
+
+**Odtworzenie i wynik:** Szafa NOVO S 1650 × 2140 × 600, dwa skrzydła. Dziewięć wymaganych produktów (tory górny i dolny EVO, wózki, rączki, pozycjonery itd.) ma dodatnie ilości, puste pola i cenę domyślną 0/„—”. Wycena wyświetla „Razem” jak pełny koszt bez uwagi o tych brakach.
+
+**Sugestia dla Claude’a:** Odróżniać brak ceny od ceny 0, pokazywać liczbę niepoliczonych pozycji i oznaczać sumę jako niepełną.
+
+---
+
+### N331 [P2] — OTWARTE: Etykieta obrzeża wszystkich blatów zależy od aktualnie zaznaczonej szafki
+
+**Odtworzenie i wynik:** W jednym pokoju z blatami 28 i 38 mm arkusze są oddzielnie. Wycena ma jeden wiersz taśmy 2,68 mb, 17,90 zł. Sam wybór innej szafki podmienia zbiorczą etykietę z ABS 33 na ABS 43, bez zmiany zawartości zamówienia.
+
+**Sugestia dla Claude’a:** Dzielić obrzeże według rzeczywistej grubości i typu każdej formatki, nie według aktywnej szafki.
+
+---
+
 ## Kolejne 100 błędów, partia 2 — 288–307
 
 **Wersja odtwarzania:** main `695f13a3487572f2d15a72b14a2f92c217926974`. Lokalna, syntetyczna próba; nie składano zamówień ani nie testowano montażu fizycznie.
