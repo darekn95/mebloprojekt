@@ -76,7 +76,7 @@ const plytaDla = (project, src, m) => {
 const uzytekPlyty = (project, m) => {
   const w = arkuszWlasnej(project, m).sheet;
   if (w) return { w: w.w, h: w.h };
-  const ar = m && m.arkusz, okr = (SHEET_W - USABLE_W) / 2;
+  const ar = (m && m.arkusz) || arkuszKatalogowy(m, project && project.korner), okr = (SHEET_W - USABLE_W) / 2;
   return ar && ar.w > 0 && ar.h > 0 ? { w: ar.w - 2 * okr, h: ar.h - 2 * okr } : null;
 };
 /* Najdluzsza formatka o szerokosci `b` z arkusza plyty `m` (po okrawaniu); `wzdluz` (sloje maja znaczenie) — tylko wzdluz arkusza.
@@ -88,7 +88,13 @@ const maxDlugoscPlyty = (project, m, b, wzdluz) => {
 };
 const arkuszWlasnej = (project, m) => {
   const pl = plytaWlasna(project, m && m.plyta);
-  if (!pl) return {};
+  if (!pl) {
+    // plyta z palety z arkuszem z katalogu Kornera (HDF 2850 × 2070, N258) — rozkroj, PDF i wycena na tym arkuszu
+    const kat = arkuszKatalogowy(m, project && project.korner);
+    if (!kat) return {};
+    const okrK = (SHEET_W - USABLE_W) / 2;
+    return { sheet: { w: kat.w - 2 * okrK, h: kat.h - 2 * okrK, zakup: { ...kat } } };
+  }
   const okr = (SHEET_W - USABLE_W) / 2;
   const w = Math.max(200, Math.round(Number((pl.arkusz || {}).w) || SHEET_W));
   const h = Math.max(200, Math.round(Number((pl.arkusz || {}).h) || SHEET_H));
@@ -365,6 +371,9 @@ const LAKIER_CENA = 400;   // zl za m² formatki, z plyta MDF (uzytkownik 2026-1
 const grupaLakieru = (p) => {
   const n = (p && p.name) || "";
   if (!p || p.matKey === "back" || p.matKey === "worktop" || p.matKey === "mirror") return null;
+  /* dodatkowa formatka — wg wybranej plyty, nie nazwy (audyt GPT N255: „Wkładka zapasowa” z plyty korpusu po zmianie nazwy na
+     „Front zapasowy” przechodzila do lakierni) */
+  if (p.klucz && String(p.klucz).startsWith("#dodatkowa:")) return p.matKey === "front" ? "fronty" : p.matKey === "shelf" ? "polki" : "korpus";
   if (p.rola === "cokol" || /^Cokół/.test(n)) return "cokol";
   if (/^(Drzwi|Front|Klapa|Element stały|Wypełnienie drzwi przesuwnych)/.test(n)) return "fronty";
   if (/^(Blenda|Pas blendy|Maskownica|Wstawka w rogu)/.test(n)) return "opaski";
@@ -394,6 +403,8 @@ const m2Formatek = (lista) => Math.round(lista.reduce((a, p) => a + (p.qty * p.a
 
 // formatowanie plyty w Korner Go — pozycja z cennika, sprawdzona w zamowieniu testowym 2026-12-06 (audyt GPT N237)
 const KORNER_FORMATOWANIE = { kod: "KORUSLFOR0011", netto: 42 };
+// obrzeze 22 × 2 mm do plyty najwyzej tej grubosci (18 i 19 mm z palety; grubsza — osobna pozycja, N261)
+const OBRZEZE_22_MAX = 20;
 const DEFAULT_PRICES = {
   plytaBiala: 223.1, // arkusz 2800 × 2100 × 18, biel
   plytaKolor: 240, // ten sam arkusz w kolorze
@@ -2618,7 +2629,9 @@ const migrateCab = (rawCab, mat) => {
   // dodatkowe formatki: stale `id` (klucz wyjatkow slojow i oklejania, N200) — stare zapisy i powtorzone po scaleniu dostaja nowe
   { const byly = [];
     merged.extraParts = merged.extraParts.filter((e) => e && typeof e === "object").map((e) => {
-      const ok = e.id && !byly.some((x) => x.id === e.id), q = ok ? e : { ...e, id: wolneIdDodatku([...byly, ...merged.extraParts]) };
+      const ok = e.id && !byly.some((x) => x.id === e.id), q0 = ok ? e : { ...e, id: wolneIdDodatku([...byly, ...merged.extraParts]) };
+      // sztuki calkowite (N254) — stary zapis „1,5” to 2, jak w zamowieniu
+      const q = q0.qty != null && Number(q0.qty) !== Math.round(Number(q0.qty)) ? { ...q0, qty: Math.max(1, Math.round(Number(q0.qty)) || 1) } : q0;
       byly.push(q); return q; }); }
   merged.sloje = Object.fromEntries(Object.entries(merged.sloje && typeof merged.sloje === "object" && !Array.isArray(merged.sloje) ? merged.sloje : {})
     .filter(([, v]) => SLOJE_STANY.includes(v)));
@@ -3291,7 +3304,9 @@ const loadProject = (d) => {
     .map((q) => ({ id: String(q.id), nazwa: String(q.nazwa || "Płyta własna"), kolor: q.kolor || "#d8c3a0",
       grubosc: Math.max(1, Math.round(Number(q.grubosc) || 18)),
       arkusz: { w: Math.max(200, Math.round(Number((q.arkusz || {}).w) || PLYTA_WLASNA_ARKUSZ.w)), h: Math.max(200, Math.round(Number((q.arkusz || {}).h) || PLYTA_WLASNA_ARKUSZ.h)) },
-      cena: Math.max(0, Number(q.cena) || 0) }));
+      cena: Math.max(0, Number(q.cena) || 0),
+      // cena wpisana jawnie (takze 0 zl) — bez niej wycena bierze cene z listy (N262)
+      ...(q.cenaJawna || Number(q.cena) > 0 ? { cenaJawna: true } : {}) }));
   /* dwie wlasne plyty o tej samej nazwie — ta sama etykieta, wspolny arkusz i cena w zamowieniu
      (audyt GPT N95); formularz juz na to nie pozwala, stare zapisy dostaja numer: „… (2)” */
   plyty.forEach((q, i) => {
@@ -4111,8 +4126,11 @@ function computeGeoLiczy(cab, mat, ctx) {
       : [{ nazwa: "bok", x0: x1 - ts, x1, v0, v1 }, { nazwa: "plecy", x0, x1: x1 - ts, v0, v1: v0 + ts }];
     return postSide === "right" ? r : r.map((q) => ({ ...q, x0: W - q.x1, x1: W - q.x0 }));
   })();
+  /* ujemne cofniecie polki wysuwalo ja przed korpus, pod zamkniety front (audyt GPT N248) — liczone jako 0, blad z przyciskiem */
+  if ((num(cab.shelfExtraSetback) || 0) < 0)
+    add("error", `Dodatkowe cofnięcie półek ${fmt(num(cab.shelfExtraSetback))} mm — półka wyszłaby przed korpus, pod front. Liczone jako 0.|polkicof:0`);
   const frontCut =
-    (cab.shelfExtraSetback || 0) + (cab.frontMode === "inset" ? tf + 5 : 0);
+    Math.max(0, num(cab.shelfExtraSetback) || 0) + (cab.frontMode === "inset" ? tf + 5 : 0);
   /* Szafka w L: polka korpusu konczy sie przed katownikiem w tylnym rogu
      (plecy + plyta katownika) i zaczyna za katownikiem naroznika, ktory stoi
      w licu przy ramieniu — plytsza o nie na calej szerokosci (ustalone
@@ -4124,6 +4142,13 @@ function computeGeoLiczy(cab, mat, ctx) {
      (`cab.przegrodyCof`, uzytkownik 2026-11-22: „brak możliwości manipulowania głębokościami przegród pionowych”) — wieksze z nich */
   const przegrodyCofG = przegrodyCofOf(cab);
   const dividerDepth = Math.round(carcassDepth - backIntrusion - przegrodyCofG);
+  /* przegroda cofnieta za gleboko (audyt GPT N253: cofniecie 600 w korpusie 560 dawalo przegrode 684 × −40 w CSV) — blad z przyciskiem:
+     najwieksze cofniecie, przy ktorym przegroda ma MIN_PART mm; formatka niedodatnia i tak nie idzie do zamowienia (nizej) */
+  if (przegrodyCofG > 0 && dividerDepth < MIN_PART) {
+    const maxCof = Math.max(0, Math.floor(carcassDepth - backIntrusion - MIN_PART));
+    add("error", `Przegrody cofnięte o ${fmt(przegrodyCofG)} mm mają tylko ${fmt(dividerDepth)} mm głębokości — najwyżej ${fmt(maxCof)} mm cofnięcia (przegroda min. ${MIN_PART} mm).`
+      + (num(cab.przegrodyCof) > maxCof ? `|przegrodycof:${maxCof}` : ""));
+  }
   /* przyciski (audyt GPT N179): cofniecie, przy ktorym polka ma POLKA_MIN_GL mm, i bez dodatkowego
      cofniecia — tylko te, ktore daja dodatnia glebokosc */
   if (shelfDepth <= 0) {
@@ -4260,8 +4285,10 @@ function computeGeoLiczy(cab, mat, ctx) {
           .map((k) => {
             const o = c.openings[k];
             const y = o.to - DRAZEK_POD_PLYTA;
+            /* os rury ponizej polowy rury nad plyta pod spodem — rury nie da sie zamontowac (audyt GPT N251: swiatlo 40 mm, rozety
+               „−2 mm od krawedzi”, rura w zamowieniu): bez wiercen i bez zamowienia, blad z przyciskami */
             return { k, y, z: Math.round(dividerDepth / 2), len: Math.max(0, Math.round(w - DRAZEK_KROTSZY)), pod: Math.round(y - o.from), swiatlo: Math.round(o.h),
-              podpora: !!rawCols[j].drazekPodpora };
+              podpora: !!rawCols[j].drazekPodpora, niemozliwa: y - o.from < DRAZEK_FI / 2 };
           })
         : [];
       /* Poziom kolumny z podzialem moze miec szuflady albo blende (`col.segmenty[nr].kind`)
@@ -4279,6 +4306,14 @@ function computeGeoLiczy(cab, mat, ctx) {
           const cel = [...wolne].reverse().find((o) => o.h - DRAZEK_POD_PLYTA >= DRAZEK_MIN_POD) || [...wolne].sort((a2, b2) => b2.h - a2.h)[0];
           add("error", `${gdziePoziomKol(lv.i, j, nrR)}, rura na wieszaki: ${wn === "drawers" ? "w tym poziomie są szuflady — rura przecina skrzynki" : "w tym poziomie jest blenda — za nią rura nie ma sensu"}.`
             + (cel ? `|drazekprzenies:${lv.i}:${j}:${dr.k}:${cel.k}:${Math.round(cel.h)}` : "") + `|drazek:${lv.i}:${j}:${dr.k}:0`);
+          return;
+        }
+        if (dr.niemozliwa) {
+          const wolneN = swiatlaDrzwi.filter((o) => o.k !== dr.k && !c.drazki.some((q) => q.k === o.k));
+          const celN = [...wolneN].reverse().find((o) => o.h - DRAZEK_POD_PLYTA >= DRAZEK_MIN_POD) || [...wolneN].sort((a2, b2) => b2.h - a2.h)[0];
+          add("error", `${gdzie}: światło ma ${fmt(dr.swiatlo)} mm, a oś rury jest ${DRAZEK_POD_PLYTA} mm pod półką — wypada ${dr.pod <= 0 ? `${fmt(-dr.pod)} mm poniżej światła` : "na płycie pod nim"}. `
+            + `Rury nie da się tu zamontować (bez wierceń i zamówienia).`
+            + (celN ? `|drazekprzenies:${lv.i}:${j}:${dr.k}:${celN.k}:${Math.round(celN.h)}` : "") + `|drazek:${lv.i}:${j}:${dr.k}:0`);
           return;
         }
         const maxRury = RURA_ODCINKI[RURA_ODCINKI.length - 1];
@@ -5366,7 +5401,14 @@ function computeGeoLiczy(cab, mat, ctx) {
                  zawiasow w zamowieniu (wczesniej 4 wpisane dawaly 3 punkty, 1 — dwa). */
               const wpisane = num((rawCol.hinges || [])[0]);
               const nZaw = wpisane === null ? (dw > 900 ? 3 : 2) : Math.min(4, Math.max(2, Math.round(wpisane)));
-              const xs = Array.from({ length: nZaw }, (_, k) => dx + HINGE_REF + ((dw - 2 * HINGE_REF) * k) / (nZaw - 1));
+              /* rozstaw jak zawiasy drzwi (`hingePositions`): HINGE_REF od krawedzi, na waskiej klapie — na calej szerokosci; za waska
+                 na tyle zawiasow (puszki ⌀35 na sobie albo poza plyta — audyt GPT N249: osie 60 i 84 mm na klapie 180, −30 i 84 na 90) — blad */
+              const xs = hingePositions(dx, dw, nZaw, []).pts;
+              const xsS = [...xs].sort((p1, p2) => p1 - p2);
+              if (xs.length < nZaw || xsS.some((x, k) => k > 0 && x - xsS[k - 1] < HINGE_H))
+                add("error", `${where}: klapa ${fmt(Math.round(dw))} mm jest za wąska na ${nZaw} zawiasy — każdy zajmuje ${HINGE_H} mm krawędzi `
+                  + `(puszka ⌀35), potrzeba co najmniej ${fmt(nZaw * HINGE_H)} mm` + (xs.length ? ` (osie ${xsS.map((x) => fmt(Math.round(x - dx))).join(" i ")} mm od lewej krawędzi)` : "")
+                  + `. Poszerz kolumnę, połącz ją z sąsiednią albo daj inne otwieranie.`);
               if (wpisane !== null && nZaw !== Math.round(wpisane))
                 add("error", `${where}: klapa ma ${nZaw === 2 ? "co najmniej 2" : "najwyżej 4"} zawiasy, a wpisano ${fmt(wpisane)} — liczę ${nZaw}.`
                   + `|zawiasy:${lv.i}:${jKey}:0:${nZaw}`);
@@ -5482,8 +5524,12 @@ function computeGeoLiczy(cab, mat, ctx) {
                 + `|hingeflip:${lv.i}:${jKey}:${druga}`);
             }
             // rozstaw zawiasow + kolizje z polkami i wzmocnieniami w tej kolumnie
+            /* polka cofnieta za zabudowe zawiasu (HINGE_D od lica korpusu, przy wpuszczanych + tf) nie jest przeszkoda —
+               zawias jej nie dotyka (audyt GPT N246: polka cofnieta o 150 przesuwala zawias ze 100 na 44 mm) */
+            const zawiasDPolki = HINGE_D + (cab.frontMode === "inset" ? tf : 0);
+            const polkaWStrefie = frontCut + (c.shFront || 0) < zawiasDPolki;
             const hObs = [
-              ...c.shelves.map((s) => ({ y0: s.y, y1: s.y + ts, what: "półką" })),
+              ...(polkaWStrefie ? c.shelves : []).map((s) => ({ y0: s.y, y1: s.y + ts, what: "półką" })),
               /* Tylko wzmocnienia przy licu — zawias siedzi z przodu, a stojace
                  przy plecach (szafka pod blatem) jest 500 mm dalej. Liczone wszystkie
                  przesuwaly gorny zawias z 614 na 560 w kazdej szafce pod blatem
@@ -5515,6 +5561,13 @@ function computeGeoLiczy(cab, mat, ctx) {
             /* Po ominieciu polek dwa zawiasy moga trafic w to samo miejsce albo na
                siebie (niska szafka, gesto polek) — takiego planu nie da sie
                zamontowac (audyt GPT N18). Odstep srodkow ponizej wysokosci zawiasu = blad. */
+            /* Front nizszy niz sam zawias (HINGE_H) — zawiasu nie ma gdzie przykrecic: plan wiercen byl pusty, a lista zamawiala
+               zawiasy (audyt GPT N247, front 54 mm). Blad i bez zawiasow w zamowieniu; front zostaje — do zmiany na klape / szuflade. */
+            if (d.hinges > 0 && !bezZawiasow && d.h < HINGE_H) {
+              add("error", `${where}, skrzydło ${i + 1}: front ma ${fmt(Math.round(d.h))} mm wysokości, a zawias ${HINGE_H} mm — nie ma go gdzie przykręcić `
+                + `(zawiasy nie idą do zamówienia). Podnieś wnękę, połącz ją z sąsiednią albo daj front bez otwierania na zawiasach.`);
+              d.hinges = 0; d.hingePts = [];
+            }
             {
               const ys = [...hp.pts].sort((p1, p2) => p1 - p2);
               const zaBlisko = ys.some((y, k) => k > 0 && y - ys[k - 1] < HINGE_H);
@@ -5596,7 +5649,8 @@ function computeGeoLiczy(cab, mat, ctx) {
             // wysokosc frontu po wydluzeniu / podfrezie (bez nich = pasmo)
             const autoH = autoHinges(d.h, dw, tf, zawiasSzeroki, (rawCol.mirrors || [])[i] ? wagaLustra(dw, d.h, mat) : 0, zawiasyBlum(cab));
             const ovH = bezZawiasow ? 0 : num((rawCol.hinges || [])[i]);
-            hingeCount += ovH !== null ? ovH : autoH;
+            // front nizszy niz zawias — bez zawiasow w zamowieniu (N247, blad wyzej)
+            if (d.h >= HINGE_H || bezZawiasow) hingeCount += ovH !== null ? ovH : autoH;
             /* Na ile front zachodzi na czolo boku albo przegrody, ktora niesie
                zawias; wspornik przy elemencie stalym zostaje jak byl (front fixu
                przed nim) — tam wariant szafki. */
@@ -6768,7 +6822,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   /* Wlasna plyta ma swoj arkusz (`mat[k].arkusz`) — okrawany jak arkusz z wzornika
      (audyt GPT N99: kontrola znala tylko wzornik, rozkroj — arkusz plyty). */
   const uzytek = (key) => {
-    const ar = (mat[key] || {}).arkusz;
+    const ar = (mat[key] || {}).arkusz || arkuszKatalogowy(mat[key]);
     const okr = (SHEET_W - USABLE_W) / 2;
     return ar && ar.w > 0 && ar.h > 0 ? { w: ar.w - 2 * okr, h: ar.h - 2 * okr } : { w: USABLE_W, h: USABLE_H };
   };
@@ -6793,7 +6847,12 @@ function computeGeoLiczy(cab, mat, ctx) {
        i glebokosci nizej — arkusz plyty meblowej go nie dotyczy (audyt GPT N15). */
     /* Lakierowana formatka (MDF do lakierni) nie idzie z plyty laminowanej — jej arkusz jej nie dotyczy (audyt GPT N206); osobnego
        limitu lakierni nie sprawdzamy. */
-    if (o.a > 0 && o.b > 0 && !fits && key !== "worktop" && !lakierowana(cab, { ...o, matKey: key }))
+    /* nie wchodzi na arkusz, ale wchodzi na wlasny kawalek tej plyty (`mat[key].kawalki`, N260) — informacja zamiast bledu */
+    const kawalek = !fits && ((mat[key] || {}).kawalki || []).find((k) => (sl === "szer" ? laysOn(o.b, o.a, k) : laysOn(o.a, o.b, k) || (sl === "dow" && laysOn(o.b, o.a, k))));
+    if (kawalek && o.a > 0 && o.b > 0 && key !== "worktop" && !lakierowana(cab, { ...o, matKey: key }))
+      add("info", `${o.name} ${fmt(o.a)} × ${fmt(o.b)} mm nie mieści się na arkuszu płyty (po okrawaniu ${fmt(u.w)} × ${fmt(u.h)} mm), ale mieści się na `
+        + `własnym kawałku ${fmt(kawalek.w)} × ${fmt(kawalek.h)} mm — rozkrój kładzie ją tam (karta Rozkrój).`);
+    else if (o.a > 0 && o.b > 0 && !fits && key !== "worktop" && !lakierowana(cab, { ...o, matKey: key }))
       add(
         "error",
         `${o.name} ${fmt(o.a)} × ${fmt(o.b)} mm nie mieści się na arkuszu — po okrawaniu zostaje ${fmt(u.w)} × ${fmt(u.h)} mm.`
@@ -7388,8 +7447,10 @@ function computeGeoLiczy(cab, mat, ctx) {
     const so = wyjatekFormatki(cab.sloje, p);
     if (SLOJE_STANY.includes(so)) p.sloje = so;
     if (p.a <= 0 || p.b <= 0)
-      add("error", `Formatka „${p.name}" ma wymiar zero lub ujemny.`);
+      add("error", `Formatka „${p.name}" ma wymiar zero lub ujemny (${fmt(Math.round(p.a))} × ${fmt(Math.round(p.b))} mm) — nie idzie do zamówienia ani pliku Kornera.`);
   });
+  // formatki bez wymiaru poza lista (zamowienie, CSV, rozkroj, PDF) — audyt GPT N253
+  for (let k = panels.length - 1; k >= 0; k--) if (!(panels[k].a > 0 && panels[k].b > 0)) panels.splice(k, 1);
   /* Sloje frontow (uzytkownik 2026-12-05: „ostrzeżenie, jeśli np. boki są wybrane wzdłuż, a szuflady / fronty / drzwi / klapy w poprzek,
      i jak jakieś w szafce lub ciągu były obrócone względem siebie”). Boki i fronty maja `a` = wysokosc, wiec ten sam stan = ten sam
      kierunek na widoku. Przyciski: fronty jak boki / wszystkie fronty wzdluz / w poprzek (`slojefronty:<stan>`). */
@@ -7923,15 +7984,28 @@ function computeGeoLiczy(cab, mat, ctx) {
           : `|przelot:${lv.i}:${c.j}:jedna:${Math.round(nb.x1 - c.x0)}`));
   }));
   // rozety rury na wieszaki: 2 wkrety na boku / przegrodzie na wysokosci osi rury
-  levels.forEach((lv) => lv.cols.forEach((c) => (c.drazki || []).forEach((dr) => {
+  levels.forEach((lv) => lv.cols.forEach((c) => (c.drazki || []).filter((dr) => !dr.niemozliwa).forEach((dr) => {
     const p = panelsOfCol(lv, c);
     const opis = `rozeta rury ⌀${DRAZEK_FI}: oś ${fmt(dr.z)} mm od przedniej krawędzi, ${DRAZEK_POD_PLYTA} mm pod półką, 2 wkręty 3,5 × 16`;
     drillAdd(lv.i, p.left.name, p.left.base, "rura na wieszaki", dr.y, opis + p.left.strona);
     drillAdd(lv.i, p.right.name, p.right.base, "rura na wieszaki", dr.y, opis + p.right.strona);
     // plyta nad rura: polka nad tym swiatlem, a nad ostatnim — wieniec / polka przelotowa
+    /* plyta nad rura — podpora WP-10 przykreca sie od spodu do tego, co naprawde jest nad osia rury: polka, wieniec / blat,
+       polka przelotowa, a bez wienca — wzmocnienie siegajace osi w glab (audyt GPT N252: plan kazal przykrecic do „Wzmocnienia
+       pod blatem”, ktorego nie bylo, a tylne wzmocnienie 460–560 mm nie siegalo osi 280 mm) */
+    const wzmNad = !(c.shelves || [])[dr.k] && lv.i === levels.length - 1 && !hasTop
+      ? (c.rails || []).find((r) => r.zLen > 0 && r.y0 > dr.y && dr.z >= r.z0 - 0.5 && dr.z <= r.z0 + r.zLen + 0.5) : null;
     const nadRura = (c.shelves || [])[dr.k] ? `Półka ${dr.k + 1} kolumny ${c.j + 1}`
-      : lv.i === levels.length - 1 ? (hasTop && !isBlat ? "Wieniec" : isBlat ? "Blat" : "Wzmocnienie pod blatem") : `Półka przelotowa nad poziomem ${lv.i + 1}`;
-    if (dr.podpora && dr.len > DRAZEK_UGINA)
+      : lv.i === levels.length - 1 ? (hasTop && !isBlat ? "Wieniec" : isBlat ? "Blat" : wzmNad ? "Wzmocnienie pod blatem" : null) : `Półka przelotowa nad poziomem ${lv.i + 1}`;
+    if (dr.podpora && dr.len > DRAZEK_UGINA && !nadRura) {
+      dr.podporaBez = true;
+      // informacja „podparta na środku … w zamówieniu” z liczenia poziomow — juz nieprawdziwa
+      const ix = msgs.findIndex((m) => m.level === "info" && m.text.startsWith(`Poziom ${lv.i + 1}, kolumna ${c.j + 1}, rura na wieszaki: rura`) && /podparta na środku/.test(m.text));
+      if (ix >= 0) msgs.splice(ix, 1);
+      add("error", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}, rura na wieszaki: ${PODPORA_RURY_NAME} nie ma płyty nad sobą — nie ma wieńca, a żadne wzmocnienie `
+        + `nie sięga osi rury (${fmt(dr.z)} mm od przodu). Dołóż wzmocnienie leżące nad rurą albo wieniec (podpora bez płyty — poza zamówieniem i planem wierceń).`);
+    }
+    if (dr.podpora && dr.len > DRAZEK_UGINA && nadRura)
       drillAdd(lv.i, nadRura, interior.y0, "podpora rury WP-10 (od spodu)", null,
         `na środku szerokości kolumny (${fmt(Math.round((c.x1 - c.x0) / 2))} mm od boku / przegrody), oś ${fmt(dr.z)} mm od przedniej krawędzi; wkręty wg uchwytu; rura ${DRAZEK_POD_PLYTA} mm pod płytą`);
   })));
@@ -8306,14 +8380,36 @@ function computeGeoLiczy(cab, mat, ctx) {
         }
         const p = panelsOfCol(lv, c);
         // szafka w L: od strony ramienia boku nie ma, a katownik stoi z tylu
-        const bezBoku = (s) => (s === "left" ? postSide === "left" && c.j === 0 : postSide === "right" && c.j === lv.cols.length - 1);
+        const bezBokuL = (s) => (s === "left" ? postSide === "left" && c.j === 0 : postSide === "right" && c.j === lv.cols.length - 1);
+        /* kolumna bez przegrody obok (`noDiv`, przelot) — po tej stronie tez nie ma plyty (audyt GPT N250: podnosnik po prawej
+           przy usunietej przegrodzie mial punkty na klapie, a na korpusie nic) */
+        const kolR = (rawLevels[lv.i] || {}).cols || [];
+        const bezPrzegr = (s) => (s === "left" ? c.j > 0 && !!(kolR[c.j - 1] || {}).noDiv : c.j < lv.cols.length - 1 && !!(kolR[c.j] || {}).noDiv);
+        const bezBoku = (s) => bezBokuL(s) || bezPrzegr(s);
+        const czemuBez = (s) => (bezPrzegr(s) ? "po tej stronie nie ma przegrody (przelot)" : "po stronie ramienia boku nie ma");
+        const strL = (s) => (s === "left" ? "lewej" : "prawej");
         const jedna = k && k.strona === "right" ? "right" : "left";
         let strony = (k && k.ile === 2 ? ["left", "right"] : [jedna]).filter((s) => !bezBoku(s));
-        if (k && k.ile === 1 && !strony.length) strony = [jedna === "left" ? "right" : "left"];
-        if (k && k.ile === 2 && strony.length < 2)
+        const nazwaP = gora ? "podnośnik" : "amortyzator";
+        if (k && k.ile === 1 && !strony.length) {
+          const druga = jedna === "left" ? "right" : "left";
+          if (bezBoku(druga))
+            add("error", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: ${nazwaP} klapy nie ma do czego przykręcić — z obu stron kolumny nie ma płyty. Dołóż przegrodę albo daj drzwi.`);
+          else {
+            strony = [druga];
+            if (bezPrzegr(jedna))
+              add("warn", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: ${nazwaP} klapy ustawiony po ${strL(jedna)} stronie, a ${czemuBez(jedna)} — liczę go po ${strL(druga)} (plan wierceń).`
+                + `|klapa1:${k.adres || k.colKey.replace("-", ":")}:${druga}`);
+          }
+        }
+        if (k && k.ile === 2 && strony.length < 2) {
+          const bez = ["left", "right"].find((s) => bezBoku(s));
           // przycisk (audyt GPT N187): jeden, po stronie z bokiem, sila z tabeli dla jednego
-          add("warn", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: drugi ${gora ? "podnośnik" : "amortyzator"} nie ma boku do przykręcenia — po stronie ramienia boku nie ma. Daj jeden mocniejszy.`
-            + `|klapa1:${k.adres || k.colKey.replace("-", ":")}:${strony[0] || jedna}`);
+          add(strony.length ? "warn" : "error", strony.length
+            ? `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: drugi ${nazwaP} nie ma boku do przykręcenia — ${czemuBez(bez)}. Daj jeden mocniejszy.`
+              + `|klapa1:${k.adres || k.colKey.replace("-", ":")}:${strony[0]}`
+            : `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: ${nazwaP} klapy nie ma do czego przykręcić — z obu stron kolumny nie ma płyty. Dołóż przegrodę albo daj drzwi.`);
+        }
         const opis = gora ? `GTV PD-G00, kąt ${kat}°, front ${typ === "blizniacze" ? "bliźniaczy (półnakładany)" : typ === "wpuszczane" ? "wpuszczany" : "nakładany"}: `
           + `${fmt(PODNOSNIK_H[typ][kat])} mm pod spodem płyty z zawiasami`
           : `GTV PD-ECGDL: ${fmt(AMORTYZATOR_H)} mm nad płytą z zawiasami`;
@@ -9325,7 +9421,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   }
   // rura na wieszaki: dlugosci docinane, rozety po 2 na rure (`DRAZEK_*`)
   {
-    const dr = levels.flatMap((lv) => lv.cols.flatMap((c) => c.drazki || []));
+    const dr = levels.flatMap((lv) => lv.cols.flatMap((c) => (c.drazki || []).filter((d) => !d.niemozliwa)));
     if (dr.length) {
       // kazda rura osobno (`odcinek`) — zakup w odcinkach liczy `ruraWiersz`
       dr.forEach((d) => hardware.push({ name: DRAZEK_NAME, use: "drążek na wieszaki w szafie",
@@ -9333,7 +9429,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         qty: d.len / 1000, odcinek: d.len, unit: "mb" }));
       hardware.push({ name: ROZETA_NAME, use: "uchwyt rury na boku / przegrodzie",
         spec: "2 na rurę, wkręty 3,5 × 16", qty: 2 * dr.length, unit: "szt." });
-      const podparte = dr.filter((d) => d.podpora && d.len > DRAZEK_UGINA).length;
+      const podparte = dr.filter((d) => d.podpora && d.len > DRAZEK_UGINA && !d.podporaBez).length;
       if (podparte)
         hardware.push({ name: PODPORA_RURY_NAME, use: "podpora rury dłuższej niż 2 m, na środku",
           spec: `uchwyt dystansowy regulowany 50–80 mm (MR-WP-010-01), pod płytą nad rurą, na środku jej długości — ${podparte} szt.`, qty: podparte, unit: "szt." });
@@ -10170,9 +10266,28 @@ const slojeCiaguMsgs = (project, i) => {
   return [{ level: "warn", text: `Słoje frontów w ciągu w różnych kierunkach: wzdłuż (pionowo) — ${kier.dl.join(", ")}; w poprzek (poziomo) — ${kier.szer.join(", ")}. Obok siebie słoje frontów pójdą raz pionowo, raz poziomo.|slojefrontyciag:dl|slojefrontyciag:szer` }];
 };
 
+/* Wlasne kawalki plyty (`project.resztki`) przy materiale szafki — kontrola „nie mieści się na arkuszu” w `computeGeo` wie, ze
+   formatka wejdzie na kawalek (audyt GPT N260: rozkroj klal boki na kawalku 1700 × 1600, a uwagi dalej mialy bledy i podzial) */
+const KAW_CACHE = new WeakMap();
+const matZKawalkami = (project, mat) => {
+  const rs = (project && project.resztki) || [];
+  if (!rs.length || !mat || typeof mat !== "object") return mat;
+  let m1 = KAW_CACHE.get(rs); if (!m1) { m1 = new WeakMap(); KAW_CACHE.set(rs, m1); }
+  if (m1.has(mat)) return m1.get(mat);
+  let zm = false; const out = { ...mat };
+  Object.keys(mat).forEach((k) => {
+    const m = mat[k]; if (!m || typeof m !== "object") return;
+    const id = tozsamoscPlyty(m);
+    const kw = rs.filter((r) => r.matId === id && Number(r.w) > 0 && Number(r.h) > 0).map((r) => ({ w: Number(r.w), h: Number(r.h) }));
+    if (kw.length) { out[k] = { ...m, kawalki: kw }; zm = true; }
+  });
+  const wynik = zm ? out : mat;
+  m1.set(mat, wynik);
+  return wynik;
+};
 const geoZProjektu = (project, i) => {
   const it = project.items[i];
-  return computeGeo(cabDoGeo(project, it), it.mat, (it.cab.corner || {}).on ? armCtxOf(projectLayout(project), i) : undefined);
+  return computeGeo(cabDoGeo(project, it), matZKawalkami(project, it.mat), (it.cab.corner || {}).on ? armCtxOf(projectLayout(project), i) : undefined);
 };
 
 const assemblyParts = (project, runs, ref) =>
@@ -17108,7 +17223,7 @@ const nazwaWzmocnienia = (r) => (r.orient === "front"
   ? (r.przyTyle ? "Wzmocnienie tylne" : "Wzmocnienie czołowe")
   : r.orient === "shelf" ? (r.czescA || r.wCzesci ? "Wzmocnienie poziome nad przegrodą" : "Wzmocnienie poziome") : "Wzmocnienie pionowe");
 
-function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat, podswietl = null, szuflady = true, arm = null }) {
+function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat, podswietl = null, szuflady = true, arm = null, agd = true }) {
   useAudytWidoku();
   if (geo.bezKorpusu) return <SprzetCiagu3D cab={cab} geo={geo} mat={matIn} yaw={yaw} pitch={pitch} blat={blat} />;
   const mat = matRysunku(cab, matIn);
@@ -17244,9 +17359,9 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
         fk = "Wspornik pionowy";
         box(sx, c.support.y0, c.support.z0 || 0, sx + t, c.support.y1, (c.support.z0 || 0) + c.support.d, bf);
       }
-      // sprzet w zabudowie (2026-11-04): bryla w wnece i front przed licem — sprzet, nie formatka
-      if (c.sprzet) {
-        fk = null;
+      // sprzet w zabudowie (2026-11-04): bryla w wnece i front przed licem — sprzet, nie formatka; „Wyposażenie” wylaczone — bez niego (N243)
+      if (c.sprzet) fk = null;
+      if (c.sprzet && agd) {
         const sp = c.sprzet, z = sprzetZ(sp);
         box(sp.bryla.x0, sp.bryla.y0, z.bz0, sp.bryla.x1, sp.bryla.y1, z.bz1, SPRZET_KOLOR, null, 1, false, "sprzet");
         if (z.front) box(sp.x0, sp.y0, z.fz0, sp.x1, sp.y1, z.fz1, SPRZET_KOLOR, null, 1, true, "sprzet-front");
@@ -17545,8 +17660,9 @@ const CardSub = ({ title, hint, children }) => {
 /* Podzial cokolu/blatu: styki korpusow jako pola do zaznaczenia plus wlasny
    wymiar ciecia wpisany recznie (komentarz uzytkownika 2026-09-29: „checkbox
    i dodatkowe pole do wpisania konkretnego wymiaru”). */
-const SplitPicker = ({ label, what, s, onToggle, onAuto, onWlasne }) => {
+const SplitPicker = ({ label, what, s, onToggle, onAuto, onWlasne, lokalne = false }) => {
   const [nowe, setNowe] = useState("");
+  const [bladCiecia, setBladCiecia] = useState(null);
   /* Zwiniety za polem wyboru, zeby nie zajmowal miejsca (komentarz uzytkownika
      2026-10-17); rozwiniety sam, gdy ciecia sa ustawione recznie. Zwiniety
      pokazuje w jednej linii, gdzie wypadaja ciecia. */
@@ -17564,9 +17680,15 @@ const SplitPicker = ({ label, what, s, onToggle, onAuto, onWlasne }) => {
         <span className="text-stone-400">— {podsum}</span>
       </label>
     );
+  /* blat liczy wlasne ciecia od swojego lewego konca (0…dlugosc), cokol — w ukladzie ciagu (od `s.x0`); sprawdzenie w tym samym
+     ukladzie co zapis, a punkt poza plyta — komunikat (audyt GPT N256: drugi blat w L, 10 mm odrzucane bez slowa, 1190 przy
+     dlugosci 1181 zapisywane i pomijane) */
   const dodaj = () => {
     const v = Math.round(Number(nowe));
-    if (!(v > (s.x0 || 0) && v < (s.x0 || 0) + s.total) || !onWlasne) return;
+    const lo = lokalne ? 0 : s.x0 || 0, hi = lo + s.total;
+    if (!onWlasne) return;
+    if (!(v > lo && v < hi)) { setBladCiecia(`Cięcie musi wypaść na ${what === "blat" ? "blacie" : "płycie"}: więcej niż ${fmt(lo)} i mniej niż ${fmt(hi)} mm.`); return; }
+    setBladCiecia(null);
     onWlasne([...new Set([...wl, v])].sort((a, b) => a - b));
     setNowe("");
   };
@@ -17613,6 +17735,7 @@ const SplitPicker = ({ label, what, s, onToggle, onAuto, onWlasne }) => {
           <span className="text-stone-400">długość {fmt(s.total)} mm</span>
         </div>
       )}
+      {bladCiecia && <p className="mt-1 text-xs text-red-700" data-el={`podzial-${what}-blad`} role="alert">{bladCiecia}</p>}
     </Group>
   );
 };
@@ -17804,19 +17927,30 @@ const kornerWPliku = (kody, w) => { const k = kornerWpis(kody, w); return k && t
    2026-12-03). Tylko plyta z palety (bez wlasnej plyty, lakieru, dekoru); kod wpisany w panelu ma pierwszenstwo. */
 const KORNER_DOMYSLNE = [
   { kolor: "#e8e6e1", gr: 18, plecy: false, kod: "WDCWIOLAM0263", obrzeze: "SIGOBRABS1260" },
-  { kolor: "#e8e6e1", gr: 3, plecy: true, kod: "WDCHDFLAK0001" },
+  { kolor: "#e8e6e1", gr: 3, plecy: true, kod: "WDCHDFLAK0001", arkusz: { w: 2850, h: 2070 } },
   // Dąb sonoma (uzytkownik 2026-12-04: „domyślny sonoma” — zrzut: WDCWIOLAM0295 „PŁ LAM PD3000 DĄB SONOMA - LN 280X210 18/I”); obrzeze — jeszcze nieznane
   // obrzeze sonomy („domyślna okleina sonoma”: SIGOBRABS1119 „OBR/SCHILSNER ABS P3181 DĄB SONOMA L 22/2”)
   { kolor: "#d8c3a0", gr: 18, plecy: false, kod: "WDCWIOLAM0295", obrzeze: "SIGOBRABS1119" },
   // HDF sonoma („hdf sonoma”: WDCHDFLAK0005 „PŁ HDF HD3000 DĄB SONOMA 2.85X2.07 3/I”, arkusz 2850 × 2070)
-  { kolor: "#d8c3a0", gr: 3, plecy: true, kod: "WDCHDFLAK0005" },
+  { kolor: "#d8c3a0", gr: 3, plecy: true, kod: "WDCHDFLAK0005", arkusz: { w: 2850, h: 2070 } },
   // Dąb wotan („domyślny wotan”: WDCWIOLAM0044 „PŁ LAM PD3033 DĄB WOTAN - LN 280X210 18/I”) i HDF wotan („hdf wotan”: WDCHDFLAK0048
   // „PŁ HDF HD3033 DĄB WOTAN II 2.85X2.07 3/I”, arkusz 2850 × 2070) — uzytkownik 2026-12-04, zrzuty z Kornera
   // obrzeze wotana (decyzja uzytkownika przekazana przez sesje na jego komputerze 2026-12-04): POKOBRABS0019 „OBR/POLK ABS N02/161 (R20427)
   // DĄB NATURA 22/2” — Dąb wotan w 2 mm Korner nie ma (tylko PCV 0,6 / 0,8)
   { kolor: "#b39a76", gr: 18, plecy: false, kod: "WDCWIOLAM0044", obrzeze: "POKOBRABS0019" },
-  { kolor: "#b39a76", gr: 3, plecy: true, kod: "WDCHDFLAK0048" },
+  { kolor: "#b39a76", gr: 3, plecy: true, kod: "WDCHDFLAK0048", arkusz: { w: 2850, h: 2070 } },
 ];
+/* Arkusz z katalogu Kornera dla plyty z palety (HDF „2.85X2.07” — 2850 × 2070, nie ogolne 2800 × 2100; audyt GPT N258: plecy
+   578 × 2798 odrzucane i dzielone, choc po obroceniu mieszcza sie na katalogowym arkuszu). Ta sama plyta co kod domyslny (kolor,
+   grubosc, bez dekoru / wlasnej plyty); inny kod wpisany w panelu Kornera — wtedy rozmiar nieznany, zostaje ogolny. */
+const arkuszKatalogowy = (m, kody = null) => {
+  if (!m || m.plyta || m.lakier || String(m.decor || "").trim() || m.arkusz) return null;
+  const d = KORNER_DOMYSLNE.find((x) => x.arkusz && x.kolor === String(m.color || "").toLowerCase() && x.gr === Math.round(Number(m.thickness) || 0));
+  if (!d) return null;
+  const wpis = kody && kody[tozsamoscPlyty(m)];
+  if (wpis && kornerKod(wpis.kod) && kornerKod(wpis.kod) !== d.kod) return null;
+  return { ...d.arkusz };
+};
 const kornerDomyslne = (m, matKey) => {
   if (!m || m.plyta || m.lakier || String(m.decor || "").trim() || matKey === "worktop") return null;
   const d = KORNER_DOMYSLNE.find((x) => x.kolor === String(m.color || "").toLowerCase() && x.gr === Math.round(Number(m.thickness) || 0) && x.plecy === (matKey === "back"));
@@ -18349,6 +18483,10 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
     if (action === "hdfzostaw") return { label: "Zostaw HDF tak jak jest", run: () => runFix && runFix(action) };
     if (action.startsWith("bwfront:")) return { label: `Front ${fmt(Number(action.split(":")[1]))} mm poniżej dna`, run: () => runFix && runFix(action) };
     if (action === "bwkol") return { label: "Szuflady po ok. 700 mm", run: () => runFix && runFix(action) };
+    if (action.startsWith("przegrodycof:")) {
+      const mm = Math.round(Number(action.split(":")[1]) || 0);
+      return { label: `Cofnięcie przegród ${fmt(mm)} mm`, run: () => runFix && runFix(action) };
+    }
     if (action.startsWith("polkicof:")) {
       // „polkicof:<mm>" — cofniecie polek calej szafki (pole „cofnięcie półek”), np. przed podnosnikiem klapy
       const mm = Math.round(Number(action.split(":")[1]) || 0);
@@ -21055,6 +21193,16 @@ const runCabMsgs = (run, c, inne = [], poz = null) => {   // poz: { idx, offset,
 // "1600, 1600 i 800" zamiast "1600 i 1600 i 800"
 const listPl = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " i " + xs[xs.length - 1]);
 
+/* Gdzie i jak ciety jest cokol / blat (audyt GPT N257: reczny podzial pojedynczego blatu opisywany jako „na styku korpusów,
+   oklejony na łączeniu”, a stykow nie bylo, a blat roboczy na laczeniu idzie bez okleiny): ciecia na stykach i wlasne osobno,
+   laczenie wg rodzaju — blat roboczy zlaczem (bez okleiny, `runTopPanels`), plyta oklejona tez na laczeniu. */
+const opisCiec = (s) => {
+  const wl = (s.wlasne || []).filter((c) => !(s.cuts || []).includes(c)), st = (s.cuts || []).filter((c) => !wl.includes(c));
+  const gdzie = [st.length ? `na styku korpusów (${listPl(st.map(fmt))} mm od lewej)` : null,
+    wl.length ? `${st.length ? "i " : ""}w miejscu własnego cięcia (${listPl(wl.map(fmt))} mm od lewej)` : null].filter(Boolean).join(" ");
+  const lacz = s.max === WORKTOP_LEN ? "łączone złączem do blatów, bez okleiny na łączeniu" : "oklejone także na łączeniu";
+  return { gdzie: gdzie || "na stykach", lacz };
+};
 /* Cokol i blat dziela sie dokladnie tak samo, wiec i uwagi o nich pisze jedno
    miejsce — inaczej teksty rozjechalyby sie przy pierwszej poprawce. */
 const splitMsgs = (what, whatGen, s, fixAction) => {
@@ -21084,8 +21232,7 @@ const splitMsgs = (what, whatGen, s, fixAction) => {
       (s.auto
         ? `${what} ma ${fmt(s.total)} mm i nie zmieści się w jednym ${s.max === WORKTOP_LEN ? "arkuszu blatu" : "arkuszu"} (maksimum ${fmt(s.max)} mm) — pójdzie z ${s.n} części`
         : `${what} idzie z ${s.n} części`)
-      + ` po ${listPl(s.lens.map(fmt))} mm, ciętych na styku korpusów `
-      + `(${listPl(s.cuts.map(fmt))} mm od lewej) i oklejonych także na łączeniu.` });
+      + ` po ${listPl(s.lens.map(fmt))} mm, cięte ${opisCiec(s).gdzie}, ${opisCiec(s).lacz}.` });
   return out;
 };
 
@@ -23154,11 +23301,31 @@ const uwagiRozkroju = (g0) => {
     const cap = Math.max(g.sheetW, g.sheetH);
     const potrzeba = kaw.reduce((a, b) => a + b, 0) + KERF * Math.max(0, kaw.length - (n - 1));
     const brak = Math.ceil(potrzeba - (n - 1) * cap);
+    /* Sama suma dlugosci nie wystarcza (audyt GPT N259: 2800 + 2800 + 2700 na arkuszach 4100 — „skróć o 103”, a po skroceniu dalej
+       3 arkusze, bo zadna para sie nie miesci). Podpowiedz tylko, gdy skrocony wariant naprawde wchodzi na n − 1 arkuszy: pasy
+       wzdluz arkusza (na 1200 dwa pasy po 600), kawalki w pasie z rzazem, najpierw najdluzsze. */
+    const glebK = g.sheets.flatMap((sh) => sh.parts.map((p) => (wzdluzX ? p.h : p.w)));
+    const pasow = Math.max(1, Math.floor((Math.min(g.sheetW, g.sheetH) + KERF) / (Math.max(...glebK) + KERF)));
+    const wchodzi = (lista, ark) => {
+      const pasy = Array(ark * pasow).fill(null).map(() => ({ dl: 0, ile: 0 }));
+      return [...lista].sort((a, b) => b - a).every((x) => {
+        const p = pasy.find((q) => q.dl + (q.ile ? KERF : 0) + x <= cap + 0.5);
+        if (!p) return false;
+        p.dl += (p.ile ? KERF : 0) + x; p.ile += 1; return true;
+      });
+    };
     if (brak > 0 && brak <= BLAT_BRAKUJE) {
-      const najdl = Math.max(...kaw);
-      out.push(`Blat: do zmieszczenia na ${naN(n - 1)} zamiast ${n} brakuje ${fmt(brak)} mm. Gdyby kawałki były razem krótsze o ${fmt(brak)} mm `
-        + `(np. najdłuższy ${fmt(Math.round(najdl))} → ${fmt(Math.round(najdl - brak))} mm), nie trzeba kupować kolejnego blatu.`);
-      return out;
+      // najmniejsze skrocenie jednego kawalka (od wyliczonego brakujacego), przy ktorym wchodzi na n − 1 arkuszy
+      let wyb = null;
+      kaw.forEach((x, i) => {
+        for (let r = brak; r <= BLAT_BRAKUJE && (!wyb || r < wyb.r); r++)
+          if (wchodzi(kaw.map((y, k) => (k === i ? y - r : y)), n - 1)) { wyb = { x, r }; break; }
+      });
+      if (wyb) {
+        out.push(`Blat: do zmieszczenia na ${naN(n - 1)} zamiast ${n} brakuje ${fmt(wyb.r)} mm — gdyby kawałek ${fmt(Math.round(wyb.x))} mm był krótszy o ${fmt(wyb.r)} mm `
+          + `(${fmt(Math.round(wyb.x))} → ${fmt(Math.round(wyb.x - wyb.r))} mm), nie trzeba kupować kolejnego blatu.`);
+        return out;
+      }
     }
   }
   g.sheets.forEach((sh, i) => {
@@ -26147,7 +26314,8 @@ function MakPlanKolizji({ cab, zapisz }) {
           if (!r.ruszyl && Math.hypot(p.x - r.p0.x, p.y - r.p0.y) < 5) return; r.ruszyl = true;
           setCiagniety({ i: r.i, x: r.x0 + p.x - r.p0.x, y: r.y0 + p.y - r.p0.y }); }}
         onPointerUp={() => { const r = ruch.current; ruch.current = null;
-          if (r && r.ruszyl && ciagniety) zmienEl(r.i, pola(lista[r.i], ciagniety.x, ciagniety.y)); setCiagniety(null); }}>
+          if (r && r.ruszyl && ciagniety) zmienEl(r.i, pola(lista[r.i], ciagniety.x, ciagniety.y)); setCiagniety(null); }}
+        onPointerCancel={() => { ruch.current = null; setCiagniety(null); }}>
         <rect x={0} y={0} width={W} height={D} fill="#fafaf9" stroke="#57534e" strokeWidth={W / 120} />
         <line x1={0} y1={0} x2={W} y2={0} stroke="#57534e" strokeWidth={W / 40} />
         <text x={W / 2} y={-pad / 3} textAnchor="middle" fontSize={Math.max(W, D) / 14} fill="#78716c">ściana</text>
@@ -27490,9 +27658,15 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
     const plinthH = it.cab.plinth && it.cab.plinth.on && !geo.plinthInBody ? geo.plinthH : 0;
     const legBelow = it.cab.legs && it.cab.legs.on ? geo.legBelow : 0;
     // wiszaca (biurko, RTV — `dolGorny` nad podloga) — na rysunku tez nad podloga
-    const o = { it, i, geo, mat, x, base: Math.max(plinthH, legBelow) + (it.cab.biurkoWiszace || it.cab.wiszacaRtv ? dolGornej(it.cab) : 0), plinthH,
+    /* nawisy blatu z plyty (audyt GPT N244: blat 250 / 300 mm poza korpus byl obciety) — szafka stoi o lewy nawis dalej,
+       nastepna o prawy; z gory pole rysunku obejmuje tez nawis z przodu i z tylu */
+    const bl = geo.isBlat ? geo.blat : null;
+    const exL = bl ? Math.max(0, num(bl.overL) || 0) : 0, exR = bl ? Math.max(0, num(bl.overR) || 0) : 0;
+    const exF = bl ? Math.max(0, num(bl.overFront) || 0) : 0, exB = bl ? Math.max(0, num(bl.overBack) || 0) : 0;
+    x += exL;
+    const o = { it, i, geo, mat, x, exB, exF, base: Math.max(plinthH, legBelow) + (it.cab.biurkoWiszace || it.cab.wiszacaRtv ? dolGornej(it.cab) : 0), plinthH,
       frontColor: it.cab.realColors && it.cab.frontSameAsBoard !== false ? mat.board.color : mat.front.color };
-    x += geo.W + ODST;
+    x += geo.W + exR + ODST;
     return o;
   });
   if (!czesci.length) return null;
@@ -27501,13 +27675,14 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
   const fy = (v) => top - v;
   // ta sama skala co widok z przodu — z gory nad nim, szafki w tych samych miejscach (makieta „Dodaj”)
   const rozmiar = (w, h) => (skala ? { width: Math.round(w * skala), height: Math.round(h * skala), maxWidth: "none" } : { maxHeight: maxH || DRAW_MAX_H });
-  const glMax = Math.max(...czesci.map((c) => c.geo.carcassDepth + (c.geo.tf || 0) + 40));
+  const tylMax = Math.max(0, ...czesci.map((c) => c.exB));
+  const glMax = Math.max(...czesci.map((c) => Math.max(c.geo.carcassDepth + (c.geo.tf || 0) + 40, c.geo.carcassDepth + c.exF)));
   // sam rzut z gory (widok „Z góry” makiety obok rzutu ciagow — audyt GPT N223: wolnostojace znikaly z tego widoku)
   if (tylkoZGory) zGory = true;
   return (
     <>
     {zGory && (
-      <svg viewBox={`-40 -40 ${total + 80} ${glMax + 80}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 80, glMax + 80)} data-el="makieta-wolnostojace-zgory">
+      <svg viewBox={`-40 ${-40 - tylMax} ${total + 80} ${glMax + tylMax + 80}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 80, glMax + tylMax + 80)} data-el="makieta-wolnostojace-zgory">
         {czesci.map((c) => (
           <g key={c.i} transform={`translate(${c.x}, 0)`} onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
             <CabTop cab={c.it.cab} geo={c.geo} mat={c.mat} showShelves />
@@ -28010,17 +28185,20 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       else if (d.wynik && d.wynik.zmien) zmien(d.idx, d.wynik.zmien);
     };
     /* Esc w trakcie przeciagania (makieta „Dodaj”: Esc przerywa przeciaganie i przesuwanie) — nic nie zapisuje, chowa podglad i ramki */
-    const esc = (e) => {
-      if (e.key !== "Escape" || !(przewijanie.current || przenAgd.current || przenSpr.current || przesuw.current || ciagnie.current)) return;
+    const przerwij = () => {
+      if (!(przewijanie.current || przenAgd.current || przenSpr.current || przesuw.current || ciagnie.current)) return;
       przewijanie.current = null; przenAgd.current = null; przenSpr.current = null; przesuw.current = null; ciagnie.current = null;
       if (plotno.current) plotno.current.style.cursor = "";
       setPodglad(null); setRamki(null); setZnacznik(null);
     };
+    const esc = (e) => { if (e.key === "Escape") przerwij(); };
+    /* gest anulowany przez przegladarke (dotyk przejety na przewijanie / powiekszanie, `pointercancel` bez `pointerup`) — jak Esc:
+       podglad znika, nic sie nie zapisuje (audyt GPT N245: zapisywalo szerokosc z podgladu) */
     window.addEventListener("pointermove", ruch);
     window.addEventListener("pointerup", koniec);
-    window.addEventListener("pointercancel", koniec);
+    window.addEventListener("pointercancel", przerwij);
     window.addEventListener("keydown", esc);
-    return () => { window.removeEventListener("pointermove", ruch); window.removeEventListener("pointerup", koniec); window.removeEventListener("pointercancel", koniec); window.removeEventListener("keydown", esc); };
+    return () => { window.removeEventListener("pointermove", ruch); window.removeEventListener("pointerup", koniec); window.removeEventListener("pointercancel", przerwij); window.removeEventListener("keydown", esc); };
   }, [project, zmien, zmienProjekt]);
   /* Paleta (krok 5): szafka albo klocek przeciagniety na rysunek. Cel — szafka pod kursorem (`data-el=makieta-szafka`),
      jej polowa (przed / za) i kolumna (z geometrii narysowanej szafki, jak uchwyty). */
@@ -28948,6 +29126,13 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           const it0 = projRys.items[project.active];
           const geo0 = it0 ? (() => { try { return geoZProjektu(projRys, project.active); } catch (er) { return null; } })() : null;
           const w = widokM === "iso" && !zCiagow ? "3d" : widokM;
+          /* wymiary z boku i z gory wg listy „Wymiary” (audyt GPT N241: przy „żadne” z przodu ich nie bylo, a z gory i z boku
+             zostawaly); w prostej — jak dotad */
+          const wymTu = (...k) => tryb !== "szczegolowa" || (wymiaryRys && k.some((x) => wym[x] !== false));
+          const wymGora = wymTu("szer", "zgory"), wymBok = wymTu("wys", "zgory", "blat");
+          /* „Ciąg górny” i „Ciąg dolny” wylaczone — rysunek pusty jak z przodu, bez zastepczego rzutu zaznaczonej szafki (audyt GPT N242) */
+          const bezZastepczej = !samaSzafka && wybrane.length > 0 && !rysowane.length;
+          const g0 = bezZastepczej ? null : geo0;
           /* szafki wolnostojace z zakresu („Wszystkie ciągi i szafki wolnostojące”, wolnostojaca zaznaczona) — z gory obok ciagow
              albo wszystkie razem, jak w widoku z przodu (audyt GPT N223: z gory zostawaly same ciagi / jedna zaznaczona szafka);
              z boku, 3D i 45° ich nie ma — mowimy to wprost */
@@ -28971,16 +29156,18 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             {zoomM.z > 1 && <style>{"[data-el=mak-widok-zoom] svg{max-height:none!important}"}</style>}{el}</div> : el);
           return (
             <div data-el="mak-widok-inny" data-widok={w}>
-              {w === "bok" && zoomuj(zCiagow ? <AssemblySideView project={projRys} runs={rysowane} showDims onPick={wybierz} zazn={zaznM ? project.active : null} agd={przel.agd !== false} />
-                : geo0 && <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims showHardware={false} odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} />)}
+              {w === "bok" && zoomuj(zCiagow ? <AssemblySideView project={projRys} runs={rysowane} showDims={wymBok} onPick={wybierz} zazn={zaznM ? project.active : null} agd={przel.agd !== false} />
+                : g0 && <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymBok} showHardware={false} odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} />)}
               {/* rzut z gory jako glowny widok (uzytkownik 2026-11-13: „w widoku z góry nie działa przesuwanie elementów np. płyty do
                   szafki obok”) — jak rzut nad widokiem z przodu (`mak-zgory`): przeciaganie plyty / zlewu / sprzetu na blacie, ramki,
                   znaczki szerokosci i glebokosci zaznaczonej szafki, wymiary zaznaczonego wyciecia */}
-              {w === "gora" && zoomuj(zCiagow ? <div data-el="mak-zgory"><AssemblyTopView project={projRys} runs={rysowane} showDims showShelves showHardware={false} onPick={wybierz} zazn={zaznM ? project.active : null} blatKryje={przel.blat !== false}
+              {w === "gora" && zoomuj(zCiagow ? <div data-el="mak-zgory"><AssemblyTopView project={projRys} runs={rysowane} showDims={wymGora} showShelves showHardware={false} onPick={wybierz} zazn={zaznM ? project.active : null} blatKryje={przel.blat !== false}
                 nakladka={nakladkaGora} wycZazn={akt === "dodaj" && dodajCo === "agd" && selAgd && selAgd.rodz === "wyc" ? selAgd : null} /></div>
-                : wolneTu.length ? null : geo0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims showShelves showHardware={false} />)}
+                : wolneTu.length ? null : g0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymGora} showShelves showHardware={false} />)}
               {w === "gora" && wolneZGory}
               {wolnePoza}
+              {bezZastepczej && !(w === "gora" && wolneTu.length) && <p className="py-6 text-center text-sm text-stone-500" data-el="mak-widok-pusty">
+                „Ciąg górny” i „Ciąg dolny” wyłączone — na rysunku nic nie ma. Włącz jeden z nich nad rysunkiem.</p>}
               {/* otwarte / zamkniete i kat otwarcia (uzytkownik 2026-11-12: „brak na rysunku otwarte, zamknięte i suwaka do otwierania”,
                   jak w trybie technicznym) — przycisk ten sam co przelacznik „Fronty” */}
               {(w === "3d" || w === "iso") && <div className="mb-1 flex flex-wrap items-center gap-2" data-el="mak-3d-otwarcie">
@@ -28990,7 +29177,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                   <span className="w-10 font-mono text-xs text-stone-500">{kat3d}°</span></label>}
               </div>}
               {w === "3d" && zoomuj(obracany(zCiagow ? <Assembly3D project={projRys} runs={rysowane} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d} rpOf={rpOf} agd={przel.agd !== false} />
-                : geo0 && <Scene3D cab={it0.cab} geo={geo0} mat={it0.mat} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d}
+                : g0 && <Scene3D cab={it0.cab} geo={geo0} mat={it0.mat} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d} agd={przel.agd !== false}
                   arm={(it0.cab.corner || {}).on ? (() => { try { return ramieSzafki(projRys, project.active); } catch (er) { return null; } })() : null} />))}
               {/* 45° — klik zaznacza szafke (uzytkownik 2026-11-12); 3D — obracanie, bez zaznaczania */}
               {w === "iso" && zoomuj(<Assembly3D project={projRys} runs={rysowane} open={widokRys === "open"} szuflady={widok === "open"} yaw={-Math.PI / 4} pitch={-0.45} angle={kat3d} rpOf={rpOf}
@@ -29418,10 +29605,20 @@ export default function App() {
     let nazwa = String(f.nazwa || "").trim();
     if (nazwa && inne.includes(nazwa)) { setFormPlyty({ ...f, blad: `Płyta „${nazwa}” już jest — nadaj inną nazwę.` }); return; }
     if (!nazwa) { nazwa = "Płyta własna"; for (let n = 2; inne.includes(nazwa); n++) nazwa = `Płyta własna ${n}`; }
+    /* wpisy spoza zakresu — blad przy polu zamiast cichego zamiennika (audyt GPT N263: arkusz 150 × 0 i grubosc −5 zapisywaly sie
+       jako 200 × 2070 × 1 mm); puste pole — wartosc typowa; cena pusta — z listy, 0 — jawne 0 zl (N262) */
+    const liczba = (v) => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(",", ".")));
+    const gr = liczba(f.grubosc), aw = liczba(f.w), ah = liczba(f.h), ce = liczba(f.cena);
+    const bledy = {};
+    if (gr !== null && !(gr >= 1 && gr <= 60)) bledy.grubosc = "grubość 1–60 mm";
+    if (aw !== null && !(aw >= 200 && aw <= 6000)) bledy.w = "długość arkusza 200–6000 mm";
+    if (ah !== null && !(ah >= 200 && ah <= 6000)) bledy.h = "szerokość arkusza 200–6000 mm";
+    if (ce !== null && !(ce >= 0 && Number.isFinite(ce))) bledy.cena = "cena 0 zł lub więcej (puste — cena z listy)";
+    if (Object.keys(bledy).length) { setFormPlyty({ ...f, bledyPol: bledy, blad: `Popraw: ${Object.values(bledy).join(", ")}.` }); return; }
     const pl = { id, nazwa, kolor: f.kolor || "#d8c3a0",
-      grubosc: Math.max(1, Math.round(Number(f.grubosc) || 18)),
-      arkusz: { w: Math.max(200, Math.round(Number(f.w) || PLYTA_WLASNA_ARKUSZ.w)), h: Math.max(200, Math.round(Number(f.h) || PLYTA_WLASNA_ARKUSZ.h)) },
-      cena: Math.max(0, Number(f.cena) || 0) };
+      grubosc: Math.round(gr ?? 18),
+      arkusz: { w: Math.round(aw ?? PLYTA_WLASNA_ARKUSZ.w), h: Math.round(ah ?? PLYTA_WLASNA_ARKUSZ.h) },
+      cena: ce ?? 0, ...(ce !== null ? { cenaJawna: true } : {}) };
     // cena z wyceny wpisana pod stara nazwa plyty przechodzi pod jej identyfikator (zmiana nazwy nie zmienia ceny, N235)
     const stara = (project.plyty || []).find((q) => q.id === id);
     setProject((p) => ({ ...p,
@@ -30270,7 +30467,7 @@ export default function App() {
      bylyby dluzsze niz lico, ktore im zostaje. */
   const projLayoutGeo = useMemo(() => projectLayout(project), [project]);
   const geo = useMemo(
-    () => computeGeo(cabDoGeo(project, project.items[project.active]), mat, armCtxOf(projLayoutGeo, project.active)),
+    () => computeGeo(cabDoGeo(project, project.items[project.active]), matZKawalkami(project, mat), armCtxOf(projLayoutGeo, project.active)),
     [project, mat, projLayoutGeo]
   );
 
@@ -30847,10 +31044,12 @@ export default function App() {
         const polowa = (W, pb, name) => { const cab = { ...JSON.parse(JSON.stringify(it.cab)), W, name, przesuwne: { ...it.cab.przesuwne, n: null, odsun: null, podwBoki: pb } };
           const x = { ...it, cab }; let geo; try { geo = computeGeo(cabDoGeo({ ...p, items: p.items.map((q, k) => (k === i ? x : q)) }, x), x.mat); } catch (e) { return x; }
           const t = Math.round(Number(((x.mat || {}).board || {}).thickness) || 18), sw = przesuwneKolumny(cab, geo, t); if (!sw) return x;
-          cab.levels = (cab.levels || []).map((lv) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
+          /* nowy obiekt szafki, nie zmiana `cab.levels` w miejscu: bryla tego obiektu jest juz zapamietana (8 kolumn), a surowe
+             mialy 4 — karta czytala kolumne, ktorej nie ma, i ekran byl pusty (audyt GPT N265) */
+          const levels = (cab.levels || []).map((lv) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
             while (cols.length < sw.length) cols.push(JSON.parse(JSON.stringify(cols[cols.length - 1])));
             return { ...lv, cols: cols.map((c, k) => ({ ...c, w: sw[k] })) }; });
-          return x; };
+          return { ...x, cab: { ...cab, levels } }; };
         const zajete = new Set(p.items.map((q) => (q.cab.name || "").trim())), baza = (it.cab.name || "Szafa").trim();
         let k = 2; while (zajete.has(`${baza} ${k}`)) k++;
         const a = polowa(W1, { L: !!PB.L, R: false }, it.cab.name), b = polowa(W2, { L: false, R: !!PB.R }, `${baza} ${k}`);
@@ -30880,6 +31079,18 @@ export default function App() {
       const n = Math.max(2, Math.min(6, Math.round(Number(action.split(":")[1]) || 2)));
       setProject((p) => { const items = p.items.slice(), it = items[p.active]; if (!it) return p;
         items[p.active] = { ...it, cab: { ...it.cab, przesuwne: { ...(it.cab.przesuwne || {}), on: true, n } } }; return { ...p, items }; });
+      return;
+    }
+    if (action.startsWith("przegrodycof:")) {
+      // „przegrodycof:<mm>” — cofniecie przegrod pionowych od frontu (N253: za duze dawalo przegrode o ujemnej glebokosci)
+      const mm = Math.max(0, Math.round(Number(action.split(":")[1]) || 0));
+      setProject((p) => {
+        const items = p.items.slice();
+        const it = items[p.active];
+        if (!it) return p;
+        items[p.active] = { ...it, cab: { ...it.cab, przegrodyCof: mm } };
+        return { ...p, items };
+      });
       return;
     }
     if (action.startsWith("polkicof:")) {
@@ -32405,6 +32616,7 @@ export default function App() {
           g2.from.set(cabName, (g2.from.get(cabName) || 0) + p.qty);
         } else {
           map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m.plyta ? m : null, arkuszM: m.arkusz || null,
+            gr: Math.round(Number(m.thickness) || 18),
             kornerDom: kornerDomyslne(m, p.matKey),
             ...(p.matKey === "worktop" ? { arkusz: arkuszBlatu(p, part.mat) } : {}),
             from: new Map([[cabName, p.qty]]),
@@ -32578,17 +32790,22 @@ export default function App() {
 
   /* Obrzeze 22 × 2 mm idzie na plyte; krawedzie blatu roboczego (38 mm) liczymy
      osobno — tasma 22 mm sie na nie nie nadaje (audyt wyceny 2026-09-28). */
-  const krawedzieMb = (lista, blat) => {
+  /* obrzeze 22 × 2 mm pasuje do plyty do OBRZEZE_22_MAX mm; grubsza (np. wlasna 25 mm) — osobna pozycja z szersza tasma (audyt GPT
+     N261: cala okleina szla jako 22 × 2, takze do plyty 25). `gr`: null — wszystkie, liczba — tylko ta grubosc. */
+  // grubosc plyty wiersza: zbiorcza lista ma `gr`, lista szafki — z materialu aktywnej szafki (albo plyty formatki)
+  const grOf = (p) => p.gr || Math.round(Number(((p.zPlyty || (mat || {})[p.matKey]) || {}).thickness) || 18);
+  const krawedzieMb = (lista, blat, gr = null) => {
     let mm = 0;
     lista.forEach((p) => {
       if ((p.matKey === "worktop") !== blat) return;
+      if (gr != null && grOf(p) !== gr) return;
       const e = p.edges;
       mm += p.qty * ((e.a1 ? p.a : 0) + (e.a2 ? p.a : 0) + (e.b1 ? p.b : 0) + (e.b2 ? p.b : 0));
     });
     return mm / 1000;
   };
   // ile bokow formatek idzie przez oklejarke — do kazdego OBRZEZE_ZAPAS okleiny
-  const krawedzieBoki = (lista, blat) => lista.reduce((n, p) => ((p.matKey === "worktop") !== blat ? n
+  const krawedzieBoki = (lista, blat, gr = null) => lista.reduce((n, p) => ((p.matKey === "worktop") !== blat || (gr != null && grOf(p) !== gr) ? n
     : n + p.qty * ["a1", "a2", "b1", "b2"].filter((k) => p.edges[k]).length), 0);
   const projectEdgeMb = useMemo(() => krawedzieMb(projectCutList, false), [projectCutList]);
   const projectEdgeBlatMb = useMemo(() => krawedzieMb(projectCutList, true), [projectCutList]);
@@ -32622,7 +32839,7 @@ export default function App() {
     if (!info) return 0;
     // wlasna plyta — cena za arkusz wpisana przy niej
     const pl = plytaWlasna(project, info.plyta);
-    if (pl && Number(pl.cena) > 0) return Number(pl.cena);
+    if (pl && (pl.cenaJawna || Number(pl.cena) > 0)) return Math.max(0, Number(pl.cena) || 0);
     if (info.key === "back") return DEFAULT_PRICES.hdf;
     /* blat roboczy ma cene za arkusz, taka sama niezaleznie od koloru — format
        z etykiety grupy rozkroju, nie z materialu aktywnej szafki (audyt GPT N4) */
@@ -32660,9 +32877,18 @@ export default function App() {
        (uzytkownik 2026-09-29). */
     const zZapasem = (mb, boki) => Math.round(mb * 1000 + boki * OBRZEZE_ZAPAS) / 1000;
     const zapasOpis = (boki) => `${boki} ${boki === 1 ? "bok" : boki % 10 >= 2 && boki % 10 <= 4 && (boki % 100 < 10 || boki % 100 >= 20) ? "boki" : "boków"}`;
+    // plyty grubsze niz OBRZEZE_22_MAX — osobne pozycje (szersza tasma), reszta 22 × 2 (N261)
+    const grubsze = [...new Set(lakierLista.filter((p) => p.matKey !== "worktop" && grOf(p) > OBRZEZE_22_MAX
+      && ["a1", "a2", "b1", "b2"].some((k) => (p.edges || {})[k])).map((p) => grOf(p)))].sort((a, b) => a - b);
+    const grubMb = grubsze.map((gr) => ({ gr, mb: krawedzieMb(lakierLista, false, gr), boki: krawedzieBoki(lakierLista, false, gr) }));
+    const mb22 = Math.max(0, projectEdgeMb - grubMb.reduce((a, q) => a + q.mb, 0)), boki22 = Math.max(0, projectEdgeBoki - grubMb.reduce((a, q) => a + q.boki, 0));
     add({ key: "obrzeze", label: "Obrzeże 22 × 2 mm",
-      spec: `materiał do 1 mm: ${qtyFmt(projectEdgeMb)} mb krawędzi + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok (${zapasOpis(projectEdgeBoki)})`,
-      qty: zZapasem(projectEdgeMb, projectEdgeBoki), unit: "mb", def: DEFAULT_PRICES.obrzeze });
+      spec: `materiał do 1 mm: ${qtyFmt(mb22)} mb krawędzi + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok (${zapasOpis(boki22)})`
+        + (grubsze.length ? ` — płyty do ${OBRZEZE_22_MAX} mm` : ""),
+      qty: zZapasem(mb22, boki22), unit: "mb", def: DEFAULT_PRICES.obrzeze });
+    grubMb.forEach(({ gr, mb, boki }) => add({ key: `obrzeze:${gr}`, label: `Obrzeże do płyty ${fmt(gr)} mm`,
+      spec: `taśma szersza niż płyta (22 mm nie zakryje ${fmt(gr)} mm) — sprawdź szerokość i cenę w cenniku; do 1 mm: ${qtyFmt(mb)} mb + ${OBRZEZE_ZAPAS / 10} cm na każdy bok (${zapasOpis(boki)})`,
+      qty: zZapasem(mb, boki), unit: "mb", def: DEFAULT_PRICES.obrzeze }));
     /* Konce blatu roboczego: obrzeze szersze od blatu (38 → 43 mm) i osobna
        usluga oklejania PCV > 23 mm, tez za kazdy rozpoczety metr. */
     if (projectEdgeBlatMb > 0) {
@@ -33093,8 +33319,9 @@ export default function App() {
                         onChange={(ev) => setExtraPart(i, { b: ev.target.value === "" ? null : Number(ev.target.value) })}
                         className="w-20 rounded border border-stone-300 bg-white px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none" />
                       <span className="text-stone-500">szt.</span>
-                      <input type="number" min={1} step={1} value={e.qty ?? 1}
-                        onChange={(ev) => setExtraPart(i, { qty: Math.max(1, Number(ev.target.value) || 1) })}
+                      {/* sztuki tylko calkowite — „1,5” zostawalo w polu, a zamowienie liczylo 2 (audyt GPT N254) */}
+                      <input type="number" min={1} step={1} value={e.qty ?? 1} data-el="dodatkowa-szt"
+                        onChange={(ev) => setExtraPart(i, { qty: Math.max(1, Math.round(Number(ev.target.value)) || 1) })}
                         className="w-14 rounded border border-stone-300 bg-white px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none" />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
@@ -33503,9 +33730,24 @@ export default function App() {
                 </tbody>
               </table>
             </div>
+            {/* formatki, ktorych rozkroj nie ulozyl (wieksze niz arkusz) — nie ma na nie arkuszy, wiec kwota jest za niska; mowimy to
+                przy „Razem” (audyt GPT N264: 549,07 zl bez slowa, po powiekszeniu arkusza 1111,73) */}
+            {(() => {
+              const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
+              const pom = planW ? planW.groups.filter((g) => (g.rejected || []).length) : [];
+              if (!pom.length) return null;
+              return (
+                <div data-el="wycena-niepelna" role="alert" className="mb-2 rounded border border-red-300 bg-red-50 px-2 py-1.5 text-xs text-red-800">
+                  <b>Wycena niepełna.</b> Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
+                  {pom.map((g) => `${g.matLabel}: ${[...new Set(g.rejected.map((r) => `${r.name} ${fmt(r.w)} × ${fmt(r.h)} mm`))].join(", ")}`).join("; ")}.
+                  {" "}Zmień wymiar albo arkusz płyty (karta Rozkrój).
+                </div>
+              );
+            })()}
             <div className="flex items-baseline justify-between border-t border-stone-200 pt-3">
-              <span className="text-xs uppercase tracking-wider text-stone-500">Razem</span>
-              <span className="font-mono text-lg">{zl(qW.sum)} zł brutto</span>
+              <span className="text-xs uppercase tracking-wider text-stone-500">Razem{(() => { const planW = quoteSzafki ? planSzafki : autoAktualny ? autoPlan : null;
+                return planW && planW.groups.some((g) => (g.rejected || []).length) ? " (niepełne)" : ""; })()}</span>
+              <span className="font-mono text-lg" data-el="wycena-razem">{zl(qW.sum)} zł brutto</span>
             </div>
           </Card>
         </div>
@@ -34365,7 +34607,7 @@ export default function App() {
                           {cornerNode && cornerNode.arm ? "Odcinek tej ściany: " : ""}
                           {runPl.n === 1
                             ? <>{cornerNode && cornerNode.arm ? "jedna" : "Jedna"} formatka <span className="font-mono text-stone-700">{fmt(runPl.total)} × {fmt(runPl.h)} mm</span>, oklejona od dołu i na obu końcach.</>
-                            : <>{runPl.n} części po <span className="font-mono text-stone-700">{listPl(runPl.lens.map(fmt))} mm</span>, cięte na styku korpusów i oklejone także na łączeniu.</>}
+                            : <>{runPl.n} części po <span className="font-mono text-stone-700">{listPl(runPl.lens.map(fmt))} mm</span>, cięte {opisCiec(runPl).gdzie}, {opisCiec(runPl).lacz}.</>}
                           {(runPl.luki || []).length > 0 && (
                             <> Przerwa pod sprzętem na podłodze (lodówka / zmywarka wolnostojąca): {listPl(runPl.luki.map(([l0, l1]) => `${fmt(l0)}–${fmt(l1)} mm`))} od lewego końca ciągu.</>
                           )}
@@ -34469,7 +34711,7 @@ export default function App() {
                           {rogi.length ? "Odcinek tej ściany: " : ""}
                           {runTp.n === 1
                             ? <>jedna formatka <span className="font-mono text-stone-700">{fmt(runTp.total)} × {fmt(runTp.depth)} mm</span>.</>
-                            : <>{runTp.n} części po <span className="font-mono text-stone-700">{listPl(runTp.lens.map(fmt))} mm</span>, cięte na styku korpusów i oklejone także na łączeniu.</>}
+                            : <>{runTp.n} części po <span className="font-mono text-stone-700">{listPl(runTp.lens.map(fmt))} mm</span>, cięte {opisCiec(runTp).gdzie}, {opisCiec(runTp).lacz}.</>}
                           {rogi.map((o) => (
                             <span key={o.r.id}>
                               {" "}W narożniku dochodzi odcinek ciągu „{o.r.name}" —{" "}
@@ -34482,7 +34724,7 @@ export default function App() {
                       </Field>
                     );
                   })()}
-                  <SplitPicker label="Podział blatu" what="blat" s={runTp}
+                  <SplitPicker label="Podział blatu" what="blat" s={runTp} lokalne
                     onToggle={(j) => toggleCut(runInfo.run.id, "topCuts", runTop, j)}
                     onWlasne={(v) => setRun(runInfo.run.id, { topCutsWlasne: v })}
                     onAuto={() => setRun(runInfo.run.id, { topCuts: null, topCutsWlasne: [] })} />
@@ -34834,7 +35076,7 @@ export default function App() {
                 hint={cab.frontMode === "inset"
                   ? `Drzwi wewnątrz — półka jest już krótsza o ${fmt(geo.tf + 5)} mm.`
                   : "Drzwi na korpusie — półka na pełną głębokość."}>
-                <Num value={cab.shelfExtraSetback || 0} onChange={(v) => set({ shelfExtraSetback: v })} />
+                <Num value={cab.shelfExtraSetback || 0} onChange={(v) => set({ shelfExtraSetback: Math.max(0, Number(v) || 0) })} />
               </Field>
               {/* cofniecie przegrod pionowych (uzytkownik 2026-11-22) — glebokosc przegrod; o grubosc frontu: fronty szuflad przed przegroda */}
               <Field label="Cofnięcie przegród pionowych od frontu"
@@ -35166,7 +35408,9 @@ export default function App() {
 
                 <div className="space-y-2 pl-2 border-l-2 border-stone-100">
                   {lv.cols.map((c) => {
-                    const rawCol = cab.levels[lv.i].cols[c.j];
+                    const rawCol = ((cab.levels[lv.i] || {}).cols || [])[c.j];
+                    // bryla niezgodna z zapisem (np. stara z pamieci) — bez tej kolumny zamiast pustego ekranu (N265)
+                    if (!rawCol) return null;
                     const nS = (rawCol.shelfTargets || [null]).length - 1;
                     return (
                       <div key={c.j} className="rounded bg-stone-50 p-2 space-y-2">
@@ -36369,7 +36613,7 @@ export default function App() {
                         <span key={pl.id} data-el="plyta-wlasna"
                           className={"flex items-center gap-1 rounded border px-1 py-0.5 " + (mat[k].plyta === pl.id ? "border-teal-700 ring-1 ring-teal-700" : "border-dashed border-stone-400")}>
                           <button onClick={() => { setMat({ ...mat, [k]: matZPlyty(pl, mat[k]) }); setZmianaKoloru({ idx: project.active, k }); }}
-                            title={`${pl.nazwa} — ${pl.grubosc} mm, arkusz ${pl.arkusz.w} × ${pl.arkusz.h} mm${pl.cena ? `, ${pl.cena} zł brutto za arkusz` : ""}`}
+                            title={`${pl.nazwa} — ${pl.grubosc} mm, arkusz ${pl.arkusz.w} × ${pl.arkusz.h} mm${pl.cenaJawna || Number(pl.cena) > 0 ? `, ${pl.cena} zł brutto za arkusz` : ""}`}
                             className="flex items-center gap-1">
                             <span className="relative h-5 w-5 rounded-sm border border-stone-400" style={{ background: pl.kolor }}>
                               <span className="absolute -right-1.5 -top-1.5 rounded-full bg-teal-700 px-[3px] text-[8px] font-bold leading-3 text-white">W</span>
@@ -36377,7 +36621,7 @@ export default function App() {
                             <span className="text-[11px] text-stone-700">{pl.nazwa}</span>
                             <span className="font-mono text-[10px] text-stone-400">{pl.grubosc} · {pl.arkusz.w}×{pl.arkusz.h}</span>
                           </button>
-                          <button onClick={() => setFormPlyty({ k, id: pl.id, nazwa: pl.nazwa, kolor: pl.kolor, grubosc: pl.grubosc, w: pl.arkusz.w, h: pl.arkusz.h, cena: pl.cena || "" })}
+                          <button onClick={() => setFormPlyty({ k, id: pl.id, nazwa: pl.nazwa, kolor: pl.kolor, grubosc: pl.grubosc, w: pl.arkusz.w, h: pl.arkusz.h, cena: pl.cenaJawna || Number(pl.cena) > 0 ? pl.cena : "" })}
                             title="Zmień tę płytę (we wszystkich szafkach)" className="px-0.5 text-[11px] text-teal-700 hover:underline">✎</button>
                           <button onClick={() => usunPlyte(pl.id)} title="Usuń z listy własnych płyt — szafki zostają z jej nazwą i kolorem"
                             className="px-0.5 text-[11px] text-stone-400 hover:text-red-700">×</button>
@@ -36391,8 +36635,9 @@ export default function App() {
                   const pole = (nazwa, klucz, typ = "number", szer = "w-full") => (
                     <label className="flex flex-col gap-0.5">
                       <span className="text-[11px] text-stone-500">{nazwa}</span>
-                      <input type={typ} value={f[klucz] ?? ""} onChange={(e) => setFormPlyty({ ...f, [klucz]: e.target.value, blad: null })}
-                        className={szer + " rounded border border-stone-300 bg-white px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none"} />
+                      <input type={typ} value={f[klucz] ?? ""} data-pole={klucz} aria-invalid={!!(f.bledyPol || {})[klucz]}
+                        onChange={(e) => setFormPlyty({ ...f, [klucz]: e.target.value, blad: null, bledyPol: { ...(f.bledyPol || {}), [klucz]: null } })}
+                        className={szer + ` rounded border ${(f.bledyPol || {})[klucz] ? "border-red-500" : "border-stone-300"} bg-white px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none`} />
                     </label>
                   );
                   return (

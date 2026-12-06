@@ -36,7 +36,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
-  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs'];
+  'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs', 'arkuszKatalogowy', 'arkuszWlasnej', 'matZKawalkami', 'uwagiRozkroju', 'splitMsgs', 'opisCiec', 'packSheets'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
 const m = { exports: {} };
@@ -2396,6 +2396,72 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
       ok(`N228: ${co}, półka 90 mm — „zamieniają się kolejnością”`, !!m90 && /zamieniają się kolejnością/.test(m90.text), m90 ? m90.text.slice(0, 160) : '(brak)');
       ok(`N228: ${co}, półka 260 mm (cofnięcie 300) — bez tego błędu`, !g28(moc, 300).msgs.some((x) => /z każdej strony \(/.test(x.text)));
     }
+  }
+  // N246–N253 (audyt GPT po N240): geometria i montaz
+  {
+    const drzwi1 = (o = {}) => ({ kind: 'doors', doors: 1, w: null, shelfTargets: [86, null], ...o });
+    const zaw = (cof) => geo({ name: 'Z', W: 580, H: 720, D: 560, shelfExtraSetback: cof, levels: [{ h: null, cols: [drzwi1()] }] });
+    const przes = (g) => g.msgs.some((m) => /zawias przesunięty|nachodzi na/.test(m.text));
+    ok('N246: półka cofnięta o 150 — zawias nie omija jej (bez „przesunięty”), bez cofnięcia — omija', !przes(zaw(150)) && przes(zaw(0)), JSON.stringify(zaw(150).msgs.map((m) => m.text.slice(0, 80))));
+    const g47 = geo({ name: 'N', W: 580, H: 60, D: 560, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] });
+    const d47 = (g47.doors || []).find((d) => d.type !== 'drawer') || {};
+    ok('N247: front 54 mm — błąd „nie ma go gdzie przykręcić”, 0 zawiasów, bez zawiasów w okuciach', g47.msgs.some((m) => m.level === 'error' && /nie ma go gdzie przykręcić/.test(m.text)) && d47.hinges === 0
+      && !(g47.hardware || []).some((h) => /awias/.test(h.name)), JSON.stringify({ h: d47.h, hinges: d47.hinges, hw: (g47.hardware || []).map((h) => h.name).filter((n) => /awias/.test(n)) }));
+    const g48 = geo({ name: 'C', W: 580, H: 720, D: 560, shelfExtraSetback: -40, levels: [{ h: null, cols: [drzwi1({ shelfTargets: [null, null] })] }] });
+    const p48 = (g48.panels || []).filter((p) => /^Półka/.test(p.name));
+    ok('N248: cofnięcie −40 — błąd z „polkicof:0”, półka nie głębsza niż przy 0', g48.msgs.some((m) => m.level === 'error' && /\|polkicof:0$/.test(m.text))
+      && p48.every((p) => Math.max(p.a, p.b) <= 580), JSON.stringify(p48.map((p) => [p.a, p.b])));
+    const klapa = (W) => geo({ name: 'K', W, H: 420, D: 560, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, klapa: 'gora', w: null, shelfTargets: [] }] }] });
+    const k180 = (klapa(180).doors || []).find((d) => d.type === 'klapa') || {};
+    const k90 = klapa(90);
+    const xs = (k180.klapaZawiasy || []).map((x) => Math.round(x - k180.x));
+    ok('N249: klapa 180 — osie zawiasów ≥ 55 mm od siebie i na płycie, bez błędu', xs.length === 2 && xs[1] - xs[0] >= 55 && xs.every((x) => x > 0 && x < (k180.w || 0))
+      && !klapa(180).msgs.some((m) => /za wąska na/.test(m.text)), JSON.stringify(xs));
+    ok('N249: klapa 90 (front 54) — błąd „za wąska na 2 zawiasy”', k90.msgs.some((m) => m.level === 'error' && /za wąska na 2 zawiasy/.test(m.text)), JSON.stringify(k90.msgs.map((m) => m.text.slice(0, 90))));
+    const g50 = geo({ name: 'P', W: 1100, H: 420, D: 560, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, klapa: 'gora', w: null, shelfTargets: [], noDiv: true, podnosnikIle: 1, podnosnikStrona: 'right' }, { kind: 'open', w: null, shelfTargets: [] }] }] });
+    ok('N250: podnośnik po stronie bez przegrody — uwaga z przyciskiem i wiercenie na lewym boku', g50.msgs.some((m) => /nie ma przegrody \(przelot\)/.test(m.text))
+      || g50.msgs.some((m) => /podnośnik/.test(m.text) && /przelot/.test(m.text)), JSON.stringify(g50.msgs.filter((m) => /podnośnik|przelot/.test(m.text)).map((m) => m.text.slice(0, 140))));
+    const g51 = geo({ name: 'R', W: 580, H: 720, D: 560, levels: [{ h: null, cols: [{ kind: 'doors', doors: 0, w: null, shelfTargets: [40, null], drazki: [0] }] }] });
+    const rozety = (g51.drillPlan || []).flatMap((e) => e.rows.filter((r) => /rura/.test(r.kind)));
+    ok('N251: światło 40 z rurą — błąd „nie da się tu zamontować”, bez rozet w planie i bez rury w okuciach', g51.msgs.some((m) => m.level === 'error' && /Rury nie da się tu zamontować/.test(m.text))
+      && rozety.length === 0 && !(g51.hardware || []).some((h) => /rura|Rura|Rozeta/.test(h.name)), JSON.stringify({ rozety: rozety.length, hw: (g51.hardware || []).map((h) => h.name).filter((n) => /ur|ozet/.test(n)) }));
+    const g52 = geo({ name: 'S', W: 2150, H: 2000, D: 560, joints: { topL: 'none', topR: 'none' }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 0, w: null, shelfTargets: [null], drazki: [0], drazekPodpora: true, rails: [{ orient: 'front', pos: 'top', fromBack: true, h: 100 }] }] }] });
+    const wp = (g52.drillPlan || []).filter((e) => e.rows.some((r) => /WP-10/.test(r.kind)));
+    ok('N252: bez wieńca, wzmocnienie tylko z tyłu — błąd o podporze, bez wiercenia i bez WP-10 w okuciach', g52.msgs.some((m) => m.level === 'error' && /nie ma płyty nad sobą/.test(m.text))
+      && wp.length === 0 && !(g52.hardware || []).some((h) => /WP-10/.test(h.name)), JSON.stringify({ wp: wp.map((e) => e.panel), hw: (g52.hardware || []).map((h) => h.name).filter((n) => /WP/.test(n)) }));
+    const g53 = geo({ name: 'Q', W: 580, H: 720, D: 560, przegrodyCof: 600, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }, { kind: 'open', w: null, shelfTargets: [] }] }] });
+    ok('N253: cofnięcie przegród 600 — błąd z przyciskiem, przegroda poza formatkami', g53.msgs.some((m) => m.level === 'error' && /\|przegrodycof:\d+$/.test(m.text))
+      && !(g53.panels || []).some((p) => /Przegroda/.test(p.name) && !(p.a > 0 && p.b > 0)), JSON.stringify((g53.panels || []).filter((p) => /Przegroda/.test(p.name)).map((p) => [p.a, p.b])));
+  }
+  // N254–N260 (audyt GPT po N240): formatki i rozkroj
+  {
+    const m54 = G.migrateCab({ name: 'D', W: 600, H: 720, D: 560, extraParts: [{ id: 'd1', name: 'W', a: 710, b: 75, qty: 1.5 }] }, M0);
+    ok('N254: stara ilość 1,5 wczytana jako 2 (jak w zamówieniu)', m54.extraParts[0].qty === 2, String(m54.extraParts[0].qty));
+    const lak = { ...M0 };
+    const cab55 = (nazwa) => G.migrateCab({ name: 'L', W: 600, H: 720, D: 560, lakier: { fronty: true, kolor: 'RAL 9003', hex: '#f4f4f4' },
+      extraParts: [{ id: 'd1', name: nazwa, a: 710, b: 75, qty: 1, matKey: 'board' }] }, lak);
+    const gr = (nazwa) => { const g = G.computeGeo(cab55(nazwa), lak); const p = G.zLakierem(cab55(nazwa), lak, g.panels).find((q) => q.klucz === '#dodatkowa:d1'); return p ? G.jestLakier(p) : null; };
+    ok('N255: „Wkładka zapasowa” i „Front zapasowy” z płyty korpusu — obie bez lakieru', gr('Wkładka zapasowa') === false && gr('Front zapasowy') === false, JSON.stringify([gr('Wkładka zapasowa'), gr('Front zapasowy')]));
+    const s57 = { total: 1200, n: 2, lens: [400, 800], cuts: [], wlasne: [400], auto: false, max: 4100, noFit: false, tooLong: 0 };
+    const t57 = (G.splitMsgs('Blat', 'blatu', s57, 'x')[0] || {}).text || '';
+    ok('N257: ręczne cięcie blatu — „w miejscu własnego cięcia”, złącze bez okleiny, bez „na styku korpusów”', /własnego cięcia \(400 mm od lewej\)/.test(t57) && /złączem do blatów, bez okleiny/.test(t57) && !/na styku korpusów/.test(t57), t57);
+    const hdf = { name: 'HDF', thickness: 3, color: '#d8c3a0' };
+    const ak = G.arkuszWlasnej({ korner: {} }, hdf);
+    ok('N258: HDF Dąb Sonoma — arkusz z katalogu 2850 × 2070 (zakup), użytek po okrawaniu', ak.sheet && ak.sheet.zakup.w === 2850 && ak.sheet.zakup.h === 2070, JSON.stringify(ak));
+    ok('N258: inny kod Kornera wpisany przy tej płycie — rozmiar ogólny', !G.arkuszWlasnej({ korner: { [G.tozsamoscPlyty(hdf)]: { kod: 'INNY123' } } }, hdf).sheet);
+    const g58 = geo({ name: 'H', W: 580, H: 2800, D: 400, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }] }] }, { ...M0, back: { ...M0.back, color: '#d8c3a0', thickness: 3 } });
+    ok('N258: plecy 578 × 2798 z HDF Sonoma — bez błędu „nie mieści się na arkuszu”', !g58.msgs.some((m) => /Plecy.*nie mieści się na arkuszu/.test(m.text)), JSON.stringify(g58.msgs.filter((m) => /arkusz/.test(m.text)).map((m) => m.text.slice(0, 100))));
+    const ark = { w: 4100, h: 600 }, sh = (ps) => ({ parts: ps.map((w) => ({ w, h: 600 })) });
+    const u59 = G.uwagiRozkroju({ arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2800]), sh([2800]), sh([2700])] });
+    ok('N259: 2800 + 2800 + 2700 — bez obietnicy „nie trzeba kupować kolejnego blatu”', !u59.some((t) => /kolejnego blatu/.test(t)), JSON.stringify(u59));
+    const u59b = G.uwagiRozkroju({ arkusz: ark, sheetW: 4100, sheetH: 600, sheets: [sh([2000, 2000]), sh([150])] });
+    ok('N259: 2000 + 2000 + 150 — podpowiedź ze skróceniem, które naprawdę wchodzi', u59b.some((t) => /kolejnego blatu/.test(t)), JSON.stringify(u59b));
+    const pl60 = { id: 'pw1', nazwa: 'Mała', grubosc: 18, kolor: '#998877', arkusz: { w: 600, h: 500 } };
+    const mat60 = { ...M0, board: { ...M0.board, name: 'Mała', color: '#998877', decor: 'Mała', plyta: 'pw1', arkusz: { w: 600, h: 500 } } };
+    const P60 = { plyty: [pl60], resztki: [{ id: 'r1', matLabel: 'Mała', matId: G.tozsamoscPlyty(mat60.board), w: 1700, h: 1600, qty: 1 }] };
+    const g60 = G.computeGeo(G.migrateCab({ name: 'K', W: 580, H: 720, D: 560, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }] }] }, mat60), G.matZKawalkami(P60, mat60));
+    ok('N260: boki 720 × 560 na kawałku 1700 × 1600 — informacja zamiast błędu', !g60.msgs.some((m) => m.level === 'error' && /Bok.*nie mieści się na arkuszu/.test(m.text))
+      && g60.msgs.some((m) => m.level === 'info' && /własnym kawałku 1700 × 1600/.test(m.text)), JSON.stringify(g60.msgs.filter((m) => /arkusz/.test(m.text)).map((m) => m.level + ' ' + m.text.slice(0, 90))));
   }
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));
