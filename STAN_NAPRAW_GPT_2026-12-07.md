@@ -91,3 +91,11 @@ Te same 31 pakietów, ta sama migawka i maszyna, kolejność 12 → 15 → 15 �
 ### Po PR #47: wycięcie blatu w CSV i PDF
 
 Na `8ca1792` powtórzono w obu wersjach: ten sam blat z dodanym wycięciem pod płytę `560 × 490 mm` i bez wycięcia. Zamawiana formatka, liczba sztuk, obrzeża i pozostałe pola CSV są identyczne; wiersz nie dodaje operacji CNC. Zmieniają się jednak kolumna Opis i Info2, która nadal zawiera tekst „Blat ciągu - wycięcie pod płytę 560 x 490”. W raporcie PDF wzmianka pojawia się tylko dla projektu z wycięciem. Jeśli reguła ma brzmieć „wycięcia tylko w PDF”, propozycja: usunąć dopisek tylko przy składaniu opisu CSV dla Kornera; zostawić wymiary wycięcia w PDF i ostrzeżenie w panelu eksportu. Test porównawczy powinien sprawdzić wtedy identyczne wiersze CSV dla obu projektów i różnicę w PDF. To sugestia, nie wdrożona poprawka.
+
+### Pełna regresja wersji wdrożonej po PR #47
+
+7 grudnia 2026, `main` **`8ca17925a64db6dd58225fb4bf399e0c29e25788`**: **221/221 pakietów OK**, 6 707 wpisów OK, bez niezaliczonego pakietu i bez powtórek po błędach. W tym 317 układów macierzy szuflad, 66 losowych kroków edycji i 84 kontrole czytelności wydruku A4. Dodatkowo 7 powtórek na artefakcie: 250 wpisów OK. Dwa testy celowane, stała cena formatowania (N237) i dodawanie własnej płyty poza paletą Kornera, zaliczone w obu wersjach: 23/23 i 9/9 na wersję.
+
+[Wdrożenie Pages](https://github.com/darekn95/mebloprojekt/actions/runs/47813226788) zakończyło się pomyślnie. Plik pobrany z [publicznej strony](https://darekn95.github.io/mebloprojekt/) był bajtowo identyczny z `standalone.html` z commita oraz odtworzonym plikiem z generatora przy użyciu przypiętego Babel 8.1.1. W publicznej stronie w Chrome sprawdzono przełączanie trybów Makieta prosta, Makieta szczegółowa i Techniczny oraz obecność rysunków. Pełny przebieg automatyczny uruchomiono lokalnie na kopii opublikowanego pliku (z lokalnymi bibliotekami), z dodatkiem testów repozytorium wskazujących bezpośrednio na artefakt lub sprawdzających funkcje poza interfejsem. To nie jest 221 testów wykonanych przez sieć na stronie publicznej ani osobne odtworzenie każdego numeru z całej historii zgłoszeń.
+
+Osobne ustalenie poza wynikiem automatu: CSV nadal opisuje wycięcie w polach opisowych; nie dodaje operacji CNC. Sugestia powyżej. Nie zmieniano `main` ani wdrożenia.
