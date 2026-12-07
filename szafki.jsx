@@ -18221,6 +18221,7 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
   const pole = (p, k, ph) => (
     <span className="inline-flex flex-col">
       <input data-el={`korner-${k}`} value={p[k]} placeholder={ph} spellCheck={false}
+        aria-label={`${k === "kod" ? "Symbol arkusza" : "Kod obrzeża"} — ${p.matName}`}
         onChange={(ev) => onKod(p.matId, { ...zapasowy(p), [k]: ev.target.value })}
         className={"w-40 max-w-full rounded border px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none "
           + (kornerKod(p[k]) || !p.plik ? "border-stone-300 bg-white" : "border-amber-400 bg-amber-50")} />
@@ -18263,7 +18264,7 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
                 <td className="py-1.5 pr-3">{p.okl ? pole(p, "obrzeze", "np. SIGOBRABS1260") : <span className="text-xs text-stone-400">bez okleiny</span>}</td>
                 <td className="py-1.5 text-xs">
                   <label className="inline-flex items-center gap-1.5">
-                    <input type="checkbox" data-el="korner-plik" checked={p.plik} onChange={(ev) => onKod(p.matId, { ...zapasowy(p), plik: ev.target.checked })} />
+                    <input type="checkbox" data-el="korner-plik" checked={p.plik} aria-label={`Eksportuj do Korner Go — ${p.matName}`} onChange={(ev) => onKod(p.matId, { ...zapasowy(p), plik: ev.target.checked })} />
                     {p.matKey === "worktop" && !p.plik ? "blat zamawiasz osobno" : ""}
                   </label>
                 </td>
@@ -30490,6 +30491,12 @@ export default function App() {
     }
   };
 
+  const [statusPliku, setStatusPliku] = useState(null);
+  const wynikZapisuPliku = (tekst) => {
+    setSaved(tekst);
+    // Ponowny zapis tego samego pliku też ma zmienić zawartość istniejącego regionu statusu.
+    setStatusPliku((p) => ({ tekst, numer: (p?.numer || 0) + 1 }));
+  };
   const exportProject = () => {
     const json = JSON.stringify(
       { wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active },
@@ -30508,7 +30515,7 @@ export default function App() {
     try { wRamce = window.top !== window.self; } catch (e) { wRamce = true; }
     if (wRamce) {
       setTransfer({ mode: "export", text: json });
-      setSaved("podgląd w ramce nie pobiera plików — skopiuj tekst projektu");
+      wynikZapisuPliku("podgląd w ramce nie pobiera plików — skopiuj tekst projektu");
       return;
     }
     try {
@@ -30520,11 +30527,11 @@ export default function App() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setSaved("zapisano plik " + base + ".json");
+      wynikZapisuPliku("zapisano plik " + base + ".json");
     } catch (e) {
       // gdy przegladarka blokuje pobieranie — pokaz tekst do skopiowania
       setTransfer({ mode: "export", text: json });
-      setSaved("skopiuj tekst projektu");
+      wynikZapisuPliku("nie udało się pobrać pliku — skopiuj tekst projektu");
     }
   };
 
@@ -30614,6 +30621,7 @@ export default function App() {
   const znacznik = useCallback((tekst, czyt, wProjekcie) => (
     <button onClick={() => oznaczPrzeczytane(tekst, !czyt, wProjekcie)}
       title={czyt ? "Oznacz jako nieprzeczytane" : "Oznacz jako przeczytane"}
+      aria-label={`${czyt ? "Oznacz jako nieprzeczytane" : "Oznacz jako przeczytane"}: ${podzielUwage(tekst)[0]}`}
       className={"mt-0.5 shrink-0 rounded border px-1 text-[10px] leading-4 "
         + (czyt ? "border-teal-600 bg-teal-700 text-white"
           : "border-stone-300 text-stone-400 hover:border-stone-500 hover:text-stone-600")}>
@@ -34196,7 +34204,10 @@ export default function App() {
                 className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${tryb === k ? "bg-teal-700 text-white" : "text-stone-600 hover:bg-stone-100"}`}>{l}</button>
             ))}
           </div>
-          <span className="font-mono text-xs text-stone-400">{saved}</span>
+          {saved !== statusPliku?.tekst && <span className="font-mono text-xs text-stone-400">{saved}</span>}
+          <span role="status" aria-atomic="true" className={saved === statusPliku?.tekst ? "font-mono text-xs text-stone-400" : "sr-only"}>
+            {statusPliku && saved === statusPliku.tekst && <span key={statusPliku.numer}>{statusPliku.tekst}</span>}
+          </span>
           {konfliktZapisu && (
             <span data-el="konflikt-zapisu" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
               ⚠ Projekt zmieniono w innej karcie przeglądarki — ostatnie zmiany z tej karty nie są zapisane.
@@ -37005,6 +37016,7 @@ export default function App() {
                     title="Kolor lustra jest stały" />
                 ) : (
                   <input type="color" value={mat[k].color}
+                    aria-label={`Kolor materiału — ${{ board: "korpus", front: "drzwi", shelf: "półki", back: "plecy" }[k]}`}
                     onChange={(e) => { setMat({ ...mat, [k]: { ...bezPlyty(mat[k]), color: e.target.value } }); setZmianaKoloru({ idx: project.active, k }); }}
                     className="h-9 w-11 cursor-pointer rounded border border-stone-300 bg-white" />
                 )}
