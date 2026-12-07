@@ -29,3 +29,11 @@ Osobny widok planu 2D dla wybranego pomieszczenia, model ścian niezależny od c
 - Interfejs graficzny, oparty na kafelkach podobnych do makiety. Jeden kafelek pokazuje całe pomieszczenie z góry; pozostałe reprezentują poszczególne ściany.
 - Nadaj ścianom nazwy „Ściana 1”, „Ściana 2” itd.; nazwę można zmienić, np. na „Ściana okienna”. Kliknięcie ściany na rzucie lub jej kafelka otwiera tę ścianę od przodu, z wymiarami.
 - Widok ściany służy do rozmieszczania i sprawdzania wysokości okien, otworów, wody, komina i przeszkód oraz do podglądu przypiętego ciągu mebli z przodu. Rzut z góry i widok od przodu korzystają z tych samych wymiarów i danych; zmiany są widoczne w obu.
+
+## Stan prototypu dla Claude’a
+
+Gotowy do obejrzenia na tej gałęzi: przycisk „Plan pomieszczenia”, kafelki, rzut 2D i elewacja wybranej, nazwanej ściany. Ściany można wymiarować, scalać obrys przez zamknięcie oraz dodawać odcinki z kątem lub przekątną. Okna odmierza się od lewej albo prawej oraz od parapetu albo sufitu; otwór drzwiowy jest jeden. Są też krótkie ścianki działowe, woda, okrągły lub prostokątny otwór kominowy / wentylacyjny i przeszkody. Istniejące ciągi można przypinać do ściany; w elewacji widać ich zarys i podział na szafki, a w rzucie ostrzeżenia o kolizji z wystającą przeszkodą. Rzut obrysu nie jest geometrią produkcyjną. Zmiany planu zapisują się w JSON-ie pomieszczenia i nie zmieniają wymiarów formatek.
+
+Sprawdzone: po **22 zaliczone próby** w lokalnym standalone i w artefakcie testowym (`testy/plan-pomieszczenia.mjs`). Obejmują m.in. projekt bez planu, obrys L ze skosem, pomiary od prawej i sufitu, osobną ściankę, okrągły otwór, nazwaną elewację z ciągiem, zapis i ponowne otwarcie. Nie jest to pełna regresja przed scaleniem.
+
+Na później: pełna wizualizacja (wygląd drzwi, dokładny model szafek), pozycjonowanie szafek wolnostojących i oddzielne przypinanie górnych ciągów. Podgląd 3D jest poglądowy. Nie scalano ani nie publikowano.
