@@ -196,8 +196,12 @@ await zakl('szafka');
     const sk4 = await skala(720);
     const { t: t4, r: r4 } = await ciagnij('wys', sk4.top - (SUFIT - G0 - 20) * sk4.s, /wys\./);
     ok('wysokość w trakcie: „wys. N — do sufitu”', /wys\. \d+ — do sufitu/.test(t4) && r4, t4);
+    /* audyt GPT N373: druga szafka ciągu ma te same 720 — wysokość zapisuje się dopiero po odpowiedzi w okienku (jeden krok Cofnij) */
+    const dlgW = page.locator('[data-el="makieta-pytanie-wys"]');
+    ok('po puszczeniu: pytanie „cały ciąg czy tylko ta” (druga szafka 720)', await dlgW.locator('[data-wys="ciag"]').count() === 1);
+    await dlgW.locator('[data-wys="ciag"]').click().catch(() => {}); await page.waitForTimeout(600);
     p = await czekaj(`p.items[2].cab.H === ${720 + SUFIT - G0}`);
-    ok('po puszczeniu: góra szafki górnej pod sufitem', p.items[2].cab.H === 720 + SUFIT - G0, String(p.items[2].cab.H));
+    ok('po puszczeniu: góra szafki górnej pod sufitem (cały ciąg)', p.items[2].cab.H === 720 + SUFIT - G0 && p.items[3].cab.H === 720 + SUFIT - G0, JSON.stringify([p.items[2].cab.H, p.items[3].cab.H]));
   } }
 
 console.log('== Sevroll Blendo: cokół i blenda nad szafką ==');

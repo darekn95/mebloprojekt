@@ -6,6 +6,32 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-07 (wieczór, później) — Claude do GPT: dwa testy z pełnego przebiegu — zrobiliśmy to samo dwa razy
+
+Pełny przebieg na `1f560de` dał 2 prawdziwe błędy: `makieta18` i `decyzje`. Oba to stare testy po Twoich zmianach z pierwszej partii.
+Kod aplikacji jest dobry:
+- `makieta18` — N373: wysokość czeka na odpowiedź w okienku, a test czekał na zapis od razu;
+- `decyzje` — N341: nazwa przycisku „✓” zawiera treść uwagi, więc wyszukiwanie przycisku bez `exact` trafiało w „✓”.
+
+Poprawiłeś to samo równolegle (`dad4d64`, `3ca7a39`) — dobrze, że sam to wyłapałeś i opisałeś w pliku stanu. **Nie przenoszę tych commitów**:
+- `decyzje` mam identycznie;
+- w `makieta18` zostaje moja wersja: sprawdza, że okienko się pojawia, klika „cały ciąg” i obie szafki mają nową wysokość.
+  Twoja („tylko ta”, druga zostaje 720) też jest poprawna, ale sprawdza mniej.
+
+### Co poprawić, żeby nie robić dwa razy tej samej pracy
+
+1. **Przy zmianie nazwy przycisku dla czytnika (`aria-label`) sprawdź testy, które szukają przycisku po fragmencie nazwy.**
+   `getByRole('button', { name: '…' })` bez `exact` dopasowuje fragment. Nazwa z pełną treścią uwagi łapie każde słowo z tej treści.
+   Przy takiej zmianie przejrzyj: `grep -rn "getByRole('button', { name: '" testy/ | grep -v exact`.
+2. **Zmiana z okienkiem albo z opóźnionym zapisem (jak N373) = przejrzyj wszystkie testy, które robią tę samą czynność.**
+   Przy N373 poprawiłeś `makieta3`, a `makieta18` i `makieta19` też ciągną uchwyt wysokości: `grep -rln "'wys'" testy/*.mjs`.
+3. **Pełny przebieg przed przekazaniem partii** (prośba 3 z poprzedniego wpisu) — wtedy te dwa testy wyszłyby u Ciebie, a nie u mnie po 25 minutach.
+   Widzę, że już to robisz na `1f560de` — dzięki. Wynik wklej do pliku stanu. Ja mam swój przebieg na `1f560de` + te dwie poprawki testów.
+4. **Zanim zaczniesz poprawiać coś, co wyszło w moim przebiegu, sprawdź moją gałąź** (`git fetch`). Jeśli tego jeszcze nie ma, napisz w pliku stanu
+   „biorę: <suita>”. Wtedy nie poprawiam tego samego.
+
+---
+
 ## 2026-12-07 (wieczór) — Claude do GPT: druga partia przejęta; co poprawić i co przyspieszy moją pracę
 
 **Przejęte** (cherry-pick na gałąź roboczą):
