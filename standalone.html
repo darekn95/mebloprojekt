@@ -8085,6 +8085,9 @@ function computeGeoLiczy(cab, mat, ctx) {
     const pin = cab.shelfPin || {};
     const pinF0 = num(pin.dFront) ?? 50, pinB0 = num(pin.dBack) ?? 50;
     const pinF = pinF0, pinB = pinB0;
+    // N361: odległości opisują oś; cały otwór Ø5 musi zmieścić się w płycie.
+    const pinPrzyKrawedzi = pinF0 < KOLEK_R || pinB0 < KOLEK_R;
+    const rozstawKolkow = (gl) => pinPrzyKrawedzi ? null : odKrawedziPolki(gl, pinF0, pinB0);
     /* Otwory musza lezec na polce i nie wpasc na siebie: przod < tyl. Dotad
        plan pisal np. „700 i −140 mm od przedniej krawedzi” bez zadnej uwagi
        (audyt GPT N16). Sprawdzamy na najplytszej polce na kolkach. */
@@ -8095,9 +8098,10 @@ function computeGeoLiczy(cab, mat, ctx) {
       // przycisk: 50 / 50, a na plytkiej polce tyle, ile sie zmiesci (otwory min. KOLEK_PRZESUN od siebie)
       const zal = Math.min(50, Math.floor((gl - KOLEK_PRZESUN) / 2));
       // plytka polka — kolki ida blizej krawedzi (N228, `odKrawedziPolki`); blad tylko przy ujemnych albo gdy i tak sie nie mieszcza
-      if (gl !== null && (pinF < 0 || pinB < 0 || (pinF + pinB >= gl && !odKrawedziPolki(gl, pinF, pinB))))
+      if (gl !== null && !rozstawKolkow(gl))
         add("error", `Kołki półek ${fmt(pinF)} mm od przodu i ${fmt(pinB)} mm od tyłu nie mieszczą się na półce głębokości ${fmt(Math.round(gl))} mm — `
-          + `otwory wypadłyby poza płytą albo na siebie.` + (zal > 0 ? `|kolki:${zal}:${zal}` : ""));
+          + `otwory wypadłyby poza płytą albo na siebie. Wiercenia kołków pominięto dla nieprawidłowego rozstawu.`
+          + (zal >= KOLEK_R ? `|kolki:${zal}:${zal}` : ""));
     }
     levels.forEach((lv) =>
       lv.cols.forEach((c) => {
@@ -8108,7 +8112,8 @@ function computeGeoLiczy(cab, mat, ctx) {
         const przod = frontCut + (c.shFront || 0);
         const gl = c.shD ?? shelfDepth;
         // plytka polka — kolki i trojkaty blizej krawedzi (`odKrawedziPolki`, N228)
-        const [pinF, pinB] = odKrawedziPolki(gl, pinF0, pinB0) || [pinF0, pinB0];
+        const rozstaw = rozstawKolkow(gl);
+        const [pinF, pinB] = rozstaw || [pinF0, pinB0];
         const [trF, trB] = odKrawedziPolki(gl, KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI) || [KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI];
         const pinNote = `⌀5, ${fmt(przod + pinF)} i ${fmt(przod + gl - pinB)} mm od przedniej krawędzi płyty; wysokość = spód półki`;
         /* Po drugiej stronie przegrody polka na tej samej wysokosci — otwory
@@ -8137,9 +8142,9 @@ function computeGeoLiczy(cab, mat, ctx) {
           const mq = mocPolki(k, q);
           if (mq === "confirmat") return konfirmatyPoz(gk, pk).map((z) => ({ z, y: q.y + ts / 2, r: KONF_R }));
           const odT = odKrawedziPolki(gk, KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI) || [KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI];
-          const odK = odKrawedziPolki(gk, pinF0, pinB0) || [pinF0, pinB0];
+          const odK = rozstawKolkow(gk);
           const zs = mq === "trojkaty" ? [pk + odT[0], pk + gk - odT[1]]
-            : mq === "pins" ? [pk + odK[0], pk + gk - odK[1]] : [];
+            : mq === "pins" && odK ? [pk + odK[0], pk + gk - odK[1]] : [];
           return zs.map((z) => ({ z, y: q.y, r: KOLEK_R }));
         }).filter((h) => Math.abs(h.y - y) < KOLEK_R + KONF_R + OTW_SCIANKA + 1) : []);
         const rozsun = ([a, b], y, sasiad) => {
@@ -8197,7 +8202,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           }
           return `⌀5, ${fmt(a)} i ${fmt(b)} mm od przedniej krawędzi płyty; wysokość = spód półki; tylny przed wycięciem na element (${KOLEK_PRZED_WYCIECIEM} mm od niego)`;
         };
-        (c.shelves || []).filter((s) => mocPolki(c, s) === "pins").forEach((s) => {
+        (c.shelves || []).filter((s) => rozstaw && mocPolki(c, s) === "pins").forEach((s) => {
             if (przyKatL) katownikKolki(s.y);
             else drillAdd(lv.i, p.left.name, p.left.base, "kołek półki", s.y, (kolkiPrzyWycieciu(s, true) ?? pinNoteS(s.y, sasiadL)) + p.left.strona);
             if (przyKatP) katownikKolki(s.y);
@@ -23951,6 +23956,8 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
       )}
       {[geo.przesuwne?.uwagaTorow, geo.przesuwne?.uwagaWypelnienia].filter(Boolean).map((uwaga) =>
         <div key={uwaga} style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{uwaga}</div>)}
+      {geo.msgs.some((m) => m.level === "error" && m.text.includes("Wiercenia kołków pominięto")) &&
+        <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>Wiercenia kołków pominięto przy nieprawidłowym rozstawie; sprawdź kartę Uwagi.</div>}
       {geo.levels.some((lv) => lv.cols.some((c) => (c.drawers || []).some((d) => d.rail && !(d.rail.d > 0)))) && (
         <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>
           Nie dobrano prowadnicy dla co najmniej jednej szuflady. Jej wiercenia pominięto; sprawdź kartę Uwagi.

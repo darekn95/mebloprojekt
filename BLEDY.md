@@ -17,6 +17,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-07 | audyt GPT N361 — kołki na krawędzi półki | Gdy oś kołka wypada bliżej krawędzi niż promień istniejącego otworu Ø5 lub nie ma miejsca na poprawny rozstaw, aplikacja ostrzega i nie drukuje niewykonalnych wierceń. Dotychczasowa korekta rozstawu i prawidłowe ustawienia pozostają bez zmian. `audytgpt42-kolki-krawedz`. | (ten commit) |
 | 2026-12-07 | ustalenie użytkownika — płyta spoza palety Kornera | Ostrzeżenie niezależne od ręcznie wpisanego kodu. „Mam taką własną płytę” używa formularza stanu Rozkroju i dokładnej tożsamości materiału, nie zmienia eksportu. `audytgpt36-paleta-kornera`. | (ten commit) |
 | 2026-12-07 | audyt GPT N357 — niewykonalne docinki torów | Przy świetle >6000 mm `przesuwneTor` nie dobiera za krótkiego toru. Lista zakupów, wycena i wydruk wyjaśniają brak torów i maskownicy. Limit, zakaz łączenia, przycisk podziału, pozostałe okucia i montaż bez zmian. | (ten commit) |
 | 2026-12-07 | audyt GPT N367 — niepasujące wypełnienie NOVO S | `geoPrzesuwne` ostrzega w Uwagach i PDF, gdy płyta wypełnienia nie ma 18 mm; podaje zgodną opcję z `GTV_NOVO_S_18_instrukcja.pdf`, s. 22–23. Projektu, materiału, CSV i okuć nie zmienia automatycznie; `audytgpt32-grubosc-novo`. | (ten commit) |
