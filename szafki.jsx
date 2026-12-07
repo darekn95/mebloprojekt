@@ -8267,7 +8267,8 @@ function computeGeoLiczy(cab, mat, ctx) {
             + `${listPl([...new Set(nietypowe.map((q) => `o ${q.ile} mm ${q.kier}`))])} (plan wierceń) — po drugiej stronie przegrody `
             + `otwory trafiłyby w siebie. Możesz też zmienić mocowanie na ${listPl(inneMoc.map((m) => nazwyMoc[m])).replace(/ i /, " albo ")}.` + przyciskiMoc);
         (c.drawers || []).forEach((dr) => {
-          if (!dr.rail) return;
+          // N347: brak dobranej prowadnicy nie ma punktów wiercenia ani zaczepów tej prowadnicy.
+          if (!dr.rail || !(dr.rail.d > 0)) return;
           /* Otwory wg instrukcji V-BOX (instrukcje/…V-BOX…pdf, str. 6): 37 mm od
              krawedzi korpusu i dalej wg NL; przy frontach wpuszczanych prowadnica
              cofnieta o grubosc frontu. DXS-3D przyklada sie do kreski i przykreca
@@ -23950,6 +23951,11 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
       )}
       {[geo.przesuwne?.uwagaTorow, geo.przesuwne?.uwagaWypelnienia].filter(Boolean).map((uwaga) =>
         <div key={uwaga} style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{uwaga}</div>)}
+      {geo.levels.some((lv) => lv.cols.some((c) => (c.drawers || []).some((d) => d.rail && !(d.rail.d > 0)))) && (
+        <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>
+          Nie dobrano prowadnicy dla co najmniej jednej szuflady. Jej wiercenia pominięto; sprawdź kartę Uwagi.
+        </div>
+      )}
       {/* liczone z geometrii — zawsze aktualne, niezaleznie od notatki wpisanej recznie */}
       {(geo.zawiasyMontaz || []).length > 0 && (
         <div data-el="notatka-zawiasy" style={{ fontSize: "9pt", marginTop: 3 }}>
