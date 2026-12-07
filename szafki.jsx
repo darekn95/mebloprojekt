@@ -34912,17 +34912,17 @@ export default function App() {
                   </CardSub>
                   <CardSub title="Wymiary i montaż">
                   <Field label="Wysokość i głębokość szafek"
-                    hint="Zmiana tutaj przestawia od razu wszystkie szafki ciągu. Szafkę, która się rozjedzie, zgłoszą Uwagi.">
+                    hint="Zmiana tutaj przestawia od razu wszystkie szafki ciągu. Puste pole nie zmienia ostatniego wymiaru. Szafkę, która się rozjedzie, zgłoszą Uwagi.">
                     <div className="grid grid-cols-2 gap-3">
                       <label className="block">
                         <span className="mb-1 block text-[11px] text-stone-400">Wysokość</span>
                         <Num value={runInfo.run.H ?? cab.H}
-                          onChange={(v) => setRunShared(runInfo.run.id, { H: Math.max(1, Math.round(Number(v) || 0)) })} />
+                          onChange={(v) => { if (v !== "") setRunShared(runInfo.run.id, { H: Math.max(1, v) }); }} />
                       </label>
                       <label className="block">
                         <span className="mb-1 block text-[11px] text-stone-400">Głębokość</span>
                         <Num value={runInfo.run.D ?? cab.D}
-                          onChange={(v) => setRunShared(runInfo.run.id, { D: Math.max(1, Math.round(Number(v) || 0)) })} />
+                          onChange={(v) => { if (v !== "") setRunShared(runInfo.run.id, { D: Math.max(1, v) }); }} />
                       </label>
                     </div>
                   </Field>
