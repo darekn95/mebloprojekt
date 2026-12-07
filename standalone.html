@@ -4600,13 +4600,12 @@ function computeGeoLiczy(cab, mat, ctx) {
         "error",
         `Nałożenie ${divOv} mm z obu stron zostawia nad przegrodą tylko ${fmt(divGap)} mm szczeliny — potrzeba minimum 2 mm.`
       );
-    else if (divGap > 5)
-      // szczeline reguluje sie nalozeniem: kazdy milimetr nalozenia zabiera z niej dwa
-      add(
-        "warn",
-        `Szczelina nad przegrodą to ${fmt(divGap)} mm — powyżej 5 mm.` +
-          `|fixdiv:${divOv + 1}|fixdiv:${Math.max(0, divOv - 1)}`
-      );
+    else if (divGap > 5) {
+      // N352: zwiększenie nałożenia zmniejsza szczelinę po obu stronach przegrody.
+      const najblizsze = Math.ceil((t - 5) / 2), poZmianie = t - 2 * najblizsze;
+      const korekta = najblizsze > divOv && poZmianie >= 2 && poZmianie <= 5 ? `|fixdiv:${najblizsze}` : "";
+      add("warn", `Szczelina nad przegrodą to ${fmt(divGap)} mm — powyżej 5 mm.` + korekta);
+    }
   }
   const doors = [];
   /* Zawiasy przesuniete przez polke lub wzmocnienie — do notatki montazowej
