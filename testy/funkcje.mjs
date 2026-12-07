@@ -35,7 +35,7 @@ const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice'
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'bladPlikuProjektu', 'otwPoza', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
-  'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
+  'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'ustawSufitSciany', 'gornyBlendaDoSufitu', 'tierMsgs', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
   'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs', 'arkuszKatalogowy', 'arkuszWlasnej', 'matZKawalkami', 'uwagiRozkroju', 'splitMsgs', 'opisCiec', 'packSheets'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
 const out = Babel.transform(src, { presets: [['react', { runtime: 'classic' }]], filename: 'szafki.jsx', compact: true }).code;
@@ -2483,6 +2483,25 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
       runs: [RUNG('D'), RUNG('Gr', { tier: 'gorny', wall: 'D', clearance: 120, H: 720, ...o })],
       items: [{ ...szG('D1', 720), runId: 'D' }, ...Hs.map((h, i) => ({ ...szG('G' + i, h), runId: 'Gr' }))] });
     const gora = (p) => { const r = p.runs.find((x) => x.id === 'Gr'); return G.tierMountY(p, r) + Math.max(...p.items.filter((x) => x.runId === 'Gr').map((x) => x.cab.H)); };
+    const sufit = PG([300], { clearance: 0 });
+    const szczyt = gora(sufit);
+    sufit.runs[0].ceiling = sufit.runs[1].ceiling = szczyt + 10;
+    const B = RUNG('B', { ceiling: 2600 });
+    sufit.runs.push(B);
+    const ustaw = G.ustawSufitSciany || ((runs, id, v) => runs.map((r) => r.id === id ? { ...r, ceiling: v } : r));
+    const qSuf = { ...sufit, runs: ustaw(sufit.runs, 'Gr', szczyt - 170) };
+    ok('N332: zmiana od góry od razu zgłasza 170 mm kolizji z sufitem',
+      G.sufitSciany(qSuf, qSuf.runs[0]) === szczyt - 170
+        && G.tierMsgs(qSuf, qSuf.runs[1]).some((m) => /nie mieszczą się o 170 mm/.test(m.text)));
+    ok('N332 kontrola: druga ściana zostaje, czyszczenie od dołu usuwa wysokość obu poziomów',
+      qSuf.runs[2] === B && G.sufitSciany({ runs: ustaw(qSuf.runs, 'D', null) }, qSuf.runs[0]) === null);
+    const bez = G.gornyBlendaDoSufitu(sufit, 'Gr');
+    ok('N333: prześwit 0, do sufitu 10 mm — automatyczna blenda nie zmienia projektu', bez === sufit);
+    const wysoki = { ...sufit, runs: ustaw(sufit.runs, 'D', szczyt + 100) };
+    const z = G.gornyBlendaDoSufitu(wysoki, 'Gr');
+    ok('N333 kontrola: dostępne 100 mm — blenda kończy się pod sufitem, bez zmiany wysokości szafki',
+      z !== wysoki && z.runs[1].clearance === 0 && z.items[1].cab.H === 300
+        && gora(z) + G.blendaH(z.items[1].cab) === szczyt + 100);
     // N371: przeswit 120, „gora zostaje”, dol o 170 nizej — da sie tylko 120; gora stoi, H 840
     let p = PG([720]); const r1 = G.ruchDoluCiagu(p, 'Gr', -170, false), q1 = G.zastosujRuchDoluCiagu(p, 'Gr', r1.dy, false);
     ok('N371: „góra zostaje”, dół −170 przy prześwicie 120 — ruch −120 z powodem', r1.dy === -120 && /prześwit 0/.test(r1.powod || ''), JSON.stringify(r1));
