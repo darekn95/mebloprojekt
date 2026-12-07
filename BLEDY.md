@@ -17,6 +17,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-07 | audyt GPT N356 — słoje i krawędzie wypełnienia NOVO S | Wypełnienie stosuje ręczne słoje w tabeli, kontroli arkusza, rozkroju i CSV; zamiast niedziałających przełączników wyjaśnia brak okleiny w profilach (`opisy/przesuwne.md`). Bez zmiany wymiarów i okuć. `audytgpt46-wypelnienie-sloje`: po 5 OK w obu buildach. | (ten commit) |
 | 2026-12-07 | audyt GPT N345 — wyrównanie półek przesuwało drążki | Wyrównanie zapisuje wyłącznie światła półek; gdy zabrakłoby wnęki na istniejący drążek, pokazuje powód blokady zamiast kasować lub przesuwać drążek. `audytgpt45-polki-drazki`: po 5 OK w obu buildach. | (ten commit) |
 | 2026-12-07 | audyt GPT N332, N333 — sufit wspólnej ściany i blenda | Zmiana sufitu z dowolnego poziomu dotyczy tej fizycznej ściany. Blenda wymaga pełnego dozwolonego ruchu ciągu; niewykonalne 100 mm nie powoduje zmiany i nie dostaje przycisku w Uwagach. Bez zmiany wymaganego luzu zawieszek ani reguł N371/N372. `funkcje`, `audytgpt44-sufit-blenda`. | (ten commit) |
 | 2026-12-07 | audyt GPT N369 — aktywny widok po zmianie zakresu | Pasek i rysunek pokazują 3D dla pojedynczej szafki, zachowując preferencję 45° po powrocie do ciągu. Sterowanie i znaczenie widoków nie zmienione; `audytgpt43-widok-zakresu`: 8 OK w każdym buildzie. | (ten commit) |
