@@ -23,3 +23,9 @@ Osobny widok planu 2D dla wybranego pomieszczenia, model ścian niezależny od c
 - Na rzucie widać długość każdej ściany. W edycji prowadź użytkownika przez ustawienie długości odcinka, kąta do poprzedniego odcinka i wysokości, bez wymogu wprowadzania samych współrzędnych. Zachowaj możliwość obrysu prostokątnego, L i nieregularnego ze skosami. Niewymiarowany szkic nie może udawać dokładnego pomiaru.
 - Ścianka działowa, która wychodzi ze środka istniejącej ściany i kończy się wewnątrz pomieszczenia, to osobny odcinek, niezależny od zamkniętego obrysu. Model: ściana bazowa, odległość od jej początku albo końca, długość, grubość i wysokość ścianki oraz kąt (domyślnie 90° do ściany). Wyświetl jej wymiar na rzucie; traktuj ją jako przeszkodę dla mebli, nie jako otwór ani jako pełną granicę dzielącą pokój. Po przesunięciu ściany bazowej sprawdź pozycję ścianki i ewentualne kolizje; nie przeliczaj po cichu wymiarów mebli.
 - To wymagania użytkownika do wdrożenia i prób, nie stwierdzenie, że te elementy zostały już opublikowane.
+
+## Kafelki i widok każdej ściany od przodu
+
+- Interfejs graficzny, oparty na kafelkach podobnych do makiety. Jeden kafelek pokazuje całe pomieszczenie z góry; pozostałe reprezentują poszczególne ściany.
+- Nadaj ścianom nazwy „Ściana 1”, „Ściana 2” itd.; nazwę można zmienić, np. na „Ściana okienna”. Kliknięcie ściany na rzucie lub jej kafelka otwiera tę ścianę od przodu, z wymiarami.
+- Widok ściany służy do rozmieszczania i sprawdzania wysokości okien, otworów, wody, komina i przeszkód oraz do podglądu przypiętego ciągu mebli z przodu. Rzut z góry i widok od przodu korzystają z tych samych wymiarów i danych; zmiany są widoczne w obu.
