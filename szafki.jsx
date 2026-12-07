@@ -9767,6 +9767,12 @@ function geoPrzesuwne(cab, mat, ctx) {
   }
   const msgs = [...g.msgs], add = (level, text) => msgs.push({ level, text });
   const tf = g.tf, n = w.n;
+  // GTV_NOVO_S_18_instrukcja.pdf, s. 22–23: ten wariant ma wzory i okucia dla płyty 18 mm.
+  const wypelnienieGr = 18;
+  const uwagaWypelnienia = Number(tf) !== wypelnienieGr
+    ? `Płyta ${fmt(tf)} mm nie pasuje do profilu NOVO S (18). Wybierz na wypełnienie płytę ${wypelnienieGr} mm przed zamówieniem.`
+    : null;
+  if (uwagaWypelnienia) add("error", uwagaWypelnienia);
   const y0 = g.interior.y0 + PRZES.TOR_D.h + 4, y1 = y0 + w.WD;   // skrzydlo na wozkach nad torem dolnym, gora w torze gornym
   /* jedno skrzydlo odsuniete (`przesuwne.odsun` — numer skrzydla od 0; wybor w karcie Drzwi, uzytkownik 2026-11-17) — na rysunkach i w 3D
      stoi tam, gdzie dojedzie (`przesuwneOdsun`); poza zakresem (np. po zmianie liczby skrzydel) — wszystkie zamkniete */
@@ -9901,7 +9907,7 @@ function geoPrzesuwne(cab, mat, ctx) {
   const hwG = (g.hardware || []).map((h) => (h.name === "Konfirmat 7 × 50" && zdjeteKonf.n && /złącza korpusu/.test(h.use || "") ? { ...h, qty: Math.max(0, h.qty - zdjeteKonf.n), spec: `${h.spec}; bez ${zdjeteKonf.n} przy przegrodzie pod wieńcem zabudowy szuflad (trójkąty)` }
     : h.name === "Kołek podporowy ⌀5" && zdjeteKolki.n ? { ...h, qty: Math.max(0, h.qty - zdjeteKolki.n) } : h)).filter((h) => h.qty > 0);
   return { ...g, msgs, panels, drillPlan, hardware: [...hwG, ...hw], doors: (g.doors || []).filter((d) => d.type === "drawer"),
-    przesuwne: { ...w, uwagaTorow, skrzydla, odsun: odsun ? { i: odsun.i, x0: Math.round(g.interior.x0 + odsun.x0), x1: Math.round(g.interior.x0 + odsun.x1) } : null, strefa: PRZES.STREFA, y0: Math.round(g.interior.y0), y1: Math.round(g.interior.y1), x0: Math.round(g.interior.x0), kg: Math.round(kg),
+    przesuwne: { ...w, uwagaTorow, uwagaWypelnienia, skrzydla, odsun: odsun ? { i: odsun.i, x0: Math.round(g.interior.x0 + odsun.x0), x1: Math.round(g.interior.x0 + odsun.x1) } : null, strefa: PRZES.STREFA, y0: Math.round(g.interior.y0), y1: Math.round(g.interior.y1), x0: Math.round(g.interior.x0), kg: Math.round(kg),
       listwy: (g.listwyPrz || []).map((q) => ({ ...q, z0: PRZES.STREFA, z1: PRZES.STREFA + glListwy })), bokiWewn } };
 }
 
@@ -21179,6 +21185,7 @@ const projectParts = (project) => {
       grainMatters: it.cab.grainMatters, ust: slojeUst(it.cab), idx: ci,
       name: etyk[ci],
       uwagaTorow: g.przesuwne?.uwagaTorow,
+      uwagaWypelnienia: g.przesuwne?.uwagaWypelnienia,
       panels: bezPlytCiagu(gone ? g.panels.filter((p) => !gone.includes(p.rola)) : g.panels, !!(s && s.rb && s.rb.idxs.includes(ci))),
       hardware: (s && s.rr ? g.hardware.filter((h) => h.name !== RAIL_NAME || h.wewnatrz) : g.hardware)
         .map((h) => (h.name === RAIL_NAME || h.name === DRAZEK_NAME ? { ...h, gdzie: (it.cab.name || "").trim() || `Szafka ${ci + 1}` } : h)),
@@ -23906,7 +23913,8 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
           <strong>Uwagi:</strong> {cab.note}
         </div>
       )}
-      {geo.przesuwne?.uwagaTorow && <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{geo.przesuwne.uwagaTorow}</div>}
+      {[geo.przesuwne?.uwagaTorow, geo.przesuwne?.uwagaWypelnienia].filter(Boolean).map((uwaga) =>
+        <div key={uwaga} style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{uwaga}</div>)}
       {/* liczone z geometrii — zawsze aktualne, niezaleznie od notatki wpisanej recznie */}
       {(geo.zawiasyMontaz || []).length > 0 && (
         <div data-el="notatka-zawiasy" style={{ fontSize: "9pt", marginTop: 3 }}>
@@ -24293,9 +24301,11 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
   }, 0);
   const { pow: area, blat: blatMb } = powierzchnieIBlat(plytowe, (p) => p.matName);
   Object.keys(area).forEach((k) => { if (area[k] < 0.005) delete area[k]; });
-  const { hardware, blokadyTorow } = useMemo(() => {
+  const { hardware, ostrzezeniaPrzesuwne } = useMemo(() => {
     const parts = projectParts(project);
-    return { hardware: scalOkucia(parts.flatMap((part) => part.hardware)), blokadyTorow: parts.filter((p) => p.uwagaTorow) };
+    return { hardware: scalOkucia(parts.flatMap((part) => part.hardware)),
+      ostrzezeniaPrzesuwne: parts.flatMap((p) => [p.uwagaTorow, p.uwagaWypelnienia].filter(Boolean)
+        .map((uwaga) => ({ idx: p.idx, nazwa: p.name, uwaga }))) };
   }, [project]);
 
   return (
@@ -24352,7 +24362,8 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
       <div style={{ fontSize: "10pt", fontWeight: 600, margin: "10px 0 4px" }}>
         {tytulProduktow}
       </div>
-      {blokadyTorow.map((p) => <p key={p.idx} style={{ fontSize: "9pt", color: ERRC }}>{p.name}: {p.uwagaTorow}</p>)}
+      {ostrzezeniaPrzesuwne.map(({ idx, nazwa, uwaga }) =>
+        <p key={`${idx}:${uwaga}`} style={{ fontSize: "9pt", color: ERRC }}>{nazwa}: {uwaga}</p>)}
       {hardware.length === 0 ? (
         <div style={{ fontSize: "9pt", color: "#78716c" }}>Brak okuć.</div>
       ) : (
