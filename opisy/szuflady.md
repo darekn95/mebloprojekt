@@ -54,7 +54,10 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 - **Szuflada się nie mieści** (żadna wysokość skrzynki nie wchodzi) — błąd z przyciskami „Zmniejsz do N szuflad” (zostają dolne, fronty dzielą się od nowa) i „Zmień na DXS-3D”. Każdy przycisk pokazuje się tylko wtedy, gdy usuwa błąd.
 - **Za mało luzu nad bokiem** (< 5 mm) — błąd z przyciskiem niższego boku, jeśli taki się zmieści.
 - **NL**:
-  - za długa (nie ma tyle głębokości albo wjeżdża we wzmocnienie) — błąd z przyciskiem krótszej;
+  - za długa (nie ma tyle głębokości albo wjeżdża we wzmocnienie) — błąd z przyciskiem krótszej. Wzmocnienie na wysokości skrzynki liczy się
+    także na samym licu (od 0 mm), gdy schodzi pod spód skrzynki; gdy przed nim nie mieści się żadna NL — błąd „nie mieści się żadna prowadnica”
+    bez podpowiedzi dłuższej; komunikat mówi „przy plecach” albo „w przedniej części korpusu” z odległości (audyt GPT N363). Wzmocnienie na licu
+    nad spodem skrzynki (pod blatem) zostaje „sufitem” — obniża bok;
   - krótsza, niż się zmieści — ostrzeżenie „zmieści się głębsza NL”;
   - korpus za płytki na najkrótszą NL — błąd.
 - **Element stały (fix) w kolumnie szuflad**: bez wspornika — błąd z „Usuń element stały” / „Dobuduj wspornik pionowy”. Ze wspornikiem szuflada jest węższa, a prowadnica idzie na wspornik. Przy szufladach w poziomie kolumny przyciski zmieniają fix kolumny — to on stoi przy szufladach (audyt GPT N103).

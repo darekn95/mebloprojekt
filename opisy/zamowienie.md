@@ -24,7 +24,9 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 - **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję; pole ceny przyjmuje przecinek i kropkę — „3,10” = 3,10 zł,
   błędny wpis ma czerwoną ramkę i nie zmienia ceny, `PoleCeny`, N237):
   - obrzeże 22 × 2 mm — do płyt do 20 mm (`OBRZEZE_22_MAX`); krawędzie płyty grubszej (np. własna 25 mm) — obrzeże „od blatów”: wiersz
-    „Obrzeże ABS 43 × 2 mm — płyta 25 mm” (albo „— blat i płyta 25 mm” razem z końcami blatu) i „Oklejanie prostoliniowe PCV > 23 mm”
+    „Obrzeże ABS 43 × 2 mm — płyta 25 mm” (albo „— blat i płyta 25 mm” razem z końcami blatu) i „Oklejanie prostoliniowe PCV > 23 mm”.
+    Szerokość taśmy z blatów **projektu**, nie zaznaczonej szafki (N331): blat T → taśma T + 5 (28 → 33, 38 → 43); płyta grubsza idzie na taśmę
+    najgrubszego blatu (bez blatu — 43). Kilka szerokości — osobne wiersze (`obrzezeBlat:<szer.>`, cena wpisana dawniej zostaje zapasem)
     od tych metrów; zwykłe oklejanie liczy tylko krawędzie 22 mm (decyzja użytkownika 2026-12-06: „obrzeża są 2 rozmiary: 22 i od
     blatów”; N261);
   - własna płyta: cena pusta — z listy (240 / 223,10), wpisane 0 — jawne 0 zł (`cenaJawna`, N262); formularz płyty nie przyjmuje
@@ -47,6 +49,9 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
     - DXS-3D: 50 zł za komplet;
     - zawias 3 zł; uchwyt 10 zł; reling 30 zł; podnośnik / amortyzator 10 zł;
     - zawias 165° i łamany po 15 zł; złącze do blatów 9 zł.
+- **Wycena niepełna** (N264, N330): czerwona ramka „Wycena niepełna” i podpis „Razem (niepełne)”, gdy rozkrój pominął formatkę albo pozycja nie ma żadnej
+  ceny (brak domyślnej i nic nie wpisano; `wycena-bez-cen`) — to nie to samo co jawne 0. W trakcie rozkroju — „Suma częściowa — bez płyty i formatowania” (N375).
+  Ujemna cena z pliku nie odejmuje (N288); suma liczona w groszach (N289). Wiersze lakierni mają osobny `rowId` na kolor przy wspólnej stawce `lakier` (N374).
 - **Konfirmaty**: na styk 1 (krótszy niż 132 mm) albo co ok. 200 mm, min. 2. Zaślepki — tyle samo, w blistrach po 25; także konfirmaty ramienia szafki w L (N168). Wzmocnienia poziome, czołowe i tylne — po 2 na koniec („wzmocnienia N” w opisie wiersza; przy wycięciu tyle, ile się zmieści).
 - **Wkręty 4 × 30** (wzmocnienia pionowe i te z wyborem „Wkręty 4 × 30”, kątownik, zawieszki, dwie przegrody na styku): w szafce jeden wiersz z rozpisaniem; w liście projektu każde zastosowanie osobno z ilością (`czesci` w `scalOkucia`, audyt GPT N163 — przy samych zawieszkach opis mówił o wzmocnieniach).
 - **Dystans szafki wiszącej** (kantówka, klocki pod haki): grubość / przekrój jako wariant — różne grubości to osobne wiersze listy projektu i ceny (N160). Listwa z płyty jest w formatkach.

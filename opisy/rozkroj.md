@@ -34,6 +34,11 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
 - **Rozkrój**: strona tabeli i dokładnie jedna strona na każdy arkusz z rysunkiem układu. Formatki większe niż arkusz po okrawaniu
   (np. bok 800 × 560 z arkusza 600 × 500) nie są na rysunkach ani w liczbie arkuszy — przy płycie „— plan niepełny”, a pod tabelą
   czerwona ramka „Plan rozkroju niepełny” z ich wymiarami, sztukami i arkuszem (audyt GPT N204).
+- **Kolumna „Arkuszy do kupienia”** w tabeli rozkroju: kupione arkusze, a osobno „+ N z własnych kawałków” (N278: było „Arkuszy 1” przy 0 do kupienia).
+- **Sam sprzęt w ciągu** (np. tylko zmywarka): nie ma kartki szafki, więc tabela formatek idzie mimo jednej pozycji — „Front zmywarki” jest w PDF, nie tylko w rozkroju (N325).
+- **Ctrl+P / „Drukuj” z menu przeglądarki** drukuje to samo zestawienie co przycisk: `beforeprint` wstawia raport, `afterprint` go zdejmuje (N327).
+- **Wycięcie blatu za głębokie** (płyta, zlew poza tyłem blatu) zostaje tam, gdzie wpisano — na rysunku arkusza wystaje poza formatkę na czerwono
+  (`otwPoza`, `data-poza`), a uwaga podaje przekroczenie; dotąd było po cichu przesuwane do tylnej krawędzi (N326).
 - **Druk A4**: wiersz tabeli nie dzieli się między strony; tabela wierceń ma w nagłówku nazwę szafki (powtarza się na następnej
   stronie) i płytę w każdym wierszu — kontynuacja nie zostaje bez kontekstu (audyt GPT N214).
 - **Napisy w druku** są powiększane, a układ wymiarów liczony z powiększonych napisów:
@@ -89,6 +94,11 @@ informację „mieści się na własnym kawałku N × M — rozkrój kładzie j�
 Przy każdej płycie w rozkroju jest „+ mam własny kawałek tej płyty” (długość, szerokość, sztuki; `project.resztki`). Rozkrój najpierw kładzie formatki na własne kawałki (większe najpierw, bez okrawania — wpisujesz wymiar użyteczny), resztę na arkusze do kupienia. W „Płyty do zamówienia” i w wycenie liczą się tylko kupowane arkusze („+ N z własnych kawałków”), formatowanie liczy także własne kawałki. Rysunek własnego kawałka ma podpis „własny kawałek … — nie kupujesz”; ostrzeżenie o dużym odpadzie dotyczy tylko kupowanych arkuszy.
 
 Szczegóły (audyt GPT 2026-10-28):
+- kolejność kładzenia na kawałki (N321, 2026-12-06): rozkrój próbuje kilku kolejności formatek (od największej, od najmniejszej, a przy
+  ≤ 5 formatkach wszystkich) i bierze tę z najmniejszą powierzchnią na kupione arkusze, przy remisie — mniej zużytych kawałków. Przykład:
+  900 × 500 i 720 × 620 na kawałkach 1000 × 800 i 900 × 500 — 0 arkuszy, oba kawałki (dotąd 1 arkusz).
+- kawałek ma co najmniej 10 mm na bok (`RESZTKA_MIN`); błędny wpis — „Nie dodano: …” w formularzu (N300, N301); usunięcie płyty własnej przepina
+  jej kawałki (N302).
 - kawałek zapisuje się tak, jak wpisano: długość (wzdłuż słojów kawałka) × szerokość — bez obracania przy zapisie (audyt GPT N236);
   formularz „+ mam własny kawałek” otwiera się w tej grupie płyty, przy której kliknięto (klucz grupy z identyfikatorów płyt, N233).
 - kawałek jest przypięty do płyty stałą tożsamością (`resztki[].matId` = `tozsamoscPlyty`: własna płyta — jej id, inna — nazwa, kolor, dekor, grubość), a nie etykietą — etykieta dostaje grubość („… 18”), gdy w projekcie pojawi się ta sama nazwa w innej grubości, i kawałek przestawał pasować (N94); stare zapisy bez `matId` dostają go przy wczytaniu z materiału o tej etykiecie;
