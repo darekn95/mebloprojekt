@@ -29879,6 +29879,27 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   );
 }
 
+/* N339: strzałki w zwiniętym <select> zmieniają jego wartość, ale nie powinny zmieniać projektu. */
+function KontrolkaPrzenosin({ co, tytul, cele, przenies }) {
+  const [wybor, setWybor] = useState("");
+  const cel = cele.some((r) => r.id === wybor) ? wybor : "";
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <select value={cel} aria-label="Przenieś do pomieszczenia" title={tytul}
+        onChange={(e) => setWybor(e.target.value)}
+        className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-600 focus:border-teal-600 focus:outline-none">
+        <option value="">Przenieś {co} do…</option>
+        {cele.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+      </select>
+      <button type="button" data-el="przenies-do-pokoju-potwierdz" disabled={!cel}
+        onClick={() => { if (!cel) return; przenies(cel); setWybor(""); }}
+        className="rounded-md border border-teal-700 px-2 py-1 text-xs text-teal-800 hover:bg-teal-50 disabled:opacity-40">
+        Przenieś
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
   /* projekt = lista szafek (kazda ma swoj cab i mat) + aktywny indeks; runs to
      ciagi, a szafka wskazuje swoj ciag przez runId (null = wolnostojaca) */
@@ -34597,17 +34618,12 @@ export default function App() {
               const co = it.runId
                 ? `zabudowę „${(runInfo && runInfo.run.name) || "ciąg"}”` : `szafkę „${cab.name}”`;
               return (
-                <select value="" aria-label="Przenieś do pomieszczenia"
-                  title={it.runId
+                <KontrolkaPrzenosin key={`${nrProjektu}:${project.active}:${pokoj}`} co={co}
+                  tytul={it.runId
                     ? "Przenosi cały ciąg razem ze wszystkim, co łączy z nim narożnik albo górne piętro"
                     : "Przenosi tę wolnostojącą szafkę"}
-                  onChange={(e) => { if (e.target.value) moveToRoom(project.active, e.target.value); e.target.value = ""; }}
-                  className="rounded-md border border-stone-300 bg-white px-2 py-1 text-xs text-stone-600 focus:border-teal-600 focus:outline-none">
-                  <option value="">Przenieś {co} do…</option>
-                  {roomsOf(project).filter((r) => r.id !== pokoj).map((r) => (
-                    <option key={r.id} value={r.id}>{r.name}</option>
-                  ))}
-                </select>
+                  cele={roomsOf(project).filter((r) => r.id !== pokoj)}
+                  przenies={(cel) => moveToRoom(project.active, cel)} />
               );
             })()}
             {roomsOf(project).length > 1 && (

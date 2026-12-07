@@ -117,7 +117,7 @@ ok('w Łazience jej szafki', naPasku.join(',') === 'L1,L2', naPasku.join(', '));
 
 console.log('\n== przenoszenie zabudowy ==');
 await pokojBtn('Kuchnia').click(); await page.waitForTimeout(500);
-await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await page.waitForTimeout(700);
+await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await pasek().locator('[data-el=przenies-do-pokoju-potwierdz]').click(); await page.waitForTimeout(700);
 st = await stan();
 const r2 = Object.fromEntries(st.runs.map((r) => [r.id, r]));
 ok('cała zabudowa (obie ściany z rogiem) w Łazience', r2.c1.roomId === 'p2' && r2.c2.roomId === 'p2' && r2.c2.corner && r2.c2.corner.of === 'c1',
