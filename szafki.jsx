@@ -33863,7 +33863,7 @@ export default function App() {
           ([k, lab, val]) => (
             <MiniBtn key={k} tone={p.edges[k] ? "on" : "plain"}
               onClick={() => toggleEdge(p, k, p.edges[k], cutList)}
-              title={`Krawędź ${lab} · w Kornerze: ${kornerStrona(slojeFormatki(p, cab), k)}. ${p.edges[k] ? "Oklejona — kliknij, aby wyłączyć" : "Bez obrzeża — kliknij, aby okleić"}`}>
+              title={`${p.edges[k] ? "Oklejona — kliknij, aby wyłączyć" : "Bez obrzeża — kliknij, aby okleić"}. Krawędź ${lab} · w Kornerze: ${kornerStrona(slojeFormatki(p, cab), k)}`}>
               <span className="font-mono">{lab} {fmt(val)}</span>
             </MiniBtn>
           )
