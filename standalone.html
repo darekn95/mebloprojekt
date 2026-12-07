@@ -19775,6 +19775,7 @@ const projectStore = (() => {
   };
 })();
 const KLUCZ_PROJEKTU = "szafki:projekt";
+const KLUCZ_USZKODZONEGO = "szafki:projekt-uszkodzony";   // zapis, ktorego nie dalo sie wczytac — kopia przed autozapisem
 
 /* ---------- rozkrój formatek na arkuszach ----------
    Ciecie gilotynowe: kazde ciecie przechodzi przez caly pozostaly kawalek.
@@ -31183,20 +31184,33 @@ export default function App() {
 
   useEffect(() => {
     (async () => {
+      /* Zapis, ktorego nie da sie wczytac (uszkodzony tekst, zly format), autozapis nadpisalby po 800 ms pustym projektem
+         (przeglad techniczny GPT, pkt 1) — najpierw kopia pod `KLUCZ_USZKODZONEGO`, potem zwykly start od nowego projektu. */
+      let surowy = null, wczytany = false;
       try {
         const r = await projectStore.get(KLUCZ_PROJEKTU);
         zapisOstatni.current = r ? r.value : null;
         if (r) {
+          surowy = r.value;
           const d = JSON.parse(r.value);
           const proj = naprawProjekt(loadProject(d));
           if (proj) {
             setProjectRaw(proj);
+            wczytany = true;
             const oldV = Array.isArray(d.items) ? d.items[0]?.cab?.version : d.cab?.version;
             setSaved(oldV === defaultCab.version ? "wczytano zapisany projekt" : "wczytano i zaktualizowano starszy projekt");
           }
         }
       } catch (e) {
-        /* brak zapisu */
+        /* brak zapisu albo zapis nie do wczytania */
+      }
+      if (!wczytany && surowy) {
+        try {
+          await projectStore.set(KLUCZ_USZKODZONEGO, surowy);
+          setSaved("nie udało się wczytać zapisanego projektu — stary zapis zachowany jako kopia („" + KLUCZ_USZKODZONEGO + "”)");
+        } catch (e) {
+          setSaved("nie udało się wczytać zapisanego projektu");
+        }
       }
       setLoaded(true);
     })();
