@@ -33384,7 +33384,7 @@ export default function App() {
       add({ key: "ciecie", label: "Formatowanie płyty", spec: (wlasneKawalki ? `cięcie arkusza na formatki (w tym ${wlasneKawalki} ${plural(wlasneKawalki, "własny kawałek", "własne kawałki", "własnych kawałków")})` : "cięcie arkusza na formatki")
         + ` — stawka Korner Go ${KORNER_FORMATOWANIE.kod}: ${zl(KORNER_FORMATOWANIE.netto)} zł netto / ${zl(DEFAULT_PRICES.ciecie)} zł brutto za arkusz`,
         qty: sheetsTotal, unit: "ark.", def: DEFAULT_PRICES.ciecie, staly: true });
-    /* Material obrzeza: do 1 mm, a do kazdego oklejanego boku OBRZEZE_ZAPAS —
+    /* Dlugosc obrzeza z dokladnoscia do 1 mm, a do kazdego oklejanego boku OBRZEZE_ZAPAS —
        oklejarka wypuszcza okleine z przodu i z tylu i potem ja odcina
        (uzytkownik 2026-09-29). */
     const zZapasem = (mb, boki) => Math.round(mb * 1000 + boki * OBRZEZE_ZAPAS) / 1000;
@@ -33396,7 +33396,7 @@ export default function App() {
     const mbG = grubsze.reduce((a, gr) => a + krawedzieMb(lakierLista, false, gr), 0), bokiG = grubsze.reduce((a, gr) => a + krawedzieBoki(lakierLista, false, gr), 0);
     const mb22 = Math.max(0, projectEdgeMb - mbG), boki22 = Math.max(0, projectEdgeBoki - bokiG);
     add({ key: "obrzeze", label: "Obrzeże 22 × 2 mm",
-      spec: `materiał do 1 mm: ${qtyFmt(mb22)} mb krawędzi + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok (${zapasOpis(boki22)})`
+      spec: `długość z dokładnością do 1 mm: ${qtyFmt(mb22)} mb krawędzi + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok (${zapasOpis(boki22)})`
         + (grubsze.length ? ` — płyty do ${OBRZEZE_22_MAX} mm` : ""),
       qty: zZapasem(mb22, boki22), unit: "mb", def: DEFAULT_PRICES.obrzeze });
     /* Konce blatu roboczego: obrzeze szersze od blatu (38 → 43 mm) i osobna
@@ -33425,7 +33425,7 @@ export default function App() {
         add({ key: wiele ? `obrzezeBlat:${W}` : "obrzezeBlat", ...(wiele ? { zapas: "obrzezeBlat" } : {}), label: `Obrzeże ABS ${fmt(W)} × 2 mm — ${czyje}`,
           spec: [mbB > 0 ? `końce blatu roboczego ${qtyFmt(mbB)} mb (${zapasOpis(bokiB)})` : null,
             mbP > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbP)} mb (${zapasOpis(bokiP)})` : null].filter(Boolean).join(", ")
-            + `; do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
+            + `; długość z dokładnością do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
           qty: zZapasem(mbB + mbP, bokiB + bokiP), unit: "mb", def: DEFAULT_PRICES.obrzezeBlat });
       });
       add({ key: "oklejanieBlat", label: "Oklejanie prostoliniowe PCV > 23 mm",
@@ -34252,7 +34252,7 @@ export default function App() {
               z projektem.
             </p>
             <p className="text-xs text-stone-500">
-              Obrzeże liczone jest do 1 mm z zapasem 9 cm na każdy oklejany bok (oklejarka
+              Długość obrzeża liczymy z dokładnością do 1 mm, z zapasem 9 cm na każdy oklejany bok (oklejarka
               wypuszcza okleinę z przodu i z tyłu), a usługę oklejania rozkrojownia liczy od
               tej okleiny za każdy <strong>rozpoczęty</strong> metr.
             </p>
