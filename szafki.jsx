@@ -30453,29 +30453,78 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
       if (suf != null && suf > f.z + 1) out.push(`Obniżenie sufitu (${f.z} mm, ${w.label.toLowerCase()}) nad ciągiem „${b.ciag}” — w programie sufit tego ciągu to ${suf} mm (blenda i szafki „do sufitu” liczą się do ${suf} mm).`);
     });
   });
-  if (uk.project) mpPlanSufityDoProgramu(uk.project, uk, p, zmienione).forEach(([id, h]) => {
-    const c = uk.ciagi.find((x) => x.id === id), w = sciana(c.wallId), suf = sufitSciany(uk.project, c.run);
-    out.push(suf != null ? `${w.label}: po zapisaniu planu sufit ciągu „${c.nazwa}” w programie zmieni się z ${suf} na ${h} mm.`
-      : `${w.label}: po zapisaniu planu ciąg „${c.nazwa}” dostanie w programie sufit ${h} mm.`);
-  });
   return [...new Set(out)];
+};
+/* Dlugosc sciany i odsuniecie ciagu = te same wymiary w planie i w programie (uzytkownik 2026-12-07: „Tak, połącz oba”):
+   `run.wallW` (dlugosc sciany ciagu) = dlugosc sciany planu, przy ktorej stoi; `run.offset` / `run.offsetFrom` (odsuniecie od lewej /
+   od prawej) — to samo pole co w programie. Ramka przypietego ciagu zaczyna sie wiec zawsze w lewym narożniku sciany (`mount.at` = 0),
+   a polozenie wynika z odsuniecia. W oknie planu zmiany sa robocze (`draft`): rysunek i kontrole licza z projektu roboczego, program
+   dostaje je dopiero przy „Zapisz plan” (jak sufit). Dlugosc z planu wpisujemy wszystkim ciagom dolnym stojacym przy scianach —
+   ciag „od prawej” bez dlugosci sciany nie mialby sie od czego odmierzyc. Kilka przejsc, bo dlugosc zmienia polozenie ciagow w rogu. */
+const mpPlanProjektRoboczy = (project, roomId, p, draft = {}) => {
+  const zMap = (extra) => ({ ...project, runs: (project.runs || []).map((r) => (extra[r.id] ? { ...r, ...extra[r.id] } : r)) });
+  const walls = mpPlanWalls(p);
+  let d = { ...draft }, pr = zMap(d);
+  for (let i = 0; i < 3; i++) {
+    const uk = mpPlanUklad(pr, roomId, p);
+    let zm = false;
+    uk.ciagi.filter((c) => !c.gorny && c.wallId).forEach((c) => {
+      const L = Math.round(walls.find((w) => w.id === c.wallId).len), r = pr.runs.find((x) => x.id === c.id);
+      if (r && r.wallW !== L) { d = { ...d, [c.id]: { ...(d[c.id] || {}), wallW: L } }; zm = true; }
+    });
+    if (!zm) break;
+    pr = zMap(d);
+  }
+  /* Szafki gorne wisza nad dolnymi: gdy plan przesuwa ciag dolny (odsuniecie, dlugosc sciany — np. dosuniecie do rogu przy dluzszej
+     scianie), gorny tej sciany przesuwa sie o tyle samo. W programie odsuniecie gornego liczy sie od konca sciany, wiec bez tego
+     szafka gorna zostawala na starym miejscu i wchodzila nad slupek (projekt uzytkownika, 2026-12-07). */
+  let L0 = null, L1 = null;
+  try { L0 = projectLayout(project).pokoje.get(roomId); L1 = projectLayout(pr).pokoje.get(roomId); } catch (e) { L0 = L1 = null; }
+  if (L0 && L1) {
+    let zm = false;
+    (pr.runs || []).filter((u) => u.tier === "gorny" && u.wall).forEach((u) => {
+      const a0 = L0.info.get(u.wall), a1 = L1.info.get(u.wall), g0 = L0.info.get(u.id), g1 = L1.info.get(u.id);
+      if (!a0 || !a1 || !g0 || !g1) return;
+      const roznica = Math.round((a1.lead - a0.lead) - (g1.lead - g0.lead));
+      if (!roznica) return;
+      const off = Math.max(0, Math.round((Number(u.offset) || 0) + (u.offsetFrom === "right" ? -roznica : roznica)));
+      d = { ...d, [u.id]: { ...(d[u.id] || {}), offset: off } }; zm = true;
+    });
+    if (zm) pr = zMap(d);
+  }
+  return pr;
+};
+const mpPlanOdsuniecie = (r) => `${Math.round(Number(r && r.offset) || 0)} mm od ${r && r.offsetFrom === "right" ? "prawej" : "lewej"}`;
+// co zmieni sie w programie po „Zapisz plan”: ciagi (dlugosc sciany, odsuniecie) i sufity — z opisem dla uzytkownika
+const mpPlanZmiany = (project, projektP, uk, p, zmienione = new Set()) => {
+  const ciagi = [], opisy = [];
+  (projektP.runs || []).forEach((r) => {
+    const o = (project.runs || []).find((x) => x.id === r.id);
+    if (!o) return;
+    const patch = {}, txt = [];
+    if ((r.wallW ?? null) !== (o.wallW ?? null)) { patch.wallW = r.wallW; txt.push(`długość ściany ${o.wallW ?? "auto"} → ${r.wallW} mm`); }
+    if (Math.round(Number(r.offset) || 0) !== Math.round(Number(o.offset) || 0) || (r.offsetFrom === "right") !== (o.offsetFrom === "right")) {
+      patch.offset = Math.round(Number(r.offset) || 0); patch.offsetFrom = r.offsetFrom === "right" ? "right" : "left";
+      txt.push(`odsunięcie ${mpPlanOdsuniecie(o)} → ${mpPlanOdsuniecie(r)}`);
+    }
+    if (txt.length) { ciagi.push([r.id, patch]); opisy.push(`„${o.name || "Ciąg"}”${o.tier === "gorny" ? " (góra)" : ""}: ${txt.join(", ")}`); }
+  });
+  const sufity = mpPlanSufityDoProgramu(project, uk, p, zmienione);
+  sufity.forEach(([id, h]) => { const o = (project.runs || []).find((x) => x.id === id), suf = sufitSciany(project, o);
+    opisy.push(`„${(o && o.name) || "Ciąg"}”: sufit ${suf ?? "auto"} → ${h} mm`); });
+  return { ciagi, sufity, opisy };
 };
 /* Gdzie przypiac ciag, gdy odsuniecie zostawiono puste: od lewego konca albo do prawego — wybieramy to, przy ktorym lancuch lepiej
    pasuje do planu: kazdy ciag przy scianie i w niej, rog z programu w narożniku planu. Liczy sie tylko to (okno albo woda za
    szafka to inna sprawa — nie moga przesuwac ciagu). Bez rogu zostaje od lewej. */
 const mpPlanNiepasuje = (p, uk) => uk.ciagi.filter((c) => !c.wallId || c.poza > 0).length
   + uk.rogi.filter((r) => !p.points.some((q) => Math.hypot(q.x - r.q.x, q.y - r.q.y) <= 5)).length;
-const mpPlanDopasujAt = (project, roomId, p, runId, wallId) => {
-  const L0 = mpPlanUklad(project, roomId, { ...p, mounts: [] });
-  const n = L0.L && L0.L.info.get(runId), wall = mpPlanWalls(p).find((w) => w.id === wallId);
-  if (!n || !wall) return 0;
-  const korzen = L0.find(runId), inne = p.mounts.filter((m) => !L0.L.info.has(m.runId) || L0.find(m.runId) !== korzen);
-  const kand = [...new Set([0, Math.round(wall.len - n.len)])].filter((v) => v >= 0);
-  let best = 0, bestS = Infinity;
-  kand.forEach((at) => {
-    const q = { ...p, mounts: [...inne, { runId, wallId, at, reverse: false }] };
-    const sc = mpPlanNiepasuje(q, mpPlanUklad(project, roomId, q));
-    if (sc < bestS) { bestS = sc; best = at; }
+const mpPlanDopasujCiag = (project, roomId, p, draft, runId) => {
+  let best = null, bestS = Infinity;
+  [null, { offsetFrom: "left", offset: 0 }, { offsetFrom: "right", offset: 0 }].forEach((k) => {
+    const d = k ? { ...draft, [runId]: { ...(draft[runId] || {}), ...k } } : draft;
+    const sc = mpPlanNiepasuje(p, mpPlanUklad(mpPlanProjektRoboczy(project, roomId, p, d), roomId, p));
+    if (sc < bestS) { bestS = sc; best = k; }
   });
   return best;
 };
@@ -30490,7 +30539,15 @@ function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
 }
 function MpPlanEditor({ project, room, onClose, onSave }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
-  const [p,setP]=useState(()=>mpPlanSufitZProgramu(project,room.id,mpPlanNormalize(room.plan)||mpPlanEmpty()));
+  // start: plan z zapisu; stare przypiecie z `at` ≠ 0 (wersja przed polaczeniem wymiarow) -> odsuniecie ciagu od lewej
+  const [start]=useState(()=>{
+    const p0=mpPlanNormalize(room.plan)||mpPlanEmpty(), d0={};
+    p0.mounts.forEach(m=>{if(m.at){const r=(project.runs||[]).find(x=>x.id===m.runId);d0[m.runId]={offsetFrom:"left",offset:(r&&r.offsetFrom!=="right"?Math.round(Number(r.offset)||0):0)+m.at};}});
+    const p1={...p0,mounts:p0.mounts.map(m=>({...m,at:0}))};
+    return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,p1,d0),room.id,p1),d:d0};
+  });
+  const [p,setP]=useState(start.p);
+  const [draft,setDraft]=useState(start.d);   // robocze odsuniecia ciagow (program dostaje je przy „Zapisz plan”)
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
   const [coord,setCoord]=useState({x:"0",y:"0"});
@@ -30502,6 +30559,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [opening,setOpening]=useState({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:""});
   const [editOpening,setEditOpening]=useState("");
   const [at,setAt]=useState("");   // puste = ustaw samo (rog z programu w narożnik planu)
+  const [atOd,setAtOd]=useState("left");
   const [vertex,setVertex]=useState(null);
   const [vertexXY,setVertexXY]=useState({x:"",y:""});
   const [height,setHeight]=useState("");
@@ -30511,7 +30569,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const svgRef=useRef(null);
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
-  const uk=useMemo(()=>mpPlanUklad(project,room.id,p),[project,room.id,p]);
+  const projektP=useMemo(()=>mpPlanProjektRoboczy(project,room.id,p,draft),[project,room.id,p,draft]);
+  const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
+  const zmiany=useMemo(()=>mpPlanZmiany(project,projektP,uk,p,zmWys),[project,projektP,uk,p,zmWys]);
   const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys)])]};})();
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
@@ -30589,11 +30649,17 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     setP({...p,fixtures:[...p.fixtures,f]});setMessage("");
   };
   const addMount=()=>{
-    const r=runs.find(q=>q.id===pickedRun), offset=at.trim()===""?mpPlanDopasujAt(project,room.id,p,pickedRun,wall&&wall.id):mpPlanNum(at,0,MP_PLAN_LIMIT);
-    if(!wall||!r||offset===null){setMessage("Wybierz ciąg, ścianę i odległość od lewego końca ściany.");return;}
-    // jeden przypiety ciag na lancuch (rog, ciag gorny) — reszta staje sama, jak w programie
+    const r=runs.find(q=>q.id===pickedRun), v=at.trim()===""?null:mpPlanNum(at,0,MP_PLAN_LIMIT);
+    if(!wall||!r||(at.trim()!==""&&v===null)){setMessage("Wybierz ciąg, ścianę i odsunięcie ciągu.");return;}
+    // jeden przypiety ciag na lancuch (rog, ciag gorny) — reszta staje sama, jak w programie; ramka od lewego narożnika sciany
     const tenSam=m=>m.runId===r.id||(uk.L&&uk.L.info.has(m.runId)&&uk.L.info.has(r.id)&&uk.find(m.runId)===uk.find(r.id));
-    setP(mpPlanSufitZProgramu(project,room.id,{...p,mounts:[...p.mounts.filter(m=>!tenSam(m)),{runId:r.id,wallId:wall.id,at:offset,reverse:false}]},zmWys));setAt(String(offset));setMessage("");
+    const q={...p,mounts:[...p.mounts.filter(m=>!tenSam(m)),{runId:r.id,wallId:wall.id,at:0,reverse:false}]};
+    // odsuniecie ciagu = pole programu: wpisane albo (puste) to, przy ktorym rog z programu trafia w narożnik planu
+    const k=v===null?mpPlanDopasujCiag(project,room.id,q,draft,r.id):{offset:v,offsetFrom:atOd};
+    const d2=k?{...draft,[r.id]:{...(draft[r.id]||{}),...k}}:draft;
+    const pr=mpPlanProjektRoboczy(project,room.id,q,d2), rr=pr.runs.find(x=>x.id===r.id);
+    setDraft(d2);setP(mpPlanSufitZProgramu(pr,room.id,q,zmWys));
+    setAt(String(Math.round(Number(rr&&rr.offset)||0)));setAtOd(rr&&rr.offsetFrom==="right"?"right":"left");setMessage("");
   };
   const dropPoint=()=>{
     if(p.closed||!last)return;
@@ -30759,6 +30825,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             setWallDraft({name:"",len:""});setMessage("");
           }}>Zastosuj nazwę lub długość</button>
           <p className="my-1 text-xs text-stone-600">Zmiana długości przesuwa koniec ściany i zmienia połączony z nim odcinek.</p>
+          {(()=>{const dl=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>((project.runs||[]).find(r=>r.id===c.id)||{}).wallW).filter(v=>v!=null&&v!==Math.round(wall.len)))];
+            return dl.length===1&&<p className="my-1 text-xs text-amber-900" data-el="plan-dlugosc-programu">{"W programie długość tej ściany: "+dl[0]+" mm. "}
+              <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setWallDraft({...wallDraft,len:String(dl[0])})}>{"Wpisz "+dl[0]+" mm"}</button></p>;})()}
 
           <div className="flex items-end gap-2"><MpPlanPole name="Wysokość ściany (mm)" value={height===""?String(wall.h):height} onChange={setHeight}/>
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{const h=mpPlanNum(height,100,MP_PLAN_LIMIT);
@@ -30827,14 +30896,19 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         <fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
           {!runs.length?<p className="text-xs text-stone-600">Po utworzeniu ciągu w pomieszczeniu możesz go tu przypiąć. Szafki wolnostojące nie są jeszcze pozycjonowane na tym planie.</p>:
             <><label className="text-xs">Ciąg z bieżącego pomieszczenia <select className={MP_PLAN_INPUT} value={pickedRun} onChange={e=>{
-              setPickedRun(e.target.value); const m=p.mounts.find(q=>q.runId===e.target.value); if(m){pickWall(m.wallId);setAt(String(m.at));} else setAt("");
+              setPickedRun(e.target.value); const m=p.mounts.find(q=>q.runId===e.target.value), rr=projektP.runs.find(x=>x.id===e.target.value);
+              if(m){pickWall(m.wallId);setAt(String(Math.round(Number(rr&&rr.offset)||0)));setAtOd(rr&&rr.offsetFrom==="right"?"right":"left");} else {setAt("");setAtOd("left");}
             }}><option value="">Wybierz</option>{runs.map(r=><option key={r.id} value={r.id}>{r.name} · {r.w} mm</option>)}</select></label>
-            <MpPlanPole name="Odsunięcie od lewego końca ściany (mm)" value={at} onChange={setAt}/>
-            <p className="my-1 text-xs text-stone-600">Puste — ustawi się samo (róg z programu w narożniku planu). Ciągi w rogu i szafki górne stają razem z przypiętym, tak jak w programie.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <MpPlanPole name="Odsunięcie ciągu (mm)" value={at} onChange={setAt}/>
+              <label className="text-xs">Odsunięcie od <select className={MP_PLAN_INPUT} value={atOd} onChange={e=>setAtOd(e.target.value)}>
+                <option value="left">Lewej (jak w programie)</option><option value="right">Prawej (jak w programie)</option></select></label>
+            </div>
+            <p className="my-1 text-xs text-stone-600">To samo odsunięcie i ta sama długość ściany co w programie — zmienią się tam po zapisaniu planu. Puste — ustawi się samo (róg z programu w narożniku planu). Ciągi w rogu i szafki górne stają razem z przypiętym.</p>
             <button className={MP_PLAN_BUTTON} type="button" disabled={!wall||!pickedRun} onClick={addMount}>Przypnij do wybranej ściany</button>
             <ul className="mt-2 space-y-1 text-sm">{boundRuns.map(m=>{
               const z=uk.ciagi.filter(c=>!c.kotwica&&uk.L&&uk.L.info.has(m.runId)&&uk.find(c.id)===uk.find(m.runId));
-              return <li key={m.runId} data-el="plan-przypiety">{runs.find(r=>r.id===m.runId)?.name} · {walls.find(w=>w.id===m.wallId)?.label} · {m.at} mm od lewej
+              return <li key={m.runId} data-el="plan-przypiety">{runs.find(r=>r.id===m.runId)?.name} · {walls.find(w=>w.id===m.wallId)?.label} · {mpPlanOdsuniecie(projektP.runs.find(x=>x.id===m.runId))}
                 {z.length>0&&<span className="text-xs text-stone-600">{" · razem z: "+z.map(c=>c.nazwa+(c.gorny?" (góra)":"")+(c.wallId?" — "+walls.find(w=>w.id===c.wallId)?.label:" — poza ścianą")).join(", ")}</span>}
                 {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,mounts:p.mounts.filter(q=>q.runId!==m.runId)})}>Odepnij</button></li>;})}</ul></>}
         </fieldset>
@@ -30845,9 +30919,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       {issues.errors.map(v=><p className="text-sm text-red-800" key={v}>{v}</p>)}
       {issues.warnings.map(v=><p className="text-sm text-amber-900" key={v}>{v}</p>)}
     </div>
+    {zmiany.opisy.length>0&&<div className="mt-2 rounded border border-sky-200 bg-sky-50 p-2 text-sm text-sky-900" data-el="plan-zmiany">
+      <div className="font-medium">Po zapisaniu planu w programie zmieni się (te same wymiary w planie i w programie):</div>
+      <ul className="list-disc pl-5">{zmiany.opisy.map(v=><li key={v}>{v}</li>)}</ul></div>}
     <div className="mt-3 flex justify-end">
       <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40" disabled={issues.errors.length>0}
-        onClick={()=>onSave({...p,mounts:boundRuns},mpPlanSufityDoProgramu(project,uk,p,zmWys))}>Zapisz plan</button>
+        onClick={()=>onSave({...p,mounts:boundRuns},zmiany)}>Zapisz plan</button>
     </div>
   </OknoModalne>;
 }
@@ -38817,9 +38894,10 @@ export default function App() {
       })()}
 
       {mpPlanSelected&&<MpPlanEditor key={mpPlanSelected.id} room={mpPlanSelected} project={project}
-            onClose={()=>setMpPlanRoom(null)} onSave={(plan,sufity=[])=>{
-              // sufit sciany z planu do ciagow przy niej (ten sam wymiar w dwoch miejscach) — razem z planem, jeden krok Cofnij
-              setProject(p=>({...p,runs:sufity.reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),p.runs||[]),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)}));
+            onClose={()=>setMpPlanRoom(null)} onSave={(plan,zm={})=>{
+              // te same wymiary w planie i w programie: dlugosc sciany, odsuniecie i sufit ciagow — razem z planem, jeden krok Cofnij
+              setProject(p=>{const rs0=(p.runs||[]).map(r=>{const z=(zm.ciagi||[]).find(([id])=>id===r.id);return z?{...r,...z[1]}:r;});
+                return {...p,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rs0),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)};});
               setMpPlanRoom(null);
             }}/>}
 

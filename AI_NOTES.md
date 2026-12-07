@@ -1669,3 +1669,5 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   klocka, sufit różny dla ścian i obniżony na części ściany). Przycisk tylko w artefakcie (`dbClaude || mpPlanTest()`), na Pages nie ma.
   Zasady: `opisy/plan.md`; kod: `mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`; testy `plan-szafki`, `plan-pomieszczenia`
   (oba w pełnym przebiegu). Do decyzji: czy plan ma ustawiać sufit w programie (`BLEDY.md` „Do decyzji”).
+  Później tego dnia (decyzje użytkownika): sufit, długość ściany i odsunięcie ciągu — te same wymiary w planie i w programie
+  (robocze w oknie, zapis przy „Zapisz plan”; szafki górne przesuwają się z dolnymi).

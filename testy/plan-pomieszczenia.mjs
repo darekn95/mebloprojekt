@@ -65,7 +65,7 @@ try {
   const runSelect=dlg.getByLabel("Ciąg z bieżącego pomieszczenia");
   ok("mozna przypiac tylko ciagi z tego pomieszczenia",await runSelect.locator("option").count()===2);
   await runSelect.selectOption("c1");
-  await dlg.getByLabel("Odsunięcie od lewego końca ściany (mm)").fill("1800");
+  await dlg.getByLabel("Odsunięcie ciągu (mm)").fill("1800");
   await button("Przypnij do wybranej ściany").click();
   ok("istniejacy ciag jest na rzucie",await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);
   // uwagi planu sa w polu komunikatow; getByText z wyrazeniem lapie tez caly dialog (tekst sklejony z kilku miejsc)
@@ -88,9 +88,10 @@ try {
   await button("Zapisz plan").click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("szafki:projekt")).rooms[0].plan?.closed);
   let saved=await state();
-  ok("zapis obejmuje sciany, wysokosc, trzy otwory i ciag",saved.rooms[0].plan.points.length===6&&saved.rooms[0].plan.points[0].h===2800&&saved.rooms[0].plan.points[0].name==="Ściana okienna"&&saved.rooms[0].plan.openings.length===3&&saved.rooms[0].plan.mounts[0].at===1800&&saved.rooms[0].plan.fixtures.length===2&&saved.rooms[0].plan.fixtures[0].depth===800);
+  ok("zapis obejmuje sciany, wysokosc, trzy otwory i ciag",saved.rooms[0].plan.points.length===6&&saved.rooms[0].plan.points[0].h===2800&&saved.rooms[0].plan.points[0].name==="Ściana okienna"&&saved.rooms[0].plan.openings.length===3&&saved.rooms[0].plan.mounts[0].at===0&&saved.runs.find(r=>r.id==="c1").offset===1800&&saved.rooms[0].plan.fixtures.length===2&&saved.rooms[0].plan.fixtures[0].depth===800);
   // sufit sciany = sufit ciagu w programie (Claude 2026-12-07): wysokosc 2800 wpisana na scianie z ciagiem c1 trafia do c1
-  ok("plan nie zmienia szafek ani innych pokoi; sufit sciany z c1 trafia do c1",JSON.stringify(saved.items)===JSON.stringify(old.items)&&JSON.stringify(saved.runs)===JSON.stringify(old.runs.map(r=>r.id==="c1"?{...r,ceiling:2800}:r))&&!saved.rooms[1].plan);
+  // te same wymiary w planie i w programie (Claude 2026-12-07): c1 dostaje odsuniecie 1800, dlugosc sciany 4100 i sufit 2800
+  ok("plan nie zmienia szafek ani innych pokoi; wymiary sciany z c1 trafiaja do c1",JSON.stringify(saved.items)===JSON.stringify(old.items)&&JSON.stringify(saved.runs)===JSON.stringify(old.runs.map(r=>r.id==="c1"?{...r,wallW:4100,offset:1800,offsetFrom:"left",ceiling:2800}:r))&&!saved.rooms[1].plan);
   await page.reload({waitUntil:"domcontentloaded"});
   await button("Plan pomieszczenia").click();
   ok("plan przezywa odswiezenie i odczyt JSON",await dlg.getByLabel("Wybrana ściana").locator("option").count()===6&&await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);

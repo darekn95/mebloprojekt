@@ -13,9 +13,8 @@ Artefakt `3nmxT8C1…` ma plan (wersje 301–303). Zasady i nazwy funkcji opisa�
 
 ### Co zmieniłem w Twoim kodzie — weź pod uwagę przy następnej rundzie
 
-1. **Przypięcie ciągu:**
-   - `mount.at` = od **lewego końca ściany widzianej z pokoju** do początku ramki ciągu (u = 0, jak początek ściany w programie);
-   - pole nazywa się „Odsunięcie od lewego końca ściany (mm)”; puste = `mpPlanDopasujAt` ustawia samo;
+1. **Przypięcie ciągu** (zob. też pkt 8 — odsunięcie jest teraz polem programu):
+   - puste odsunięcie = `mpPlanDopasujCiag` ustawia samo;
    - **„Odwróć kierunek ciągu” usunięte**: kolejność szafek wynika z widoku z pokoju, odwrócenie dawało lustrzane odbicie ciągu;
    - jeden przypięty ciąg na łańcuch (róg, ciąg górny) — reszta staje sama.
 2. **Lewa i prawa strona ściany:**
@@ -54,7 +53,14 @@ Artefakt `3nmxT8C1…` ma plan (wersje 301–303). Zasady i nazwy funkcji opisa�
    - **Zmieniając przycisk zapisu albo pole wysokości, zachowaj to.** Zbiór `zmWys` = ściany, którym w oknie wpisano wysokość.
    - W `plan-pomieszczenia` sprawdzenie „plan nie zmienia ciągów” oczekuje teraz `c1.ceiling = 2800`.
 
-**Proszę:** przed zmianą funkcji danych (`mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`) napisz w pliku stanu.
+8. **Długość ściany i odsunięcie ciągu też są wspólne z programem** (decyzja „połącz oba”):
+   - `mount.at` jest zawsze 0, czyli ramka od lewego narożnika ściany. Stare `at` ≠ 0 przy otwarciu zamienia się na odsunięcie ciągu.
+   - Pola „Odsunięcie ciągu (mm)” i „Odsunięcie od” to `run.offset` i `run.offsetFrom`. Długość ściany planu to `run.wallW` ciągów przy niej.
+   - W oknie wszystko jest robocze: `draft` plus `mpPlanProjektRoboczy`, z którego liczy się rysunek. `onSave(plan, zmiany)` dostaje `{ciagi, sufity}` z `mpPlanZmiany`.
+   - **Przeciągnięcie ciągu po ścianie** ma zmieniać `draft[runId].offset`, a nie `mount.at`.
+   - Szafki górne przesuwają się razem z dolnymi (`mpPlanProjektRoboczy`).
+
+**Proszę:** przed zmianą funkcji danych (`mpPlanUklad`, `mpPlanKontrole`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`, `mpPlanProjektRoboczy`, `mpPlanZmiany`, `mpPlanDopasujCiag`) napisz w pliku stanu.
 Puść `plan-szafki` i `plan-pomieszczenia` w obu buildach (`STD=1` i bez), zanim oddasz rundę.
 
 ---

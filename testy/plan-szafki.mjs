@@ -19,7 +19,8 @@ const it = (runId, o, roomId = 'p1') => ({ offset: 0, runId, roomId, cab: cab(o)
 const KUCHNIA = { name: 'Plan — szafki', active: 0, prices: {},
   rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Pokój' }],
   runs: [RUN('A'), RUN('B', { corner: { of: 'A', at: 'end', owner: 'of', clear: 0 } }),
-    { id: 'G', name: 'Góra A', roomId: 'p1', tier: 'gorny', wall: 'A', wallW: null, gap: 0, mountY: 0, worktop: false, corner: null, clearance: 500 },
+    // gorny „od prawej 1200” — przy scianie 4000 wisi nad A1 (2200–2800)
+    { id: 'G', name: 'Góra A', roomId: 'p1', tier: 'gorny', wall: 'A', wallW: null, gap: 0, mountY: 0, worktop: false, corner: null, clearance: 500, offset: 1200, offsetFrom: 'right' },
     RUN('R', { roomId: 'p2', worktop: false })],
   items: [it('A', { name: 'A1' }), it('A', { name: 'A2' }), it('A', { name: 'A3' }), it('B', { name: 'B1' }), it('B', { name: 'B2' }),
     it('G', { name: 'G1', H: 720, D: 320, plinth: { on: false } }), it('R', { name: 'R1', W: 1200 }, 'p2')] };
@@ -63,7 +64,7 @@ await wybierzSciane(0);
 await sel.selectOption('A');
 await btn('Przypnij do wybranej ściany').click();
 const lista = (await dlg.locator('[data-el="plan-przypiety"]').allInnerTexts()).join(' / ');
-ok('puste odsunięcie: róg z programu w narożniku planu (4000 − 1800 = 2200)', /Ściana A · Ściana 1 · 2200 mm od lewej/.test(lista), lista);
+ok('puste odsunięcie: ciąg od prawej 0 — róg z programu w narożniku planu', /Ściana A · Ściana 1 · 0 mm od prawej/.test(lista), lista);
 ok('ciąg w rogu i ciąg górny stają same (B na ścianie 2, góra na ścianie 1)', /razem z: .*Ściana B — Ściana 2/.test(lista) && /Ściana A \(góra\) — Ściana 1/.test(lista), lista);
 ok('rzut: każda szafka osobno (3 + 2 dolne, 1 górna) i dwa blaty', (await dlg.locator('[data-el="plan-2d-szafka"]').count()) === 6 && (await dlg.locator('[data-el="plan-2d-blat"]').count()) === 2,
   `${await dlg.locator('[data-el="plan-2d-szafka"]').count()} / ${await dlg.locator('[data-el="plan-2d-blat"]').count()}`);
@@ -107,30 +108,37 @@ ok('podejście wody wystające 80 mm za B2 — wchodzi w szafkę', /Podejście w
 // reczne odsuniecie 0: rog programu nie trafia w narożnik planu
 await sel.selectOption('A');
 await wybierzSciane(0);
-await dlg.getByLabel('Odsunięcie od lewego końca ściany (mm)').fill('0');
+await dlg.getByLabel('Odsunięcie ciągu (mm)').fill('0');
+await dlg.getByLabel('Odsunięcie od').selectOption('left');
 await btn('Przypnij do wybranej ściany').click();
 u = (await uwagi()).join(' / ');
 ok('odsunięcie 0: róg z programu 1800 mm od najbliższego narożnika planu', /Róg „Ściana A” \/ „Ściana B”: na planie wypada 1800 mm od najbliższego narożnika \(1\)/.test(u), u);
 ok('odsunięcie 0: ciąg B nie stoi przy ścianie', /Ściana B: nie stoi przy żadnej ścianie planu/.test(u), u);
-await dlg.getByLabel('Odsunięcie od lewego końca ściany (mm)').fill('');
+await dlg.getByLabel('Odsunięcie ciągu (mm)').fill('');
 await btn('Przypnij do wybranej ściany').click();
-ok('jeden przypięty ciąg na łańcuch; puste pole znowu dosuwa do rogu', (await dlg.locator('[data-el="plan-przypiety"]').count()) === 1
-  && /2200 mm od lewej/.test(await dlg.locator('[data-el="plan-przypiety"]').innerText()));
+ok('jeden przypięty ciąg na łańcuch; puste pole znowu dosuwa do rogu (od prawej 0)', (await dlg.locator('[data-el="plan-przypiety"]').count()) === 1
+  && /0 mm od prawej/.test(await dlg.locator('[data-el="plan-przypiety"]').innerText()));
 // przypiecie B (z lancucha A) zastepuje A — lancuch ma jedna kotwice
 await sel.selectOption('B');
 await wybierzSciane(1);
-await dlg.getByLabel('Odsunięcie od lewego końca ściany (mm)').fill('');
+await dlg.getByLabel('Odsunięcie ciągu (mm)').fill('');
 await btn('Przypnij do wybranej ściany').click();
 const lista2 = (await dlg.locator('[data-el="plan-przypiety"]').allInnerTexts()).join(' / ');
 ok('przypięcie B zastępuje A; A i góra stają z B, bez uwag o rogu', (await dlg.locator('[data-el="plan-przypiety"]').count()) === 1 && /^Ściana B · Ściana 2 · 0 mm od lewej/.test(lista2)
   && /Ściana A — Ściana 1/.test(lista2) && !/Róg|nie stoi/.test((await uwagi()).join(' / ')), lista2 + ' || ' + (await uwagi()).join(' / '));
+const zm = (await dlg.locator('[data-el="plan-zmiany"] li').allInnerTexts()).join(' / ');
+ok('przed zapisem: lista zmian w programie — długość ściany i odsunięcie A, długość ściany B', /„Ściana A”: długość ściany auto → 4000 mm, odsunięcie 0 mm od lewej → 0 mm od prawej/.test(zm)
+  && /„Ściana B”: długość ściany auto → 3000 mm/.test(zm) && !/Góra|„Ściana R”/.test(zm), zm);
 await btn('Zapisz plan').click();
 await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan);
+await page.waitForTimeout(1200);
 const po = await zapis();
 ok('zapis: jeden przypięty ciąg łańcucha, otwór i dwa elementy', po.rooms[0].plan.mounts.length === 1 && po.rooms[0].plan.mounts[0].runId === 'B'
   && po.rooms[0].plan.openings.length === 1 && po.rooms[0].plan.fixtures.length === 2, JSON.stringify(po.rooms[0].plan.mounts));
-ok('plan nie zmienia szafek ani ciągów', JSON.stringify(po.items) === JSON.stringify(przed.items) && JSON.stringify(po.runs) === JSON.stringify(przed.runs),
-  JSON.stringify(po.items) === JSON.stringify(przed.items) ? 'ciągi: ' + JSON.stringify(po.runs).slice(0, 300) + ' vs ' + JSON.stringify(przed.runs).slice(0, 300) : 'szafki inne');
+const oczek = przed.runs.map((r) => r.id === 'A' ? { ...r, wallW: 4000, offset: 0, offsetFrom: 'right' } : r.id === 'B' ? { ...r, wallW: 3000 } : r);
+ok('po zapisie: te same wymiary w programie (A: ściana 4000, od prawej 0; B: ściana 3000), szafki i reszta bez zmian',
+  JSON.stringify(po.items) === JSON.stringify(przed.items) && JSON.stringify(po.runs) === JSON.stringify(oczek),
+  JSON.stringify(po.runs.map((r) => [r.id, r.wallW, r.offset, r.offsetFrom])));
 ok('bez błędów JS', !errors.length, errors.join(' / '));
 await ctx.close();
 
@@ -147,7 +155,7 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
   await btn('Zamknij obrys').click();
   await dlg.getByLabel('Wybrana ściana').selectOption({ index: 3 });
   await dlg.getByLabel('Ciąg z bieżącego pomieszczenia').selectOption('R');
-  await dlg.getByLabel('Odsunięcie od lewego końca ściany (mm)').fill('300');
+  await dlg.getByLabel('Odsunięcie ciągu (mm)').fill('300');
   await btn('Przypnij do wybranej ściany').click();
   await dlg.getByLabel('Od lewej krawędzi (mm)').fill('1000');
   await dlg.getByLabel('Szerokość otworu (mm)').fill('800');
@@ -186,7 +194,8 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
   await btn('Przypnij do wybranej ściany').click();
   await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
   let u = await uw();
-  ok('przypięcie: ściana 1 bierze sufit z programu (2435), bez uwag o sufitach', /4000 × 2435 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()) && !/sufit ciągu/.test(u), u);
+  ok('przypięcie: ściana 1 bierze sufit z programu (2435), bez uwag o sufitach', /4000 × 2435 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()) && !/sufit ciągu/.test(u)
+    && !/sufit/.test((await dlg.locator('[data-el="plan-zmiany"] li').allInnerTexts()).join(' ')), u);
   ok('podpowiedź: wysokość ściany to sufit w programie', /Wysokość ściany to sufit w programie \(ciąg „Ściana A”\)/.test(await dlg.locator('[data-el="plan-sufit-programu"]').innerText()));
   // obnizenie nad szafka gorna G1 (2200–2800 od lewej, gora 2078 + blenda 100)
   await dlg.getByLabel('Rodzaj elementu').selectOption('soffit');
@@ -215,9 +224,9 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
   await dlg.getByLabel('Wybrana ściana').selectOption({ index: 1 });
   await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2400');
   await btn('Ustaw wysokość').click();
-  u = await uw();
-  ok('przed zapisem: uwaga, że sufit A w programie zmieni się 2435 → 2500', /Ściana 1: po zapisaniu planu sufit ciągu „Ściana A” w programie zmieni się z 2435 na 2500 mm/.test(u), u);
-  ok('przed zapisem: B dostanie w programie sufit 2400', /Ściana 2: po zapisaniu planu ciąg „Ściana B” dostanie w programie sufit 2400 mm/.test(u), u);
+  const zm = (await dlg.locator('[data-el="plan-zmiany"] li').allInnerTexts()).join(' / ');
+  ok('przed zapisem: sufit A w programie 2435 → 2500', /„Ściana A”: sufit 2435 → 2500 mm/.test(zm), zm);
+  ok('przed zapisem: B dostanie w programie sufit 2400', /„Ściana B”: sufit auto → 2400 mm/.test(zm), zm);
   await btn('Zapisz plan').click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan);
   await page.waitForTimeout(1200);
@@ -230,7 +239,29 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
   await btn('Plan pomieszczenia').click();
   await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
   u = await uw();
-  ok('sufit zmieniony w programie (2300) — plan po otwarciu ma 2300, bez uwagi o zmianie', /4000 × 2300 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()) && !/po zapisaniu planu/.test(u), u);
+  ok('sufit zmieniony w programie (2300) — plan po otwarciu ma 2300, nic do zmiany w programie', /4000 × 2300 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent())
+    && (await dlg.locator('[data-el="plan-zmiany"]').count()) === 0, u);
+  ok('bez błędów JS', !errors.length, errors.join(' / '));
+  await ctx.close();
+}
+
+console.log('\n== szafka górna „od lewej” przesuwa się razem z dolnymi (dosunięcie do rogu) ==');
+{
+  const P = JSON.parse(JSON.stringify(KUCHNIA));
+  Object.assign(P.runs.find((r) => r.id === 'G'), { offset: 0, offsetFrom: 'left' });
+  const { page, ctx, errors } = await otworz(true, P);
+  const btn = (n) => page.getByRole('button', { name: n, exact: true });
+  const dlg = page.getByRole('dialog', { name: 'Plan pomieszczenia' });
+  await btn('Plan pomieszczenia').click();
+  await btn('Prostokąt 4 × 3 m').click();
+  await dlg.getByLabel('Wybrana ściana').selectOption({ index: 0 });
+  await dlg.getByLabel('Ciąg z bieżącego pomieszczenia').selectOption('A');
+  await btn('Przypnij do wybranej ściany').click();
+  const zm = (await dlg.locator('[data-el="plan-zmiany"] li').allInnerTexts()).join(' / ');
+  ok('A od prawej 0 (dosunięte do rogu), górny „od lewej 0” → „od lewej 2200” (nad A1)', /„Ściana A” \(góra\): odsunięcie 0 mm od lewej → 2200 mm od lewej/.test(zm), zm);
+  await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
+  const xs = await dlg.locator('[data-el="plan-elewacja-szafka"] rect[fill="#ccfbf1"]').evaluateAll((r) => r.map((e) => Number(e.getAttribute('x'))));
+  ok('ściana od przodu: G1 od 2200 mm (nad A1)', xs.length === 1 && Math.abs(xs[0] - 2200) <= 1, JSON.stringify(xs));
   ok('bez błędów JS', !errors.length, errors.join(' / '));
   await ctx.close();
 }

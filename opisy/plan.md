@@ -1,7 +1,7 @@
 # Plan pomieszczenia (prototyp)
 
 Ściany pokoju z otworami i elementami technicznymi, a na nich ciągi z programu. Plan służy do sprawdzenia, czy zabudowa pasuje
-do pomieszczenia. Niczego nie zmienia w szafkach, formatkach, wycenie ani zamówieniu.
+do pomieszczenia. Szafek nie zmienia. Wspólne wymiary (długość ściany, odsunięcie ciągu, sufit) zmienia razem z programem — po „Zapisz plan”.
 
 Stan: prototyp, który budujemy razem z GPT (od 2026-12-07). GPT robi obsługę okna planu (kafelki, przeciąganie, pola),
 Claude — połączenia z programem (ten opis). Przycisk „Plan pomieszczenia” jest **tylko w artefakcie na claude.ai**. Na GitHub Pages
@@ -13,7 +13,17 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   Plan tylko przenosi je na ścianę.
 - **Przypinasz jeden ciąg z łańcucha.** Łańcuch to ciągi połączone rogiem razem z ciągiem górnym nad dolnym.
   Reszta łańcucha staje sama, tak jak w programie. Przypięcie innego ciągu z tego samego łańcucha zastępuje poprzedni.
-- **Puste odsunięcie ustawia ciąg samo.** Program próbuje dwóch położeń: od lewego końca ściany i do prawego.
+- **Te same wymiary w planie i w programie** (decyzja użytkownika 2026-12-07: „te same wymiary i po prostu zmienialne w dwóch
+  miejscach”, „połącz oba”). Plan to nakładka na program:
+  - **długość ściany** — `run.wallW` ciągów dolnych przy tej ścianie;
+  - **odsunięcie ciągu** — `run.offset` i `run.offsetFrom` (od lewej albo od prawej), to samo pole co w programie;
+  - **sufit** — `run.ceiling`, niżej.
+  Ramka przypiętego ciągu zaczyna się zawsze w lewym narożniku ściany (`mount.at` = 0), a położenie wynika z odsunięcia.
+  W oknie planu zmiany są robocze (`mpPlanProjektRoboczy`): rysunek i kontrole liczą już z nowymi wymiarami,
+  a program dostaje je przy „Zapisz plan”. Lista „Po zapisaniu planu w programie zmieni się” mówi, co dokładnie się zmieni.
+- **Szafki górne przesuwają się razem z dolnymi.** Gdy plan przesuwa ciąg dolny (np. dosunięcie do rogu przy dłuższej ścianie),
+  ciąg górny tej ściany przesuwa się o tyle samo, bo jego odsunięcie w programie liczy się od końca ściany.
+- **Puste odsunięcie ustawia ciąg samo.** Program próbuje: bez zmiany, od lewej 0, od prawej 0 (dosunięty do prawego rogu).
   Wybiera to, przy którym każdy ciąg stoi przy ścianie i róg z programu wypada w narożniku planu.
   Uwagi o oknach albo wodzie nie przesuwają ciągu.
 - **Każda szafka osobno.** Szafka ma swoje położenie i wysokość, razem z cokołem albo nóżkami pod korpusem i blendą nad nim.
@@ -22,7 +32,7 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
 - **Lewa i prawa strona ściany** — tak, jak widzi ją ktoś stojący w pokoju twarzą do niej, jak elewacja w programie.
   Przy obrysie rysowanym w drugą stronę lewa strona to koniec odcinka.
   Otwory i elementy są zapisane od początku odcinka, a `mpPlanLewo` przelicza w obie strony.
-  `mount.at` liczy się od lewego końca ściany do początku ramki ciągu (u = 0).
+  `mount.at` = 0 (ramka od lewego narożnika). Stare zapisy z `at` ≠ 0 przy otwarciu zamieniają się na odsunięcie ciągu od lewej.
 
 ## 2. Co ustawiasz ręcznie
 
@@ -40,7 +50,8 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   - wystająca przeszkoda;
   - **obniżenie sufitu** (od, szerokość, wysokość sufitu w tym miejscu, zasięg od ściany w głąb pokoju).
     Na jednej ścianie mogą więc być dwie wysokości sufitu.
-- **Ciągi:** ciąg, ściana i odsunięcie od lewego końca ściany. Puste odsunięcie = ustaw samo.
+- **Ciągi:** ciąg, ściana, „Odsunięcie ciągu (mm)” i „Odsunięcie od” (lewej / prawej) — jak w programie. Puste = ustaw samo.
+  Przy ścianie, której długość w programie jest inna, jest „Wpisz N mm” (długość z programu do pola długości ściany).
 - **Sufit ściany to jeden wymiar w dwóch miejscach** (decyzja użytkownika 2026-12-07): wysokość ściany na planie i sufit ciągu
   w programie (`run.ceiling`, pole „wys.” makiety, karta ciągu).
   - Plan przy otwarciu i przy przypięciu ciągu bierze sufit z programu (`mpPlanSufitZProgramu`).
@@ -100,8 +111,10 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
 - **Kod:**
   - `mpPlanUklad` — łańcuchy, kotwice, bryły szafek i blatów na planie;
   - `mpPlanKontrole` — kontrole;
-  - `mpPlanDopasujAt` / `mpPlanNiepasuje` — puste odsunięcie;
+  - `mpPlanNiepasuje` — ocena dopasowania łańcucha;
   - `mpPlanSufitZProgramu` / `mpPlanSufityDoProgramu` — sufit w obie strony;
+  - `mpPlanProjektRoboczy` (długość ściany, odsunięcia, szafki górne za dolnymi), `mpPlanZmiany` (lista zmian i zapis),
+    `mpPlanDopasujCiag` (puste odsunięcie);
   - `mpPlanOs` / `mpPlanLewo` — lewa i prawa strona z pokoju;
   - `MpPlanEditor` — okno, GPT;
   - `mpPlanNormalize` — odczyt.
