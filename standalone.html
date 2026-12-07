@@ -17973,6 +17973,22 @@ const Num = ({ value, onChange, min, max, suffix = "mm" }) => (
   </div>
 );
 
+/* Zmiana podpisu materiału zatwierdzana raz, nie przez kolejne części przepisanej nazwy. */
+function NazwaMaterialu({ value, onSave, ...props }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const anuluj = useRef(false);
+  return <input {...props} value={draft} onChange={(e) => setDraft(e.target.value)}
+    onBlur={() => {
+      if (anuluj.current) { anuluj.current = false; return; }
+      if (!props.readOnly && draft !== value) onSave(draft);
+    }}
+    onKeyDown={(e) => {
+      if (e.key === "Escape") { anuluj.current = true; setDraft(value); e.currentTarget.blur(); }
+      else if (e.key === "Enter") e.currentTarget.blur();
+    }} />;
+}
+
 const AutoNum = ({ value, placeholder, onChange, fixed, warn, min }) => (
   <input type="number" step={1} min={min} value={value ?? ""} placeholder={placeholder}
     onChange={(e) => onChange(e.target.value)}
@@ -30243,6 +30259,23 @@ export default function App() {
     });
   }, [setProject]);
 
+  const [infoZmianaKorner, setInfoZmianaKorner] = useState(null);
+  const nazwijMaterial = useCallback((key, name) => setProject((p) => {
+    const it = p.items[p.active], m = it?.mat?.[key];
+    if (!m || m.plyta || m.name === name) return p;
+    const zmieniony = { ...m, name };
+    const byl = tozsamoscPlyty(m), jest = tozsamoscPlyty(zmieniony);
+    const znany = p.korner?.[byl], docelowy = p.korner?.[jest];
+    // Tylko dla jawnej zmiany nazwy, bez scalania po samym kolorze. Istniejącego wpisu nie nadpisuj.
+    const korner = byl === jest || !znany || docelowy ? p.korner : { ...p.korner, [jest]: { ...znany } };
+    if (byl !== jest && znany && docelowy && ["kod", "obrzeze", "plik"].some((k) => znany[k] !== docelowy[k]))
+      setInfoZmianaKorner({ i: p.active, key, name });
+    else setInfoZmianaKorner(null);
+    const items = p.items.slice();
+    items[p.active] = { ...it, mat: { ...it.mat, [key]: zmieniony } };
+    return { ...p, items, korner };
+  }), [setProject]);
+
   /* „Realne kolory” / „Rozróżnij fronty” — dla wszystkich szafek naraz: ciag
      i zabudowa rysuja kazda szafke wg jej przelacznika, wiec przelaczona jedna
      dawala w 3D mieszanke (uzytkownik 2026-10-24). */
@@ -30371,6 +30404,7 @@ export default function App() {
   const replaceProject = useCallback((proj) => {
     setNrProjektu((n) => n + 1);
     // N362: niezapisany kawałek dotyczy starego projektu, nawet gdy nowy używa tej samej płyty.
+    setInfoZmianaKorner(null);
     setFormResztki(null);
     histRef.current = { past: [], future: [] };
     setHistLen({ undo: 0, redo: 0 });
@@ -37384,10 +37418,12 @@ export default function App() {
                 }>
                   {/* plyta z listy projektu (wlasna, z arkuszem i cena): zmiana nazwy po cichu ja odpinala — arkusz i cena wracaly do
                       domyslnych (audyt GPT N299). Teraz nazwa tylko do odczytu, odpiecie jawnym przyciskiem ze skutkiem w opisie. */}
-                  <input value={mat[k].name} placeholder="Płyta" readOnly={!!mat[k].plyta} data-el="mat-nazwa" data-k={k}
+                  <NazwaMaterialu key={`${project.active}-${k}`} value={mat[k].name} placeholder="Płyta" readOnly={!!mat[k].plyta} data-el="mat-nazwa" data-k={k}
                     title={mat[k].plyta ? "Płyta z listy projektu — nazwę zmienisz na liście płyt albo po odłączeniu" : `Nazwa w zestawieniach: ${matLabelOf(mat[k], k, ambig)}`}
-                    onChange={(e) => { if (!mat[k].plyta) setMat({ ...mat, [k]: { ...bezPlyty(mat[k]), name: e.target.value } }); }}
+                    onSave={(nazwa) => nazwijMaterial(k, nazwa)}
                     className={"w-full rounded border border-stone-300 px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none " + (mat[k].plyta ? "bg-stone-50 text-stone-600" : "bg-white")} />
+                  {infoZmianaKorner?.i === project.active && infoZmianaKorner.key === k && infoZmianaKorner.name === mat[k].name &&
+                    <span role="status" className="block text-xs text-amber-800">Nowa nazwa ma już własne ustawienia Kornera. Sprawdź kody w eksporcie.</span>}
                   <span className="mt-1 block font-mono text-[11px] text-stone-400">
                     {matLabelOf(mat[k], k, ambig)}
                   </span>
