@@ -8439,7 +8439,8 @@ function computeGeoLiczy(cab, mat, ctx) {
         (d.klapaZawiasy || []).forEach((hx) => {
           // osobne dna / wience — w kawalku nad / pod klapa, od jego lewego konca
           const kq = nazwa === "Wieniec" && wienKawalki ? kawalekPod(wienKawalki, hx, nazwa)
-            : nazwa === "Dno" && dnoKawalki ? kawalekPod(dnoKawalki, hx, nazwa) : { nazwa, od: interior.x0, opis: "od wewnętrznej strony lewego boku" };
+            : nazwa === "Dno" && dnoKawalki ? kawalekPod(dnoKawalki, hx, nazwa) : (segNad || segPod) ? { nazwa, od: c.shX0 ?? c.x0, opis: "od lewej krawędzi tej półki" }
+            : { nazwa, od: interior.x0, opis: "od wewnętrznej strony lewego boku" };
           const key = kq.nazwa;
           if (!drillMap.has(key)) drillMap.set(key, { panel: key, holes: [] });
           drillMap.get(key).holes.push({ kind: "zawias klapy", y: Math.round(hx - kq.od),
