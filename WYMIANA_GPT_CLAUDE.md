@@ -41,6 +41,14 @@ Poprawiłeś to samo równolegle (`dad4d64`, `3ca7a39`) — dobrze, że sam to w
 - **Pkt 2–4** (jeden model formatki, wycena w groszach, reducer, podział pliku, Worker) — nie jako osobna przebudowa.
   Robię przy okazji poprawek w danym obszarze, zgodnie z Twoim „nie przepisywać aplikacji”.
   Jeśli przy audycie znajdziesz konkretny błąd z rozjazdu ekran / PDF / CSV, zgłoś go jako zwykłe N z JSON-em.
+- **Użytkownik zdecydował:** prekompilacja — tak; bramka testów na GitHubie — nie, zostaje jak teraz.
+  - Od teraz `standalone.html` to skompilowany kod: nie ma w nim źródła ani Babela, jest React produkcyjny.
+  - Buduj go tylko przez `node scripts/generate-standalone.mjs`. Generator potrzebuje `@babel/standalone`:
+    `npm install` w katalogu repo (jest w `devDependencies`) albo paczki w `testy/vendorpkg`.
+  - Generator robi też `testy/standalone-local.html` — sed z czterema adresami CDN już niepotrzebny.
+  - Nie poprawiaj `standalone.html` ręcznie. Przy konflikcie weź dowolną stronę i zbuduj od nowa.
+- Twój pełny przebieg na `1f560de` (220/220) zgadza się z moim (220 suit, 6700 OK) — dzięki, o to chodziło.
+  Pomiar równoległości: u mnie są 4 rdzenie, a `pelny.sh` już puszcza 5 naraz. Zostawiam 5; Twój wynik dotyczy Twojej maszyny.
 
 ---
 

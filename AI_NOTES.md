@@ -48,10 +48,9 @@ w `.gitignore`, więc w świeżym środowisku trzeba go założyć:
 Ścieżkę można nadpisać zmienną `VENDOR`.
 [AI-INFO] Po restarcie kontenera (2026-10-11) znikają `testy/vendorpkg`, `testy/cdn`
 i zbudowane strony. CDN-y (unpkg, cdn.tailwindcss.com) są zablokowane przez proxy —
-`testy/cdn/*.js` kopiuje się z `vendorpkg/node_modules`: `react/umd/react.development.js`
-→ `react.js`, `react-dom/umd/react-dom.development.js` → `react-dom.js`,
-`@babel/standalone/babel.min.js` → `babel.min.js`, `@tailwindcss/browser/dist/index.global.js`
-→ `tailwind.js`. Serwer 5205 potrafi nie wystartować albo paść — przed pełnym
+`testy/cdn/tailwind.js` kopiuje się z `vendorpkg/node_modules/@tailwindcss/browser/dist/index.global.js`
+(od 2026-12-07 tylko ten; React do `standalone-local.html` idzie wprost z `vendorpkg/node_modules/react*/umd/*.production.min.js`,
+Babel już nie jest potrzebny w przeglądarce). Serwer 5205 potrafi nie wystartować albo paść — przed pełnym
 przebiegiem sprawdź oba porty (`curl …/mebloprojekt-app.html`, `…/standalone-local.html`)
 i odpalaj go w pętli: `setsid nohup bash -c 'while true; do python3 -m http.server 5205;
 sleep 1; done' &` (z katalogu `testy`). Masowe „name: 'Error'” w pełnym przebiegu =
@@ -77,9 +76,9 @@ warto sprawdzić `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5205/m
 [AI-INFO] Część suit nie chodzi po 5205, tylko po **5199**: `stdfull`, `stdnew`,
 `stdtest` i `narjedne` (przy `STD=1`) czytają `standalone-local.html`, a `interact`
 i `savetest` — `preview-local.html`. Bez tego serwera zgłaszają `CRASH: name: 'Error'`,
-co wygląda jak regresja, a jest tylko brakiem hosta. `standalone-local.html` robi się
-z `standalone.html` przez podmianę czterech adresów CDN na `cdn/…`; po każdej zmianie
-w `szafki.jsx` trzeba go odświeżyć razem ze `standalone.html`.
+co wygląda jak regresja, a jest tylko brakiem hosta. `standalone-local.html` robi sam
+`node scripts/generate-standalone.mjs` (gdy jest `testy/vendorpkg`) — ta sama strona co `standalone.html`, tylko biblioteki
+z dysku (3 adresy, 8 linii różnicy w diff); po każdej zmianie w `szafki.jsx` uruchom generator.
 
 ## Kontrola otwierania skrzydeł
 
@@ -1656,3 +1655,9 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - Pkt 1 (dane): walidacja pliku (N287 `bladPlikuProjektu`), `active` w zakresie (`loadProject`), dwie karty (N194), F5 (N191) i status zapisu już były; dorobione — zapis nie do wczytania idzie do kopii `szafki:projekt-uszkodzony` + żółta ramka (test `zapis-uszkodzony`).
   - Pkt 1 (bramka testów przed Pages) i pkt 3 (prekompilacja JSX w `standalone.html`) — do decyzji użytkownika. Pomiar 2026-12-07 (lokalnie, pliki na miejscu, 3 próby): start 2,83–3,24 s → 0,42–0,49 s; wariant pomiarowy w scratchpadzie (`prekomp.mjs`: Babel z `testy/vendorpkg`, React 18.3.1 production, Tailwind CDN bez zmian). Przy wdrożeniu: `generate-standalone.mjs` potrzebuje `@babel/standalone` (workflow `promote-claude-changes.yml` robi tylko `npm install` z `package.json`), sed w budowaniu `standalone-local.html` na adresy produkcyjne, pełny przebieg STD.
   - Pkt 2–4 (jeden model formatki z pochodzeniem, wspólny model wyceny w groszach, reducer poleceń zamiast historii w aktualizatorze, podział pliku, Web Worker dla rozkroju) — bez osobnego wdrożenia; robić przy okazji poprawek w danym obszarze, po pomiarach (GPT sam pisze „nie przepisywać aplikacji”).
+[CLAUDE-CHANGE] 2026-12-07 (użytkownik: „Tak, zrób” — szybszy start strony roboczej; „Nie, jak teraz” — bez bramki testów na GitHubie):
+  `scripts/generate-standalone.mjs` kompiluje JSX przy budowaniu (`@babel/standalone` z `node_modules` repo — `devDependencies` w `package.json`
+  dla workflow „Promote” — albo z `testy/vendorpkg`), React 18.3.1 produkcyjny z unpkg, Tailwind z CDN jak dotąd; brak Babela w przeglądarce.
+  Kod w IIFE `(function (React, ReactDOM) {…})(window.React, window.ReactDOM)` z try/catch → ta sama strona błędu co dawniej (sprawdzone: bez Reacta
+  „Nie udało się uruchomić podglądu”). Generator pisze też `testy/standalone-local.html`. `standalone.html` nie zawiera już źródła — źródło tylko `szafki.jsx`
+  (Pages publikuje go obok). Pomiar: start 2,8–3,2 s → 0,4–0,5 s lokalnie.

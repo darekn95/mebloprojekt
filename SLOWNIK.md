@@ -863,16 +863,11 @@ pauzy w teście). Nowy test: `import pw from './pw.mjs';`.
 
 ```bash
 node testy/build-artifact.mjs        # szafki.jsx -> testy/mebloprojekt-app.html (0 znaków spoza ASCII)
-node scripts/generate-standalone.mjs # szafki.jsx -> standalone.html
-# testy/standalone-local.html = standalone.html z 4 adresami CDN podmienionymi na cdn/*.js
-#   (dokładnie 8 linii różnicy w diff)
+node scripts/generate-standalone.mjs # szafki.jsx -> standalone.html (JSX skompilowany przy budowaniu, React produkcyjny)
+#   i testy/standalone-local.html (gdy jest testy/vendorpkg): ta sama strona, biblioteki z dysku (3 adresy, 8 linii różnicy w diff)
 cd testy && python3 -m http.server 5205   # dla mebloprojekt-app.html
 cd testy && python3 -m http.server 5199   # dla standalone-local.html
 cd testy && bash sweep.sh narozn2 okucia3 # wynik: „NN OK, N BLAD"
-# standalone-local.html z standalone.html (podmiana 4 adresów CDN):
-python3 -c "s=open('standalone.html').read()
-for a,b in [('https://cdn.tailwindcss.com','cdn/tailwind.js'),('https://unpkg.com/react@18/umd/react.development.js','cdn/react.js'),('https://unpkg.com/react-dom@18/umd/react-dom.development.js','cdn/react-dom.js'),('https://unpkg.com/@babel/standalone/babel.min.js','cdn/babel.min.js')]: s=s.replace(a,b)
-open('testy/standalone-local.html','w').write(s)"
 # pełny przebieg: wszystkie suity szybko (po 5 naraz, ok. 3 min), potem tylko te
 # z błędem jeszcze raz wolno (PW_WOLNO=1). Wynik: „WSZYSTKO ZIELONE” albo dla
 # każdej padającej suity „PRAWDZIWY BLAD” (pada też wolno — naprawić) lub
