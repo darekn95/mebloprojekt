@@ -48,7 +48,7 @@ console.log('== N200 (drugi objaw): dwie dodatkowe formatki „Półka luzem” 
 console.log('\n== N201: obejrzenie innego pokoju nie kasuje „Ponów” ==');
 {
   await seed(dwaPokoje());
-  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await page.waitForTimeout(700);
+  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await pasek().locator('[data-el=przenies-do-pokoju-potwierdz]').click(); await page.waitForTimeout(700);
   ok('K1 przeniesiona do Biura', (await zap()).items.find((it) => it.cab.name === 'K1').roomId === 'p2');
   await cofnij().click(); await page.waitForTimeout(500);
   ok('Cofnij: K1 w Kuchni, „Ponów” aktywne', (await zap()).items.find((it) => it.cab.name === 'K1').roomId === 'p1' && await ponow().isEnabled());
@@ -68,7 +68,7 @@ console.log('\n== N201: obejrzenie innego pokoju nie kasuje „Ponów” ==');
 console.log('\n== N202: Ctrl+Z w polu nazwy pomieszczenia ==');
 {
   await seed(dwaPokoje());
-  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await page.waitForTimeout(700);
+  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await pasek().locator('[data-el=przenies-do-pokoju-potwierdz]').click(); await page.waitForTimeout(700);
   await pasek().getByTitle('Zmień nazwę pomieszczenia').click(); await page.waitForTimeout(200);
   const pole = pasek().locator('input[aria-label="Nazwa pomieszczenia"]');
   await pole.fill('Gabinet QA'); await page.waitForTimeout(150);
@@ -388,7 +388,7 @@ console.log('\n== N216: kopia szafki w L do wolnego rogu (decyzja użytkownika 2
 console.log('\n== N217: wejście do pustego pomieszczenia nie dodaje szafki ==');
 {
   await seed(dwaPokoje());
-  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await page.waitForTimeout(700);
+  await pasek().locator('select[aria-label="Przenieś do pomieszczenia"]').selectOption('p2'); await pasek().locator('[data-el=przenies-do-pokoju-potwierdz]').click(); await page.waitForTimeout(700);
   let p = await zap();
   ok('Kuchnia pusta, 2 szafki w projekcie', p.items.length === 2 && p.items.every((it) => it.roomId === 'p2'), JSON.stringify(p.items.map((it) => [it.cab.name, it.roomId])));
   await pasek().locator('[data-pokoj="p1"] button').first().click(); await page.waitForTimeout(500);
