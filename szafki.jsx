@@ -27532,10 +27532,14 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
       const g = geoOf ? geoOf(idx) : null, lvG = g && makLv(g, k.li);
       const sasiedzi = (lvG ? lvG.cols : []).filter((q) => typeof q.j === "number" && q.j !== k.j && Math.abs(q.j - k.j) === 1 && (q.openings || []).length > 1
         && makKolumnaProsta(((cab.levels[k.li] || {}).cols || [])[q.j]) && ((((cab.levels[k.li] || {}).cols || [])[q.j] || {}).kind || "doors") === "doors");
-      const rowno = sasiedzi.map((q) => <Btn key={`r${q.j}`} el="mak-polki-rowno" v={q.j} onClick={() => zmienKol(k.li, k.j, (kk) => {
-        const st = q.openings.map((o) => Math.round(o.h)); st[st.length - 1] = null; kk.shelfTargets = st;
-        if ((kk.drazki || []).length) kk.drazki = [st.length - 1];
-      })}>równo z kol. {q.j + 1}</Btn>);
+      const rowno = sasiedzi.map((q) => {
+        if ((k.c.drazki || []).some((d) => d >= q.openings.length))
+          return <span key={`r${q.j}`} data-el="mak-polki-rowno-blokada" className="text-[11px] text-amber-700">
+            Nie można wyrównać do kol. {q.j + 1}: zabraknie wnęki na drążek.</span>;
+        return <Btn key={`r${q.j}`} el="mak-polki-rowno" v={q.j} onClick={() => zmienKol(k.li, k.j, (kk) => {
+          const st = q.openings.map((o) => Math.round(o.h)); st[st.length - 1] = null; kk.shelfTargets = st;
+        })}>równo z kol. {q.j + 1}</Btn>;
+      });
       return wiersz(`p${k.li}-${k.j}`, nazwaK(k), [
         ...rowno,
         <span key="l" className="text-[11px] text-stone-500">półki</span>,
