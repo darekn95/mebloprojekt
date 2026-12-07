@@ -115,5 +115,59 @@ console.log('\n== N281: formatka dopisana ręcznie — bez przycisku pokazania n
   ok('„Listwa luzem” jako zwykły tekst (data-el formatka-nazwa-reczna)', n >= 1, String(n));
 }
 
+console.log('\n== N297 (decyzja 2026-12-07): „HDF jak korpus” — ta szafka / ten ciąg / to pomieszczenie / cały projekt ==');
+{
+  const inny = { board: { color: '#d8c3a0' }, back: { color: '#333333' } };
+  const P = proj([sz('A1', 600, {}), sz('A2', 600, {})].map((x) => ({ ...x, mat: inny })), {
+    rooms: [{ id: 'p1', name: 'Kuchnia' }, { id: 'p2', name: 'Biuro' }] });
+  P.runs = [{ ...RUN, roomId: 'p1' }];
+  P.items.push({ cab: sz('Komoda', 900).cab, runId: null, roomId: 'p1', mat: inny }, { cab: sz('Biurko', 1200).cab, runId: null, roomId: 'p2', mat: inny });
+  const ciemne = (p) => p.items.map((x) => (String(x.mat.back.color).toLowerCase() === '#333333' ? 1 : 0)).join('');
+  const klik = async (nazwa) => { await page.getByRole('button', { name: nazwa }).first().click(); return zap(); };
+  await seed(P);
+  const nazwy = await page.locator('li').filter({ hasText: 'Plecy HDF w innym kolorze' }).first().locator('button').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-label')).filter(Boolean));
+  ok('cztery zakresy przy „HDF jak korpus” i „Zostaw HDF”', ['ta szafka', 'ten ciąg', 'to pomieszczenie', 'cały projekt'].every((z) => nazwy.includes('HDF jak korpus — ' + z) && nazwy.includes('Zostaw HDF — ' + z)), JSON.stringify(nazwy));
+  ok('przyciski zgrupowane: napis „HDF jak korpus:” raz', (await page.locator('li').filter({ hasText: 'Plecy HDF w innym kolorze' }).first().locator('[data-el="uwaga-grupa"]').allTextContents()).join('|') === 'HDF jak korpus:|Zostaw HDF:');
+  let p = await klik('HDF jak korpus — ta szafka');
+  ok('„ta szafka” — tylko A1', ciemne(p) === '0111', ciemne(p));
+  await seed(P); p = await klik('HDF jak korpus — ten ciąg');
+  ok('„ten ciąg” — A1 i A2, Komoda i Biurko bez zmian', ciemne(p) === '0011', ciemne(p));
+  await seed(P); p = await klik('HDF jak korpus — to pomieszczenie');
+  ok('„to pomieszczenie” — Kuchnia (A1, A2, Komoda), Biurko w Biurze bez zmian', ciemne(p) === '0001', ciemne(p));
+  await seed(P); p = await klik('HDF jak korpus — cały projekt');
+  ok('„cały projekt” — wszystkie', ciemne(p) === '0000', ciemne(p));
+  await seed({ ...P, rooms: [{ id: 'p1', name: 'Kuchnia' }], items: P.items.slice(0, 3) });
+  const n1 = await page.locator('li').filter({ hasText: 'Plecy HDF w innym kolorze' }).first().locator('button').evaluateAll((bs) => bs.map((x) => x.getAttribute('aria-label')).filter(Boolean));
+  ok('kontrola: jedno pomieszczenie — bez „to pomieszczenie” (to samo co cały projekt)', !n1.some((x) => /to pomieszczenie/.test(x)) && n1.includes('HDF jak korpus — cały projekt'), JSON.stringify(n1));
+}
+
+console.log('\n== N294 (decyzja 2026-12-07): „Tylko zaznaczona szafka” — „Z góry” rysuje rzut nad szafką ==');
+{
+  await seed(proj([sz('A1', 800), sz('A2', 600)]), 'szczegolowa');
+  await page.evaluate(() => { localStorage.setItem('mp-mak-widok', 'przod'); localStorage.setItem('mp-mak-przel', JSON.stringify({ zgory: true, fronty: true, kolory: true, wymiary: true, dolny: true, gorny: true })); });
+  await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
+  await page.locator('[data-el="mak-ciag"] button').first().click(); await page.locator('[data-el="mak-ciag"] [data-v="szafka"]').click(); await page.waitForTimeout(600);
+  ok('przycisk „Z góry” jest przy samej szafce', (await page.locator('[data-el="mak-przel"] [data-p="zgory"]').count()) === 1);
+  const r = await page.evaluate(() => { const g = document.querySelector('[data-el="makieta-wolnostojace-zgory"]'), f = document.querySelector('[data-el="makieta-wolnostojace"]');
+    return g && f ? { g: Math.round(g.getBoundingClientRect().bottom), f: Math.round(f.getBoundingClientRect().top) } : null; });
+  ok('rzut z góry nad rysunkiem szafki (dół rzutu nad górą widoku z przodu)', !!r && r.g <= r.f + 2, JSON.stringify(r));
+  await page.locator('[data-el="mak-przel"] [data-p="zgory"]').click(); await page.waitForTimeout(400);
+  ok('„Z góry” wyłączone — bez rzutu', (await page.locator('[data-el="makieta-wolnostojace-zgory"]').count()) === 0);
+}
+
+console.log('\n== N329 (decyzja 2026-12-07): ciąg górny nazywa się jak jego ściana ==');
+{
+  const P = { name: 'P', active: 1, prices: {}, runs: [{ ...RUN, id: 'A', name: 'Ściana 1' }, { ...RUN, id: 'G', name: 'Górne osobno', tier: 'gorny', wall: 'A', clearance: 500, D: 320, worktop: false, plinth: { on: false } }],
+    items: [{ ...sz('D1', 600), runId: 'A' }, { cab: { ...sz('G1', 600).cab, D: 320, plinth: { on: false } }, runId: 'G', offset: 0 }] };
+  await seed(P);
+  const sel = await page.locator('#ciag-meblowy select').first().evaluate((s) => s.options[s.selectedIndex].text);
+  ok('„Należy do ciągu”: „Ściana 1 — ciąg górny” (nie „Górne osobno”)', sel === 'Ściana 1 — ciąg górny', sel);
+  const pole = page.locator('#ciag-meblowy label, #ciag-meblowy div').filter({ hasText: /^Nazwa ściany/ }).first().locator('input').first();
+  await pole.fill('Okno'); await page.waitForTimeout(300);
+  const p = await zap();
+  ok('pole „Nazwa ściany” przy górnym zmienia oba piętra', p.runs.every((r) => r.name === 'Okno'), JSON.stringify(p.runs.map((r) => r.name)));
+  ok('pasek: „Okno — ciąg dolny” i „Okno — ciąg górny”', /Okno — ciąg dolny/.test(await page.locator('[data-el="pasek-ciagow-lista"]').innerText()) && /Okno — ciąg górny/.test(await page.locator('[data-el="pasek-ciagow-lista"]').innerText()));
+}
+
 ok('bez błędów strony', errors.length === 0, errors.join(' | '));
 await b.close();

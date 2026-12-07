@@ -3267,6 +3267,12 @@ const loadProject = (d) => {
   runs.forEach((r) => {
     if (r.tier === "gorny" && r.wall && !runs.some((q) => q.id === r.wall && q.tier !== "gorny")) { r.tier = "dolny"; r.wall = null; }
   });
+  /* Ciag gorny nosi nazwe swojej sciany (= ciagu dolnego) — decyzja uzytkownika 2026-12-07 (audyt GPT N329: pasek mowil „Ściana 1 —
+     ciąg górny”, a lista i pole — wlasna nazwe gornego „Górne osobno”). Wlasna nazwa ze starszego zapisu ustepuje nazwie sciany. */
+  runs.forEach((r) => {
+    const dol = r.tier === "gorny" && r.wall ? runs.find((q) => q.id === r.wall) : null;
+    if (dol && dol.name && r.name !== dol.name) r.name = dol.name;
+  });
   /* Narożnik wskazujacy na skasowany ciag, na samego siebie albo zapetlony
      rozwiazujemy — inaczej rozmieszczenie ciagow nie mialoby konca. */
   runs.forEach((r) => {
@@ -3932,7 +3938,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   const add = (level, text) => msgs.push({ level, text });
   /* plecy HDF w innym kolorze niz korpus (uzytkownik 2026-11-22: „brak ostrzeżenia że jest inna i przycisku że zmień jak korpus albo
      zostaw tak jak jest”) — „Zostaw” zapisuje `mat.back.kolorOk` */
-  if (cab.back === "hdf" && hdfInnyKolor(mat)) add("warn", `Plecy HDF w innym kolorze niż korpus (HDF: ${nazwaKoloru(mat.back)}, korpus: ${nazwaKoloru(mat.board)}) — zwykle plecy są w kolorze korpusu.|hdfkorpus:1|hdfkorpus|hdfzostaw:1|hdfzostaw`);
+  if (cab.back === "hdf" && hdfInnyKolor(mat)) add("warn", `Plecy HDF w innym kolorze niż korpus (HDF: ${nazwaKoloru(mat.back)}, korpus: ${nazwaKoloru(mat.board)}) — zwykle plecy są w kolorze korpusu.|hdfkorpus:1|hdfkorpus:ciag|hdfkorpus:pokoj|hdfkorpus|hdfzostaw:1|hdfzostaw:ciag|hdfzostaw:pokoj|hdfzostaw`);
   // nadstawka na szafie (2026-11-22): stoi na wiencu szafy, przykrecona od srodka przez dno — kolejnosc montazu i dostep do wkretow
   const nadstawkaWkr = cab.nadstawka ? 2 * Math.max(2, Math.ceil((Number(cab.W) || 0) / 500)) : 0;
   if (cab.nadstawka) add("info", `Nadstawka stoi na szafie: postaw ją, gdy szafa już stoi i jest wypoziomowana, i przykręć od środka przez dno do wieńca szafy — wkręty 4 × 30, ${nadstawkaWkr} szt. (dwa rzędy); wkręcasz przez otwarte drzwi nadstawki. Bez zawieszek; do ściany możesz ją dodatkowo przykręcić kątownikami.`);
@@ -18418,7 +18424,7 @@ const PoleCeny = ({ value, onChange, ...reszta }) => {
       {...reszta} className={(reszta.className || "") + (zle ? " border-red-500" : "")} />
   );
 };
-const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editItemCab, cab, setGap, runFix, setMatDepth, setLegs, setPlinthSb }) => {
+const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editItemCab, cab, setGap, runFix, setMatDepth, setLegs, setPlinthSb, hdfZakresy }) => {
   const [txt, actions] = podzielUwage(text);
   const btns = actions.map((action) => {
     if (action.startsWith("worktop:")) {
@@ -18612,16 +18618,23 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
       return { label: "Podziel na dwie szafy", run: () => runFix && runFix(action) };
     if (action === "bwuchwyt") return { label: "Dodaj uchwyty", run: () => runFix && runFix(action) };
     if (action === "bwpush") return { label: "Push to open (prowadnice PUSH)", run: () => runFix && runFix(action) };
-    if (action === "hdfkorpus:1") return { label: "HDF jak korpus — ta szafka", run: () => runFix && runFix(action) };
-    if (action === "hdfkorpus") return { label: "HDF jak korpus — wszystkie szafki projektu", run: () => runFix && runFix(action) };
+    /* zakres jawnie (audyt GPT N297; decyzja użytkownika 2026-12-07: „ta szafka, ten ciąg, to pomieszczenie i cały projekt”) — przyciski
+       zgrupowane w jednej linii („HDF jak korpus: ta szafka · ten ciąg · …”); „ten ciąg” tylko przy szafce w ciągu, „to pomieszczenie”
+       tylko przy kilku pomieszczeniach (przy jednym to samo co cały projekt) */
+    const hdfM = /^hdf(korpus|zostaw)(?::(1|ciag|pokoj))?$/.exec(action);
+    if (hdfM) {
+      const z = hdfM[2] || "projekt";
+      if ((z === "ciag" && !(hdfZakresy && hdfZakresy.ciag)) || (z === "pokoj" && !(hdfZakresy && hdfZakresy.pokoj))) return null;
+      const grupa = hdfM[1] === "korpus" ? "HDF jak korpus" : "Zostaw HDF";
+      const krotko = { 1: "ta szafka", ciag: "ten ciąg", pokoj: "to pomieszczenie", projekt: "cały projekt" }[z];
+      return { label: `${grupa} — ${krotko}`, grupa, krotko, run: () => runFix && runFix(action) };
+    }
     // sloje frontow (2026-12-05): szafka albo caly ciag
     if (/^slojefronty(boki|ciag)?:(dl|szer)$/.test(action)) {
       const [k, st] = action.split(":");
       const kier = st === "dl" ? "wzdłuż (pionowo)" : "w poprzek (poziomo)";
       return { label: k === "slojefrontyboki" ? "Fronty jak boki" : k === "slojefrontyciag" ? `Fronty w ciągu ${kier}` : `Fronty ${kier}`, run: () => runFix && runFix(action) };
     }
-    if (action === "hdfzostaw:1") return { label: "Zostaw HDF — ta szafka", run: () => runFix && runFix(action) };
-    if (action === "hdfzostaw") return { label: "Zostaw HDF — wszystkie szafki projektu", run: () => runFix && runFix(action) };
     if (action.startsWith("bwfront:")) return { label: `Front ${fmt(Number(action.split(":")[1]))} mm poniżej dna`, run: () => runFix && runFix(action) };
     if (action === "bwkol") return { label: "Szuflady po ok. 700 mm", run: () => runFix && runFix(action) };
     if (action.startsWith("przegrodycof:")) {
@@ -19377,10 +19390,14 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
       <span>
         {txt}
         {btns.map((btn, i) => (
-          <button key={i} onClick={btn.run}
-            className="ml-2 rounded bg-teal-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-teal-700">
-            {btn.label}
-          </button>
+          <React.Fragment key={i}>
+            {btn.grupa && (i === 0 || btns[i - 1].grupa !== btn.grupa) && (
+              <span className="ml-2 text-xs font-medium text-stone-600" data-el="uwaga-grupa">{btn.grupa}:</span>)}
+            <button onClick={btn.run} aria-label={btn.grupa ? btn.label : undefined} title={btn.grupa ? btn.label : undefined}
+              className={(btn.grupa && i > 0 && btns[i - 1].grupa === btn.grupa ? "ml-1" : "ml-2") + " rounded bg-teal-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-teal-700"}>
+              {btn.grupa ? btn.krotko : btn.label}
+            </button>
+          </React.Fragment>
         ))}
       </span>
     </li>
@@ -29304,9 +29321,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             className="flex h-6 w-6 items-center justify-center rounded text-stone-500 hover:bg-stone-100 hover:text-stone-800"><span className="text-[10px]">▼</span></button>
           {MAK_PRZEL.filter(([k]) => (maPietra || (k !== "gorny" && k !== "dolny")) && ((k !== "kolory" && k !== "wymiary") || tryb === "szczegolowa")
             // „Fronty” — w widoku z przodu, 45° i 3D; „Blat” — gdy jest rzut z gory (nad widokiem z przodu albo widok „Z góry”)
-            /* „Fronty” z boku i „Z góry” poza widokiem z przodu albo przy „Tylko zaznaczona szafka” (duzy rysunek jednej szafki, bez rzutu
-               nad nim) nic nie zmienialy (audyt GPT N293, N294) — tam ich nie ma */
-            && (k !== "fronty" || (widokM !== "gora" && widokM !== "bok")) && (k !== "zgory" || (widokM === "przod" && !samaSzafka))
+            /* „Fronty” z boku i „Z góry” poza widokiem z przodu nic nie zmienialy (audyt GPT N293, N294) — tam ich nie ma. Przy „Tylko
+               zaznaczona szafka” „Z góry” jest (decyzja uzytkownika 2026-12-07): rzut szafki nad nia, jak przy ciagach */
+            && (k !== "fronty" || (widokM !== "gora" && widokM !== "bok")) && (k !== "zgory" || widokM === "przod")
             && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory)) && (k !== "agd" || maAgd)).map(([k, l]) => (k === "wymiary"
             ? <MakWymiaryMenu key={k} wym={wym} ustaw={(v) => setPrzel((p) => ({ ...p, wymiary: true, wym: v }))} />
             : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
@@ -29474,7 +29491,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         {(przel.zgory && !samaSzafka && rysowane.length > 0) && <p className="mt-1 text-[11px] text-stone-500">Widok z przodu</p>}
         {samaSzafka && (
           <MakietaWolnostojace project={projRys} items={[{ it: projRys.items[project.active], i: project.active }]} open={widokRys === "open"} onPick={wybierz}
-            zazn={zaznM ? project.active : null} maxH={maxH} nakladka={nakladkaPrzod} skala={skala} wymiary={wymiaryRys} wymOpcje={wym} />
+            zazn={zaznM ? project.active : null} maxH={maxH} nakladka={nakladkaPrzod} skala={skala} wymiary={wymiaryRys} wymOpcje={wym}
+            zGory={!!przel.zgory} wnetrze={przel.blat !== false ? "kryje" : "widac"} />
         )}
         {!samaSzafka && rysowane.length > 0 && (
           <AssemblyView project={projRys} runs={rysowane} rpOf={rpOf} variant={widokRys} showDims={wymiaryRys}
@@ -30227,7 +30245,11 @@ export default function App() {
   }), [setProject]);
 
   const setRun = useCallback((id, patch) => setProject((p) => {
-    const runs = (p.runs || []).map((r) => (r.id === id ? { ...r, ...patch,
+    /* nazwa to nazwa sciany — zmiana przy dolnym albo gornym zmienia oba pietra (decyzja uzytkownika 2026-12-07, N329) */
+    const r0 = (p.runs || []).find((r) => r.id === id);
+    const sc = r0 && r0.tier === "gorny" && r0.wall ? r0.wall : id;
+    const tejSciany = (r) => "name" in patch && (r.id === sc || (r.tier === "gorny" && r.wall === sc));
+    const runs = (p.runs || []).map((r) => (r.id !== id && tejSciany(r) ? { ...r, name: patch.name } : r.id === id ? { ...r, ...patch,
       // blat roboczy i wspolny wieniec wykluczaja sie
       ...(patch.worktop ? { wspolnyWieniec: false } : {}), ...(patch.wspolnyWieniec ? { worktop: false } : {}) } : r));
     /* Wspolny wieniec / dno (i blat roboczy, ktory wylacza wieniec) przestawiaja
@@ -30939,7 +30961,8 @@ export default function App() {
   const zmienNazweSciany = useCallback((id, name) => setProject((p) => {
     const dol = (p.runs || []).find((r) => r.id === id);
     if (!dol) return p;
-    return { ...p, runs: p.runs.map((r) => (r.id === id || (r.tier === "gorny" && r.wall === id && r.name === dol.name)
+    // gorny zawsze razem z dolnym — nazwa sciany jest jedna (decyzja uzytkownika 2026-12-07, N329)
+    return { ...p, runs: p.runs.map((r) => (r.id === id || (r.tier === "gorny" && r.wall === id)
       ? { ...r, name } : r)) };
   }), [setProject]);
   // szafki wolnostojace tego pomieszczenia
@@ -31190,6 +31213,8 @@ export default function App() {
   }, [project, runInfo, runPl, runTp, projLayout, pokoj]);
 
   // przyciski naprawy uwag ciagu: albo szafka idzie za ciagiem, albo ciag za szafka
+  // przyciski zakresu w uwadze „Plecy HDF w innym kolorze” (N297): „ten ciąg” przy szafce w ciągu, „to pomieszczenie” przy kilku
+  const hdfZakresy = useMemo(() => ({ ciag: !!(project.items[project.active] || {}).runId, pokoj: roomsOf(project).length > 1 }), [project]);
   const runFix = useCallback((action) => {
     if (action.startsWith("dosciany:") || action.startsWith("dystans:")) {
       const [co, i, mm] = action.split(":");
@@ -31562,15 +31587,20 @@ export default function App() {
           sloje: Object.fromEntries(Object.entries(x.cab.sloje || {}).filter(([n]) => !SLOJE_FRONTY.test(n))) } } : x)) }; });
       return;
     }
-    /* zakres jawnie w nazwie przycisku (audyt GPT N297: jeden klik w uwadze kuchni zmienial plecy w biurze): „…:1” — tylko zaznaczona
-       szafka, bez — wszystkie szafki projektu z ta roznica */
-    if (/^hdf(korpus|zostaw)(:1)?$/.test(action)) {
-      const korpus = action.startsWith("hdfkorpus"), tylkoTa = action.endsWith(":1");
-      setProject((p) => ({ ...p, items: p.items.map((x, i) => ((!tylkoTa || i === p.active) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
-        /* kolor korpusu, ale nie nazwa handlowa wlasnej plyty laminowanej (audyt GPT N322: HDF dostawal „Egger QC36”, a CSV tracil kod
-           HDF) — przy wlasnej plycie dekor HDF pusty: nazwe / kod HDF w tym kolorze wybierasz sam */
-        ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "", kolorOk: undefined }
-          : { ...x.mat.back, kolorOk: hdfParaKolorow(x.mat) } } } : x)) })); return; }
+    /* zakres jawnie w nazwie przycisku (audyt GPT N297: jeden klik w uwadze kuchni zmienial plecy w biurze; decyzja uzytkownika
+       2026-12-07 — cztery zakresy): „…:1” zaznaczona szafka, „…:ciag” jej ciag, „…:pokoj” jej pomieszczenie, bez — caly projekt */
+    if (/^hdf(korpus|zostaw)(:(1|ciag|pokoj))?$/.test(action)) {
+      const korpus = action.startsWith("hdfkorpus"), zakres = action.split(":")[1] || "projekt";
+      setProject((p) => {
+        const akt = p.items[p.active] || {}, pokojA = roomOfItem(p, akt);
+        const wZakresie = (x, i) => (zakres === "1" ? i === p.active : zakres === "ciag" ? (akt.runId ? x.runId === akt.runId : i === p.active)
+          : zakres === "pokoj" ? roomOfItem(p, x) === pokojA : true);
+        return { ...p, items: p.items.map((x, i) => (wZakresie(x, i) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
+          /* kolor korpusu, ale nie nazwa handlowa wlasnej plyty laminowanej (audyt GPT N322: HDF dostawal „Egger QC36”, a CSV tracil kod
+             HDF) — przy wlasnej plycie dekor HDF pusty: nazwe / kod HDF w tym kolorze wybierasz sam */
+          ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "", kolorOk: undefined }
+            : { ...x.mat.back, kolorOk: hdfParaKolorow(x.mat) } } } : x)) };
+      }); return; }
     // „slupeksc:<i>:<mm>” — slupek na koncu ciagu przy samej scianie: szpara 0, glebszy o nia (lico w linii)
     if (action.startsWith("slupeksc:")) { const [, ix, mm] = action.split(":"), d = Math.round(Number(mm) || 0);
       setProject((p) => ({ ...p, items: p.items.map((x, k) => (k === Number(ix) ? { ...x, wallGap: { bottom: 0, top: null }, cab: { ...x.cab, D: Math.round(x.cab.D) + d } } : x)) })); return; }
@@ -33461,14 +33491,14 @@ export default function App() {
                   <NoteLine key={(czyt ? "wp" : "w") + i} text={m.text} color={WARNC} icon="!"
                     przed={m.staly ? <span data-el="uwaga-stala" title="Tego ostrzeżenia nie da się odhaczyć" className="mt-0.5 shrink-0 rounded border border-amber-400 px-1 text-[10px] leading-4 text-amber-600">!</span> : znacznik(m.text, czyt)}
                     editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab}
-                    cab={cab} setGap={setGap} runFix={runFix} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
+                    cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
                 );
                 return (
                   <>
                     {(errors.length > 0 || warnsNowe.length > 0) && (
                       <ul className="space-y-2">
                         {errors.map((m, i) => (
-                          <NoteLine key={"e" + i} text={m.text} color={ERRC} icon="×" editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab} cab={cab} setGap={setGap} runFix={runFix} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
+                          <NoteLine key={"e" + i} text={m.text} color={ERRC} icon="×" editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab} cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
                         ))}
                         {warnsNowe.map((m, i) => linia(m, i, false))}
                       </ul>
@@ -33498,7 +33528,7 @@ export default function App() {
                   <NoteLine key={(czyt ? "p" : "i") + i} text={m.text} color="#78716c" icon="i"
                     przed={znacznik(m.text, czyt)}
                     editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab}
-                    cab={cab} setGap={setGap} runFix={runFix} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
+                    cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
                 );
                 return (
                   <div className={(errors.length || warns.length) ? "border-t border-stone-100 pt-3" : ""}>
@@ -33534,7 +33564,7 @@ export default function App() {
                         {lista.map((m, i) => (
                           <NoteLine key={(czyt ? "rc" : "rn") + i} text={m.text} color={WARNC} icon="!" przed={znacznik(m.text, czyt, true)}
                             editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab}
-                            cab={cab} setGap={setGap} runFix={runFix} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
+                            cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
                         ))}
                       </ul>
                     );
@@ -34615,7 +34645,7 @@ export default function App() {
               <CardPart title="Ta szafka w ciągu" first>
               <Field label="Należy do ciągu"
                 hint={runInfo
-                  ? `${runInfo.pos} z ${runInfo.count} w ciągu „${runInfo.run.name}". Kolejność zmieniasz strzałkami na pasku szafek.`
+                  ? `${runInfo.pos} z ${runInfo.count} w ciągu „${runLabel(project.runs || [], runInfo.run)}". Kolejność zmieniasz strzałkami na pasku szafek.`
                   : "Wolnostojąca — nie wchodzi do żadnego ciągu."}>
                 <select value={project.items[project.active].runId || ""}
                   onChange={(e) => assignCabinet(project.active, e.target.value || null)}
@@ -34668,7 +34698,7 @@ export default function App() {
               )}
               </CardPart>
               {runInfo && (
-                <CardPart title={`Cały ciąg „${runInfo.run.name}"`}
+                <CardPart title={`Cały ciąg „${runLabel(project.runs || [], runInfo.run)}"`}
                   note={`Zmiany tutaj dotyczą wszystkich szafek tego ciągu (${runInfo.count}).`}>
                   {(() => {
                     const id = runInfo.run.id;
@@ -34814,7 +34844,8 @@ export default function App() {
                   })()}
                   <CardSub title="Ściana">
                   <div className="grid grid-cols-2 gap-3">
-                    <Field label="Nazwa ciągu">
+                    <Field label={runInfo.run.tier === "gorny" && runInfo.run.wall ? "Nazwa ściany" : "Nazwa ciągu"}
+                      hint={runInfo.run.tier === "gorny" && runInfo.run.wall ? "Wspólna dla obu pięter — ciąg górny nazywa się jak jego ściana." : undefined}>
                       <input value={runInfo.run.name}
                         onChange={(e) => setRun(runInfo.run.id, { name: e.target.value })}
                         className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 focus:border-teal-600 focus:outline-none" />
