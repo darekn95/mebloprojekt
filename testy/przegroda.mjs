@@ -69,15 +69,9 @@ let n = await notes();
 const hint = n.find((x) => /Szczelina nad przegrodą/.test(x.txt));
 console.log('     ' + (hint ? hint.txt + '  →  [' + hint.btns.join(' | ') + ']' : '(brak)'));
 ok('ostrzeżenie o szczelinie 8 mm', !!hint && /8 mm/.test(hint.txt), hint && hint.txt);
-ok('przycisk zwiększenia nałożenia', !!hint && hint.btns.some((b) => /^Zwiększ nałożenie do 6 mm$/.test(b)), hint && hint.btns);
-ok('przycisk zmniejszenia nałożenia', !!hint && hint.btns.some((b) => /^Zmniejsz nałożenie do 4 mm$/.test(b)), hint && hint.btns);
-
-await uwagi.getByRole('button', { name: /Zwiększ nałożenie do 6 mm/ }).first().click();
-await page.waitForTimeout(900);
-n = await notes();
-ok('po zwiększeniu szczelina 6 mm dalej zgłaszana',
-  n.some((x) => /Szczelina nad przegrodą to 6 mm/.test(x.txt)),
-  (n.find((x) => /Szczelina/.test(x.txt)) || {}).txt);
+/* audyt GPT N352: jeden przycisk od razu do najbliższego nałożenia ze szczeliną 2–5 mm (18 − 2·7 = 4); „zmniejsz” pogarszał szczelinę */
+ok('przycisk „Zwiększ nałożenie do 7 mm” (od razu do szczeliny ≤ 5 mm)', !!hint && hint.btns.some((b) => /^Zwiększ nałożenie do 7 mm$/.test(b)), hint && hint.btns);
+ok('bez przycisku zmniejszenia nałożenia (szczelina rosłaby)', !!hint && !hint.btns.some((b) => /^Zmniejsz nałożenie/.test(b)), hint && hint.btns);
 await uwagi.getByRole('button', { name: /Zwiększ nałożenie do 7 mm/ }).first().click();
 await page.waitForTimeout(900);
 n = await notes();

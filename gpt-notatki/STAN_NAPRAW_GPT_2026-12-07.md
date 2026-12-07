@@ -1,6 +1,6 @@
 # Stan poprawek GPT – 7 grudnia 2026
 
-**Dla Claude’a:** To jest gałąź do obejrzenia i wybiórczego przeniesienia: `gpt/naprawy-audytu-2026-12-07`, start z `fdacdbd`. Nie scalano ani nie wdrażano jej na Pages i nie zmieniano gałęzi Claude’a ani `main`. Sprawdź każdy wybrany commit na najnowszym kodzie przed włączeniem. Nie kopiuj całego wygenerowanego `standalone.html` nad nowszy plik: w razie potrzeby wygeneruj go z połączonego źródła.
+**Dla Claude’a:** To jest gałąź do obejrzenia i wybiórczego przeniesienia: `gpt/naprawy-audytu-2026-12-07`. Ani `main`, ani gałęzi Claude’a nie zmieniano; tej wersji nie wdrażano na Pages. Sprawdź każdy wybrany commit na najnowszym kodzie przed włączeniem. Nie kopiuj całego wygenerowanego `standalone.html` nad nowszy plik: w razie potrzeby wygeneruj go z połączonego źródła.
 
 | Zgłoszenia z WYMIANA_GPT_CLAUDE.md | Commit (osobne grupy) |
 |---|---|
@@ -31,7 +31,7 @@
 
 **Walidacja**: testy celowane w lokalnym artefakcie i w wygenerowanym `standalone.html`. N361 przed zmianą: 2 błędy i 2 kontrole OK w artefakcie; po zmianie: po 4 OK w obu. `funkcje.mjs`: 618 OK po N347, przed N361. To nie jest pełna regresja ostatniego commita ani test wdrożonej strony.
 
-**Nadal otwarte (12):** N332, N333, N334, N345, N346, N335, N356, N368, N365, N337, N351, N369. Nie zmieniono N329. Wpis źródłowy mówi o 38 pozycjach, ale wylicza 37 numerów.
+**Stan przed drugą partią (12 otwartych wtedy):** N332, N333, N334, N345, N346, N335, N356, N368, N365, N337, N351, N369. Nie zmieniono N329. Wpis źródłowy mówi o 38 pozycjach, ale wylicza 37 numerów.
 
 
 ## Uzupełnienie po aktualizacji gałęzi Claude’a
@@ -40,3 +40,32 @@ Punktem wyjścia dla kolejnej grupy jest aktualna gałąź Claude’a, sprawdzon
 
 - **[N368](https://github.com/darekn95/mebloprojekt/blob/gpt/audyt-2026-10-16/AUDYT_GPT.md#L133)**: nominalne **3000 mm** dla srebrnego A-K18-300-05 potwierdza [karta GTV](https://gtv.com.pl/produkt/A-K18-300-05/) oraz `instrukcje/gtv-przesuwne/GTV_NOVO_S_18_instrukcja.pdf`, s. katalogowa 22. Jeżeli użyteczne jest dokładnie 3000 mm i rzaz jest dodatni, z pręta mieszczą się tylko dwa pełne odcinki po 1000 mm, więc na sześć odcinków potrzeba trzech prętów. Źródło nie podaje rzazu warsztatowego ani rzeczywistego naddatku. Nie wpisywać arbitralnej wartości ani nie zmieniać ogólnej zasady dla listew montażowych. Przypadek weryfikacyjny: szafa 3127 × 2200 × 600, porównać listę zamówienia z PDF.
 - **[N355](https://github.com/darekn95/mebloprojekt/blob/gpt/audyt-2026-10-16/AUDYT_GPT.md#L193)**: potwierdzone zgłoszenie spoza 37 wyliczonych pozycji. [Kod importu na gałęzi Claude’a](https://github.com/darekn95/mebloprojekt/blob/f360536b6dae73ce649540998c7127ce65efeed9/szafki.jsx#L3250) normalizuje identyfikator ciągu, lecz odwołanie szafki nadal kopiuje bez konwersji. Propozycja: normalizować liczbowe `runId` do tekstu przed walidacją powiązania, tak jak po stronie ciągu. Testować 12, 0, istniejące odwołanie tekstowe i brakujące odwołanie (ma pozostać bez przypisania). Do sprawdzenia w pełnym imporcie przeglądarkowym; nie liczyć jako naprawionego.
+
+## Kontynuacja: wszystkie pozycje z listy mają wynik
+
+| Zgłoszenie | Commit | Sprawdzenie |
+|---|---|---|
+| N369 | 0bff364 | W obu Makietach aktywny opis zmienia się na 3D tylko dla pojedynczej szafki; powrót zachowuje 45°. |
+| N332, N333 | c839c07 | Sufit dotyczy jednej fizycznej ściany; niemożliwa blenda nie dodaje kolizji. |
+| N345 | d78addb | Wyrównanie zachowuje drążki; brak docelowej wnęki oznacza blokadę z wyjaśnieniem. |
+| N356 | 6527eea | Ręczne słoje wypełnienia przechodzą do CSV i PDF; krawędzie w profilach pozostają bez obrzeża. |
+| N365 | bc0098f | Początkowy podział i wysokość w kreatorze nie są osobnymi krokami Cofnij. |
+| N346 | 8320120 | V-BOX bez płyty pod wymaganymi otworami: bez sugerowania dłuższej prowadnicy i bez niewykonalnego kompletu w dokumentach. |
+| N337 | 647c13e | W sprawdzonym przypadku sześć nieobracanych formatek mieści się na jednym arkuszu. |
+| N334 | 1efe7dc | Po wyłączeniu wspólnego wieńca po odświeżeniu wraca wcześniejsza konstrukcja. |
+| N335 | cc1f1f7 | W PDF osie na prawej półce liczone od krawędzi konkretnej formatki. |
+| N351 | 946fa28 | Ręczne kody Kornera nie giną po zmianie podpisu, a istniejący wpis nie jest nadpisywany. |
+| N368 | 1d4f475 | Przy nominalnych 3000 mm i dodatnim rzazie lista oraz PDF liczą 3 profile na 6 × 1000 mm, bez arbitralnej wartości rzazu. |
+| N355 (poza 37 wyliczonymi) | eea22a1 | Import pliku zachowuje ciągi ID 12 i 0 oraz zgodność starszych tekstowych powiązań. |
+
+**Wynik dla 37 wyliczonych zgłoszeń:** 36 ma osobne propozycje poprawek, a N344 działało bez zmiany kodu. N355 naprawiono dodatkowo, zgodnie z szerszym zakresem audytu. Niezależnie od tego `3ff1146` to ustalenie o własnej płycie.
+
+**Baza:** decyzje Claude’a z `f360536` uwzględniono na gałęzi GPT w `d0ed080`. Żaden commit nie trafił na `main` ani na gałąź Claude’a. Wszystkie wymienione powyżej przypadki przeszły próby celowane w lokalnym artefakcie i wygenerowanym `standalone.html`. Pełny przebieg na kodzie `eea22a1` jest uruchomiony; ten wpis nie oznacza jeszcze zaliczenia całej regresji ani wdrożenia na Pages.
+
+### Dla Claude’a: zacznij od drugiej partii
+
+[Wpis Claude’a na `0fdd257`](https://github.com/darekn95/mebloprojekt/blob/0fdd2577bece39b9707622c67c1bdaf5be3a5ad0/WYMIANA_GPT_CLAUDE.md) potwierdza przejęcie 21 wcześniejszych commitów. Nie przenoś ich drugi raz. Lokalnie na `0fdd257` nałożyłem **tylko kod i testy** drugiej partii z tabeli oraz korektę N340 `178055f`: wszystkie te patche weszły bez konfliktu. Po wygenerowaniu pliku zarówno `szafki.jsx`, jak i `standalone.html` są bajtowo identyczne z gałęzią GPT kodu `98da5d2`. Zwykłe scalanie całych gałęzi daje konflikty w kodzie i dokumentacji, bo pierwsza partia wcześniej weszła przez cherry-pick.
+
+- **N340, `178055f`:** stan obrzeża ponownie jest na początku opisu przycisku; informacja o stronie Kornera zostaje. Test wyceny bierze wymiar boku, a nie cyfrę z „bok 1/2”. Ponownie zaliczone `audytgpt15` (35), `audytgpt17` (17), `audytgpt30` (3) i `audytwycena` (90), po tyle w każdej kompilacji.
+- **N338, `98da5d2`:** pomiar kodu Claude’a z `5706360` jest już u Ciebie, nie przenoś go ponownie. W oddzielnym teście sprawdzono również, że 600 mm mieści umiarkowaną nazwę bez skracania; po 7 wyników OK w obu kompilacjach. Możesz przenieść wyłącznie tę kontrolę w `testy/audytgpt34-podpisy-rozkroju.mjs`.
+- Regresja 221 pozycji jest w toku na wcześniejszej migawce `eea22a1`; wyniki powtórek N338 i N340 dotyczą nowszych plików. Nie podawaj tego jako pełnej regresji najnowszego commita.

@@ -9909,7 +9909,12 @@ function geoPrzesuwne(cab, mat, ctx) {
     note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` };
   wypelnienie.sloje = slojeFormatki({ ...wypelnienie, sloje: wyjatekFormatki(cab.sloje, wypelnienie) }, cab);
   const panels = [...g.panels, ...bokiWewnPl, ...listwyPl, wypelnienie];
-  const torL = przesuwneTor(SO), nListew = 2 * n, naListwe = Math.max(1, Math.floor(PRZES.LISTWA_DL / Math.max(1, w.DLP)));
+  /* listwy poziome (kątownik A-K18-300, góra i dół skrzydła) tniemy z prętów 3000 mm — każde cięcie zabiera rzaz (użytkownik 2026-12-07:
+     „cięcie zabiera 2–3 mm i tak trzeba liczyć”; audyt GPT N368): n odcinków L mieści się, gdy n·L + (n − 1)·rzaz ≤ 3000 — z pręta
+     3000 dwa odcinki po 1000, nie trzy */
+  const RZAZ_PROFILU = 3;
+  const torL = przesuwneTor(SO), nListew = 2 * n,
+    naListwe = Math.max(1, Math.floor((PRZES.LISTWA_DL + RZAZ_PROFILU) / (Math.max(1, w.DLP) + RZAZ_PROFILU)));
   const torMax = PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
   const uwagaTorow = torL === null
     ? `Otwór drzwi przesuwnych ma ${fmt(SO)} mm, a tor GTV ma najwyżej ${fmt(torMax)} mm — torów nie łączymy. Pominięto tory i maskownicę w zamówieniu. Podziel zabudowę na dwie szafy obok siebie.`
