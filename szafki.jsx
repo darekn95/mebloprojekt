@@ -28157,6 +28157,48 @@ const zastosujRuchDoluCiagu = (p, runId, dy, przesun) => {
     items: przesun ? p.items : p.items.map((x) => (x.runId === run.id && !x.cab.sprzetCiagu ? { ...x, cab: { ...x.cab, H: Math.round(Number(x.cab.H) || 0) - dy } } : x)) };
 };
 
+const szafaPodSufitProjekt = (p, i) => {
+  const it = p.items[i]; if (!it) return p; const run = (p.runs || []).find((r) => r.id === it.runId), suf = sufitSciany(p, run);
+  let o; try { o = makOdPodlogi(p, i); } catch (e) { o = null; } if (suf == null || !o) return p;
+  const H = Math.min(Math.round(suf - SZAFA_LUZ_SUFIT - o.dol - blendaH(it.cab)), szafaMaxH(it.cab, o.geo, it.mat).H); if (!(H > 600)) return p;
+  const items = p.items.slice(); items[i] = { ...it, cab: { ...it.cab, H } }; return { ...p, items };
+};
+
+const podzielSzafeProjekt = (p, raport) => {
+  const i = p.active, it = p.items[i]; if (!it || !przesuwneOn(it.cab)) return p;
+  const W1 = Math.round(it.cab.W / 2), W2 = Math.round(it.cab.W) - W1, PB = (it.cab.przesuwne || {}).podwBoki || {};
+  /* wnetrze dzielimy, nie powielamy (audyt GPT N277: kazda polowa dostawala wszystkie 4 kolumny — 0, 1, 2 i 3 polki — a drazek
+     z ostatniej kolumny wypadal w obu): kolumny ze srodkiem w lewej polowie szafy ida do lewej, reszta do prawej; brakujace
+     miejsca w polowie — pusta kolumna (bez polek i drazka), nadmiarowe — zostaja w opisie uwagi */
+  const tB = Math.round(Number(((it.mat || {}).board || {}).thickness) || 18);
+  const strona = (lv) => { const cs = lv.cols || [], n = cs.length, znane = cs.reduce((a, c) => a + (Number(c.w) > 0 ? Number(c.w) : 0), 0);
+    const bez = cs.filter((c) => !(Number(c.w) > 0)).length, wAuto = bez ? Math.max(0, (it.cab.W - znane - tB * (n + 1)) / bez) : 0;
+    // kolumna przez srodek szafy (np. jedna na calej szerokosci poziomu nadstawki) — do obu polowek
+    let x = tB; return cs.map((c) => { const w = Number(c.w) > 0 ? Number(c.w) : wAuto, x0 = x, x1 = x + w, m = it.cab.W / 2; x += w + tB;
+      const l = Math.min(x1, m) - x0, r = x1 - Math.max(x0, m); return l > w * 0.25 && r > w * 0.25 ? "LP" : l >= r ? "L" : "P"; }); };
+  const pominiete = [];
+  const polowa = (W, pb, name, gdzie) => { const cab0 = JSON.parse(JSON.stringify(it.cab));
+    cab0.levels = (cab0.levels || []).map((lv) => { const st = strona(lv), cols = (lv.cols || []).filter((c, j) => st[j].includes(gdzie));
+      return { ...lv, cols: cols.length ? cols : [{ ...JSON.parse(JSON.stringify((lv.cols || [])[gdzie === "L" ? 0 : (lv.cols || []).length - 1] || {})), shelfTargets: [null], drazki: [] }] }; });
+    const cab = { ...cab0, W, name, przesuwne: { ...it.cab.przesuwne, n: null, odsun: null, podwBoki: pb } };
+    const x = { ...it, cab }; let geo; try { geo = computeGeo(cabDoGeo({ ...p, items: p.items.map((q, k) => (k === i ? x : q)) }, x), x.mat); } catch (e) { return x; }
+    const t = Math.round(Number(((x.mat || {}).board || {}).thickness) || 18), sw = przesuwneKolumny(cab, geo, t); if (!sw) return x;
+    /* nowy obiekt szafki, nie zmiana `cab.levels` w miejscu: bryla tego obiektu jest juz zapamietana (8 kolumn), a surowe
+       mialy 4 — karta czytala kolumne, ktorej nie ma, i ekran byl pusty (audyt GPT N265) */
+    const levels = (cab.levels || []).map((lv, li) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
+      if ((lv.cols || []).length > sw.length) pominiete.push(`${name}, poziom ${li + 1}: ${(lv.cols || []).length - sw.length} ${plural((lv.cols || []).length - sw.length, "kolumna", "kolumny", "kolumn")}`);
+      while (cols.length < sw.length) cols.push({ ...JSON.parse(JSON.stringify(cols[cols.length - 1])), shelfTargets: [null], drazki: [] });
+      return { ...lv, cols: cols.map((c, k) => ({ ...c, w: sw[k] })) }; });
+    return { ...x, cab: { ...cab, levels } }; };
+  const zajete = new Set(p.items.map((q) => (q.cab.name || "").trim())), baza = (it.cab.name || "Szafa").trim();
+  let k = 2; while (zajete.has(`${baza} ${k}`)) k++;
+  const a = polowa(W1, { L: !!PB.L, R: false }, it.cab.name, "L"), b = polowa(W2, { L: false, R: !!PB.R }, `${baza} ${k}`, "P");
+  const items = [...p.items.slice(0, i), a, b, ...p.items.slice(i + 1)];
+  if (raport) raport(`podzielono na dwie szafy — wnętrze rozdzielone: lewe kolumny do „${a.cab.name}”, prawe do „${b.cab.name}”`
+    + (pominiete.length ? `; nie zmieściły się (mniej skrzydeł): ${pominiete.join(", ")}` : ""));
+  return { ...p, items, active: i };
+};
+
 /* Start nowego projektu (POMYSLY 2026-11-21, uzytkownik: „bardzo dobry pomysł z tym, co projektujesz na starcie”): „Co projektujesz?”
    — kuchnia / szafa w zabudowie / pokoj / pusta szafka; szerokosc i wysokosc sciany od razu w ciagu (dzialaja kontrole sufitu), pierwsza
    szafka ze wzoru palety w tym ciagu (kuchnia: dolna 2 drzwi pod blatem; szafa: szafa do zabudowy na cala sciane; pokoj: szafa
@@ -31627,10 +31669,7 @@ export default function App() {
     // „szafasufit:<i>" — wysoka szafa do sufitu z luzem SZAFA_LUZ_SUFIT (wysokosc korpusu)
     if (action.startsWith("szafasufit:")) {
       const i = Number(action.split(":")[1]);
-      setProject((p) => { const it = p.items[i]; if (!it) return p; const run = (p.runs || []).find((r) => r.id === it.runId), suf = sufitSciany(p, run);
-        let o; try { o = makOdPodlogi(p, i); } catch (e) { o = null; } if (suf == null || !o) return p;
-        const H = Math.min(Math.round(suf - SZAFA_LUZ_SUFIT - o.dol - blendaH(it.cab)), szafaMaxH(it.cab, o.geo, it.mat).H); if (!(H > 600)) return p;
-        const items = p.items.slice(); items[i] = { ...it, cab: { ...it.cab, H } }; return { ...p, items }; });
+      setProject((p) => szafaPodSufitProjekt(p, i));
       return;
     }
     /* „przesprzeg" — aktywna szafa przesuwna: tyle kolumn, ile skrzydel, przegrody na stykach (`przesuwneKolumny`); brakujace kolumny —
@@ -31649,38 +31688,7 @@ export default function App() {
        szerokosci, kazda z wlasnymi drzwiami (liczba skrzydel sama), podwojny bok tylko od strony sciany (na styku boki sa schowane miedzy
        szafami), przegrody na stykach skrzydel kazdej (`przesuwneKolumny`) */
     if (action === "przesdziel") {
-      setProject((p) => { const i = p.active, it = p.items[i]; if (!it || !przesuwneOn(it.cab)) return p;
-        const W1 = Math.round(it.cab.W / 2), W2 = Math.round(it.cab.W) - W1, PB = (it.cab.przesuwne || {}).podwBoki || {};
-        /* wnetrze dzielimy, nie powielamy (audyt GPT N277: kazda polowa dostawala wszystkie 4 kolumny — 0, 1, 2 i 3 polki — a drazek
-           z ostatniej kolumny wypadal w obu): kolumny ze srodkiem w lewej polowie szafy ida do lewej, reszta do prawej; brakujace
-           miejsca w polowie — pusta kolumna (bez polek i drazka), nadmiarowe — zostaja w opisie uwagi */
-        const tB = Math.round(Number(((it.mat || {}).board || {}).thickness) || 18);
-        const strona = (lv) => { const cs = lv.cols || [], n = cs.length, znane = cs.reduce((a, c) => a + (Number(c.w) > 0 ? Number(c.w) : 0), 0);
-          const bez = cs.filter((c) => !(Number(c.w) > 0)).length, wAuto = bez ? Math.max(0, (it.cab.W - znane - tB * (n + 1)) / bez) : 0;
-          // kolumna przez srodek szafy (np. jedna na calej szerokosci poziomu nadstawki) — do obu polowek
-          let x = tB; return cs.map((c) => { const w = Number(c.w) > 0 ? Number(c.w) : wAuto, x0 = x, x1 = x + w, m = it.cab.W / 2; x += w + tB;
-            const l = Math.min(x1, m) - x0, r = x1 - Math.max(x0, m); return l > w * 0.25 && r > w * 0.25 ? "LP" : l >= r ? "L" : "P"; }); };
-        const pominiete = [];
-        const polowa = (W, pb, name, gdzie) => { const cab0 = JSON.parse(JSON.stringify(it.cab));
-          cab0.levels = (cab0.levels || []).map((lv) => { const st = strona(lv), cols = (lv.cols || []).filter((c, j) => st[j].includes(gdzie));
-            return { ...lv, cols: cols.length ? cols : [{ ...JSON.parse(JSON.stringify((lv.cols || [])[gdzie === "L" ? 0 : (lv.cols || []).length - 1] || {})), shelfTargets: [null], drazki: [] }] }; });
-          const cab = { ...cab0, W, name, przesuwne: { ...it.cab.przesuwne, n: null, odsun: null, podwBoki: pb } };
-          const x = { ...it, cab }; let geo; try { geo = computeGeo(cabDoGeo({ ...p, items: p.items.map((q, k) => (k === i ? x : q)) }, x), x.mat); } catch (e) { return x; }
-          const t = Math.round(Number(((x.mat || {}).board || {}).thickness) || 18), sw = przesuwneKolumny(cab, geo, t); if (!sw) return x;
-          /* nowy obiekt szafki, nie zmiana `cab.levels` w miejscu: bryla tego obiektu jest juz zapamietana (8 kolumn), a surowe
-             mialy 4 — karta czytala kolumne, ktorej nie ma, i ekran byl pusty (audyt GPT N265) */
-          const levels = (cab.levels || []).map((lv, li) => { const cols = (lv.cols || []).slice(0, sw.length); if (!cols.length) return lv;
-            if ((lv.cols || []).length > sw.length) pominiete.push(`${name}, poziom ${li + 1}: ${(lv.cols || []).length - sw.length} ${plural((lv.cols || []).length - sw.length, "kolumna", "kolumny", "kolumn")}`);
-            while (cols.length < sw.length) cols.push({ ...JSON.parse(JSON.stringify(cols[cols.length - 1])), shelfTargets: [null], drazki: [] });
-            return { ...lv, cols: cols.map((c, k) => ({ ...c, w: sw[k] })) }; });
-          return { ...x, cab: { ...cab, levels } }; };
-        const zajete = new Set(p.items.map((q) => (q.cab.name || "").trim())), baza = (it.cab.name || "Szafa").trim();
-        let k = 2; while (zajete.has(`${baza} ${k}`)) k++;
-        const a = polowa(W1, { L: !!PB.L, R: false }, it.cab.name, "L"), b = polowa(W2, { L: false, R: !!PB.R }, `${baza} ${k}`, "P");
-        const items = [...p.items.slice(0, i), a, b, ...p.items.slice(i + 1)];
-        setSaved(`podzielono na dwie szafy — wnętrze rozdzielone: lewe kolumny do „${a.cab.name}”, prawe do „${b.cab.name}”`
-          + (pominiete.length ? `; nie zmieściły się (mniej skrzydeł): ${pominiete.join(", ")}` : ""));
-        return { ...p, items, active: i }; });
+      setProject((p) => podzielSzafeProjekt(p, setSaved));
       return;
     }
     // biurko wiszace (2026-11-22): uchwyty szuflad / front ponizej dna / szuflady po ok. 700 mm — aktywna szafka
@@ -37778,11 +37786,12 @@ export default function App() {
             <div className="mb-3 grid gap-1.5" data-el="start-rodzaje">
               {START_RODZAJE.map(([k, l, opis]) => (
                 <button key={k} data-el="start-rodzaj" data-v={k} onClick={() => {
-                    replaceProject(projektStartowy(k, { wallW: startSc.w, ceiling: startSc.h }));
-                    // szafa do zabudowy przy znanym suficie — od razu do sufitu z luzem (najwyzej szafa z jednego arkusza)
-                    if (k === "szafa" && Number(startSc.h) > 0) runFix("szafasufit:0");
-                    // sciana szersza niz szafa z jednego arkusza (dno, wieniec) — od razu dwie szafy obok siebie
-                    if (k === "szafa" && Number(startSc.w) > USABLE_W) runFix("przesdziel");
+                    const poczatek = projektStartowy(k, { wallW: startSc.w, ceiling: startSc.h });
+                    // Wymiary i podział z kreatora to stan początkowy, nie edycje po utworzeniu projektu.
+                    let gotowy = naprawProjekt(poczatek);
+                    if (k === "szafa" && Number(startSc.h) > 0) gotowy = naprawProjekt(szafaPodSufitProjekt(gotowy, 0), gotowy);
+                    if (k === "szafa" && Number(startSc.w) > USABLE_W) gotowy = podzielSzafeProjekt(gotowy);
+                    replaceProject(gotowy);
                     if (k !== "pusty" && tryb === "techniczny") setTryb("prosta");
                     if (k === "pusty") setTryb("techniczny");   // „jedna szafka w trybie Technicznym, jak dotąd”
                     setSaved("nowy projekt"); setConfirmNew(false);
