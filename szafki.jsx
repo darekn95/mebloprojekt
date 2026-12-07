@@ -30506,13 +30506,20 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
   p.fixtures.forEach((f) => {
     const w = sciana(f.wallId); if (!w || f.kind === "soffit") return;
     const lab = mpPlanFixName(f), t0 = mpPlanLewo(w, s, f.at, f.w), t1 = t0 + f.w;
-    if (f.depth > 0) {
-      const poly = mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle);
-      uk.bryly.filter((b) => zach(b.z0, b.z1, f.z, f.z + f.h) && mpPlanZachodzi(poly, b.pts)).forEach((b) =>
-        out.push(`${lab}: wchodzi w ${b.co === "blat" ? "blat " + b.ciag : "„" + b.nazwa + "” (" + b.ciag + ")"}.`));
-    } else uk.bryly.filter((b) => b.wallId === w.id && (f.kind!=="vent"||b.co!=="blat") && zach(b.t0, b.t1, t0, t1, 0) && zach(b.z0, b.z1, f.z, f.z + f.h, 0)).forEach((b) =>
-      out.push(f.kind === "vent" ? `${lab}: zasłonięty przez „${b.nazwa}” (${b.ciag}).` :
-        `${lab}: ${b.co==="blat"?"na wysokości blatu "+b.ciag:"za „"+b.nazwa+"” ("+b.ciag+")"} — sprawdź dostęp.`));
+    const electric = mpPlanElectric(f.kind);
+    const poly = f.depth > 0 ? mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle) : null;
+    uk.bryly.forEach((b) => {
+      const touch = electric ? .01 : 1;
+      const inVolume = poly && zach(b.z0, b.z1, f.z, f.z + f.h, touch) && mpPlanZachodzi(poly, b.pts, electric ? .01 : 2);
+      if (inVolume) {
+        const part = b.co === "blat" ? "blat " + b.ciag : "„" + b.nazwa + "” (" + b.ciag + ")";
+        out.push(electric ? `Kolizja fizyczna: ${lab} (${f.depth} mm od ściany) wchodzi w obrys: ${part}.` : `${lab}: wchodzi w ${part}.`);
+      } else if ((!poly || electric) && b.wallId === w.id && (f.kind !== "vent" || b.co !== "blat") &&
+        zach(b.t0,b.t1,t0,t1,0) && zach(b.z0,b.z1,f.z,f.z+f.h,0)) {
+        out.push(f.kind === "vent" ? `${lab}: zasłonięty przez „${b.nazwa}” (${b.ciag}).` :
+          `${lab}: ${b.co==="blat"?"na wysokości blatu "+b.ciag:"za „"+b.nazwa+"” ("+b.ciag+")"} — sprawdź dostęp.`);
+      }
+    });
   });
   for (let i = 0; i < uk.bryly.length; i++) for (let j = i + 1; j < uk.bryly.length; j++) {
     const a = uk.bryly[i], b = uk.bryly[j];
@@ -30738,6 +30745,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     // obnizenie: od sufitu sciany w dol do `z` (wysokosc sufitu w tym miejscu)
     const w=mpPlanNum(fixture.w,1,MP_PLAN_LIMIT), h=round?w:soffit?(z===null||z>=wall.h?null:wall.h-z):mpPlanNum(fixture.h,1,MP_PLAN_LIMIT);
     const electr=mpPlanElectric(kind);
+    if(kind==="socket"&&depth===null){setMessage("Podaj całkowite wysunięcie gniazdka od ściany (0 tylko gdy nic nie wystaje).");return;}
     // Dokładność pełnego milimetra. Dla nieparzystego wymiaru oś zaokrąglamy w dół od lewej/dolnej krawędzi.
     const inset=electr?Math.floor(w/2):0;
     const lewo=gap===null||w===null?null:fixture.from==="right"?Math.round(wall.len)-gap-(electr?inset:w):gap-inset;
@@ -31044,7 +31052,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             const kind=e.target.value;setEditFixture("");
             const electr=mpPlanElectric(kind);
             setFixture({...fixture,kind,shape:"rect",existing:false,note:"",h:kind==="partition"?String(wall.h):kind==="vent"?"180":electr?"80":"50",w:kind==="partition"?"120":kind==="vent"?"180":kind==="soffit"?"1200":electr?"80":"50",
-              depth:kind==="partition"?"800":kind==="vent"||electr?"0":kind==="soffit"?"600":"50",z:kind==="vent"?"2000":kind==="partition"?"0":kind==="soffit"?String(Math.max(100,wall.h-300)):electr?"":"500"});
+              depth:kind==="partition"?"800":kind==="socket"?"":kind==="vent"||electr?"0":kind==="soffit"?"600":"50",z:kind==="vent"?"2000":kind==="partition"?"0":kind==="soffit"?String(Math.max(100,wall.h-300)):electr?"":"500"});
           }}>{Object.entries(MP_PLAN_FIX_LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
           <div className="mt-1 grid grid-cols-2 gap-2">
             <label className="text-xs">Pozycja elementu od <select className={MP_PLAN_INPUT} value={fixture.from} onChange={e=>patchFixture({from:e.target.value})}><option value="left">Lewej krawędzi</option><option value="right">Prawej krawędzi</option></select></label>
@@ -31059,7 +31067,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {mpPlanElectric(fixture.kind)&&<div className="mt-1 grid grid-cols-2 gap-2">
             <label className="text-xs">Status punktu <select className={MP_PLAN_INPUT} value={fixture.existing?"existing":"planned"} onChange={e=>patchFixture({existing:e.target.value==="existing"})}><option value="planned">Planowany</option><option value="existing">Istniejący</option></select></label>
             <label className="text-xs">Opis punktu <input className={MP_PLAN_INPUT} value={fixture.note||""} maxLength={120} placeholder="np. zasilanie indukcji" onChange={e=>patchFixture({note:e.target.value})}/></label>
-            <p className="col-span-2 text-xs text-stone-600">G = gniazdko, W = wyłącznik, P = puszka. Obrys przerywany oznacza punkt planowany. Wymiary obrysu zmień według pomiaru.</p>
+            <p className="col-span-2 text-xs text-stone-600">G = gniazdko, W = wyłącznik, P = puszka. Obrys przerywany oznacza punkt planowany. Użyj wymiarów z pomiaru. Jeśli wtyczka ma pozostać podłączona, wpisz łączne wysunięcie gniazdka z wtyczką.</p>
           </div>}
           <button type="button" className={MP_PLAN_BUTTON+" mt-2"} onClick={addFixture}>{editFixture?(fixture.kind==="soffit"?"Zaktualizuj obniżenie":"Zaktualizuj element"):"Dodaj element"}</button>
           {editFixture&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setEditFixture("");setMessage("");}}>{fixture.kind==="soffit"?"Anuluj edycję obniżenia":"Anuluj edycję elementu"}</button>}
@@ -31094,7 +31102,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     <div className="mt-3" aria-live="polite">
       {message&&<p className="text-sm text-red-800" role="alert">{message}</p>}
       {issues.errors.map(v=><p className="text-sm text-red-800" key={v}>{v}</p>)}
-      {issues.warnings.map(v=><p className="text-sm text-amber-900" key={v}>{v}</p>)}
+      {issues.warnings.map(v=>{
+        const physical=v.startsWith("Kolizja fizyczna:");
+        return <p className={physical?"text-sm font-semibold text-red-800":"text-sm text-amber-900"} data-el={physical?"plan-kolizja-fizyczna":undefined} key={v}>{v}</p>;
+      })}
     </div>
     {zmiany.opisy.length>0&&<div className="mt-2 rounded border border-sky-200 bg-sky-50 p-2 text-sm text-sky-900" data-el="plan-zmiany">
       <div className="font-medium">Po zapisaniu planu w programie zmieni się (te same wymiary w planie i w programie):</div>

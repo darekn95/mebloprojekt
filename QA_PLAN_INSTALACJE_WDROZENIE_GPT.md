@@ -9,8 +9,12 @@ Zmiany do wzięcia z gałęzi `gpt/qa-plan-sufit-u` razem z wcześniejszą obsł
 - **Elektryka:** gniazdko (G), wyłącznik (W), puszka (P). Położenie osi w pełnych mm od lewej albo prawej krawędzi i od gotowej podłogi; status istniejący/planowany, opis i edytowalny obrys oraz wysunięcie. Tekst „Indukcja” to opis punktu, nie automatyczne przypisanie do konkretnego urządzenia. Przesunięcie mebli nie przesuwa instalacji. Zapis/import projektu zachowują punkty; nie tworzymy formatek.
 - Test: `testy/plan-instalacje.mjs`, oba lokalne buildy w Chromium (standalone z flagą dostępu). Test obejmuje również nieparzystą szerokość puszki 81 mm i poprawny odczyt osi wpisanej od prawej.
 
-## Kolejność rozwoju
+## Zakres ustalony z użytkownikiem
 
-1. **PDF dla ekipy:** numer punktu, oś od dwóch odniesień, wysokość od gotowej podłogi, ściana, opis i status, z możliwością wyłączenia mebli. Osobno od PDF produkcyjnego i CSV Kornera. Na rysunku łatwo rozróżnić pomiar istniejącej puszki od propozycji nowej.
-2. **Powiązanie z konkretnym AGD:** istniejąca puszka zostaje na ścianie. Po przesunięciu płyty pokaż, które powiązanie wymaga sprawdzenia; po usunięciu AGD nie kasuj punktu. Kolejny krok: rozróżnić strefę serwisową od pleców, szuflady i urządzenia. Program ostrzega o dostępności i geometrii, nie dobiera sposobu podłączenia.
-3. **Jedna warstwa dla ekip:** zasilanie LED, odpływ, woda, wentylacja/okap, z filtrem i legendą. Docelowo obsłużyć wyspę i punkty podłogowe, których nie można opisać samą ścianą.
+Nie projektujemy instalacji i nie robimy osobnego rysunku ani PDF dla ekipy. Użytkownik nanosi istniejące punkty elektryczne, wodne i wentylacyjne jako odniesienie dla zabudowy. Program projektuje meble i wskazuje konflikty z naniesionymi elementami. Nie zmieniamy formatek ani CSV Kornera i nie przesuwamy instalacji automatycznie. Wcześniejsza propozycja PDF w audycie nie obowiązuje.
+
+## Wysunięcie gniazdka
+
+Nowe gniazdko wymaga jawnego pomiaru wysunięcia. Wpisz 0 tylko dla elementu niewystającego. Jeśli ma pozostać podłączona wtyczka, można wpisać całkowite wysunięcie od ściany wraz z nią. Warunek uwzględnia szerokość, wysokość, położenie i głębokość. Nawet 1 mm faktycznego wejścia w obrys zabudowy jest wykrywany; sam styk krawędzi nie jest kolizją. To sprawdzenie obrysu zabudowy, nie obietnica prześwitu przy konkretnych plecach, szufladzie czy okuciu.
+
+Fizyczne nałożenie ma czerwony komunikat, a zasłonięcie lub ryzyko problemu z dostępem pozostaje oddzielną uwagą. Na tym etapie czerwony komunikat nie blokuje zapisu roboczego i nie generuje wycięć. Testy: wymiar niewpisany, 1 mm nakładania, styk bez nakładania, płaski punkt za szafką i przesunięcie mebli bez przesunięcia punktu.
