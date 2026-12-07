@@ -2602,3 +2602,16 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
   const dup = G.migrateCab({ ...dod(), extraParts: [{ id: 'd1', name: 'A', a: 1, b: 1 }, { id: 'd1', name: 'B', a: 1, b: 1 }] }, M0);
   ok('N200b: powtórzony identyfikator (np. po scaleniu) — drugi dostaje nowy', dup.extraParts.map((e) => e.id).join() === 'd1,d2', JSON.stringify(dup.extraParts));
 }
+
+{
+  const P = [[120,202],[178,202],[143,555],[155,555],[656,121],[656,636]].map(([a,b], i) => ({ name: `N337-${i}`, a, b, qty: 1, rotatable: false }));
+  const r = G.packSheets(P, { sheetW: 961.2, sheetH: 761.2 });
+  ok('N337: sześć nieobracanych formatek mieści się na jednym arkuszu', r.sheets.length === 1 && r.rejected.length === 0);
+  const fitting = r.sheets[0]?.parts || [];
+  const dzielone = (a,b) => a.x+a.w+3 <= b.x+1e-6 || b.x+b.w+3 <= a.x+1e-6 || a.y+a.h+3 <= b.y+1e-6 || b.y+b.h+3 <= a.y+1e-6;
+  ok('N337: sprawdzenie geometrii — sześć indeksów, odstęp 3 mm, bez obrotu i poza obrysem nic',
+    fitting.length === 6 && new Set(fitting.map(x => x.src)).size === 6 && fitting.every((x,i) => !x.rot && x.grain && x.w === P[x.src].a && x.h === P[x.src].b
+      && x.x >= 0 && x.y >= 0 && x.x+x.w <= 961.2 && x.y+x.h <= 761.2 && fitting.slice(i+1).every(y => dzielone(x,y))));
+  const q = G.packSheets(P, { sheetW: 900, sheetH: 700 });
+  ok('N337 kontrola: rzeczywiście za mały arkusz nadal potrzebuje dwóch', q.sheets.length === 2);
+}

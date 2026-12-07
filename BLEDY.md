@@ -17,6 +17,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-07 | audyt GPT N337 — sześć formatek na jednym arkuszu | Przed kupnem dwóch arkuszy dla najwyżej sześciu formatek bez obrotu program sprawdza jeszcze podziały grupowe. Zachowuje kierunek, pole użytkowe i dotychczasowe 3 mm poza krawędzią każdego cięcia. Duże grupy i własne kawałki bez zmian; `funkcje`, `audytgpt49-jeden-arkusz`. | (ten commit) |
 | 2026-12-07 | audyt GPT N346 — V-BOX i cofnięta przegroda | Gdy obowiązujące punkty V-BOX wypadają poza płytą, aplikacja ostrzega, nie publikuje wierceń, nie podpowiada dłuższej prowadnicy i nie liczy niewykonalnego kompletu. Właściwe boki zabudowy pozostają odrębnymi podporami. Bez zmiany punktów z instrukcji Sevroll, s. 6; `audytgpt48-prowadnica-przegroda`. | (ten commit) |
 | 2026-12-07 | audyt GPT N365 — historia kreatora nowego projektu | Kreator zapisuje gotowy wymiar i podział szafy jako stan początkowy. Dotychczasowe przyciski zmiany wysokości i ręcznego podziału nadal zapisują edycje w historii. `audytgpt47-start-historia`: po 4 OK w obu buildach. | (ten commit) |
 | 2026-12-07 | audyt GPT N356 — słoje i krawędzie wypełnienia NOVO S | Wypełnienie stosuje ręczne słoje w tabeli, kontroli arkusza, rozkroju i CSV; zamiast niedziałających przełączników wyjaśnia brak okleiny w profilach (`opisy/przesuwne.md`). Bez zmiany wymiarów i okuć. `audytgpt46-wypelnienie-sloje`: po 5 OK w obu buildach. | (ten commit) |
