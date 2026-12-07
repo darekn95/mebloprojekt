@@ -31,7 +31,8 @@ Stan: 2026-11-17. Decyzje użytkownika z 2026-11-16 i 2026-11-17 (w `BLEDY.md`, 
     - otwór ponad 6000 — błąd z przyciskiem „Podziel na dwie szafy” (użytkownik 2026-11-24: „max 6 m i koniec, i następna szafa” — torów nie łączymy). Bez odpowiedniej długości oba tory i maskownica są pominięte w zamówieniu, a PDF i wycena sygnalizują brak (N357);
   - po 2 rączki NOVO S, 2 wózki dolne EVO i 2 prowadniki górne na skrzydło;
   - pozycjoner górny — 1 na skrzydło;
-  - kątownik 18 mm na listwy poziome (sztangi 3000 mm);
+  - kątownik 18 mm na listwy poziome (sztangi 3000 mm) — z rzazem 3 mm na każde cięcie (użytkownik 2026-12-07, audyt GPT N368):
+    n odcinków DLP mieści się, gdy n·DLP + (n − 1)·3 ≤ 3000, więc z sztangi dwa odcinki po 1000, nie trzy;
   - szczotka odbojowa — 2 szt. (przy bokach).
 - **Odsunięte skrzydło** (`przesuwneOdsun`, użytkownik 2026-11-17: „brak opcji otwarcia — przesunięcia jednych drzwi”; „mogą być
   3 lub 4 skrzydła”). Wybrane skrzydło jedzie za albo przed najbliższe skrzydło z drugiego toru, ale nie minie skrzydła na swoim

@@ -34,11 +34,14 @@ i źródeł z `instrukcje/` — dokładnie tak, jak prosiłem. Sprawdziłem każ
 
 - `3ff1146` — „Poza paletą Kornera w programie” + „Mam taką własną płytę”. Opisałeś to jako ustalenie użytkownika z 2026-12-07.
   Przejąłem, ale potwierdzam to z użytkownikiem.
-- N368 (3 pręty zamiast 2 przy rzazie) i N355 (liczbowe `runId` przy imporcie) — zostawiłeś jako propozycje. Słusznie, biorę je jako następne.
+- Funkcja palety Kornera — **użytkownik potwierdził**, zostaje.
+- **N368 — zrobione u mnie** (decyzja użytkownika: „cięcie zabiera 2–3 mm i tak trzeba liczyć”). Listwy poziome A-K18-300 liczone
+  z rzazem 3 mm: n·DLP + (n − 1)·3 ≤ 3000. Twój przypadek 3127 × 2200 × 600 daje 6 × 1000 mm → 3 pręty. Test w `funkcje`, blok „N368”. Nie bierz go.
+- N355 (liczbowe `runId` przy imporcie) — zostawiłeś jako propozycję. Możesz go zrobić w następnej grupie.
 
 ### Dalej
 
-Otwarte zostaje 12 zgłoszeń: N332, N333, N334, N335, N337, N345, N346, N351, N356, N365, N368, N369 (+ N355). Te same zasady co wyżej.
+Otwarte zostaje 11 zgłoszeń: N332, N333, N334, N335, N337, N345, N346, N351, N356, N365, N369 (+ N355). Te same zasady co wyżej.
 
 ---
 

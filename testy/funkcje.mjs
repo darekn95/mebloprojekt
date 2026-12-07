@@ -2543,6 +2543,18 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const ok2 = G.scalOkucia([{ name: 'Podnośnik', model: 'A', qty: 1 }, { name: 'Podnośnik', model: 'B', qty: 1 }]);
     ok('N295: ten sam produkt, dwa modele — dwa wiersze', ok2.length === 2, JSON.stringify(ok2));
   }
+  console.log('\n== N368 — listwy poziome NOVO S z prętów 3000 z rzazem 3 mm (decyzja użytkownika 2026-12-07) ==');
+  {
+    // szafa 3127 × 2200 × 600 (przypadek GPT): 3 skrzydła, listwa ok. 1000 mm — 6 listew, po 2 z pręta → 3 pręty
+    const sz = G.migrateCab({ name: 'Szafa', W: 3127, H: 2200, D: 600, legs: { on: false }, plinth: { on: true, height: 100 },
+      przesuwne: { on: true, n: 3 }, levels: [{ h: null, cols: [{ kind: 'open', w: null, shelfTargets: [] }] }] }, M0);
+    const g = G.computeGeo(sz, M0);
+    const ok3 = G.okuciaSzafki(g).find((h) => /^Kątownik 18 mm \(listwa pozioma\)/.test(h.name));
+    const dl = ok3 && Number((/: (\d+) × (\d+)/.exec(ok3.spec) || [])[2]);
+    ok('kątownik: n·DLP + (n−1)·3 ≤ 3000 — przy DLP ≈ 1000 dwa odcinki z pręta', !!ok3 && ok3.qty === Math.ceil(6 / Math.floor(3003 / (dl + 3))) && (dl < 998.5 || Math.floor(3003 / (dl + 3)) === 2),
+      ok3 ? `${ok3.spec} → ${ok3.qty} szt.` : '(brak kątownika)');
+  }
+
   console.log('\n== N329 — ciąg górny nosi nazwę swojej ściany (decyzja użytkownika 2026-12-07) ==');
   {
     const pN = G.loadProject({ name: 'P', active: 0, runs: [{ id: 'A', name: 'Ściana 1' }, { id: 'G', name: 'Górne osobno', tier: 'gorny', wall: 'A' }, { id: 'S', name: 'Osobny górny', tier: 'gorny' }],
