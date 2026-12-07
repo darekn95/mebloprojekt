@@ -9,3 +9,11 @@ Projektowanie ścian i mebli jest równoległe: można zacząć od obrysu albo o
 ## Pierwszy etap
 
 Osobny widok planu 2D dla wybranego pomieszczenia, model ścian niezależny od ciągów, przypinanie ciągów z odsunięciem od początku ściany. Walidacja otworów, niespójnego obrysu, nachodzenia mebli i otworów. Zapisy starszych projektów działają bez planu; edycja ściany nie ma po cichu zmieniać wymiarów formatek ani CSV. Dopiero po sprawdzeniu 2D następny krok to podgląd 3D z tego samego modelu, nie oddzielna geometria. Wystarczająca runda testowa: prostokąt, L, skos, okno, drzwi, otwarte przejście, meble przed ścianami i po nich, stary projekt oraz zapis/odczyt.
+
+## Doprecyzowanie z rozmowy: pomiary i elementy techniczne
+
+- Rzut 2D jest pierwszym etapem. Edycja planu i mebli jest niezależna i działa w obie strony. Domyślny kąt między kolejnymi ścianami to 90°, z możliwością wpisania innego skrętu. Przy skosie nadal da się podać współrzędne albo, jeśli dostatecznie określa geometrię, przekątną.
+- Pozycję okna lub otworu drzwiowego można odmierzyć od lewej albo prawej krawędzi tej ściany. Dla okna można wpisać poziom parapetu od podłogi lub odstęp nad oknem od sufitu. Pokazujemy oba odległe boki i oba pionowe odstępy. Gdy odmierzono obie przeciwne krawędzie, pozwalamy wyliczyć brakującą szerokość albo wysokość okna z wymiaru ściany. Nie przesuwamy otworu ani nie zaokrąglamy po cichu poza rzeczywistą ścianę.
+- Na rzucie **jeden typ: otwór drzwiowy od podłogi**; szerokość, wysokość i położenie. Rozróżnienie drzwi od przejścia, wygląd i kierunek otwierania skrzydła należą do późniejszej wizualizacji.
+- Osobno zaznaczamy **podejścia wody i inne wystające przeszkody** (położenie, wysokość i faktyczne wysunięcie) oraz **otwór kominowy / wentylacyjny** (prostokąt albo koło, odpowiednie wymiary, położenie i wysokość). Otwór kominowy nie oznacza automatycznie kolidującej bryły; wystający fragment można opisać osobno. Oznaczenia planu nie zmieniają formatek, wyceny ani danych wysyłanych do Kornera.
+- Ta część opisuje ustalenia i etapowanie, a nie potwierdzenie ukończenia. Kod jest rozwijany na `gpt/plan-pomieszczenia`, bez publikacji.
