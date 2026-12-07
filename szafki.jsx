@@ -30223,6 +30223,26 @@ const mpPlanPolyWObrysie = (p, poly) => poly.every((a, i) => {
   cuts.sort((x,y)=>x-y);
   return cuts.slice(1).every((t,j)=>{const m=(t+cuts[j])/2;return mpPlanWObrysie(p,{x:a.x+dx*m,y:a.y+dy*m},0.51);});
 });
+// Pas opiera się o ściany. Na wypukłym narożniku jego czoło kończy się
+// na sąsiedniej ścianie (nie na sztucznej prostopadłej do ściany bazowej).
+// Dalsze ściany i wnęki nadal sprawdza kontrola całego obrysu.
+const mpPlanSoffitPoly = (p, walls, wall, f, sign) => {
+  if(!p.closed||wall.len<=0)return mpPlanPoly(wall,f.at,f.w,f.depth,sign);
+  const i=walls.indexOf(wall), n=walls.length, ux=wall.dx/wall.len,uy=wall.dy/wall.len;
+  const nx=-uy*sign,ny=ux*sign;
+  const slope=(x,y)=>{
+    const normal=x*nx+y*ny;
+    return normal>1e-8?(x*ux+y*uy)/normal:0;
+  };
+  const end=f.at+f.w, atEnd=end===Math.round(wall.len);
+  const prev=walls[(i+n-1)%n],next=walls[(i+1)%n];
+  const a=f.at,b=atEnd?wall.len:end;
+  const left=a+(a===0?slope(-prev.dx,-prev.dy)*f.depth:0);
+  const right=b+(atEnd?slope(next.dx,next.dy)*f.depth:0);
+  if(b<=a||right-left<=1e-7)return [];
+  const xy=(t,d)=>({x:wall.a.x+ux*t+nx*d,y:wall.a.y+uy*t+ny*d});
+  return [xy(a,0),xy(b,0),xy(right,f.depth),xy(left,f.depth)];
+};
 const mpPlanIssues = (p, runs = []) => {
   const walls = mpPlanWalls(p), errors=[], warnings=[];
   for (let i=0;i<walls.length;i++) {
@@ -30251,11 +30271,14 @@ const mpPlanIssues = (p, runs = []) => {
   const soffits=[];
   for(const f of p.fixtures){
     const wall=walls.find(w=>w.id===f.wallId);if(!wall)continue;
-    const label=MP_PLAN_FIX_LABELS[f.kind], poly=mpPlanPoly(wall,f.at,f.w,f.depth,inward,f.angle);
+    const label=MP_PLAN_FIX_LABELS[f.kind], poly=f.kind==="soffit"?mpPlanSoffitPoly(p,walls,wall,f,inward):mpPlanPoly(wall,f.at,f.w,f.depth,inward,f.angle);
     if(f.at+f.w>Math.round(wall.len)||(f.kind==="soffit"?f.z>=wall.h:f.z+f.h>wall.h))errors.push(label+(f.kind==="soffit"?": obniżenie musi być niżej niż sufit ściany i mieścić się na jej długości.":": położenie lub wymiary wykraczają poza ścianę bazową."));
     if(f.kind==="soffit"){
       if(f.depth<=0||f.z<=0)errors.push(wall.label+": podaj dodatnią wysokość i głębokość obniżenia sufitu.");
-      if(p.closed&&!mpPlanPolyWObrysie(p,poly)) errors.push(wall.label+": obniżenie sufitu wychodzi poza obrys pokoju. Zmniejsz głębokość lub długość pasa.");
+      if(!poly.length||(p.closed&&!mpPlanPolyWObrysie(p,poly))) {
+        errors.push(wall.label+": obniżenie sufitu wychodzi poza obrys pokoju. Zmniejsz głębokość lub długość pasa.");
+        continue;
+      }
       for(const q of soffits)if(q.z!==f.z&&mpPlanZachodzi(q.poly,poly,0.01)){
         const labels=[q.label,wall.label].sort().join(" / ");
         warnings.push("Nakładają się obniżenia sufitu ("+labels+", "+Math.min(q.z,f.z)+" i "+Math.max(q.z,f.z)+" mm). W części wspólnej obowiązuje niższy sufit: "+Math.min(q.z,f.z)+" mm.");
@@ -30493,14 +30516,19 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
     if (w && b.co !== "blat" && gora(b) > w.h + 1) out.push(`${w.label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""}, a ściana ma ${w.h} mm.`); });
   const obnizenia=p.fixtures.filter(f=>f.kind==="soffit").flatMap(f=>{
     const w=sciana(f.wallId);
-    return w&&f.depth>0&&f.z>0&&f.z<w.h&&(!p.closed||mpPlanPolyWObrysie(p,mpPlanPoly(w,f.at,f.w,f.depth,s)))
-      ? [{f,w,poly:mpPlanPoly(w,f.at,f.w,f.depth,s)}] : [];
+    if(!w||f.depth<=0||f.z<=0||f.z>=w.h||f.at+f.w>Math.round(w.len))return [];
+    const poly=mpPlanSoffitPoly(p,walls,w,f,s);
+    return poly.length&&(!p.closed||mpPlanPolyWObrysie(p,poly))?[{f,w,poly}]:[];
   });
-  uk.bryly.filter(b=>b.co!=="blat").forEach(b=>{
+  uk.bryly.forEach(b=>{
     const trafione=obnizenia.filter(q=>mpPlanZachodzi(q.poly,b.pts,0.01)).sort((a,c)=>a.f.z-c.f.z);
     const q=trafione[0];
     if(!q)return;
     const label=`Obniżenie sufitu (${q.f.z} mm, ${q.w.label.toLowerCase()})`;
+    if(b.co==="blat"){
+      if(b.z1>q.f.z+0.01)out.push(`${label}: blat „${b.ciag}” ma wierzch ${b.z1} mm (kolizja ${Math.round((b.z1-q.f.z)*100)/100} mm) — nie zmieści się pod obniżeniem.`);
+      return;
+    }
     if(gora(b)>q.f.z+1)out.push(`${label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda?" z blendą":""} — nie zmieści się pod obniżeniem.`);
     const suf=uk.project?sufitSciany(uk.project,b.run):null;
     if(suf!=null&&suf>q.f.z+1)out.push(`${label} nad ciągiem „${b.ciag}” — w programie sufit tego ciągu to ${suf} mm (blenda i szafki „do sufitu” liczą się do ${suf} mm).`);
@@ -30768,7 +30796,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const roomPoints=p.points.map(q=>projected(q.x,q.y));
   const soffit3=show3d&&!issues.errors.length?p.fixtures.filter(f=>f.kind==="soffit").flatMap(f=>{
     const w=walls.find(q=>q.id===f.wallId);if(!w)return [];
-    const pts=mpPlanPoly(w,f.at,f.w,f.depth,sign);
+    const pts=mpPlanSoffitPoly(p,walls,w,f,sign);
+    if(!pts.length)return [];
     const low=pts.map(q=>projected(q.x,q.y,f.z)), high=pts.map(q=>projected(q.x,q.y,w.h));
     return [{f,low,faces:[1,2,3].map(i=>{const j=(i+1)%4;return [low[i],low[j],high[j],high[i]];})}];
   }).sort((a,b)=>b.f.z-a.f.z):[];
@@ -30849,7 +30878,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {uk.ciagi.filter(c=>!c.gorny).map(c=><circle key={c.id} data-el="plan-2d-ciag" data-ciag={c.id} cx={c.poczatek.x} cy={c.poczatek.y} r={22*scale} fill="#134e4a" pointerEvents="none"/>)}
           {p.fixtures.map(f=>{
             const w=walls.find(q=>q.id===f.wallId);if(!w)return null;
-            const poly=mpPlanPoly(w,f.at,f.w,f.depth,sign,f.angle),center=xy(w,f.at+f.w/2), label=MP_PLAN_FIX_LABELS[f.kind];
+            const poly=f.kind==="soffit"?mpPlanSoffitPoly(p,walls,w,f,sign):mpPlanPoly(w,f.at,f.w,f.depth,sign,f.angle),center=xy(w,f.at+f.w/2), label=MP_PLAN_FIX_LABELS[f.kind];
             return <g key={f.id} data-el={f.kind==="partition"?"plan-2d-scianka":"plan-2d-element"} pointerEvents="none">
               <title>{label+" · od "+f.at+" mm · wysokość "+f.z+" mm"}</title>
               {f.depth>0&&<polygon points={poly.map(a=>a.x+","+a.y).join(" ")} fill={f.kind==="partition"?"#78716c":f.kind==="soffit"?"#a8a29e":"#fbbf24"} fillOpacity={f.kind==="soffit"?.25:1}
@@ -31034,8 +31063,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     {zmiany.opisy.length>0&&<div className="mt-2 rounded border border-sky-200 bg-sky-50 p-2 text-sm text-sky-900" data-el="plan-zmiany">
       <div className="font-medium">Po zapisaniu planu w programie zmieni się (te same wymiary w planie i w programie):</div>
       <ul className="list-disc pl-5">{zmiany.opisy.map(v=><li key={v}>{v}</li>)}</ul></div>}
-    <div className="mt-3 flex justify-end">
-      <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40" disabled={issues.errors.length>0}
+    <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+      {(band||editFixture||editOpening)&&<p id="mp-plan-niezatwierdzona-edycja" className="text-sm text-amber-900" role="status">Zatwierdź lub anuluj edycję formularza przed zapisaniem planu.</p>}
+      <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40"
+        aria-describedby={band||editFixture||editOpening?"mp-plan-niezatwierdzona-edycja":undefined}
+        disabled={issues.errors.length>0||!!(band||editFixture||editOpening)}
         onClick={()=>onSave({...p,mounts:boundRuns},zmiany)}>Zapisz plan</button>
     </div>
   </OknoModalne>;

@@ -141,3 +141,15 @@ szafek czy blend. Ręczna zmiana **wysokości ściany** nadal może wpłynąć n
 Regresja `testy/plan-sufit-u.mjs`: pas na trzech ścianach, rzut/elewacje/3D, wysokość szafek pod i poza
 pasem, zapis, edycja, różne wysokości, niepoprawna głębokość i wklęsły pokój, obrys w odwrotnym kierunku.
 Kroki pierwotnego odtworzenia PLAN-U-01–04: `QA_PLAN_SUFIT_U_GPT.md`.
+
+### Kolizja blatu, zapis edycji i skosy (PLAN-U-05–07)
+
+Kontrola lokalnej wysokości obejmuje wierzch blatu i podaje różnicę w milimetrach.
+Gdy edycja pasa, pojedynczego obniżenia lub istniejącego otworu jest otwarta, „Zapisz plan”
+jest nieaktywne i pokazuje instrukcję zatwierdzenia lub anulowania formularza.
+Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
+rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki
+oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podstawie lokalnego obniżenia.
+
+Regresje: `testy/plan-sufit-skosy.mjs` (blat 858 mm pod 850 i 860 mm, zatwierdzenie i anulowanie,
+pas 600 mm w trapezie i kontrola 5000 mm, import oraz trzy tryby aplikacji).
