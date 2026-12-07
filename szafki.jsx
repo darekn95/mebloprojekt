@@ -30136,6 +30136,7 @@ function KontrolkaPrzenosin({ co, tytul, cele, przenies }) {
 
 /* Plan pomieszczenia: geometria wizualizacji, niezalezna od wymiarow produkcji. */
 const MP_PLAN_LIMIT = 50000;
+const mpPlanTest = () => { try { return typeof window !== "undefined" && window.MP_PLAN_TEST === true; } catch (e) { return false; } };
 const mpPlanId = () => globalThis.crypto?.randomUUID?.() || ('plan-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 const mpPlanNum = (v, min, max) => {
   if ((typeof v !== "string" && typeof v !== "number") || String(v).trim() === "") return null;
@@ -35232,8 +35233,10 @@ export default function App() {
             <input type="file" accept="application/json,.json,.txt" className="hidden" tabIndex={-1}
               onChange={importProject} />
           </label>
-          <button type="button" data-el="plan-pomieszczenia-otworz" onClick={()=>setMpPlanRoom(pokoj)}
-            className="text-xs font-medium text-teal-700 hover:underline">Plan pomieszczenia</button>
+          {/* plan pomieszczenia (prototyp, uzytkownik 2026-12-07): tylko w artefakcie na claude.ai (tam testujemy), na Pages jeszcze nie;
+             testy wlaczaja go przez window.MP_PLAN_TEST. Zapis planu (rooms[].plan) zostaje we wszystkich wersjach. */}
+          {(dbClaude || mpPlanTest()) && <button type="button" data-el="plan-pomieszczenia-otworz" onClick={()=>setMpPlanRoom(pokoj)}
+            className="text-xs font-medium text-teal-700 hover:underline">Plan pomieszczenia</button>}
           <button onClick={() => setPrinting(true)}
             title="Zestawienie z rysunkami i listami — zapisz jako PDF w oknie druku"
             className="text-xs font-medium text-teal-700 hover:underline">Zestawienie PDF</button>

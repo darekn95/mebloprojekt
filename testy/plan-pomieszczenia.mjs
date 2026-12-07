@@ -15,6 +15,7 @@ const fixture={name:"Kuchnia — plan QA",active:0,rooms:[{id:"p1",name:"Kuchnia
   runs:[{id:"c1",name:"Dolne",roomId:"p1",wallW:4400},{id:"c2",name:"Biurko",roomId:"p2",wallW:3600}],
   items:[{roomId:"p1",runId:"c1",cab:{name:"Szafka",W:600,H:720,D:550}},{roomId:"p2",runId:"c2",cab:{name:"Biurko",W:1200,H:750,D:600}}]};
 try {
+  await page.addInitScript(()=>{window.MP_PLAN_TEST=true;});   // plan tylko w artefakcie na claude.ai albo z flaga testowa
   await page.addInitScript(data=>{if(!localStorage.getItem("szafki:projekt")){localStorage.setItem("szafki:projekt",JSON.stringify(data));localStorage.setItem("mp-tryb","techniczny");}},fixture);
   await page.goto(URL,{waitUntil:"domcontentloaded"});
   await button("Plan pomieszczenia").waitFor();
