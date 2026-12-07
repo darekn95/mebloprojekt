@@ -1661,3 +1661,4 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   Kod w IIFE `(function (React, ReactDOM) {…})(window.React, window.ReactDOM)` z try/catch → ta sama strona błędu co dawniej (sprawdzone: bez Reacta
   „Nie udało się uruchomić podglądu”). Generator pisze też `testy/standalone-local.html`. `standalone.html` nie zawiera już źródła — źródło tylko `szafki.jsx`
   (Pages publikuje go obok). Pomiar: start 2,8–3,2 s → 0,4–0,5 s lokalnie.
+[AI-TODO] 2026-12-07 (użytkownik: „przekładamy na później”): pomiar, ile suit naraz w `pelny.sh` (dziś `xargs -P 5`, 4 rdzenie, obciążenie ~7). GPT u siebie: 12 naraz o ~33% szybciej niż wcześniej, 15 bez zysku. Skrypt gotowy w scratchpadzie (`mierzP.sh`: 30 suit, kolejno 5 8 12 12 8 5 — czas i liczba błędów); po wyniku ustawić `-P` (najlepiej zmienną, np. `PW_RAZEM`) i sprawdzić fałszywe alarmy w powtórce wolno.
