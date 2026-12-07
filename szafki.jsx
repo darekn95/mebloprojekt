@@ -6151,6 +6151,13 @@ function computeGeoLiczy(cab, mat, ctx) {
           : colMaxNL === null ? null : nlTyl === null ? null : Math.min(colMaxNL, nlTyl), BX.nl, railY0 + Math.min(BX.odProw(hClass), BX.dno(hClass)), railY0 + BX.gora(hClass));
         const nlAuto = num(rawCol.nl) ?? nlMaxTu;
         const nl = num(d.nl) ?? nlAuto; // NL tej konkretnej szuflady
+        // V-BOX: otwory wymagane w instrukcji s. 6 muszą wypaść w rzeczywistej płycie.
+        // Bok zabudowy za drzwiami i pionowy wspornik elementu stałego są osobnymi podporami.
+        const maCofnietaPrzegrode = (c.j > 0 && !lv.cols[c.j - 1]?.noDiv && !lwP?.L && !(c.support && c.fix?.side === "left"))
+          || (c.j < lv.cols.length - 1 && !c.noDiv && !lwP?.R && !(c.support && c.fix?.side === "right"));
+        const montazBezPrzegrody = BX.sys === "vbox" && nl > 0 && przegrodyCofG > 0 && maCofnietaPrzegrode
+          && prowadnicaOtwory(nl).some((z) => z + dInsetExtra <= przegrodyCofG || z + dInsetExtra >= przegrodyCofG + dividerDepth);
+        if (montazBezPrzegrody) add("error", `${where}, szuflada ${i + 1}: prowadnica V-BOX NL ${fmt(nl)} — otwory wypadają poza przegrodą cofniętą o ${fmt(przegrodyCofG)} mm. Zmniejsz cofnięcie przegrody. Pominięto montaż prowadnic i komplet szuflady w zamówieniu.`);
         /* NL spoza tabeli V-BOX (np. 325 z recznie poprawionego JSON) — selektor
            takiej nie poda, ale import ja przyjmowal i zamowienie mowilo „NL 325”
            (audyt GPT N19). Przycisk: najblizsza krotsza z tabeli, ktora sie miesci. */
@@ -6174,7 +6181,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           add("error", `${where}, szuflada ${i + 1}: TANDEMBOX N ma prowadnice tylko NL ${TBX.nlN.join(", ")}.|fixnl:${lv.i}:${j}:${i}:${nN}`);
         }
         if (BX.sys === "tbx") tbxSzuflad += 1;
-        if (nl !== null) {
+        if (nl !== null && !montazBezPrzegrody) {
           const need = nl + 3 + dInsetExtra;
           // wnetrze do plecow: plecy z plyty wewnatrz / HDF we wregu zabieraja glebokosc
           const glWnetrza = carcassDepth - backIntrusion;
@@ -6200,6 +6207,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           w: dsx1 - dsx0,
           hClass,
           nl,
+          montazBezPrzegrody,
           fixed: num(d.front) !== null,
           system: BX.sys, push: (BX.sys === "vbox" || BX.sys === "tbx") && pushSzuflady(d), tiponJ: BX.sys === "tbx" && pushSzuflady(d) && nl !== null ? tiponJednostka(d, nl) : undefined, nosnosc: BX.sys === "tbx" && tbx65(d) ? 65 : undefined, bx0, bx1, zabudowa: lwP ? { L: lwP.L, R: lwP.R } : null,
           // od dolu prowadnicy: dol boku, spod dna i tylu, gora boku — wspolne z DXS dla rysunkow
@@ -6243,7 +6251,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           bandLo: (lv.dolny ?? lv.i === 0) ? null : dlo, bandHi: (lv.gorny ?? lv.i === L - 1) ? null : dhi,
         });
         if (d.handle !== false) handleCount += 1;
-        if (nl !== null) {
+        if (nl !== null && !montazBezPrzegrody) {
           if (BX.sys === "tbx") { const kT = `${hClass}|${nl}|${tbx65(d) ? 65 : 30}`; tbxGroups.set(kT, (tbxGroups.get(kT) || 0) + 1);
             // TIP-ON BLUMOTION (push): zestaw wg NL i wagi, synchronizacja wg LW, przy najnizszej szufladzie w korpusie ≥ 750 — uchwyt i katownik
             if (pushSzuflady(d) && nl !== null) {
@@ -8286,7 +8294,7 @@ function computeGeoLiczy(cab, mat, ctx) {
             + `otwory trafiłyby w siebie. Możesz też zmienić mocowanie na ${listPl(inneMoc.map((m) => nazwyMoc[m])).replace(/ i /, " albo ")}.` + przyciskiMoc);
         (c.drawers || []).forEach((dr) => {
           // N347: brak dobranej prowadnicy nie ma punktów wiercenia ani zaczepów tej prowadnicy.
-          if (!dr.rail || !(dr.rail.d > 0)) return;
+          if (!dr.rail || !(dr.rail.d > 0) || dr.montazBezPrzegrody) return;
           /* Otwory wg instrukcji V-BOX (instrukcje/…V-BOX…pdf, str. 6): 37 mm od
              krawedzi korpusu i dalej wg NL; przy frontach wpuszczanych prowadnica
              cofnieta o grubosc frontu. DXS-3D przyklada sie do kreski i przykreca
@@ -23983,6 +23991,8 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
         <div key={uwaga} style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{uwaga}</div>)}
       {geo.msgs.some((m) => m.level === "error" && m.text.includes("Wiercenia kołków pominięto")) &&
         <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>Wiercenia kołków pominięto przy nieprawidłowym rozstawie; sprawdź kartę Uwagi.</div>}
+      {geo.msgs.filter((m) => m.level === "error" && m.text.includes("Pominięto montaż prowadnic i komplet szuflady")).map((m) =>
+        <div key={m.text} style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{m.text}</div>)}
       {geo.levels.some((lv) => lv.cols.some((c) => (c.drawers || []).some((d) => d.rail && !(d.rail.d > 0)))) && (
         <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>
           Nie dobrano prowadnicy dla co najmniej jednej szuflady. Jej wiercenia pominięto; sprawdź kartę Uwagi.
