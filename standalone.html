@@ -506,7 +506,7 @@ const przesuwneWymiary = (SO, WO, p = {}) => {
     skrzydla: xs.map((x, i) => ({ i, x0: Math.round(x), x1: Math.round(x + SD), tor: tory[i] })) };
 };
 // najkrotszy tor GTV, ktory wystarczy na dlugosc (DTM = SO); otwor ponad 6000 — blad „podziel na dwie szafy” (2026-11-24, torow nie laczymy)
-const przesuwneTor = (L) => PRZES.TORY_DL.find((d) => d >= L) || PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
+const przesuwneTor = (L) => PRZES.TORY_DL.find((d) => d >= L) ?? null;
 /* Odsuniecie jednego skrzydla (uzytkownik 2026-11-17: „brak opcji otwarcia — przesunięcia jednych drzwi”; „w szafie może być więcej niż
    2 skrzydła, mogą być 3 lub 4”): skrzydlo jedzie za / przed najblizsze skrzydlo z drugiego toru, ale nie minie skrzydla na swoim torze
    (3 skrzydla: skrajne na przednim torze — skrajne zatrzymuje sie na drugim skrajnym, odslania SD − 2 zakladki) ani krawedzi otworu.
@@ -9849,10 +9849,16 @@ function geoPrzesuwne(cab, mat, ctx) {
     edges: { a1: false, a2: false, b1: false, b2: false },
     note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` }];
   const torL = przesuwneTor(SO), nListew = 2 * n, naListwe = Math.max(1, Math.floor(PRZES.LISTWA_DL / Math.max(1, w.DLP)));
+  const torMax = PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
+  const uwagaTorow = torL === null
+    ? `Otwór drzwi przesuwnych ma ${fmt(SO)} mm, a tor GTV ma najwyżej ${fmt(torMax)} mm — torów nie łączymy. Pominięto tory i maskownicę w zamówieniu. Podziel zabudowę na dwie szafy obok siebie.`
+    : null;
   const hw = [
+    ...(torL !== null ? [
     { name: "Tor górny GTV", use: "drzwi przesuwne — pod wieńcem, w świetle korpusu", spec: `A-TG, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (76 × 38)`, qty: 1, unit: "szt.", model: `A-TG ${fmt(torL)} mm`, docinki: [SO] },
     { name: "Tor dolny EVO", use: "drzwi przesuwne — na dnie, w świetle korpusu", spec: `A-TDEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm (45 × 8)`, qty: 1, unit: "szt.", model: `A-TDEVO ${fmt(torL)} mm`, docinki: [SO] },
     { name: "Maskownica toru dolnego EVO", use: "drzwi przesuwne — na torze dolnym", spec: `A-MEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm`, qty: 1, unit: "szt.", model: `A-MEVO ${fmt(torL)} mm`, docinki: [SO] },
+    ] : []),
     { name: "Rączka NOVO S", use: "drzwi przesuwne — po dwie na skrzydło", spec: `A-R18NOVS-270, ${fmt(PRZES.RACZKA_DL)} mm, dociąć do ${fmt(w.DR)} mm`, qty: 2 * n, unit: "szt.", docinki: Array(2 * n).fill(Math.round(w.DR)) },
     { name: "Kątownik 18 mm (listwa pozioma)", use: "drzwi przesuwne — listwa górna i dolna skrzydła", spec: `A-K18-300, ${fmt(PRZES.LISTWA_DL)} mm: ${nListew} × ${fmt(w.DLP)} mm`, qty: Math.ceil(nListew / naListwe), unit: "szt." },
     { name: "Wózek dolny EVO", use: "drzwi przesuwne — dwa na skrzydło", spec: "A-WD-EVO, regulacja 0–10 mm, skrzydło do 50 kg", qty: 2 * n, unit: "szt." },
@@ -9873,8 +9879,7 @@ function geoPrzesuwne(cab, mat, ctx) {
   const rada = n < 4 ? " Dołóż skrzydło (więcej, węższych)." : n < 6 ? " Dołóż skrzydło (więcej, węższych) albo podziel zabudowę na dwie szafy obok siebie." : " 6 skrzydeł to najwięcej — podziel zabudowę na dwie szafy obok siebie.";
   const akcje = `${n < 6 ? `|przesn:${n + 1}` : ""}${n >= 4 ? "|przesdziel" : ""}`;
   /* tor GTV najwyzej 6000 mm — dluzszych nie laczymy (uzytkownik 2026-11-24: „jeśli max 6m to max 6m i koniec i następna szafa”) */
-  const torMax = PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
-  if (SO > torMax) add("error", `Otwór drzwi przesuwnych ma ${fmt(SO)} mm, a tor GTV ma najwyżej ${fmt(torMax)} mm — torów nie łączymy. Podziel zabudowę na dwie szafy obok siebie.|przesdziel`);
+  if (uwagaTorow) add("error", `${uwagaTorow}|przesdziel`);
   if (kg > PRZES.MAX_KG) add("error", `Skrzydło drzwi przesuwnych waży ok. ${fmt(Math.round(kg))} kg — wózki EVO udźwigną najwyżej ${PRZES.MAX_KG} kg.${rada}${akcje}`);
   if (w.SD > PRZES.SKRZ_MAX + 150) add("warn", `Skrzydło drzwi przesuwnych ma ${fmt(w.SD)} mm szerokości — szerokie i ciężkie; zwykle do ok. ${fmt(PRZES.SKRZ_MAX)} mm.${rada}${akcje}`);
   /* analiza 2026-11-21 (sufit 2900, 3000): raczka NOVO S ma PRZES.RACZKA_DL — wyzszego skrzydla z niej nie bedzie; wypelnienie to formatka
@@ -9913,7 +9918,7 @@ function geoPrzesuwne(cab, mat, ctx) {
   const hwG = (g.hardware || []).map((h) => (h.name === "Konfirmat 7 × 50" && zdjeteKonf.n && /złącza korpusu/.test(h.use || "") ? { ...h, qty: Math.max(0, h.qty - zdjeteKonf.n), spec: `${h.spec}; bez ${zdjeteKonf.n} przy przegrodzie pod wieńcem zabudowy szuflad (trójkąty)` }
     : h.name === "Kołek podporowy ⌀5" && zdjeteKolki.n ? { ...h, qty: Math.max(0, h.qty - zdjeteKolki.n) } : h)).filter((h) => h.qty > 0);
   return { ...g, msgs, panels, drillPlan, hardware: [...hwG, ...hw], doors: (g.doors || []).filter((d) => d.type === "drawer"),
-    przesuwne: { ...w, skrzydla, odsun: odsun ? { i: odsun.i, x0: Math.round(g.interior.x0 + odsun.x0), x1: Math.round(g.interior.x0 + odsun.x1) } : null, strefa: PRZES.STREFA, y0: Math.round(g.interior.y0), y1: Math.round(g.interior.y1), x0: Math.round(g.interior.x0), kg: Math.round(kg),
+    przesuwne: { ...w, uwagaTorow, skrzydla, odsun: odsun ? { i: odsun.i, x0: Math.round(g.interior.x0 + odsun.x0), x1: Math.round(g.interior.x0 + odsun.x1) } : null, strefa: PRZES.STREFA, y0: Math.round(g.interior.y0), y1: Math.round(g.interior.y1), x0: Math.round(g.interior.x0), kg: Math.round(kg),
       listwy: (g.listwyPrz || []).map((q) => ({ ...q, z0: PRZES.STREFA, z1: PRZES.STREFA + glListwy })), bokiWewn } };
 }
 
@@ -21154,6 +21159,7 @@ const projectParts = (project) => {
       mat: it.mat,
       grainMatters: it.cab.grainMatters, ust: slojeUst(it.cab), idx: ci,
       name: etyk[ci],
+      uwagaTorow: g.przesuwne?.uwagaTorow,
       panels: bezPlytCiagu(gone ? g.panels.filter((p) => !gone.includes(p.rola)) : g.panels, !!(s && s.rb && s.rb.idxs.includes(ci))),
       hardware: (s && s.rr ? g.hardware.filter((h) => h.name !== RAIL_NAME || h.wewnatrz) : g.hardware)
         .map((h) => (h.name === RAIL_NAME || h.name === DRAZEK_NAME ? { ...h, gdzie: (it.cab.name || "").trim() || `Szafka ${ci + 1}` } : h)),
@@ -23881,6 +23887,7 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
           <strong>Uwagi:</strong> {cab.note}
         </div>
       )}
+      {geo.przesuwne?.uwagaTorow && <div style={{ fontSize: "9pt", marginTop: 3, color: ERRC }}>{geo.przesuwne.uwagaTorow}</div>}
       {/* liczone z geometrii — zawsze aktualne, niezaleznie od notatki wpisanej recznie */}
       {(geo.zawiasyMontaz || []).length > 0 && (
         <div data-el="notatka-zawiasy" style={{ fontSize: "9pt", marginTop: 3 }}>
@@ -24267,8 +24274,9 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
   }, 0);
   const { pow: area, blat: blatMb } = powierzchnieIBlat(plytowe, (p) => p.matName);
   Object.keys(area).forEach((k) => { if (area[k] < 0.005) delete area[k]; });
-  const hardware = useMemo(() => {
-    return scalOkucia(projectParts(project).flatMap((part) => part.hardware));
+  const { hardware, blokadyTorow } = useMemo(() => {
+    const parts = projectParts(project);
+    return { hardware: scalOkucia(parts.flatMap((part) => part.hardware)), blokadyTorow: parts.filter((p) => p.uwagaTorow) };
   }, [project]);
 
   return (
@@ -24325,6 +24333,7 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
       <div style={{ fontSize: "10pt", fontWeight: 600, margin: "10px 0 4px" }}>
         {tytulProduktow}
       </div>
+      {blokadyTorow.map((p) => <p key={p.idx} style={{ fontSize: "9pt", color: ERRC }}>{p.name}: {p.uwagaTorow}</p>)}
       {hardware.length === 0 ? (
         <div style={{ fontSize: "9pt", color: "#78716c" }}>Brak okuć.</div>
       ) : (
@@ -33077,8 +33086,10 @@ export default function App() {
   }, [projectCutList]);
 
   // okucia calego projektu — te same pozycje z roznych szafek sumujemy
-  const projectHardware = useMemo(() => {
-    return scalOkucia(projectParts(projZam).flatMap((part) => part.hardware));
+  const { projectHardware, blokadyTorowProjektu } = useMemo(() => {
+    const parts = projectParts(projZam);
+    return { projectHardware: scalOkucia(parts.flatMap((part) => part.hardware)),
+      blokadyTorowProjektu: parts.filter((p) => p.uwagaTorow) };
   }, [projZam]);
 
   /* Wejscie rozkroju: sama lista formatek (nazwa, wymiary, ilosc, plyta z kolorem,
@@ -33397,8 +33408,9 @@ export default function App() {
   const pominieteWyceny = (planWyceny?.groups || []).filter((g) => g.rejected.length);
   const bezCenWyceny = qW.rows.filter((r) => r.qty > 0 && !r.staly && !(r.price > 0)
     && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
+  const brakTorowWyceny = quoteSzafki ? !!geo.przesuwne?.uwagaTorow : blokadyTorowProjektu.length > 0;
   const sumaWyceny = !planWyceny ? "Suma częściowa — bez płyty i formatowania"
-    : (pominieteWyceny.length || bezCenWyceny.length) ? "Razem (niepełne)" : "Razem";
+    : (pominieteWyceny.length || bezCenWyceny.length || brakTorowWyceny) ? "Razem (niepełne)" : "Razem";
 
   /* Szuflada bez miejsca na zadna skrzynke (`|szufbrak:<poziom>:<kolumna>` z `computeGeo`):
      „Zmniejsz do N szuflad” i „Zmień na DXS-3D” — kazdy tylko wtedy, gdy po nim kolumna
@@ -34082,6 +34094,7 @@ export default function App() {
           {(kartyOsobno || !zCaloscia || naSzafke("produkty")) && (
           <Card title={!kartyOsobno && zCaloscia ? "Produkty do zamówienia" : `Produkty do zamówienia${(cab.name || "").trim() ? " — " + cab.name.trim() : ""}`} collapsible>
             {zakresKarty("produkty")}
+            {geo.przesuwne?.uwagaTorow && <p className="text-sm text-red-800">{geo.przesuwne.uwagaTorow}</p>}
             {cabHardware.length === 0 ? (
               <p className="text-sm text-stone-400">
                 Brak okuć — dodaj szuflady, uchwyty albo nóżki.
@@ -34128,6 +34141,7 @@ export default function App() {
                 {" "}Te same pozycje z różnych szafek są sumowane; różne rozmiary i specyfikacje
                 liczone osobno.
               </p>
+              {blokadyTorowProjektu.map((p) => <p key={p.idx} className="text-sm text-red-800">{p.name}: {p.uwagaTorow}</p>)}
               {projectHardware.length === 0 ? (
                 <p className="text-sm text-stone-400">Brak okuć w żadnej szafce.</p>
               ) : (
@@ -34219,9 +34233,10 @@ export default function App() {
             </div>
             {/* formatki, ktorych rozkroj nie ulozyl (wieksze niz arkusz) — nie ma na nie arkuszy, wiec kwota jest za niska; mowimy to
                 przy „Razem” (audyt GPT N264: 549,07 zl bez slowa, po powiekszeniu arkusza 1111,73) */}
-            {(pominieteWyceny.length > 0 || bezCenWyceny.length > 0) && (
+            {(pominieteWyceny.length > 0 || bezCenWyceny.length > 0 || brakTorowWyceny) && (
                 <div data-el="wycena-niepelna" role="alert" className="mb-2 rounded border border-red-300 bg-red-50 px-2 py-1.5 text-xs text-red-800">
                   <b>Wycena niepełna.</b>
+                  {brakTorowWyceny && <>{" "}Bez torów i maskownicy dla otworu przekraczającego dostępną długość — patrz Produkty do zamówienia.</>}
                   {pominieteWyceny.length > 0 && <>{" "}Rozkrój pominął formatki większe niż arkusz — nie ma w niej płyty ani formatowania na nie:{" "}
                   {pominieteWyceny.map((g) => `${g.matLabel}: ${[...new Set(g.rejected.map((r) => `${r.name} ${fmt(r.w)} × ${fmt(r.h)} mm`))].join(", ")}`).join("; ")}.
                   {" "}Zmień wymiar albo arkusz płyty (karta Rozkrój).</>}
