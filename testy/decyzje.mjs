@@ -183,17 +183,17 @@ console.log('\n== 7. luz nad skrzynką V-BOX min. 5 mm; reling — albo zostaw b
   let u = await uw();
   ok('auto: bez błędu o luzie nad bokiem', !/luzu do tego, co jest wyżej/.test(u));
   ok('front 145 mm ponad bokiem: ostrzeżenie o relingu z „albo zostaw bez relingu”', /szuflada 2: front wystaje \d+ mm ponad bok szuflady — zastosuj reling boczny albo zostaw bez relingu/.test(u));
-  await karta().getByRole('button', { name: 'Zostaw bez relingu' }).first().click();
+  await karta().getByRole('button', { name: 'Zostaw bez relingu', exact: true }).first().click();
   let zp = await zapis();
   ok('„Zostaw bez relingu” zapisuje decyzję w szufladzie', zp.items[0].cab.levels[0].cols[0].drawers[1].bezRelingu === true);
   u = await uw();
   ok('po decyzji: informacja „bez relingu (tak wybrane)”, bez ostrzeżenia', /bez relingu \(tak wybrane\)/.test(u) && !/zastosuj reling boczny/.test(u)
     && await ikona(/bez relingu \(tak wybrane\)/) === 'i');
-  await karta().getByRole('button', { name: 'Wróć do ostrzeżenia o relingu' }).first().click();
+  await karta().getByRole('button', { name: 'Wróć do ostrzeżenia o relingu', exact: true }).first().click();
   zp = await zapis();
   ok('„Wróć do ostrzeżenia o relingu” cofa decyzję', zp.items[0].cab.levels[0].cols[0].drawers[1].bezRelingu === false);
   // „Dodaj reling”: do zamowienia, komplet na szuflade, domyslnie 30 zl bez wzgledu na dlugosc (2026-10-14)
-  await karta().getByRole('button', { name: 'Dodaj reling' }).first().click();
+  await karta().getByRole('button', { name: 'Dodaj reling', exact: true }).first().click();
   zp = await zapis();
   ok('„Dodaj reling” zapisuje reling w szufladzie', zp.items[0].cab.levels[0].cols[0].drawers[1].reling === true);
   const prod = await okucia();
@@ -206,7 +206,7 @@ console.log('\n== 7. luz nad skrzynką V-BOX min. 5 mm; reling — albo zostaw b
   ok('wycena: reling 30 zł', !!cena && /(^|\D)30([,.]00)?(\D|$)/.test(cena), cena);
   u = await uw();
   ok('informacja „z relingiem bocznym (w zamówieniu)”', /z relingiem bocznym \(w zamówieniu\)/.test(u) && !/zastosuj reling boczny/.test(u));
-  await karta().getByRole('button', { name: 'Usuń reling' }).first().click();
+  await karta().getByRole('button', { name: 'Usuń reling', exact: true }).first().click();
   zp = await zapis();
   ok('„Usuń reling” zdejmuje reling', zp.items[0].cab.levels[0].cols[0].drawers[1].reling === false && !(await okucia()).some((l) => /^Reling/.test(l)));
   await wczytaj({ name: 'Z', active: 0, prices: {}, runs: p.runs, items: [z2(238)] });
