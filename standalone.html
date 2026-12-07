@@ -23600,8 +23600,12 @@ const podpisFormatki = (p) => {
   const wym = `${fmt(p.w)}×${fmt(p.h)}`, naz = `${p.name}${p.rot ? " ↻" : ""}`;
   const fd0 = Math.min(56, Math.max(30, Math.min(p.w, p.h) / 4));
   // dwie linie jak dotad: nazwa 44 mm pod srodkiem — formatka 100 mm byla za niska (napis wystawal)
-  if (p.w > 190 && p.h >= 120 && szerPodpisu(wym, fd0, true) <= p.w - 16)
-    return { rot: false, linie: [{ cz: [[wym, true]], f: fd0, dy: -6 }, { cz: [[naz, false]], f: 34, dy: 44, op: 0.65 }] };
+  if (p.w > 190 && p.h >= 120 && szerPodpisu(wym, fd0, true) <= p.w - 16) {
+    // Limit dla nazwy, niezależny od pasujących cyfr (N338). Zapas także dla szerokich liter przy różnych fontach PDF.
+    const fn = 34, znaki = Array.from(naz), n = Math.floor((p.w - 16) / fn);
+    const skrot = znaki.length <= n ? naz : znaki.slice(0, n - 1).join("").trimEnd() + "…";
+    return { rot: false, linie: [{ cz: [[wym, true]], f: fd0, dy: -6 }, { cz: [[skrot, false]], f: fn, dy: 44, op: 0.65 }] };
+  }
   const rot = p.h > p.w;
   const L = Math.max(p.w, p.h) - 16, S = Math.min(p.w, p.h);
   if (S >= 90) {
@@ -23669,6 +23673,7 @@ function SheetPlan({ sheet, sheetW, sheetH, index, total, maxH = 420 }) {
               const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
               return (
                 <g data-el="podpis-formatki" transform={pd.rot ? `rotate(-90 ${cx} ${cy})` : undefined}>
+                  <title>{p.name} · {fmt(p.w)} × {fmt(p.h)} mm{p.rot ? " ↻" : ""}</title>
                   {pd.linie.map((l, k) => (
                     <text key={k} x={cx} y={cy + l.dy} textAnchor="middle" fontSize={l.f} fill={INK}
                       opacity={l.op} fontFamily={l.cz[0][1] ? "ui-monospace, monospace" : undefined}>
