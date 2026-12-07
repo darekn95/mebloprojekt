@@ -18666,6 +18666,10 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
     if (action.startsWith("pole:")) {
       // „pole:<nazwa>" — przewija do pola wymiaru w karcie Korpus i ustawia w nim kursor
       return { label: "Popraw głębokość", run: () => {
+        if (action === "pole:glebokosc" && document.querySelector('[data-tryb="makieta"]')) {
+          window.dispatchEvent(new Event("mp-mak-glebokosc"));
+          return;
+        }
         window.dispatchEvent(new CustomEvent("mp-karta", { detail: { id: "korpus" } }));
         setTimeout(() => {
           const el = document.querySelector(`[data-el="pole-${action.slice(5)}"] input`);
@@ -28193,6 +28197,28 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   /* Karta do schowania (uzytkownik 2026-11-09: „nie musi być wyświetlana zawsze — wtedy rysunek większy”): klik
      w zakladke, ktora jest otwarta, albo „‹” w karcie; pamieta przegladarka. */
   const [karta, setKarta] = useState(() => { try { return localStorage.getItem("mp-mak-karta") !== "0"; } catch (e) { return true; } });
+  const [fokusGlebokosci, setFokusGlebokosci] = useState(0);
+  useEffect(() => {
+    const pokazGlebokosc = () => {
+      setZaznM(true);
+      setZam(false);
+      setZakladka("szafka");
+      setKarta(true);
+      setFokusGlebokosci((n) => n + 1);
+    };
+    window.addEventListener("mp-mak-glebokosc", pokazGlebokosc);
+    return () => window.removeEventListener("mp-mak-glebokosc", pokazGlebokosc);
+  }, [setZam]);
+  useEffect(() => {
+    if (!fokusGlebokosci) return undefined;
+    const klatka = requestAnimationFrame(() => {
+      const pole = document.querySelector('[data-el="makieta"] input[data-pole="D"]');
+      if (pole?.getClientRects().length) {
+        pole.scrollIntoView({ block: "center" }); pole.focus(); pole.select();
+      }
+    });
+    return () => cancelAnimationFrame(klatka);
+  }, [fokusGlebokosci]);
   useEffect(() => { try { localStorage.setItem("mp-mak-karta", karta ? "1" : "0"); } catch (e) { /* bez pamieci */ } }, [karta]);
   // wysokosc okna — z niej skala rysunku ciagu (widok z przodu na jeden ekran)
   const [oknoH, setOknoH] = useState(() => (typeof window !== "undefined" ? window.innerHeight : 900));
