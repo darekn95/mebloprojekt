@@ -75,6 +75,8 @@ wstawka w rogu), **Cokół**, **Korpus** (boki, dno, wieniec, przegrody, plecy z
 
 ## Eksport do Korner Go (2026-12-03)
 
+- **Płyta spoza palety Kornera w programie** (ustalenie 2026-12-07): oznacz materiał przy eksporcie, także gdy ręcznie wpisano kod lub wyłączono płytę z eksportu. Komunikat dotyczy lokalnej palety, nie pełnego asortymentu dostawcy. „Mam taką własną płytę” otwiera istniejący formularz własnego stanu z przypiętym materiałem. Użytkownik podaje rzeczywisty wymiar użyteczny i liczbę sztuk, a Rozkrój najpierw używa dostępnego stanu. Ten przycisk nie zmienia ustawień eksportu ani nie składa zamówienia.
+
 Przycisk **„Eksport do Korner Go”** w nagłówku karty „Formatki” (tryb techniczny; w makietach — kafelek „Zamówienie”) otwiera
 panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka / Pomieszczenie / Projekt), bez MDF lakierowanego (lakiernia).
 - **Import w Korner Go** (sprawdzony na pustym zamówieniu testowym przez sesję na komputerze użytkownika): Rozkrój → ikona
