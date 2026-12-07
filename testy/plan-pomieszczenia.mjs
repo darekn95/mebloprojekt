@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require=createRequire(new globalThis.URL("./vendorpkg/package.json",import.meta.url));
 const {chromium}=require("playwright");
-const URL=process.env.PLAN_URL || "http://127.0.0.1:5199/standalone-local.html";
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM || "/tmp/chromium"});
+// jak inne suity: artefakt testowy, a z STD=1 strona robocza (pelny.sh); PLAN_URL — dowolny adres
+const URL=process.env.PLAN_URL || (process.env.STD ? "http://127.0.0.1:5199/standalone-local.html" : "http://127.0.0.1:5205/mebloprojekt-app.html");
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM || "/opt/pw-browsers/chromium"});
 const page=await browser.newPage({viewport:{width:1360,height:950}});
 const runtime=[];
 page.on("pageerror",e=>runtime.push(e.message));
-const ok=(name,got)=>{assert.ok(got,name);console.log("  OK   "+name);};
+const ok=(name,got)=>{assert.ok(got,name);console.log('  OK   '+name);};   // pelny.sh wybiera suity po tym napisie
 const button=name=>page.getByRole("button",{name,exact:true});
 const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("szafki:projekt")));
 const fixture={name:"Kuchnia — plan QA",active:0,rooms:[{id:"p1",name:"Kuchnia"},{id:"p2",name:"Biuro"}],
@@ -52,7 +53,7 @@ try {
   await dlg.getByLabel("Wysokość otworu (mm)",{exact:true}).fill("1000");
   ok("od prawej i sufitu: podglad pozostalych odstepow",await dlg.locator('[data-el="plan-odstepy"]').getByText(/Od lewej 950 mm.*od prawej 150 mm.*od podłogi 1300 mm.*do sufitu 300 mm/).count()===1);
   await button("Dodaj otwór").click();
-  ok("okno od prawej i sufitu zachowuje pozycje",await dlg.getByText(/okno · 1000 × 1000 mm.*od 950 mm.*1300 mm/).count()===1);
+  ok("okno od prawej i sufitu zachowuje pozycje",await dlg.getByText(/okno · 1000 × 1000 mm.*od lewej 950 mm.*1300 mm/).count()===1);
   await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   await dlg.getByLabel("Odstęp elementu od krawędzi (mm)").fill("1950");
   await button("Dodaj element").click();
@@ -64,18 +65,20 @@ try {
   const runSelect=dlg.getByLabel("Ciąg z bieżącego pomieszczenia");
   ok("mozna przypiac tylko ciagi z tego pomieszczenia",await runSelect.locator("option").count()===2);
   await runSelect.selectOption("c1");
-  await dlg.getByLabel("Odsunięcie ciągu (mm)").fill("1800");
+  await dlg.getByLabel("Odsunięcie od lewego końca ściany (mm)").fill("1800");
   await button("Przypnij do wybranej ściany").click();
   ok("istniejacy ciag jest na rzucie",await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);
-  ok("scianka ostrzega o kolizji z ciagiem",await dlg.getByText(/kolizja z elementem.*Ścianka działowa/).count()===1);
-  ok("okrągły otwór nie jest bryłą kolizyjną",await dlg.getByText(/kolizja z elementem.*Otwór kominowy/).count()===0);
+  // uwagi planu sa w polu komunikatow; getByText z wyrazeniem lapie tez caly dialog (tekst sklejony z kilku miejsc)
+  const uwagi=dlg.locator('[aria-live="polite"] p');
+  ok("scianka ostrzega o kolizji z szafka ciagu",await uwagi.filter({hasText:/Ścianka działowa: wchodzi w „Szafka”/}).count()===1);
+  ok("okrągły otwór nie jest bryłą kolizyjną",await uwagi.filter({hasText:/Otwór kominowy/}).count()===0);
 
   await dlg.getByLabel("Nazwa ściany",{exact:true}).fill("Ściana okienna");
   await button("Zastosuj nazwę lub długość").click();
   await button("Ściana okienna · 4000 mm").click();
   ok("kafelek nazwanej sciany otwiera widok od przodu z otworem, scianka i przypietym ciagiem",await dlg.locator('[data-el="plan-elewacja"]').count()===1
     &&await dlg.locator('[data-el="plan-elewacja-otwor"]').count()===1&&await dlg.locator('[data-el="plan-elewacja-element"]').count()===2
-    &&await dlg.locator('[data-el="plan-elewacja-ciag"]').count()===1);
+    &&await dlg.locator('[data-el="plan-elewacja-szafka"]').count()===1);
   await dlg.getByLabel("Długość ściany (mm)",{exact:true}).fill("4100");
   await button("Zastosuj nazwę lub długość").click();
   ok("zmiana dlugosci aktualizuje kafelek i wymiar elewacji",await button("Ściana okienna · 4100 mm").count()===1
