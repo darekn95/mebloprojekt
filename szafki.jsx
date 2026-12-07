@@ -2282,15 +2282,36 @@ const wieniecZCiagu = (cab, mat) => {
   const tf = cab.frontSameAsBoard !== false ? m.board.thickness : m.front.thickness;
   const przod = cab.frontMode === "inset" ? 0 : 2 + Math.round(Number(tf) || 18);
   const J = cab.joints || {};
-  return { ...cab,
+  const przedWiencemCiagu = cab.przedWiencemCiagu || (!cab.top?.zCiagu ? {
+    top: { ...cab.top }, topL: J.topL ?? null, topR: J.topR ?? null,
+    pary: (cab.levels || []).map((lv) => (lv.cols || []).map((c) => ({
+      kind: c.kind, rails: (c.rails || []).filter(jestParaPodBlat).map((r) => ({ ...r })),
+    }))),
+  } : null);
+  return { ...cab, ...(przedWiencemCiagu ? { przedWiencemCiagu } : {}),
     joints: { ...J, topL: J.topL === "none" || !J.topL ? "over" : J.topL, topR: J.topR === "none" || !J.topR ? "over" : J.topR },
     top: { ...(cab.top || {}), mode: "blat", material: "board", widthMode: "outside",
       overL: 0, overR: 0, overFront: przod, overBack: 0, zCiagu: true },
     levels: bezParyPodBlat(cab.levels) };
 };
-// wylaczenie: szafka wraca do wienca (tylko ta, ktorej blat ustawil ciag)
-const bezWiencaCiagu = (cab) => (cab.top && cab.top.zCiagu
-  ? { ...cab, top: { ...cab.top, mode: "wieniec", zCiagu: false } } : cab);
+// Stary zapis bez migawki nie mówi, jak wyglądała góra przed dołączeniem.
+const bezWiencaCiagu = (cab) => {
+  if (!cab.top?.zCiagu) return cab;
+  if (!cab.przedWiencemCiagu) return { ...cab, top: { ...cab.top, mode: "wieniec", zCiagu: false } };
+  const { przedWiencemCiagu: stare, ...reszta } = cab;
+  const levels = cab.levels || [], pary = Array.isArray(stare.pary) ? stare.pary : [];
+  const strukturaZachowana = pary.length === levels.length && levels.every((lv, i) =>
+    Array.isArray(pary[i]) && pary[i].length === (lv.cols || []).length
+      && (lv.cols || []).every((c, j) => pary[i][j]?.kind === c.kind));
+  return { ...reszta, top: { ...stare.top, zCiagu: false },
+    joints: { ...cab.joints, topL: stare.topL ?? "between", topR: stare.topR ?? "between" },
+    levels: strukturaZachowana ? levels.map((lv, i) => ({ ...lv, cols: (lv.cols || []).map((c, j) => {
+      const zapis = pary[i][j].rails;
+      return !Array.isArray(zapis) || !zapis.length || (c.rails || []).some(jestParaPodBlat)
+        ? c : { ...c, rails: [...(c.rails || []), ...zapis] };
+    }) })) : levels,
+  };
+};
 /* Wspolne dno: dno kazdej szafki pod bokami (na nim stoja), w zamowieniu jedna
    plyta „Dno ciągu” (`runBottom`). Poprzednie zlacza zapamietane — wylaczenie
    je przywraca. */
