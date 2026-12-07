@@ -18121,9 +18121,33 @@ const kornerObrzeze = (kody, w) => kornerKodPlyty(kody, w, "obrzeze") || kornerS
    Wynik: tekst do schowka / pliku — wiersze formatek bez naglowka, CRLF takze po ostatnim. */
 const kornerKrawedzie = (sl) => sl === "szer" ? ["b1", "b2", "a1", "a2"] : ["a1", "a2", "b1", "b2"];
 const kornerStrona = (sl, k) => ["lewa", "prawa", "górna", "dolna"][kornerKrawedzie(sl).indexOf(k)];
+const kornerRozroznijOpisy = (wiersze) => {
+  const grupy = new Map(), wynik = new Map();
+  wiersze.forEach((w) => {
+    const nazwa = String(w.name ?? ""), skrot = kornerSkrot(nazwa, KORNER_OPIS);
+    if (!grupy.has(skrot)) grupy.set(skrot, new Set());
+    grupy.get(skrot).add(nazwa);
+  });
+  const zajete = new Set(grupy.keys());
+  grupy.forEach((nazwy) => {
+    if (nazwy.size < 2) return;
+    let n = 1;
+    [...nazwy].sort().forEach((nazwa) => {
+      let skrot;
+      do {
+        const dopisek = ` #${n++}`;
+        skrot = kornerSkrot(nazwa, KORNER_OPIS - dopisek.length) + dopisek;
+      } while (zajete.has(skrot));
+      zajete.add(skrot);
+      wynik.set(nazwa, skrot);
+    });
+  });
+  return wynik;
+};
 const kornerCsv = (wiersze, kody = {}) => {
+  const eksport = wiersze.filter((w) => kornerWPliku(kody, w)), opisy = kornerRozroznijOpisy(eksport);
   const linie = [];
-  wiersze.filter((w) => kornerWPliku(kody, w)).forEach((w) => {
+  eksport.forEach((w) => {
     const e = w.edges || {};
     const obr = Object.values(e).some(Boolean) ? kornerObrzeze(kody, w) : "";
     const nazwa = kornerTekst(w.name);
@@ -18134,7 +18158,7 @@ const kornerCsv = (wiersze, kody = {}) => {
     const [dl, sz] = sl === "szer" ? [w.b, w.a] : [w.a, w.b];
     const [l, pr, g, d] = kornerKrawedzie(sl).map((k) => e[k]);
     const pola = [kornerKodPlyty(kody, w, "kod") || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(dl), kornerLiczba(sz), Math.max(1, Math.round(w.qty)),
-      kornerSkrot(nazwa, KORNER_OPIS), l ? obr : "", pr ? obr : "", g ? obr : "", d ? obr : "", sl === "dow" ? 0 : 1,
+      opisy.get(String(w.name ?? "")) ?? kornerSkrot(nazwa, KORNER_OPIS), l ? obr : "", pr ? obr : "", g ? obr : "", d ? obr : "", sl === "dow" ? 0 : 1,
       "", "", 0, "", 0, "", info[0] || "", nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
       info[1] || "", info[2] || "", info[3] || "", "", "", "", "", "", "", ""];
     linie.push(pola.join(";"));
@@ -18183,7 +18207,8 @@ const kornerUwagi = (wiersze, kody = {}) => {
   const pl = kornerPlyty(wiersze, kody).filter((p) => p.plik);
   const w = wiersze.filter((x) => kornerWPliku(kody, x));
   return { bezKodu: pl.filter((p) => !kornerKod(p.kod)), bezObrzeza: pl.filter((p) => p.okl && !kornerKod(p.obrzeze)),
-    dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0),
+    dlugie: w.filter((x) => kornerTekst(x.name).length > KORNER_OPIS), rozneOpisy: [...kornerRozroznijOpisy(w)],
+    wierszy: w.length, sztuk: w.reduce((s, x) => s + x.qty, 0),
     // wyciecia i otwory: Korner tnie prostokat, opis ich jest tylko w Info2 (niewidoczne) — do obrobki recznej (sesja lokalna 2026-12-04)
     /* z danych formatki (otwory) albo z dopisku, ktory program sam daje formatce z wycieciem bez danych otworow (wyciecie narozne:
        „Półka — wycięcie 100 × 50 w lewym tylnym rogu”) — nie z dowolnego slowa w nazwie: „Maskownica otworu” 710 × 75 bez otworu
@@ -18342,8 +18367,16 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres, wskazanie 
       {u.dlugie.length > 0 && (
         <p data-el="korner-dlugie" className="mb-2 text-xs text-stone-500">
           {u.dlugie.length} {plural(u.dlugie.length, "nazwa dłuższa", "nazwy dłuższe", "nazw dłuższych")} niż {KORNER_OPIS} znaków (Korner obcina opis)
-          — w opisie skrót z „...”, cała nazwa w Info2 (np. „{kornerTekst(u.dlugie[0].name)}”).
+          — w opisie skrót, a w Info2 do {KORNER_INFO} znaków (dłuższa nazwa też jest skracana). Pełne nazwy zostają w karcie Formatki.
         </p>
+      )}
+      {u.rozneOpisy.length > 0 && (
+        <details data-el="korner-skroty" className="mb-2 text-xs text-stone-700">
+          <summary className="cursor-pointer">Rozróżniono identyczne skróty w CSV — pokaż pełne nazwy</summary>
+          <ul className="list-disc pl-5">
+            {u.rozneOpisy.map(([nazwa, opis]) => <li key={nazwa}><b>{opis}</b>: {nazwa}</li>)}
+          </ul>
+        </details>
       )}
       <p className="mb-2 text-xs text-stone-500">
         Bez wiersza nagłówka, średnik; wymiary gotowej formatki w mm (kropka, do 2 miejsc). Opis = nazwa formatki (do {KORNER_OPIS} znaków), Info1 = szafki

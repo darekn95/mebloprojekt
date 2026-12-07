@@ -85,9 +85,9 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   (w artefakcie zamiast pliku tekst), „Pokaż tekst”.
 - **Format** (dokumentacja FastCut „PL_FC2_help_import_csv.pdf” + testy): **bez wiersza nagłówka**, średnik, CRLF, 28 kolumn jak
   eksport Kornera: Symbol arkusza (kod płyty) · Długość · Szerokość (gotowa formatka, mm, kropka, do 2 miejsc) · Ilość · Opis
-  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót z „...”, cała nazwa w Info2) · obrzeże lewy · prawy · góra · dół
+  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót, a w Info2 do 50 znaków) · obrzeże lewy · prawy · góra · dół
   (kod obrzeża, puste — bez) · Struktura · 2 kody kreskowe (puste) · Pogrubianie 0 · kolumna 14 pusta (Korner ją pomija) · Kolejność
-  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = pełna nazwa (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
+  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = nazwa do 50 znaków (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
   w Kornerze niewidoczne, ale zapisane.
 - **Listwa dystansowa** (może być z kawałków): mieści się w całości na arkuszu swojej płyty — w pliku jedna sztuka (Korner układa
   sam); dłuższa niż arkusz po okrawaniu — najmniejsza liczba równych odcinków (800 z arkusza 825 × 800 → „Listwa dystansowa z 2
@@ -164,5 +164,6 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 - **Obliczenia**: `computeGeo`, koniec — `P(...)` (formatki z `edges`, `noteOf`), `drawerParts` / `dpGroups`; `maleFormatkiMsgs`, `naZamowienie`, `kluczDociecia`, `bezWspolnychFormatek`, `formatkiSzafki`; ciąg — `runPlinthPanels`, `runTopPanels`; narożnik — `cornerArmParts`.
 - **Przyciski**: `dociacpanel:`, `zwieksz60:`, `wstawkadociac`.
 - **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerAscii`, `kornerSkrot`, `kornerKod`, `kornerLiczba`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`, stałe `KORNER_OPIS` (30), `KORNER_INFO` (50); App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
+- **Kolidujące opisy CSV** (N360): jeśli różne pełne nazwy skracają się identycznie, Opis zachowuje końcówkę z numerem, a program pokazuje legendę. Nazwa na rysunku i w PDF nie zmienia się.
 - **Nazwa kopii CSV** (`kornerPlik`, N379): projekt ma sam tytuł, a pomieszczenie i szafka dopisek z typem, numerem w projekcie i nazwą. Przy długim tytule program skraca tytuł, nie dopisek. Zawartość CSV jest od tego niezależna.
 - **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
