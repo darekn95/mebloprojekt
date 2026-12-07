@@ -18190,12 +18190,24 @@ const kornerUwagi = (wiersze, kody = {}) => {
     // listwy podzielone na odcinki (N207) — po jednej pozycji na nazwe
     odcinki: w.filter((x, i, t) => x.odcinki && t.findIndex((y) => y.odcinki && y.name === x.name && y.szafki === x.szafki) === i) };
 };
-const kornerPlik = (nazwa) => `formatki-korner-${(String(nazwa || "").trim() ? kornerAscii(nazwa) : "projekt").replace(/[\\/:*?<>|]+/g, "-").replace(/\s+/g, "-").slice(0, 60) || "projekt"}.csv`;
+const kornerNazwaPliku = (s) => kornerAscii(s || "").trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\s+/g, "-");
+const kornerPlik = (nazwa, wskazanie) => {
+  const rdzen = kornerNazwaPliku(nazwa) || "projekt";
+  const projekt = rdzen.slice(0, 60);
+  if (!wskazanie) return `formatki-korner-${projekt}.csv`;
+  const { typ, numer, etykieta } = wskazanie;
+  // Przyrostek zostaje po skróceniu tytułu. Numer odróżnia takie same etykiety, również po zamianie Ż na Z (N379).
+  const opis = kornerNazwaPliku(etykieta).slice(0, 24);
+  const dopisek = `-${typ}-${numer}${opis ? "-" + opis : ""}`;
+  const start = rdzen.slice(0, 60 - dopisek.length).replace(/-+$/, "");
+  const nazwaZakresu = start + dopisek;
+  return `formatki-korner-${nazwaZakresu === projekt ? start.slice(0, -1) + dopisek : nazwaZakresu}.csv`;
+};
 
 /* Panel „Eksport do Korner Go” w karcie Formatki (szafka / pomieszczenie / projekt — ta sama lista co w karcie).
    Glowny przycisk kopiuje tekst do schowka (Korner wczytuje go przyciskiem „Schowek” w oknie importu); plik CSV — kopia
    (z Notatnika: Ctrl+A, Ctrl+C). W ramce (artefakt — bez pobierania) zamiast pliku tekst do skopiowania. */
-const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
+const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres, wskazanie }) => {
   const wiersze = useMemo(() => kornerOdcinki(wiersze0.filter((w) => !zaWaskaDoPliku(w))), [wiersze0]);
   // pierwszy wpis pod nowym kluczem blatu (z arkuszem) bierze reszte pol ze starego wspolnego wpisu (N231)
   const zapasowy = (p) => (!(kody || {})[p.matId] && p.matIdStary ? { ...((kody || {})[p.matIdStary] || {}) } : {});
@@ -18210,7 +18222,7 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres }) => {
   const csv = useMemo(() => kornerCsv(wiersze, kody), [wiersze, kody]);
   const plyty = useMemo(() => kornerPlyty(wiersze, kody), [wiersze, kody]);
   const u = useMemo(() => kornerUwagi(wiersze, kody), [wiersze, kody]);
-  const plik = kornerPlik(nazwa);
+  const plik = kornerPlik(nazwa, wskazanie);
   const kopiuj = async () => {
     const ile = `${u.wierszy} ${plural(u.wierszy, "wiersz", "wiersze", "wierszy")}`;
     try {
@@ -33685,7 +33697,8 @@ export default function App() {
               <span className="text-stone-400">· klik w „Słoje” przy formatce zmienia tylko ją</span>
             </div>
             {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner}
-              nazwa={`${project.name || ""} ${(cab.name || "").trim()}`} zakres={`szafka „${(cab.name || "").trim() || "bez nazwy"}”`} />}
+              nazwa={project.name} wskazanie={{ typ: "szafka", numer: project.active + 1, etykieta: cab.name }}
+              zakres={`szafka „${(cab.name || "").trim() || "bez nazwy"}”`} />}
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
@@ -33858,7 +33871,8 @@ export default function App() {
               }>
               {zakresKarty("formatki")}
               {kornerOtw && <KornerPanel wiersze={kornerProjektu} kody={project.korner || {}} onKod={ustawKorner}
-                nazwa={zamTylkoPokoj ? `${project.name || ""} ${roomName(project, pokoj)}` : project.name}
+                nazwa={project.name}
+                wskazanie={zamTylkoPokoj ? { typ: "pokoj", numer: roomsOf(project).findIndex((r) => r.id === pokoj) + 1, etykieta: roomName(project, pokoj) } : null}
                 zakres={zamTylkoPokoj ? `pomieszczenie „${roomName(project, pokoj)}”` : "cały projekt"} />}
               {/* opis z tego samego zakresu co tabela (audyt GPT N215 — przy „Pomieszczenie” mowil o calym projekcie) */}
               <p className="mb-2 text-xs text-stone-500" data-el="opis-zakresu-formatki">
