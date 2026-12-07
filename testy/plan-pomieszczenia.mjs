@@ -71,7 +71,9 @@ try {
   // uwagi planu sa w polu komunikatow; getByText z wyrazeniem lapie tez caly dialog (tekst sklejony z kilku miejsc)
   const uwagi=dlg.locator('[aria-live="polite"] p');
   ok("scianka ostrzega o kolizji z szafka ciagu",await uwagi.filter({hasText:/Ścianka działowa: wchodzi w „Szafka”/}).count()===1);
-  ok("okrągły otwór nie jest bryłą kolizyjną",await uwagi.filter({hasText:/Otwór kominowy/}).count()===0);
+  ok("okrągły otwór nie jest bryłą kolizyjną, ale ma ostrzeżenie o nałożeniu na ściankę",
+    await uwagi.filter({hasText:/Otwór kominowy.*(?:zasłonięty|wchodzi w)/}).count()===0
+    && await uwagi.filter({hasText:/nakładają się elementy.*Ścianka działowa.*Otwór kominowy/}).count()===1);
 
   await dlg.getByLabel("Nazwa ściany",{exact:true}).fill("Ściana okienna");
   await button("Zastosuj nazwę lub długość").click();
