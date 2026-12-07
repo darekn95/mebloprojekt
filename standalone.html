@@ -18125,6 +18125,8 @@ const kornerKodPlyty = (kody, w, pole) => kornerKod((kornerWpis(kody, w) || {})[
 const kornerObrzeze = (kody, w) => kornerKodPlyty(kody, w, "obrzeze") || kornerSkrot(`obrzeże ${w.matName}`, KORNER_INFO);
 /* wiersze: [{ name, a, b, qty, edges, matId, matName, matKey, rotatable, szafki }] — lista formatek karty (bez lakieru).
    Wynik: tekst do schowka / pliku — wiersze formatek bez naglowka, CRLF takze po ostatnim. */
+const kornerKrawedzie = (sl) => sl === "szer" ? ["b1", "b2", "a1", "a2"] : ["a1", "a2", "b1", "b2"];
+const kornerStrona = (sl, k) => ["lewa", "prawa", "górna", "dolna"][kornerKrawedzie(sl).indexOf(k)];
 const kornerCsv = (wiersze, kody = {}) => {
   const linie = [];
   wiersze.filter((w) => kornerWPliku(kody, w)).forEach((w) => {
@@ -18135,7 +18137,8 @@ const kornerCsv = (wiersze, kody = {}) => {
        to wtedy nasze b1 / b2); stare wiersze bez `sloje` — z `rotatable` */
     const sl = SLOJE_STANY.includes(w.sloje) ? w.sloje : w.rotatable === false ? "dl" : "dow";
     const info = kornerInfoSzafek(w.szafki);
-    const [dl, sz, l, pr, g, d] = sl === "szer" ? [w.b, w.a, e.b1, e.b2, e.a1, e.a2] : [w.a, w.b, e.a1, e.a2, e.b1, e.b2];
+    const [dl, sz] = sl === "szer" ? [w.b, w.a] : [w.a, w.b];
+    const [l, pr, g, d] = kornerKrawedzie(sl).map((k) => e[k]);
     const pola = [kornerKodPlyty(kody, w, "kod") || kornerSkrot(w.matName, KORNER_INFO), kornerLiczba(dl), kornerLiczba(sz), Math.max(1, Math.round(w.qty)),
       kornerSkrot(nazwa, KORNER_OPIS), l ? obr : "", pr ? obr : "", g ? obr : "", d ? obr : "", sl === "dow" ? 0 : 1,
       "", "", 0, "", 0, "", info[0] || "", nazwa.length > KORNER_OPIS ? kornerSkrot(nazwa, KORNER_INFO) : "",
@@ -33534,11 +33537,11 @@ export default function App() {
       <span className="text-xs text-stone-400">HDF się nie okleja</span>
     ) : (
       <div className="flex flex-wrap gap-1">
-        {[["a1", "przód", p.a], ["a2", "tył", p.a], ["b1", "bok", p.b], ["b2", "bok", p.b]].map(
+        {[["a1", "przód", p.a], ["a2", "tył", p.a], ["b1", "bok 1", p.b], ["b2", "bok 2", p.b]].map(
           ([k, lab, val]) => (
             <MiniBtn key={k} tone={p.edges[k] ? "on" : "plain"}
               onClick={() => toggleEdge(p, k, p.edges[k], cutList)}
-              title={p.edges[k] ? "Oklejona — kliknij, aby wyłączyć" : "Bez obrzeża — kliknij, aby okleić"}>
+              title={`Krawędź ${lab} · w Kornerze: ${kornerStrona(slojeFormatki(p, cab), k)}. ${p.edges[k] ? "Oklejona — kliknij, aby wyłączyć" : "Bez obrzeża — kliknij, aby okleić"}`}>
               <span className="font-mono">{lab} {fmt(val)}</span>
             </MiniBtn>
           )
@@ -33833,7 +33836,7 @@ export default function App() {
                       <span className="mr-1 text-stone-500">oklejanie</span>
                       {[
                         ["a1", "przód", "a"], ["a2", "tył", "a"],
-                        ["b1", "bok", "b"], ["b2", "bok", "b"],
+                        ["b1", "bok 1", "b"], ["b2", "bok 2", "b"],
                       ].map(([k, lab, dim], n) => {
                         // oklejanie zmienione w tabeli formatek (wyjatek pod kluczem tej formatki) ma pierwszenstwo — tu tez je widac
                         const pe = { name: nazwaDodatku(e, i), klucz: kluczDodatku(e, i) }, wy = wyjatekFormatki(cab.edgeOverrides, pe),
