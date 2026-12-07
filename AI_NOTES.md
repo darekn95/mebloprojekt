@@ -24,6 +24,7 @@ GPT ma rację (np. N280 — dopisek „— wycięcie” w nazwie jest celowy). G
 Grupa 1 GPT (geometria ciągu górnego): `ruchDoluCiagu` / `zastosujRuchDoluCiagu` — jeden rzeczywisty ruch dla dialogu dołu, zapisu i „do sufitu”.
 
 [AI-INFO]` — ważna informacja dla kolejnych prac,
+- `[AI-INFO]` Podział pracy z GPT (decyzja użytkownika 2026-12-07): wszystkie niezrobione zgłoszenia audytu (38, lista w `WYMIANA_GPT_CLAUDE.md`, wpis 2026-12-07) GPT przygotowuje jako propozycje napraw na gałęziach `gpt/…` (commity do cherry-pick). Claude ich w tym czasie nie rusza; po przyjściu — sprawdza każdą grupę (czy GPT ma rację, ustalenia użytkownika, liczby z `instrukcje/`, kolejność montażu), przejmuje albo poprawia, testy, wpis w `BLEDY.md`. Pierwszy prototyp (N374–N377, `cd29b39`) przejęty z poprawką N376 i przepisanym testem — błędy GPT opisane wprost w pliku wymiany.
 - `[AI-TODO]` — rzecz do zrobienia później,
 - `[CLAUDE-CHANGE]` — opis zmiany przenoszonej z Claude,
 - `[CHECK]` — rzecz do ręcznego sprawdzenia w podglądzie.

@@ -88,7 +88,7 @@ console.log('\n== N275: plik bez opisu szafek — błąd, projekt bez zmian ==')
   await page.locator('[data-el="wczytaj-plik"] input').setInputFiles({ name: 'zly.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ name: 'Zły', items: [{}] })) });
   await page.waitForTimeout(600);
   const t = await page.locator('header').first().innerText();
-  ok('komunikat „nieprawidłowy plik projektu — żadna pozycja nie ma opisu szafki”', /nieprawidłowy plik projektu — żadna pozycja nie ma opisu szafki/.test(t), t.slice(0, 200));
+  ok('komunikat „nieprawidłowy plik projektu — żadna pozycja nie ma opisu szafki”', /nieprawidłowy plik projektu — żadna pozycja nie ma opisu szafki/.test(t), t.replace(/\s+/g, ' ').slice(0, 200));
   const p = await zap();
   ok('projekt bez zmian (A, B), bez pytania o zastąpienie', p.items.map((x) => x.cab.name).join() === 'A,B' && !(await page.getByText('Zastąp', { exact: false }).count()));
 }
