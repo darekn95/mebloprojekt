@@ -28777,14 +28777,14 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       pokazAgd({ i: t.i, rodz: "kol", li: t.li, j: t.j });
     }
   };
-  const wstawAgd = (a, c0) => {
+  const wstawAgd = (a, c0, zmienCel = zmien) => {
     setKomunikat(null);
     if (a.rodz === "brak") { setKomunikat(`„${a.nazwa}” — jeszcze w przygotowaniu.`); return; }
     if (a.rodz === "kolBlat") {
       const c = c0 || (zaznM ? { idx: project.active, li: null, j: null } : null), it = c ? project.items[c.idx] : null;
       const run = it ? runOf(it) : null, rt = run && run.tier !== "gorny" ? runTop(project, run) : null;
       const naBlat = !!it && !it.cab.sprzetCiagu && !(it.cab.slupek || it.cab.H > 1500) && !!rt && (rt.pokryte || []).includes(c.idx);
-      return wstawAgd({ ...a, rodz: naBlat ? "naBlat" : "kol" }, c0);
+      return wstawAgd({ ...a, rodz: naBlat ? "naBlat" : "kol" }, c0, zmienCel);
     }
     if (a.rodz === "lodowkaM") {
       const c = c0 || (zaznM ? { idx: project.active, li: null, j: null } : null), it = c ? project.items[c.idx] : null;
@@ -28798,7 +28798,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       if (!c0 && !zaznM) { setKomunikat("Okap przeciągnij na szafkę górną nad płytą — żadna nie jest zaznaczona."); return; }
       if (it && okapCiagu(it.cab)) { pokazAgd({ i: c.idx, rodz: "ciag" }); return; }
       if (!it || !run || run.tier !== "gorny" || it.cab.sprzetCiagu) { setKomunikat("Okap upuść na szafkę górną nad płytą — kominowy (na ścianie zamiast szafki) wybierzesz w jego karcie."); return; }
-      zmien(c.idx, (cab) => { cab.okap = cab.okap || { typ: "teleskopowy", rozm: "60" }; });
+      zmienCel(c.idx, (cab) => { cab.okap = cab.okap || { typ: "teleskopowy", rozm: "60" }; });
       pokazAgd({ i: c.idx, rodz: "okap" });
       return;
     }
@@ -28811,7 +28811,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       if (!rt || !(rt.pokryte || []).includes(c.idx) || (a.rodz === "blat" && !rt.worktop)) {
         setKomunikat(`„${a.nazwa}” upuść na szafkę pod blatem roboczym${a.rodz === "blat" ? "" : " (albo blatem ciągu)"}.`); return;
       }
-      zmien(c.idx, (cab) => {
+      zmienCel(c.idx, (cab) => {
         if (a.rodz === "blat") cab.blatWyciecia = [...(cab.blatWyciecia || []), { typ: a.typ, rozm: ROZM_WYCIEC_DOM[a.typ] }];
         else cab.naBlacie = [...(cab.naBlacie || []), { typ: a.typ }];
       });
@@ -28871,7 +28871,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         // numer poziomu nowego sprzetu po wstawieniu (wypelnienie pod stosem przesuwa numery) — z proby na kopii
         const proba = JSON.parse(JSON.stringify(it.cab)); wstaw(proba, true);
         const liN = Math.max(0, (proba.levels || []).findIndex((l) => l.__nowy));
-        zmien(c.idx, (cab) => wstaw(cab, false));
+        zmienCel(c.idx, (cab) => wstaw(cab, false));
         pokazAgd({ i: c.idx, rodz: "kol", li: liN, j: 0 });
         return { i: c.idx, rodz: "kol", li: liN, j: 0 };
       }
@@ -28882,7 +28882,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       const juz = (SPRZETY[kCel.sprzet.typ] || {}).pelna || "sprzęt";
       setKomunikat(`W tej kolumnie stoi już ${juz.toLowerCase()} — „${a.nazwa}” upuść na wolną kolumnę albo najpierw usuń ${juz.toLowerCase()}.`); return;
     }
-    zmien(c.idx, (cab) => {
+    zmienCel(c.idx, (cab) => {
       const k = kolumnaW(cab.levels, li, j); if (!k) return;
       k.kind = "doors"; POLA_KLAPY.forEach((pole) => delete k[pole]); k.sprzet = a.dane ? { ...a.dane } : { typ: a.typ };
     });
@@ -28898,10 +28898,24 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     if (!makCelPrzeniesienia(project, { typ }, celIdx)) { setKomunikat(`${nazwa} — tu nie stanie; wybierz szafkę w zielonej ramce.`); return false; }
     const c0 = e ? celZ(e) : null, c = c0 && c0.idx === celIdx ? c0 : { idx: celIdx, li: null, j: null };
     const a0 = typ === "lodowka" ? MAK_LOD_ZAB : MAK_AGD_ID[typ] || { id: typ, nazwa, rodz: "kol", typ };
-    // najpierw w nowe miejsce — gdy tam nie wejdzie (kolumna zajeta), zostaje w starym (audyt GPT N303)
-    const sel = wstawAgd({ ...a0, dane: k0.sprzet }, c);
+    // Wstawienie wybiera i waliduje miejsce jak dotąd. Dopiero gdy je znalazło,
+    // zapis zmienia obie szafki w jednej operacji historii (N342, bez cofania N303).
+    const wyjmij = makWyjmijSprzet(geoSzafki(z.idx), z.li, z.j);
+    const zapiszPrzeniesienie = (idx, wstaw) => zmienProjekt((p) => {
+      const od = p.items[z.idx], doIt = p.items[idx];
+      if (!od || !doIt || idx === z.idx || kolumnaW(od.cab.levels, z.li, z.j)?.sprzet !== k0.sprzet) return p;
+      const zmienKabine = (it, fn) => {
+        const cab = JSON.parse(JSON.stringify(it.cab));
+        fn(cab);
+        return { ...it, cab: { ...cab, levels: utrzymajPodBlat(cab, cab.levels) } };
+      };
+      const items = p.items.slice();
+      items[idx] = zmienKabine(doIt, wstaw);
+      items[z.idx] = zmienKabine(od, wyjmij);
+      return { ...p, items, active: idx };
+    });
+    const sel = wstawAgd({ ...a0, dane: k0.sprzet }, c, zapiszPrzeniesienie);
     if (!sel) return false;
-    zmien(z.idx, makWyjmijSprzet(geoSzafki(z.idx), z.li, z.j));
     pokazAgd(sel);
     return true;
   };
