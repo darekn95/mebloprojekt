@@ -891,3 +891,9 @@ cd testy && bash pelny.sh /tmp/pelny            # albo: bash pelny.sh /tmp/p nar
 | kafelek „Płyty i kolory” (makieta szczegółowa): palety, „w całym pomieszczeniu”, kolor cokołu, kolor maskownic | `MAK_ZAKLADKI_SZCZ` (`plyty`), `zakladka === "plyty"`; `data-el` `mak-plyta-pokoj`, `mak-plyty-cokol`, `mak-plyty-maskownica`; karta Techniczna `karta-plyty` |
 | kolor cokołu „jak fronty / jak korpus” (karta Cokół, zakładka Cokół i nóżki) | `plinth.kolor`, `cokolKey`, `kolorCokolu`; `data-el` `mak-cokol-kolor`, `karta-cokol-kolor` |
 | biurko w ciągu (wzór upuszczony na szafkę w ciągu, „W ciąg”) | `wCiag` w `MAK_PALETA`, `naPodlodzeCiagu` (biurko), `addCabinet` (blat bez nawisu na boki, głębokość ciągu) |
+
+### Prototyp: Plan pomieszczenia
+| Etykieta | Dane i kod |
+|---|---|
+| „Plan pomieszczenia” (`data-el="plan-pomieszczenia-otworz"`) | `MpPlanEditor`; niezależny model `project.rooms[].plan` (wersja 1): narożniki XY, ściany, otwory i przypięcia ciągów. `mpPlanNormalize` przy odczycie, `mpPlanIssues` sprawdza geometrię. Zatwierdzenie planu to jeden krok Cofnij. |
+| Ścianki i elementy techniczne | `plan.fixtures`: ściana bazowa, położenie, obrys i kąt. Ścianka, podejście wody, otwór kominowy/wentylacyjny i przeszkoda. Obrys planu się nie rozdziela; `mpPlanPolysOverlap` ostrzega o przecięciu brył w rzucie i wysokości, bez mieszania z obliczeniami produkcyjnymi. |
