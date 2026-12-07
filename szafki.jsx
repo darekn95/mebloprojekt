@@ -669,6 +669,14 @@ const sufitSciany = (project, run) => {
   const m = Math.max(0, ...((project && project.runs) || []).filter((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc)).map((r) => Number(r.ceiling) || 0));
   return m > 0 ? Math.round(m) : null;
 };
+/* Zmiana sufitu dotyczy jednej fizycznej ściany, niezależnie od otwartego poziomu. */
+const ustawSufitSciany = (runs, id, v) => {
+  const run = runs.find((r) => r.id === id);
+  if (!run) return runs;
+  const sc = run.tier === "gorny" && run.wall ? run.wall : run.id;
+  const ceiling = Number(v) > 0 ? Math.round(Number(v)) : null;
+  return runs.map((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc) ? { ...r, ceiling } : r);
+};
 /* Najwyzszy punkt zabudowy na scianie (kontrola „ściana niższa niż szafki” w makiecie i „wyrównaj do szafek”): szafki ciagu
    dolnego z nozkami / cokolem, blat roboczy na nich (audyt GPT N222: 720 + 100 nozki + 38 blat = 858, a sciana 840 przechodzila
    bez uwagi, „wyrównaj” dawalo 820) i szafki gornych ciagow tej sciany. */
@@ -690,16 +698,21 @@ const blendaH = (cab) => (cab && cab.topFiller && cab.topFiller.on && Number(cab
    `gornyBlendaDoSufitu` — ciag gorny w dol tak, by najwyzsza szafka miala nad soba `b` mm, i blenda kazdej szafki do sufitu */
 const ZAWIESZKA_LUZ_SUFIT = 20;   // zatwierdzone przez uzytkownika 2026-11-15
 const BLENDA_DO_SUFITU = 100;
-const gornyBlendaDoSufitu = (p, runId, b = BLENDA_DO_SUFITU) => {
-  const run = (p.runs || []).find((r) => r.id === runId); if (!run || run.tier !== "gorny") return p;
-  const suf = sufitSciany(p, run); if (suf == null) return p;
-  const its = p.items.filter((x) => x.runId === runId && !x.cab.sprzetCiagu); if (!its.length) return p;
+const planGornejBlendy = (p, runId, b = BLENDA_DO_SUFITU) => {
+  const run = (p.runs || []).find((r) => r.id === runId); if (!run || run.tier !== "gorny") return null;
+  const suf = sufitSciany(p, run); if (suf == null) return null;
+  const its = p.items.filter((x) => x.runId === runId && !x.cab.sprzetCiagu); if (!its.length) return null;
   const Y = tierMountY(p, run), gora = (x) => Y + Math.round(Number(x.cab.H) || 0) + dolGornej(x.cab);
   const dY = suf - b - Math.max(...its.map(gora));
-  if (Y + dY < 0) return p;
-  return { ...p,
-    runs: p.runs.map((r) => (r.id !== runId ? r : r.wall ? { ...r, clearance: Math.max(0, Math.round((r.clearance ?? 500) + dY)) } : { ...r, mountY: Math.max(0, Math.round(Y + dY)) })),
-    items: p.items.map((x) => (x.runId === runId && !x.cab.sprzetCiagu ? { ...x, cab: { ...x.cab, topFiller: { ...(x.cab.topFiller || {}), on: true, height: Math.round(suf - gora(x) - dY) } } } : x)) };
+  const ruch = ruchDoluCiagu(p, runId, dY, true);
+  return { suf, gora, dY, mozna: ruch.dy === dY };
+};
+const gornyBlendaDoSufitu = (p, runId, b = BLENDA_DO_SUFITU) => {
+  const plan = planGornejBlendy(p, runId, b); if (!plan || !plan.mozna) return p;
+  const { suf, gora, dY } = plan;
+  const moved = zastosujRuchDoluCiagu(p, runId, dY, true);
+  return { ...moved,
+    items: moved.items.map((x) => (x.runId === runId && !x.cab.sprzetCiagu ? { ...x, cab: { ...x.cab, topFiller: { ...(x.cab.topFiller || {}), on: true, height: Math.round(suf - gora(x) - dY) } } } : x)) };
 };
 const wolneCiagu = (cab) => !!(cab && cab.sprzetCiagu && cab.sprzetCiagu.typ === "wolne");
 const blendaScianyCab = (cab) => !!(cab && cab.sprzetCiagu && cab.sprzetCiagu.typ === "blenda");
@@ -22177,7 +22190,9 @@ const tierMsgs = (project, run) => {
       if (!zBl && luz < ZAWIESZKA_LUZ_SUFIT && list.some(({ it }) => maZawieszki(it.cab)))
         out.push({ level: "warn", text:
           `Szafki górne stoją ${luz ? `${fmt(luz)} mm` : "na styk"} pod sufitem — na zawieszkach ich nie zawiesisz: przy zaczepianiu o listwę `
-          + `(haczyki) szafkę trzeba unieść. Zostaw luz i zakryj go blendą docinaną na miejscu.|blendasufit:${gorny.id}:${BLENDA_DO_SUFITU}` });
+          + `(haczyki) szafkę trzeba unieść. Zostaw luz i zakryj go blendą docinaną na miejscu.`
+          + (planGornejBlendy(project, gorny.id)?.mozna ? `|blendasufit:${gorny.id}:${BLENDA_DO_SUFITU}`
+            : ` Nie ma miejsca na automatyczną blendę ${fmt(BLENDA_DO_SUFITU)} mm bez kolizji z dołem.`) });
     }
   }
   return out;
@@ -26894,7 +26909,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           do sufitu ({fmt(suf)}) się nie da — szafki górne są o {fmt(Math.abs(nY - Y - rS.dy))} mm za wysokie ({rS.powod})</span>];
         return [...(nY !== Y ? [<Btn key="suf" el="mak-gorny-do-sufitu" onClick={() => ustaw(nY)}>do sufitu ({fmt(suf)}{bezBl ? "" : ", z blendą"})</Btn>] : []),
           // korpus pod sufit z blenda (2026-11-15: zawieszki potrzebuja luzu nad szafka) — szafki nizej o 100, blenda do sufitu
-          ...(bezBl ? [<Btn key="sufb" el="mak-gorny-do-sufitu-blenda" onClick={() => zmienProjekt((p) => gornyBlendaDoSufitu(p, run.id))}>do sufitu z blendą {fmt(BLENDA_DO_SUFITU)}</Btn>] : [])]; })()], "mak-gorny-dol-w");
+          ...(bezBl && planGornejBlendy(project, run.id)?.mozna ? [<Btn key="sufb" el="mak-gorny-do-sufitu-blenda" onClick={() => zmienProjekt((p) => gornyBlendaDoSufitu(p, run.id))}>do sufitu z blendą {fmt(BLENDA_DO_SUFITU)}</Btn>] : [])]; })()], "mak-gorny-dol-w");
   };
   /* Od blatu do dolu szafek gornych (uzytkownik 2026-11-15: „w ciągu górnym brak opcji wymiaru od blatu, widać, że jest stały 500”) —
      przeswit `run.clearance` wprost, caly ciag gorny (wysokosc szafek zostaje) */
@@ -27648,7 +27663,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           ...(sc > 0 && sc < dlR ? [<div key="zakr" data-el="mak-ciag-sciana-krotka" className="flex flex-wrap items-center gap-1.5 border-b border-stone-100 py-1 text-[11px] font-medium text-amber-700">
             ściana za krótka o {fmt(dlR - sc)} mm
             <Btn el="mak-ciag-sciana-wydluz" onClick={() => ciag.setRun(run.id, { wallW: dlR })}>wydłuż do {fmt(dlR)}</Btn></div>] : []),
-          pole("sciana-wys", "Wysokość ściany", run.ceiling, (v) => ciag.setRun(run.id, { ceiling: v }), 50),
+          pole("sciana-wys", "Wysokość ściany", sufitSciany(project, run), (v) => ciag.setRun(run.id, { ceiling: v }), 50),
         ];
       })(),
       liczba("H", "Wysokość szafek", Math.round(run.H ?? cab.H), (v) => ciag.setRunShared(run.id, { H: v })),
@@ -29202,7 +29217,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      widać wymiarów, jak dojdą”): „Tylko zaznaczona szafka” liczy skale jak szafki wolnostojace — z jednej szafki. */
   const wolneSk = samaSzafka ? [{ it: aktIt, i: project.active }] : wolne;
   // wysokosc sciany na rysunku = wysokosc pomieszczenia ciagu (`run.ceiling`), gdy podana; inaczej 300 mm nad szafkami
-  const scianaH = Math.max(0, ...rysowane.map((r) => Number(r.ceiling) || 0)) || null;
+  const scianaH = Math.max(0, ...rysowane.map((r) => sufitSciany(project, r) || 0)) || null;
   /* „Dopasuj” (audyt GPT N196: przy 1440 × 950 dol rysunku wypadal 258 px pod oknem): skala z wymiarow szafek nie zna napisow
      i odstepow — widok z gory liczyl sie stale jako 900 mm, a napisy wymiarow po jego lewej (maja staly rozmiar na ekranie)
      poszerzaly go. Po narysowaniu mierzymy, ile rysunek wystaje poza okno, i zmniejszamy skale (`dopKor`), az sie zmiesci —
@@ -29461,9 +29476,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 <span>mm</span>
                 {/* wysokosc sciany (pomieszczenia) — `run.ceiling`; puste = rysunek 300 mm nad szafkami */}
                 <span className="ml-2 text-stone-500">wys.</span>
-                <input type="number" step="50" key={`sh-${runN.ceiling}`} defaultValue={runN.ceiling ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany (pomieszczenia). Puste — rysunek kończy się 300 mm nad szafkami."
+                <input type="number" step="50" key={`sh-${sufitSciany(project, runN)}`} defaultValue={sufitSciany(project, runN) ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany (pomieszczenia). Puste — rysunek kończy się 300 mm nad szafkami."
                   onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
-                  onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if ((v || null) !== (runN.ceiling || null)) ciag.setRun(runN.id, { ceiling: v > 0 ? v : null }); }}
+                  onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if ((v || null) !== sufitSciany(project, runN)) ciag.setRun(runN.id, { ceiling: v > 0 ? v : null }); }}
                   className="w-20 rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 text-right font-mono text-xs" />
                 <span>mm</span>
                 {/* kontrola wysokosci (uzytkownik 2026-11-11): sciana nizsza niz szafki — ostrzezenie i „wyrównaj do szafek” */}
@@ -30472,6 +30487,7 @@ export default function App() {
     const runs = (p.runs || []).map((r) => (r.id !== id && tejSciany(r) ? { ...r, name: patch.name } : r.id === id ? { ...r, ...patch,
       // blat roboczy i wspolny wieniec wykluczaja sie
       ...(patch.worktop ? { wspolnyWieniec: false } : {}), ...(patch.wspolnyWieniec ? { worktop: false } : {}) } : r));
+    if ("ceiling" in patch) return { ...p, runs: ustawSufitSciany(runs, id, patch.ceiling) };
     /* Wspolny wieniec / dno (i blat roboczy, ktory wylacza wieniec) przestawiaja
        szafki ciagu od razu — jak blat roboczy ich wzmocnienia. */
     if (!("wspolnyWieniec" in patch) && !("wspolneDno" in patch) && !("worktop" in patch && patch.worktop)) return { ...p, runs };
@@ -35146,8 +35162,8 @@ export default function App() {
                       </Field>
                       <Field label="Wysokość pomieszczenia"
                         hint="Puste = nie liczymy luzu pod sufitem.">
-                        <AutoNum value={runInfo.run.ceiling} placeholder="do sufitu"
-                          fixed={runInfo.run.ceiling != null}
+                        <AutoNum value={sufitSciany(project, runInfo.run)} placeholder="do sufitu"
+                          fixed={sufitSciany(project, runInfo.run) != null}
                           onChange={(v) => setRun(runInfo.run.id,
                             { ceiling: v === "" ? null : Math.max(0, Math.round(Number(v))) })} />
                       </Field>
