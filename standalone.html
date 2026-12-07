@@ -9874,9 +9874,11 @@ function geoPrzesuwne(cab, mat, ctx) {
     let e = drillPlan.find((x) => x.panel === name); if (!e) { e = { panel: name, rows: [] }; drillPlan.push(e); }
     e.rows = [...e.rows, { kind: "wkręt 4 × 30 — bok zewnętrzny", ys, note: `od środka szafy przez bok wewnętrzny w zewnętrzny; 2 rzędy: 50 i ${fmt(glListwy - 50)} mm od przedniej krawędzi` }];
   });
-  const panels = [...g.panels, ...bokiWewnPl, ...listwyPl, { name: "Wypełnienie drzwi przesuwnych", qty: n, a: w.WW, b: w.SW, matKey: plytaFrontu(cab),
-    edges: { a1: false, a2: false, b1: false, b2: false },
-    note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` }];
+  const wypelnienie = { name: "Wypełnienie drzwi przesuwnych", qty: n, a: w.WW, b: w.SW, matKey: plytaFrontu(cab),
+    bezOkleinyProfil: true, edges: { a1: false, a2: false, b1: false, b2: false },
+    note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` };
+  wypelnienie.sloje = slojeFormatki({ ...wypelnienie, sloje: wyjatekFormatki(cab.sloje, wypelnienie) }, cab);
+  const panels = [...g.panels, ...bokiWewnPl, ...listwyPl, wypelnienie];
   const torL = przesuwneTor(SO), nListew = 2 * n, naListwe = Math.max(1, Math.floor(PRZES.LISTWA_DL / Math.max(1, w.DLP)));
   const torMax = PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
   const uwagaTorow = torL === null
@@ -9919,7 +9921,7 @@ function geoPrzesuwne(cab, mat, ctx) {
   { const arW = ((mat || {})[plytaFrontu(cab)] || {}).arkusz, okrW = (SHEET_W - USABLE_W) / 2;
     const uW = arW && arW.w > 0 && arW.h > 0 ? { w: arW.w - 2 * okrW, h: arW.h - 2 * okrW } : { w: USABLE_W, h: USABLE_H };
     const miesci = (a, b) => a <= uW.w + 0.05 && b <= uW.h + 0.05;
-    if (w.WW > 0 && w.SW > 0 && !(miesci(w.WW, w.SW) || (!cab.grainMatters && miesci(w.SW, w.WW))))
+    if (w.WW > 0 && w.SW > 0 && !(wypelnienie.sloje === "szer" ? miesci(w.SW, w.WW) : (miesci(w.WW, w.SW) || (wypelnienie.sloje === "dow" && miesci(w.SW, w.WW)))))
       add("error", `Wypełnienie drzwi przesuwnych ${fmt(w.WW)} × ${fmt(w.SW)} mm nie mieści się na arkuszu — po okrawaniu zostaje ${fmt(uW.w)} × ${fmt(uW.h)} mm.`); }
   if (w.SW <= 0 || w.WW <= 0) add("error", "Otwór za mały na drzwi przesuwne.");
   // kolumny wnetrza a skrzydla: kolumna pod dwoma skrzydlami — po odsunieciu jednego czesc zostaje zaslonieta
@@ -17989,7 +17991,7 @@ const groupPanels = (panels) => {
   panels.forEach((p) => {
     const e = p.edges;
     const z = p.zPlyty ? [p.zPlyty.name, p.zPlyty.color, p.zPlyty.thickness, p.zPlyty.decor].join("/") : "";
-    const key = [p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, z, p.sloje || "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : ""].join("|");
+    const key = [p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, z, p.bezOkleinyProfil || "", p.sloje || "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : ""].join("|");
     if (map.has(key)) { const g = map.get(key); g.qty += p.qty;
       // wiersz z kilku formatek z wlasnym kluczem wyjatkow (N200) — zmiana w wierszu idzie do kazdej
       if (p.klucz || g.klucz || g.klucze) g.klucze = [...kluczeWiersza(g), ...kluczeWiersza(p)].filter((k, n, t) => t.indexOf(k) === n); }
@@ -33731,7 +33733,9 @@ export default function App() {
 
   // HDF na plecy jest za cienki na obrzeze — nie dajemy nawet klikac
   const EdgeChips = ({ p }) =>
-    p.matKey === "back" ? (
+    p.bezOkleinyProfil ? (
+      <span className="text-xs text-stone-500">Bez okleiny — krawędzie w profilach NOVO S</span>
+    ) : p.matKey === "back" ? (
       <span className="text-xs text-stone-400">HDF się nie okleja</span>
     ) : (
       <div className="flex flex-wrap gap-1">
