@@ -133,6 +133,8 @@ Drugi wzór: „Szafa do zabudowy z szufladami” — to samo, ale bez drążka:
 
 ## Kontrole
 
+- × Wypełnienie z płyty innej niż 18 mm nie pasuje do tego wariantu NOVO S. Uwagi i PDF podają zgodną płytę (instrukcja GTV NOVO S (18), s. 22–23); użytkownik sam wybiera materiał. Program nie podmienia płyty ani nie przełącza na inny system (N367).
+
 - × Skrzydło cięższe niż 50 kg (wózki EVO). Przycisk dokłada skrzydło (`przesn:<n>`).
 - ! Skrzydło szersze niż ok. 1150 mm. Przycisk jak wyżej. Przy 4 skrzydłach przycisku nie ma (więcej system nie przewiduje) —
   rada „podziel zabudowę na dwie szafy” (analiza 2026-11-21).
