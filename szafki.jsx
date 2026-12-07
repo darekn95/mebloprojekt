@@ -23330,8 +23330,60 @@ function nestPass(parts, sheetW, sheetH, mode, rule) {
   return { sheets, rejected: [] };
 }
 
+/* Mała, dodatkowa próba tylko dla ściśle ułożonych słojów: najpierw podziel arkusz na grupy,
+   potem każdą grupę w jej własnym kierunku. Nie zmieniamy podstawowego rozkroju ani cięć na własnych kawałkach. */
+function jedenArkuszMaly(parts, sheetW, sheetH) {
+  if (parts.length > 6 || parts.some((p) => p.rotatable || !rectFits(p.w, p.h, { w: sheetW, h: sheetH }))
+    || parts.reduce((sum, p) => sum + p.w * p.h, 0) > sheetW * sheetH) return null;
+  const memo = new Map(), cale = (1 << parts.length) - 1;
+  const uk = (mask) => {
+    if (memo.has(mask)) return memo.get(mask);
+    if ((mask & (mask - 1)) === 0) {
+      const p = parts[Math.log2(mask)], list = [{ w: p.w, h: p.h, p }];
+      memo.set(mask, list); return list;
+    }
+    const list = [];
+    const dodaj = (w, h, a, b, pion) => {
+      if (!rectFits(w, h, { w: sheetW, h: sheetH }) || list.some((q) => q.w <= w && q.h <= h)) return;
+      for (let i = list.length - 1; i >= 0; i--) if (list[i].w >= w && list[i].h >= h) list.splice(i, 1);
+      list.push({ w, h, a, b, pion });
+    };
+    for (let A = (mask - 1) & mask; A; A = (A - 1) & mask) {
+      const B = mask ^ A; if (A >= B) continue;
+      for (const a of uk(A)) for (const b of uk(B)) {
+        dodaj(a.w + KERF + b.w, Math.max(a.h, b.h), a, b, true);
+        dodaj(Math.max(a.w, b.w), a.h + KERF + b.h, a, b, false);
+        if (mask === cale && list.length) { memo.set(mask, list); return list; }
+      }
+    }
+    memo.set(mask, list); return list;
+  };
+  const top = uk(cale)[0]; if (!top) return null;
+  const sheet = { parts: [], cuts: 0, free: [] };
+  const odetnij = (q, r) => {
+    if (q.p) {
+      const { name, src, otwory } = q.p;
+      sheet.parts.push({ name, x: r.x, y: r.y, w: q.w, h: q.h, rot: false, grain: true, src, ...(otwory ? { otwory } : {}) });
+      sheet.free.push(...splitFreeRect(r, q.w, q.h, "h"));
+      sheet.cuts += (r.w - q.w > 1e-6 ? 1 : 0) + (r.h - q.h > 1e-6 ? 1 : 0);
+      return;
+    }
+    sheet.cuts++;
+    if (q.pion) {
+      odetnij(q.a, { ...r, w: q.a.w });
+      odetnij(q.b, { ...r, x: r.x + q.a.w + KERF, w: r.w - q.a.w - KERF });
+    } else {
+      odetnij(q.a, { ...r, h: q.a.h });
+      odetnij(q.b, { ...r, y: r.y + q.a.h + KERF, h: r.h - q.a.h - KERF });
+    }
+  };
+  odetnij(top, { x: 0, y: 0, w: sheetW, h: sheetH });
+  sheet.offcuts = sheet.free.slice();
+  return sheet;
+}
+
 /* input: [{ name, qty, a, b, rotatable }] — a x b w mm */
-function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H } = {}) {
+function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H, probaGrupowa = true } = {}) {
   const parts = [];
   // `src` — numer pozycji wejscia: kto liczy zuzycie (wlasne kawalki), zdejmuje dokladnie ja (N92)
   input.forEach((it, src) => {
@@ -23391,7 +23443,12 @@ function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H } = {}) {
     });
   });
 
-  const win = best || anyRun;
+  let win = best || anyRun;
+  if (probaGrupowa && best && best.sheets.length === 2) {
+    const sheet = jedenArkuszMaly(parts, sheetW, sheetH);
+    if (sheet) win = { sheets: [sheet], used: sheet.parts.reduce((n, p) => n + p.w * p.h, 0),
+      cuts: sheet.cuts, total: sheetW * sheetH, rejected: [], label: "mała grupa", ruleName: "cięcia grupami", mode: null };
+  }
   const off = win.sheets.flatMap((sh) => usefulOf(sh.offcuts || []));
   const biggestRect = off.reduce((m, r) => (!m || r.w * r.h > m.w * m.h ? r : m), null);
   return {
@@ -23403,7 +23460,7 @@ function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H } = {}) {
     usedPct: (win.used / win.total) * 100,
     cuts: win.cuts,
     usedArea: win.used,
-    strategy: `${win.label} / ${win.mode === "h" ? "podział poziomy" : "podział pionowy"} / ${win.ruleName}`,
+    strategy: `${win.label} / ${win.mode == null ? "podziały mieszane" : win.mode === "h" ? "podział poziomy" : "podział pionowy"} / ${win.ruleName}`,
     sheetW,
     sheetH,
   };
@@ -23431,7 +23488,7 @@ const naKawalki = (list, resztki) => {
       while (z > 0) {
         const zostalo = reszta.filter((r) => r.qty > 0);
         if (!zostalo.length) break;
-        const res = packSheets(zostalo, { sheetW: q.w, sheetH: q.h });
+        const res = packSheets(zostalo, { sheetW: q.w, sheetH: q.h, probaGrupowa: false });
         const s0 = res.sheets[0];
         if (!s0 || !s0.parts.length) break;
         /* zdejmujemy dokladnie te pozycje, ktore lezy na kawalku (`src`) — po nazwie i wymiarze
