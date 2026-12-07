@@ -28157,24 +28157,33 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      czy ten ciag i polaczone w narozniku (wspolny blat). Idzie wysokosc ciagu (`run.H`) i szafki
      o tej samej wysokosci co zmieniona przed zmiana; slupki i lodowka w ciagu zostaja. */
   const [pytWys, setPytWys] = useState(null);
+  // Wybrana szafka i jej zakres to jedna operacja historii, nie dwa kolejne zapisy (N373).
+  const zapiszWysokosc = ({ idx, stara, nowa, run }, ids) => {
+    if (!ids.length) { zmien(idx, (c) => { c.H = nowa; }); return; }
+    zmienProjekt((p) => {
+      const wybrana = p.items[idx];
+      if (!wybrana || wybrana.runId !== run.id || Math.round(wybrana.cab.H) !== stara) return p;
+      const idzie = new Set(makZaWysokoscia(p, ids, stara, idx).map(({ i }) => i));
+      const cab = { ...wybrana.cab, H: nowa };
+      return { ...p, active: idx,
+        runs: (p.runs || []).map((r) => (ids.includes(r.id) && (r.H == null || Math.round(r.H) === stara) ? { ...r, H: nowa } : r)),
+        items: p.items.map((x, i) => i === idx ? { ...x, cab: { ...cab, levels: utrzymajPodBlat(cab, cab.levels) } }
+          : idzie.has(i) ? { ...x, cab: { ...x.cab, H: nowa } } : x) };
+    });
+  };
   const zmienWys = (idx, nowa) => {
     const it = project.items[idx]; if (!it) return;
     const stara = Math.round(it.cab.H);
-    zmien(idx, (c) => { c.H = nowa; });
-    if (!it.runId || nowa === stara) return;
-    const run = (project.runs || []).find((r) => r.id === it.runId);
-    if (!run) return;
-    /* ciag gorny to osobny ciag (uzytkownik 2026-11-14: „to de facto osobny ciąg”) — jego wysokosc idzie za jego szafkami tak samo
-       jak w dolnym (sama w ciagu — bez pytania); wczesniej zostawala wysokosc pierwszej szafki i wychodzilo „nie zgadza się z ciągiem” */
+    if (nowa === stara) return;
+    const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
+    if (!run) { zapiszWysokosc({ idx, stara, nowa }, []); return; }
+    // Ciąg górny jest odrębnym ciągiem (ustalenie 2026-11-14).
     const grupa = run.tier === "gorny" ? [run] : makGrupaNaroznika(project, run);
     const nCiag = makZaWysokoscia(project, [run.id], stara, idx).length;
     const nGrupa = grupa.length > 1 ? makZaWysokoscia(project, grupa.map((r) => r.id), stara, idx).length : 0;
-    if (!nCiag && nGrupa <= nCiag) {
-      // sama w ciagu — wysokosc ciagu idzie za nia bez pytania
-      if (run.H == null || Math.round(run.H) === stara) zmienProjekt((p) => ({ ...p, runs: (p.runs || []).map((r) => (r.id === run.id ? { ...r, H: nowa } : r)) }));
-      return;
-    }
-    setPytWys({ idx, stara, nowa, run, grupa, nCiag, nGrupa, nazwa: it.cab.name || "szafka" });
+    const q = { idx, stara, nowa, run, grupa, nCiag, nGrupa, nazwa: it.cab.name || "szafka" };
+    if (!nCiag && !nGrupa) { zapiszWysokosc(q, [run.id]); return; }
+    setPytWys(q);
   };
   const zmienWysRef = useRef(zmienWys);
   zmienWysRef.current = zmienWys;
@@ -28197,18 +28206,14 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     zmienProjekt((p) => { const r = ruchDoluCiagu(p, q.run.id, q.dy, przesun); return r.dy ? zastosujRuchDoluCiagu(p, q.run.id, r.dy, przesun) : p; });
   };
   const wysDla = (ids) => {
-    const { idx, stara, nowa } = pytWys;
-    zmienProjekt((p) => {
-      const idzie = new Set(makZaWysokoscia(p, ids, stara, idx).map(({ i }) => i));
-      return { ...p,
-        runs: (p.runs || []).map((r) => (ids.includes(r.id) && (r.H == null || Math.round(r.H) === stara) ? { ...r, H: nowa } : r)),
-        items: p.items.map((x, i) => (idzie.has(i) ? { ...x, cab: { ...x.cab, H: nowa } } : x)) };
-    });
+    if (!pytWys) return;
+    zapiszWysokosc(pytWys, ids);
     setPytWys(null);
   };
   useEffect(() => {
     if (!pytWys) return undefined;
-    const esc = (e) => { if (e.key === "Escape") setPytWys(null); };
+    // Esc jak dotąd oznacza „tylko ta szafka”, a nie rozszerzenie na ciąg.
+    const esc = (e) => { if (e.key === "Escape") wysDla([]); };
     window.addEventListener("keydown", esc);
     return () => window.removeEventListener("keydown", esc);
   }, [pytWys]);
@@ -29764,7 +29769,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         </div>; })()}
       {pytWys && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/25 p-4" data-el="makieta-pytanie-wys"
-          onClick={(e) => { if (e.target === e.currentTarget) setPytWys(null); }}>
+          onClick={(e) => { if (e.target === e.currentTarget) wysDla([]); }}>
           <div role="dialog" aria-label="Wysokość w ciągu" className="w-full max-w-md rounded-lg bg-white p-4 shadow-xl">
             <h3 className="text-sm font-semibold text-stone-900">„{pytWys.nazwa}”: wysokość {fmt(pytWys.stara)} → {fmt(pytWys.nowa)} mm</h3>
             <p className="mt-1 text-xs text-stone-600">
@@ -29784,7 +29789,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                   Ten ciąg i połączone w narożniku ({pytWys.grupa.map((r) => `„${r.name || "ciąg"}”`).join(" + ")}) — jeszcze {pytWys.nGrupa} {plural(pytWys.nGrupa, "szafka", "szafki", "szafek")}
                 </button>
               )}
-              <button data-wys="ta" onClick={() => setPytWys(null)}
+              <button data-wys="ta" onClick={() => wysDla([])}
                 className="rounded border border-stone-300 px-3 py-1.5 text-left text-xs text-stone-700 hover:bg-stone-100">
                 Tylko ta szafka
               </button>

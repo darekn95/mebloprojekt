@@ -6,10 +6,11 @@ const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromi
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('[console] ' + m.text()); });
+page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404|\[BABEL\] Note: The code generator has deoptimised/.test(m.text())) errors.push('[console] ' + m.text()); });
 let bledy = 0;
 const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
-await page.goto('http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
+const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html';
+await page.goto(URL, { waitUntil: 'networkidle' });
 await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForFunction(() => !!localStorage.getItem('szafki:projekt'), null, { timeout: 10000 });
@@ -56,7 +57,8 @@ ok('wysokość tylko ciągu A', w.runs === '800,720', w.runs);
 console.log('== tylko ta ==');
 await wczytaj();
 await wpiszH(700);
-await page.locator('[data-wys="ta"]').click(); await page.waitForTimeout(400);
+await page.locator('[data-wys="ta"]').click();
+await czekaj(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.H === 700);
 w = await wys();
 ok('tylko A1 = 700', w.H === '700,720,2000,720,720,720', w.H);
 ok('okienko zamknięte', !(await page.locator('[data-el="makieta-pytanie-wys"]').count()));
@@ -67,8 +69,11 @@ const r = await page.locator('[data-u="wys"]').first().boundingBox();
 const x = r.x + r.width / 2, y = r.y + r.height / 2;
 await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y - 15, { steps: 5 }); await page.mouse.up(); await page.waitForTimeout(500);
 ok('po przeciągnięciu okienko', await page.locator('[data-el="makieta-pytanie-wys"]').isVisible());
-await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-ok('Esc = tylko ta szafka', !(await page.locator('[data-el="makieta-pytanie-wys"]').count()));
+await page.keyboard.press('Escape');
+await czekaj(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.H !== 720);
+w = await wys();
+ok('Esc = tylko ta szafka', !(await page.locator('[data-el="makieta-pytanie-wys"]').count())
+  && w.H !== '720,720,2000,720,720,720' && w.H.endsWith(',720,2000,720,720,720'), w.H);
 
 console.log('== wolnostojąca: bez pytania ==');
 await wczytaj();
