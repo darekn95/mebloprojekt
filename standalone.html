@@ -18090,6 +18090,9 @@ const kornerLiczba = (v) => String(Math.round((Number(v) || 0) * 100) / 100);
 const kornerWpis = (kody, w) => (kody || {})[w.matId] || (w.matIdStary ? (kody || {})[w.matIdStary] : undefined);
 const kluczKornera = (id, matKey, arkusz) => (matKey === "worktop" && arkusz ? { matId: `${id}|arkusz:${arkusz}`, matIdStary: id } : { matId: id });
 const kornerWPliku = (kody, w) => { const k = kornerWpis(kody, w); return k && typeof k.plik === "boolean" ? k.plik : w.matKey !== "worktop"; };
+/* Brak wpisu w lokalnej palecie nie dowodzi braku w bieżącym asortymencie. Własny kod nie potwierdza dostępności. */
+const kornerPozaPaleta = (w, kody) => (!w.kornerDom?.kod || w.pozaPaleta === true)
+  && (w.matKey !== "worktop" || kornerWPliku(kody, w));
 /* Domyslne kody z katalogu Kornera dla kolorow z palety (uzytkownik 2026-12-04: „domyślna biały mat” — zrzut z Kornera:
    WDCWIOLAM0263 „PŁ LAM PB0090 ŚNIEŻNA BIEL - MT 280X210 18/I”, arkusz 2800 × 2100 × 18; obrzeze SIGOBRABS1260 „ABS W-0090 Śnieżna
    biel 22/2” — z tej plyty w zamowieniu uzytkownika; HDF bialy WDCHDFLAK0001 „HDF FS HB0050 BIAŁY 2.85X2.07” — wybor uzytkownika
@@ -18124,6 +18127,14 @@ const kornerDomyslne = (m, matKey) => {
   if (!m || m.plyta || m.lakier || String(m.decor || "").trim() || matKey === "worktop") return null;
   const d = KORNER_DOMYSLNE.find((x) => x.kolor === String(m.color || "").toLowerCase() && x.gr === Math.round(Number(m.thickness) || 0) && x.plecy === (matKey === "back"));
   return d ? { kod: d.kod, ...(d.obrzeze ? { obrzeze: d.obrzeze } : {}) } : null;
+};
+const kornerInnyArkusz = (m, matKey) => {
+  if (!m?.arkusz) return false;
+  const kod = kornerDomyslne(m, matKey)?.kod;
+  const zPalety = KORNER_DOMYSLNE.find((p) => p.kod === kod);
+  if (!zPalety) return false;
+  const { w, h } = zPalety.arkusz || { w: SHEET_W, h: SHEET_H };
+  return Number(m.arkusz.w) !== w || Number(m.arkusz.h) !== h;
 };
 // kod z panelu, a gdy pusty — domyslny dla plyty (`w.kornerDom`)
 const kornerKodPlyty = (kody, w, pole) => kornerKod((kornerWpis(kody, w) || {})[pole]) || kornerKod((w.kornerDom || {})[pole]);
@@ -18205,7 +18216,7 @@ const kornerPlyty = (wiersze, kody = {}) => {
       const wpK = !!kornerKod(z.kod), wpO = !!kornerKod(z.obrzeze);
       m.set(w.matId, { matId: w.matId, matIdStary: w.matIdStary || null, matName: w.matName, matKey: w.matKey, kolor: w.matColor || null, szt: 0, okl: false,
         plik: kornerWPliku(kody, w), kod: (wpK ? z.kod : d.kod) || "", obrzeze: (wpO ? z.obrzeze : d.obrzeze) || "",
-        domKod: !wpK && !!d.kod, domObrzeze: !wpO && !!d.obrzeze });
+        domKod: !wpK && !!d.kod, domObrzeze: !wpO && !!d.obrzeze, pozaPaleta: kornerPozaPaleta(w, kody) });
     }
     const g = m.get(w.matId);
     g.szt += w.qty;
@@ -18245,7 +18256,7 @@ const kornerPlik = (nazwa, wskazanie) => {
 /* Panel „Eksport do Korner Go” w karcie Formatki (szafka / pomieszczenie / projekt — ta sama lista co w karcie).
    Glowny przycisk kopiuje tekst do schowka (Korner wczytuje go przyciskiem „Schowek” w oknie importu); plik CSV — kopia
    (z Notatnika: Ctrl+A, Ctrl+C). W ramce (artefakt — bez pobierania) zamiast pliku tekst do skopiowania. */
-const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres, wskazanie }) => {
+const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres, wskazanie, stanPlyt, onWlasnaPlyta }) => {
   const wiersze = useMemo(() => kornerOdcinki(wiersze0.filter((w) => !zaWaskaDoPliku(w))), [wiersze0]);
   // pierwszy wpis pod nowym kluczem blatu (z arkuszem) bierze reszte pol ze starego wspolnego wpisu (N231)
   const zapasowy = (p) => (!(kody || {})[p.matId] && p.matIdStary ? { ...((kody || {})[p.matIdStary] || {}) } : {});
@@ -18331,6 +18342,17 @@ const KornerPanel = ({ wiersze: wiersze0, kody, onKod, nazwa, zakres, wskazanie 
                 <td className="py-1.5 pr-3">
                   <span className="mr-1.5 inline-block h-3 w-3 rounded-sm border border-stone-300 align-middle" style={{ background: p.kolor || "#ddd" }} />
                   {p.matName}
+                  {p.pozaPaleta && (
+                    <div data-el="korner-poza-paleta" className="mt-1 text-[11px] text-amber-900">
+                      Poza paletą Kornera w programie. Sprawdź dostępność u dostawcy.
+                      <button type="button" data-el="korner-mam-wlasna" aria-label={`Mam taką własną płytę — ${p.matName}`} onClick={() => onWlasnaPlyta(p)}
+                        className="ml-1 rounded border border-amber-400 px-1 py-0.5 hover:bg-amber-50">
+                        Mam taką własną płytę
+                      </button>
+                      {(stanPlyt || []).filter((q) => q.matId === (p.matIdStary || p.matId)).map((q) =>
+                        <div key={q.id} data-el="korner-wlasny-stan">Na stanie: {fmt(q.w)} × {fmt(q.h)} mm · {q.qty} szt.</div>)}
+                    </div>
+                  )}
                 </td>
                 <td className="py-1.5 pr-3 text-right font-mono">{p.szt}</td>
                 <td className="py-1.5 pr-3">{pole(p, "kod", "np. WDCWIOLAM0263")}</td>
@@ -30072,6 +30094,22 @@ export default function App() {
       w, h, qty: q }] }));
     setFormResztki(null);
   }, [setProject]);
+  const polaWlasnegoKawalka = () => (
+      <span className="flex flex-wrap items-center gap-1" data-el="resztka-formularz">
+        {[["w", "długość"], ["h", "szerokość"], ["qty", "szt."]].map(([kl, op]) => (
+          <input key={kl} type="number" min={kl === "qty" ? 1 : RESZTKA_MIN} step={1} placeholder={op} value={formResztki[kl] ?? ""} title={op} aria-label={op}
+            onChange={(e) => setFormResztki({ ...formResztki, [kl]: e.target.value, blad: null })}
+            className={(kl === "qty" ? "w-14" : "w-20") + " rounded border border-stone-300 bg-white px-1 py-0.5 font-mono text-[11px] focus:border-teal-600 focus:outline-none"} />
+        ))}
+        <span className="text-[11px] text-stone-500">długość — wzdłuż słojów kawałka</span>
+        <button onClick={() => dodajResztke(formResztki)} className="rounded bg-teal-700 px-2 py-0.5 text-white hover:bg-teal-800">Dodaj</button>
+        <button onClick={() => setFormResztki(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">Anuluj</button>
+        {formResztki.blad && <span role="alert" data-el="resztka-blad" className="w-full text-[11px] text-red-700">Nie dodano: {formResztki.blad}.</span>}
+      </span>
+  );
+  const otworzWlasnaZKornera = (p) => setFormResztki({
+    zrodlo: "korner", matLabel: p.matName, matId: p.matIdStary || p.matId, w: "", h: "", qty: 1,
+  });
   const usunResztke = useCallback((id) => setProject((p) => ({ ...p, resztki: (p.resztki || []).filter((q) => q.id !== id) })), [setProject]);
 
   /* numer zastapionego projektu — w kluczu powiekszenia rysunku: nowy projekt startuje od „Dopasuj”, a nie od 150% poprzedniego
@@ -33096,6 +33134,7 @@ export default function App() {
           map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m.plyta ? m : null, arkuszM: m.arkusz || null,
             gr: Math.round(Number(m.thickness) || 18),
             kornerDom: kornerDomyslne(m, p.matKey),
+            pozaPaleta: kornerInnyArkusz(m, p.matKey),
             ...(p.matKey === "worktop" ? { arkusz: arkuszBlatu(p, part.mat) } : {}),
             from: new Map([[cabName, p.qty]]),
             sloje: sl, rotatable: sl === "dow" });
@@ -33176,12 +33215,12 @@ export default function App() {
     return { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKornera(tozsamoscPlyty(m), p.matKey, ark),
       matName: ark ? etykietaBlatu(matLabelOf(m, p.matKey, ambig), ark) : matLabelOf(m, p.matKey, ambig), matColor: m.color, sloje: slojeFormatki(p, cab), ...(p.otwory ? { otwory: p.otwory } : {}),
       ...(p.dzielona ? { dzielona: true, uzytek: uzytekPlyty(project, m) } : {}), ...(p.dociac ? { dociac: p.dociac } : {}),
-      kornerDom: kornerDomyslne(m, p.matKey), szafki: (cab.name || "").trim() };
+      kornerDom: kornerDomyslne(m, p.matKey), pozaPaleta: kornerInnyArkusz(m, p.matKey), szafki: (cab.name || "").trim() };
   }), [cutList, mat, ambig, cab, project]);
   const kornerProjektu = useMemo(() => projectCutList.filter((p) => !jestLakier(p)).map((p) => ({
     name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKornera(p.matId, p.matKey, p.arkusz),
     matName: p.matKey === "worktop" && p.arkusz ? etykietaBlatu(p.matName, p.arkusz) : p.matName, matColor: p.matColor,
-    sloje: p.sloje, kornerDom: p.kornerDom, ...(p.otwory ? { otwory: p.otwory } : {}),
+    sloje: p.sloje, kornerDom: p.kornerDom, pozaPaleta: p.pozaPaleta, ...(p.otwory ? { otwory: p.otwory } : {}),
     ...(p.dzielona ? { dzielona: true, uzytek: uzytekPlyty(project, p.plytaM || { arkusz: p.arkuszM }) } : {}), ...(p.dociac ? { dociac: p.dociac } : {}),
     szafki: opisZrodel(p.from, p.qty) })), [projectCutList, project]);
   // przyciski slojow: zakres szafka / ciag / pomieszczenie / projekt (2026-12-05)
@@ -33203,12 +33242,17 @@ export default function App() {
   };
   const ustawKorner = useCallback((matId, zmiana) => setProject((p) => ({ ...p,
     korner: { ...(p.korner || {}), [matId]: { ...((p.korner || {})[matId] || {}), ...zmiana } } })), [setProject]);
-  const kornerPrzycisk = (
+  const kornerPrzycisk = (lista) => (
+    <>
+    {!kornerOtw && lista.some((w) => kornerPozaPaleta(w, project.korner || {})) && (
+      <span data-el="korner-katalog-zapowiedz" className="text-[11px] text-amber-900">Płyta spoza palety Kornera w programie</span>
+    )}
     <button data-el="korner-otworz" onClick={() => setKornerOtw((v) => !v)}
       title="Formatki do wklejenia w konfiguratorze rozkroju Korner Go (import ze schowka)"
       className={"rounded border px-2 py-0.5 text-xs " + (kornerOtw ? "border-teal-700 bg-teal-700 text-white" : "border-teal-600 text-teal-800 hover:bg-teal-50")}>
       Eksport do Korner Go
     </button>
+    </>
   );
   const zakresAutoPlanu = autoScope === "cab" ? ["cab", project.active] : zamTylkoPokoj ? ["room", pokoj] : ["project"];
   const rozkrojZakresKlucz = JSON.stringify(zakresAutoPlanu);
@@ -33736,7 +33780,7 @@ export default function App() {
                   className="text-xs text-teal-700 hover:underline">
                   + dodatkowa formatka
                 </button>
-                {kornerPrzycisk}
+                {kornerPrzycisk(kornerSzafki)}
               </div>
             }>
             {zakresKarty("formatki")}
@@ -33755,7 +33799,7 @@ export default function App() {
               ))}
               <span className="text-stone-400">· klik w „Słoje” przy formatce zmienia tylko ją</span>
             </div>
-            {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner}
+            {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner} stanPlyt={project.resztki} onWlasnaPlyta={otworzWlasnaZKornera}
               nazwa={project.name} wskazanie={{ typ: "szafka", numer: project.active + 1, etykieta: cab.name }}
               zakres={`szafka „${(cab.name || "").trim() || "bez nazwy"}”`} />}
             <div className="overflow-x-auto">
@@ -33925,11 +33969,11 @@ export default function App() {
               right={
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-stone-400">{projZam.items.length} {plural(projZam.items.length, "szafka", "szafki", "szafek")}</span>
-                  {kornerPrzycisk}
+                  {kornerPrzycisk(kornerProjektu)}
                 </div>
               }>
               {zakresKarty("formatki")}
-              {kornerOtw && <KornerPanel wiersze={kornerProjektu} kody={project.korner || {}} onKod={ustawKorner}
+              {kornerOtw && <KornerPanel wiersze={kornerProjektu} kody={project.korner || {}} onKod={ustawKorner} stanPlyt={project.resztki} onWlasnaPlyta={otworzWlasnaZKornera}
                 nazwa={project.name}
                 wskazanie={zamTylkoPokoj ? { typ: "pokoj", numer: roomsOf(project).findIndex((r) => r.id === pokoj) + 1, etykieta: roomName(project, pokoj) } : null}
                 zakres={zamTylkoPokoj ? `pomieszczenie „${roomName(project, pokoj)}”` : "cały projekt"} />}
@@ -34073,17 +34117,7 @@ export default function App() {
                     {/* formularz tylko w tej grupie, z ktorej go otwarto — po tozsamosci plyty, nie po etykiecie (dwie „Płyta Dąb sonoma”:
                         wlasna i z wzornika — formularz byl w obu, a kawalek szedl do zlej; audyt GPT N233) */}
                     {formResztki && formResztki.grupa === kluczGrupyRozkroju(g) ? (
-                      <span className="flex flex-wrap items-center gap-1" data-el="resztka-formularz">
-                        {[["w", "długość"], ["h", "szerokość"], ["qty", "szt."]].map(([kl, op]) => (
-                          <input key={kl} type="number" min={kl === "qty" ? 1 : RESZTKA_MIN} step={1} placeholder={op} value={formResztki[kl] ?? ""} title={op}
-                            onChange={(e) => setFormResztki({ ...formResztki, [kl]: e.target.value, blad: null })}
-                            className={(kl === "qty" ? "w-14" : "w-20") + " rounded border border-stone-300 bg-white px-1 py-0.5 font-mono text-[11px] focus:border-teal-600 focus:outline-none"} />
-                        ))}
-                        <span className="text-[11px] text-stone-500">długość — wzdłuż słojów kawałka</span>
-                        <button onClick={() => dodajResztke(formResztki)} className="rounded bg-teal-700 px-2 py-0.5 text-white hover:bg-teal-800">Dodaj</button>
-                        <button onClick={() => setFormResztki(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">Anuluj</button>
-                        {formResztki.blad && <span role="alert" data-el="resztka-blad" className="w-full text-[11px] text-red-700">Nie dodano: {formResztki.blad}.</span>}
-                      </span>
+                      polaWlasnegoKawalka()
                     ) : (
                       <MiniBtn onClick={() => setFormResztki({ grupa: kluczGrupyRozkroju(g), matLabel: g.matLabel, matId: (g.matIds || [])[0] || null, w: "", h: "", qty: 1 })}
                         title="Kawałek tej płyty, który już masz — rozkrój najpierw położy formatki na nim, dopiero resztę na arkuszach do kupienia">
@@ -37597,6 +37631,14 @@ export default function App() {
       </main>
 
       {(printing || drukKlawisz) && <PrintReport project={project} />}
+
+      {formResztki?.zrodlo === "korner" && (
+        <OknoModalne onClose={() => setFormResztki(null)} etykieta="Mam taką własną płytę" el="korner-wlasna-plyta">
+          <h3 className="mb-1 text-sm font-semibold">Dodaj do własnego stanu: {formResztki.matLabel}</h3>
+          <p className="mb-3 text-xs text-stone-600">Wpisz użyteczny wymiar płyty lub kawałka i liczbę sztuk. Rozkrój najpierw użyje własnego stanu. Ustawienie eksportu do Kornera nie zmieni się.</p>
+          {polaWlasnegoKawalka()}
+        </OknoModalne>
+      )}
 
       {confirmNew && (
         <OknoModalne onClose={() => setConfirmNew(false)} etykieta="Nowy projekt — co projektujesz?" el="okno-nowy-projekt">
