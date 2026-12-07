@@ -1664,3 +1664,8 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [AI-INFO] 2026-12-07: pomiar, ile suit naraz w `pelny.sh` (30 suit, po 2 próby, 4 rdzenie): 5 → 160 s, 8 → 177 s, 12 → 188 s, bez błędów w żadnym. Tu więcej naraz = wolniej (procesor pełny); u GPT (mocniejsza maszyna) 12 o ~33% szybciej. `pelny.sh` bierze `PW_RAZEM` (domyślnie 5).
 [AI-INFO] 2026-12-07: scalenie PR #47 do `main` (zgoda użytkownika: „sprawdzisz czy wszystkie błędy zostały naprawione i wtedy audyty i scalamy do main?”) — naprawy audytu GPT N271–N379, ochrona uszkodzonego zapisu, `standalone.html` skompilowany przy budowaniu. Przed scaleniem: `pelny10` (artefakt) 220 suit / 6700 OK, `pelny11std` (`STD=1`, kod końcowy) 221 suit / 6707 OK, `losowe` 66 / 0, audyt projektu v56 84 / 0 w obu wersjach. Gałąź robocza od nowa od `main`.
 [AI-INFO] 2026-12-07: GPT rozwija osobny prototyp planu pomieszczenia (#46) na gałęzi gpt/plan-pomieszczenia. Zakres i decyzje z rozmowy: PLAN_POMIESZCZENIA_GPT.md. Kod planu nie zmienia formatek, wyceny ani zamówienia; bez publikacji.
+[CLAUDE-CHANGE] 2026-12-07: plan pomieszczenia — scalona gałąź GPT `gpt/plan-pomieszczenia` (`71455f2`) i dołożone połączenia z programem
+  (decyzje użytkownika: test w bieżącym artefakcie, praca „razem” — GPT obsługa okna, Claude połączenia; rogi z programu, szafki zamiast
+  klocka, sufit różny dla ścian i obniżony na części ściany). Przycisk tylko w artefakcie (`dbClaude || mpPlanTest()`), na Pages nie ma.
+  Zasady: `opisy/plan.md`; kod: `mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`; testy `plan-szafki`, `plan-pomieszczenia`
+  (oba w pełnym przebiegu). Do decyzji: czy plan ma ustawiać sufit w programie (`BLEDY.md` „Do decyzji”).

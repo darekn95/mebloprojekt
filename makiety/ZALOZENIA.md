@@ -160,5 +160,18 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | „Wszystkie opcje”: Esc zamyka, Tab zostaje w panelu (nic pod spodem nie da się kliknąć klawiaturą) | jest (06.12, audyt GPT N328; `audytgpt21`) |
 | „Ciąg zaznaczonej szafki” przy szafce wolnostojącej — same szafki wolnostojące (bez przypadkowych, pomniejszonych ciągów pokoju) | jest (07.12, pełny przebieg; `makieta12`) |
 
-### Prototyp planu pomieszczenia (gałąź GPT, 07.12)
-* Niezależny od kolejności projektowania mebli: rzut 2D ścian z dowolnymi kątami, pomiar otworów od obu stron i przypinanie istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZENIA_GPT.md).
+### Prototyp planu pomieszczenia (GPT + Claude, 07.12; testy tylko w artefakcie)
+Niezależny od kolejności projektowania mebli: rzut 2D ścian z dowolnymi kątami, pomiar otworów od obu stron i przypinanie
+istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZENIA_GPT.md), zasady: [opisy/plan.md](../opisy/plan.md).
+
+| Założenie | Stan w aplikacji |
+|---|---|
+| Plan testujemy w bieżącym artefakcie na claude.ai; na GitHub Pages przycisku jeszcze nie ma | jest (07.12, `plan-szafki`) |
+| Rogi z programu: przypinasz jeden ciąg, ciąg w rogu i szafki górne stają same; puste odsunięcie dosuwa róg do narożnika planu | jest (07.12, `plan-szafki`) |
+| Szafki zamiast klocka: każda szafka ze swoją wysokością, cokół / nóżki, blat, szafki górne, ramię szafki w L | jest (07.12, `plan-szafki`) |
+| Kontrole per szafka: okno nad blatem, szafka górna na oknie, wentylacja zasłonięta, woda za szafką / w szafce | jest (07.12, `plan-szafki`) |
+| Każda ściana ma swój sufit; na jednej ścianie może być obniżony fragment (dwie wysokości) | jest (07.12, element „Obniżenie sufitu”, `plan-szafki`) |
+| Sufit z programu a wysokość ściany na planie — uwaga i „Ściana jak w programie”; plan nie zmienia sufitu w programie | jest (07.12); czy plan ma ustawiać sufit w programie — do decyzji |
+| Lewa / prawa ściany jak z pokoju (twarzą do ściany), także przy obrysie rysowanym w drugą stronę | jest (07.12, `plan-szafki`) |
+| Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | do zrobienia (GPT) |
+| Szafki wolnostojące na planie | do zrobienia |
