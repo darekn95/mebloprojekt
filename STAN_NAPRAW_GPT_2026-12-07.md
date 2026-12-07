@@ -87,3 +87,7 @@ To wynik przebiegu, nie gwarancja braku błędów poza jego zakresem. Nie scalan
 ### Pomiar równoległości 12 i 15
 
 Te same 31 pakietów, ta sama migawka i maszyna, kolejność 12 → 15 → 15 → 12. Wszystkie cztery przebiegi zaliczone bez ponawiania testów. Przy 12: 64,24 s i 65,04 s (średnia 64,64 s). Przy 15: 67,04 s i 64,42 s (średnia 65,73 s). Różnica około 1,1 s nie potwierdza przyspieszenia przy 15. Domyślnie zacząć od 12; wyższy limit wybrać na podstawie powtórzonego pomiaru na aktualnym zestawie, nie na podstawie samej liczby procesów.
+
+### Po PR #47: wycięcie blatu w CSV i PDF
+
+Na `8ca1792` powtórzono w obu wersjach: ten sam blat z dodanym wycięciem pod płytę `560 × 490 mm` i bez wycięcia. Zamawiana formatka, liczba sztuk, obrzeża i pozostałe pola CSV są identyczne; wiersz nie dodaje operacji CNC. Zmieniają się jednak kolumna Opis i Info2, która nadal zawiera tekst „Blat ciągu - wycięcie pod płytę 560 x 490”. W raporcie PDF wzmianka pojawia się tylko dla projektu z wycięciem. Jeśli reguła ma brzmieć „wycięcia tylko w PDF”, propozycja: usunąć dopisek tylko przy składaniu opisu CSV dla Kornera; zostawić wymiary wycięcia w PDF i ostrzeżenie w panelu eksportu. Test porównawczy powinien sprawdzić wtedy identyczne wiersze CSV dla obu projektów i różnicę w PDF. To sugestia, nie wdrożona poprawka.
