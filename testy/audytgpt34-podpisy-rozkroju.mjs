@@ -13,7 +13,8 @@ try {
       name: 'QA podpisy', active: 0,
       items: [{ cab: { name: 'A', W: 580, H: 720, D: 560, back: 'hdf', grainMatters: true,
         extraParts: ['Maskownica kuchenna prawa pod zabudowę z gniazdkiem', 'Wypełnienie szerokie pod okap wiszący prawa strona', 'Kontrola'].map(
-          name => ({ name, a: 390, b: 170, qty: 1, matKey: 'board', edges: {} })),
+          name => ({ name, a: 390, b: 170, qty: 1, matKey: 'board', edges: {} })).concat(
+            { name: 'Kontrola dłuższego podpisu', a: 600, b: 170, qty: 1, matKey: 'board', edges: {} }),
       } }],
     }));
   });
@@ -36,6 +37,8 @@ try {
       long.length === 2 && long.every(r => r.w > 0 && r.over <= 1), JSON.stringify(long));
     ok('kontrola ' + label + ': krótka nazwa i wymiary pozostają czytelne',
       rows.some(r => r.text === 'Kontrola' && /390×170/.test(r.wymiary) && r.over <= 1));
+    ok('kontrola ' + label + ': średnia nazwa na 600 mm nie jest niepotrzebnie skracana',
+      rows.some(r => r.text === 'Kontrola dłuższego podpisu' && /600×170/.test(r.wymiary) && r.over <= 1));
   }
   ok('kontrola: pełne nazwy pozostają w tabelach wydruku',
     /Maskownica kuchenna prawa pod zabudowę z gniazdkiem/.test(await page.locator('.print-only').textContent()));
