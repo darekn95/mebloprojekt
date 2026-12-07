@@ -28,10 +28,11 @@ Stan: 2026-11-17. Decyzje użytkownika z 2026-11-16 i 2026-11-17 (w `BLEDY.md`, 
 - **Okucia** (`geoPrzesuwne`):
   - tor górny A-TG, tor dolny A-TDEVO i jego maskownica:
     - długości 1700 / 2350 / 3000 / 4050 / 6000, dociąć do SO;
-    - otwór ponad 6000 — błąd z przyciskiem „Podziel na dwie szafy” (użytkownik 2026-11-24: „max 6 m i koniec, i następna szafa” — torów nie łączymy);
+    - otwór ponad 6000 — błąd z przyciskiem „Podziel na dwie szafy” (użytkownik 2026-11-24: „max 6 m i koniec, i następna szafa” — torów nie łączymy). Bez odpowiedniej długości oba tory i maskownica są pominięte w zamówieniu, a PDF i wycena sygnalizują brak (N357);
   - po 2 rączki NOVO S, 2 wózki dolne EVO i 2 prowadniki górne na skrzydło;
   - pozycjoner górny — 1 na skrzydło;
-  - kątownik 18 mm na listwy poziome (sztangi 3000 mm);
+  - kątownik 18 mm na listwy poziome (sztangi 3000 mm) — z rzazem 3 mm na każde cięcie (użytkownik 2026-12-07, audyt GPT N368):
+    n odcinków DLP mieści się, gdy n·DLP + (n − 1)·3 ≤ 3000, więc z sztangi dwa odcinki po 1000, nie trzy;
   - szczotka odbojowa — 2 szt. (przy bokach).
 - **Odsunięte skrzydło** (`przesuwneOdsun`, użytkownik 2026-11-17: „brak opcji otwarcia — przesunięcia jednych drzwi”; „mogą być
   3 lub 4 skrzydła”). Wybrane skrzydło jedzie za albo przed najbliższe skrzydło z drugiego toru, ale nie minie skrzydła na swoim
@@ -132,6 +133,8 @@ Drugi wzór: „Szafa do zabudowy z szufladami” — to samo, ale bez drążka:
 - **Uwagi:** wysokość korpusu do sufitu — przycisk „Do sufitu z luzem 5 mm”.
 
 ## Kontrole
+
+- × Wypełnienie z płyty innej niż 18 mm nie pasuje do tego wariantu NOVO S. Uwagi i PDF podają zgodną płytę (instrukcja GTV NOVO S (18), s. 22–23); użytkownik sam wybiera materiał. Program nie podmienia płyty ani nie przełącza na inny system (N367).
 
 - × Skrzydło cięższe niż 50 kg (wózki EVO). Przycisk dokłada skrzydło (`przesn:<n>`).
 - ! Skrzydło szersze niż ok. 1150 mm. Przycisk jak wyżej. Przy 4 skrzydłach przycisku nie ma (więcej system nie przewiduje) —

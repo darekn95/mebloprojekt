@@ -55,6 +55,8 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Założenie | Stan |
 |---|---|
 | „Z góry” + „Z przodu” razem; Z boku, 3D, 45° | jest |
+| „Dopasuj” — cały rysunek w oknie, także „Z góry” + „Z przodu” razem (z napisami wymiarów) | poprawione 05.12 — audyt GPT N196 (`audytgpt16`: 1440 × 950, 1280 × 720, 1024 × 700) |
+| „Z boku” ciągu: nazwy szafek czytelne, bez nachodzenia (szafki tej samej wysokości, różnej głębokości) | poprawione 05.12 — audyt GPT N195 (`audytgpt16`, też technicznym) |
 | Maskownica boku „do lica frontów” w rzucie z góry: napis „gł. 620 (600 + 20)”, uchwyt głębokości i ramka zaznaczenia przy przedniej krawędzi płyty (nie na linii korpusu) | poprawione 26.11 (zgłoszenie użytkownika; `lakier`) |
 | Wyrównanie szafek o różnej głębokości w zakładce Ciąg: korpusy w linii / fronty w linii (bez uskoku przy wpuszczanych) / plecy przy ścianie | 01.12 — decyzja użytkownika (`wyrownanie`) |
 | Maskownica boku domyślnie do lica korpusu („gł. 600”), „do lica frontów” do wyboru w karcie (zakładka Szafka i Wzmocnienia) | 01.12 — decyzja użytkownika (`lakier`) |
@@ -133,3 +135,27 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Sufit ściany: pole „wys.” nad rysunkiem działa też dla ciągu górnego (uwaga o suficie liczy blendę) | poprawione 15.11 (`sufitSciany`) |
 | Wzór „Szafa do zabudowy” w palecie „Szafa w zabudowie”: 2000 mm, drzwi przesuwne, cokół, bez blendy, do sufitu z luzem 5 mm (przy znanym suficie); karta Drzwi: „na zawiasach / przesuwne”, skrzydła (same / 2 / 3 / 4), szczotka odbojowa | jest (16.11, `makieta19`, `opisy/przesuwne.md`); szuflady na dół kolumny za drzwiami przesuwnymi — zabudowa pod szuflady (boki + wieniec), front wewnętrzny z podfrezem cofnięty o 80, prowadnica 18 nad dnem; bok V-BOX jaki się zmieści, opcja niski 127; wzór „Szafa do zabudowy z szufladami”; podwójne boki (zewnętrzny do podłogi, wewnętrzny cofnięty o 80), osobno z lewej / z prawej, we wzorach włączone, cokół w obrysie, bez nóżek; 17.11: wzór z szufladami — szuflady po obu stronach, bez drążka (wzór bez szuflad — z drążkiem); „odsuń skrzydło” w karcie Drzwi (2, 3, 4 skrzydła — rysunek, z góry, 3D), bez frontów front szuflady przygaszony jak wszędzie, pod nim prowadnice (decyzja 17.11) |
 | Kafelek „Zamówienie” także w makiecie prostej (karty Formatki z eksportem do Korner Go, Rozkrój, Produkty, Wycena) | jest (03.12; użytkownik: „w makiecie prostej nie mamy kafelka zamówienie”) |
+| „cały ciąg” przy płycie w szczegółowej — ta sama płyta co w zaznaczonej szafce (kolor z dekorem; własna płyta z arkuszem i kodem Kornera) w pozostałych szafkach ciągu, zaznaczona bez zmian | poprawione 05.12 (audyt GPT N210, `plytaNaCiag`, `audytgpt18`); wcześniej szedł sam kolor wszystkim, także źródłu |
+| Szafka w L w ciągu: zamiast „Kopiuj obok” — „Kopiuj do wolnego rogu…” (okienko z narożnikami bez szafki w L; kopia na końcu ciągu przy rogu, oryginał bez zmian); bez wolnego rogu — informacja | 05.12 (audyt GPT N216 i decyzja użytkownika „kopia między następnymi ścianami”; `mak-kopiuj-rog`, `kopia-l`, `mak-kopiuj-l`) |
+| Wybór pustego pomieszczenia (lista „Pomieszczenie”) — okienko „„…” jest puste”: + Dodaj szafkę / Usuń to pomieszczenie / Zostań tutaj; samo przejście nic nie dodaje | 05.12 (audyt GPT N217, `pusty-pokoj`, `audytgpt18`) |
+| Nagłówek nad rysunkiem (nazwa ciągu, „− / +” i pole ściany, wysokość, rodzaj zabudowy) — ciąg wybrany w menu „Ciąg”; przy „Ciąg zaznaczonej szafki” — ciąg tej szafki; paleta „Dodaj” zostaje przy zaznaczonej | jest (06.12, audyt GPT N221) |
+| „Ściana niższa niż szafki” i „wyrównaj do szafek” liczą z blatem roboczym („z blatem (858 mm)”) | jest (06.12, audyt GPT N222) |
+| Widok „Z góry”: szafki wolnostojące z zakresu pod rzutem ciągów, w tej samej skali, z nazwą na rzucie; bez ciągów — wszystkie wolnostojące; z boku / 3D / 45° — napis, że ich tam nie ma | jest (06.12, audyt GPT N223; rysunek pokazowy do akceptacji) |
+| Widok „Z przodu”: szafki wolnostojące pod ciągami w skali ciągów (wcześniej na całą szerokość okna, kilka razy większe) | jest (06.12, przy N223; rysunek pokazowy do akceptacji) |
+| Wymiary z góry i z boku idą za listą „Wymiary” (przy „żadne” — bez wymiarów we wszystkich rzutach) | jest (06.12, audyt GPT N241) |
+| „Ciąg górny” i „Ciąg dolny” wyłączone — rysunek pusty z napisem (z góry, z boku, 3D), bez zastępczego rzutu zaznaczonej szafki | jest (06.12, audyt GPT N242) |
+| „Wyposażenie” wyłączone — sprzęt znika też z 3D pojedynczej szafki | jest (06.12, audyt GPT N243) |
+| Szafka wolnostojąca z blatem z płyty — rysunek (z przodu i z góry) obejmuje nawisy blatu | jest (06.12, audyt GPT N244) |
+| Przeciąganie przerwane przez przeglądarkę (dotyk przejęty na przewijanie) — jak Esc: podgląd znika, nic się nie zapisuje | jest (06.12, audyt GPT N245) |
+| Rzut z góry wolnostojącej: przełącznik „Blat” chowa / pokazuje wnętrze tak samo jak przy ciągach | jest (06.12, audyt GPT N271) |
+| Menu ciągu „Ciąg zaznaczonej szafki” bez zaznaczenia przechodzi na „Wszystkie ciągi” (bez pustego rysunku) | jest (06.12, audyt GPT N272) |
+| Lista rozwijana makiety z klawiatury: strzałki, Home / End, Esc, Tab | jest (06.12, audyt GPT N273) |
+| 3D wymuszone (np. szafka w L) — napis zamiast cichej zmiany widoku; klik w szafkę na rzucie z boku ją zaznacza | jest (06.12, audyt GPT N291, N292) |
+| Pasek narzędzi: „Fronty” tylko w widoku z przodu, „Z góry” tylko w widoku z przodu | jest (06.12, audyt GPT N293, N294) |
+| „Tylko zaznaczona szafka” + „Z góry”: rzut szafki z góry **nad** jej rysunkiem, jak przy ciągach (rysunek szafki trochę mniejszy) | jest (07.12, decyzja użytkownika; `audytgpt21`) |
+| „Wszystkie ciągi i szafki wolnostojące”: wolnostojące w tej samej skali co ciągi | jest (07.12, decyzja użytkownika po porównaniu przed / po; audyt GPT N223; `audytgpt19`) |
+| Ciąg górny: dialog „dół ciągu” — liczby w przyciskach to rzeczywisty ruch, opcja bez ruchu wyłączona z powodem; „do sufitu” z tej samej funkcji (`ruchDoluCiagu`) | jest (06.12, audyt GPT N371, N372, N312; `funkcje`, `makieta18`) |
+| Pole „Góra ciągu” odrzuca za niską wartość czerwoną ramką i podaje „najwyższa szafka sięga N mm” | jest (06.12, audyt GPT N313, N314) |
+| Powiązany ciąg górny: „Poziom montażu” pokazuje wysokość od podłogi i zapisuje prześwit | jest (06.12, audyt GPT N320) |
+| „Wszystkie opcje”: Esc zamyka, Tab zostaje w panelu (nic pod spodem nie da się kliknąć klawiaturą) | jest (06.12, audyt GPT N328; `audytgpt21`) |
+| „Ciąg zaznaczonej szafki” przy szafce wolnostojącej — same szafki wolnostojące (bez przypadkowych, pomniejszonych ciągów pokoju) | jest (07.12, pełny przebieg; `makieta12`) |

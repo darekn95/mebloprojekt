@@ -35,8 +35,13 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
   „brakuje opcji fronty wzdłuż albo w poprzek”): w tabeli formatek szafki kolumna „Słoje” — **wzdłuż** (wzdłuż długości), **w poprzek**
   (wzdłuż szerokości), **dowolnie** (rozkrój może obrócić). Domyślnie z „Kierunek usłojenia ma znaczenie” szafki (wszystkie wzdłuż albo
   wszystkie dowolnie; plecy dowolnie); klik przy formatce to wyjątek zapisany w szafce po nazwie (`cab.sloje`), klik w stan równy
-  ustawieniu szafki zdejmuje wyjątek. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
-  wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie), „wszystkie dowolnie”, „fronty wzdłuż”,
+  ustawieniu szafki zdejmuje wyjątek. Formatka z otworem albo wycięciem na element (np. „Dno / wieniec — otwór 80 × 80, … 120 mm od tyłu”)
+  ma wyjątek — słoje i ręczne oklejanie — pod stałym kluczem bez położenia otworu („Dno / wieniec — z otworem”, druga taka „… (2)”), więc
+  przesunięcie otworu nie gubi wyboru (audyt GPT N200, 2026-12-05). Dodatkowa formatka ma taki stały klucz po swoim identyfikatorze
+  (`#dodatkowa:d1`), więc dwie „Półka luzem” mają osobne słoje i oklejanie; stary wyjątek zapisany po wspólnej nazwie przy zmianie jednej
+  przechodzi na pozostałe pod ich klucze. Przyciski nad tabelą: „wszystkie wzdłuż”, „widoczne wzdłuż, niewidoczne dowolnie” (półki, dno,
+  wieniec, dna / tyły / boki szuflad, wzmocnienia, listwy, kątowniki, wsporniki, plecy — dowolnie; fronty są widoczne, więc wzdłuż — zdejmuje
+  też wcześniejsze „fronty w poprzek”, N205), „wszystkie dowolnie”, „fronty wzdłuż”,
   „fronty w poprzek” (drzwi, fronty szuflad, klapy, fixy, wypełnienia). Formatki z kawałków i blat roboczy — bez wyboru.
   - **Zakres przycisków** (2026-12-05, użytkownik: „opcja dla szafki, ciągu, pomieszczenia i projektu”): przełącznik szafka / ciąg /
     pomieszczenie / projekt obok przycisków; przyciski zapisują **reguły szafki** (`grainMatters`, `slojeNiew` — niewidoczne dowolnie,
@@ -70,6 +75,8 @@ wstawka w rogu), **Cokół**, **Korpus** (boki, dno, wieniec, przegrody, plecy z
 
 ## Eksport do Korner Go (2026-12-03)
 
+- **Płyta spoza palety Kornera w programie** (ustalenie 2026-12-07): oznacz materiał przy eksporcie, także gdy ręcznie wpisano kod lub wyłączono płytę z eksportu. Komunikat dotyczy lokalnej palety, nie pełnego asortymentu dostawcy. „Mam taką własną płytę” otwiera istniejący formularz własnego stanu z przypiętym materiałem. Użytkownik podaje rzeczywisty wymiar użyteczny i liczbę sztuk, a Rozkrój najpierw używa dostępnego stanu. Ten przycisk nie zmienia ustawień eksportu ani nie składa zamówienia.
+
 Przycisk **„Eksport do Korner Go”** w nagłówku karty „Formatki” (tryb techniczny; w makietach — kafelek „Zamówienie”) otwiera
 panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka / Pomieszczenie / Projekt), bez MDF lakierowanego (lakiernia).
 - **Import w Korner Go** (sprawdzony na pustym zamówieniu testowym przez sesję na komputerze użytkownika): Rozkrój → ikona
@@ -80,10 +87,26 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
   (w artefakcie zamiast pliku tekst), „Pokaż tekst”.
 - **Format** (dokumentacja FastCut „PL_FC2_help_import_csv.pdf” + testy): **bez wiersza nagłówka**, średnik, CRLF, 28 kolumn jak
   eksport Kornera: Symbol arkusza (kod płyty) · Długość · Szerokość (gotowa formatka, mm, kropka, do 2 miejsc) · Ilość · Opis
-  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót z „...”, cała nazwa w Info2) · obrzeże lewy · prawy · góra · dół
+  (nazwa formatki, **do 30 znaków** — Korner obcina; dłuższa: skrót, a w Info2 do 50 znaków) · obrzeże lewy · prawy · góra · dół
   (kod obrzeża, puste — bez) · Struktura · 2 kody kreskowe (puste) · Pogrubianie 0 · kolumna 14 pusta (Korner ją pomija) · Kolejność
-  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = pełna nazwa (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
+  oklejania 0 · Cecha (pusta) · Info1 = szafki · Info2 = nazwa do 50 znaków (tylko przy długiej) · reszta pusta. Info1–5 do 50 znaków —
   w Kornerze niewidoczne, ale zapisane.
+- **Listwa dystansowa** (może być z kawałków): mieści się w całości na arkuszu swojej płyty — w pliku jedna sztuka (Korner układa
+  sam); dłuższa niż arkusz po okrawaniu — najmniejsza liczba równych odcinków (800 z arkusza 825 × 800 → „Listwa dystansowa z 2
+  odcinków” 400 × 60 × 2) i uwaga w panelu (`korner-odcinki`); składa się ją przy montażu (audyt GPT N207).
+- **Dodatkowa formatka**: sztuki tylko całe (wpis 1,5 → 2, także w starym zapisie; N254); do lakierni idzie wg wybranej płyty („z frontów”
+  przy lakierowanych frontach), nie wg nazwy — „Front zapasowy” z płyty korpusu zostaje w Kornerze (N255).
+- **Arkusz HDF z katalogu Kornera**: HDF z palety (biały, Dąb Sonoma, Dąb wotan — kody WDCHDFLAK…) ma arkusz 2850 × 2070 („2.85X2.07”),
+  nie ogólne 2800 × 2100 — rozkrój, kontrola „nie mieści się” i zakup liczą z niego (`arkuszKatalogowy`, okrawanie jak zwykle); inny kod
+  wpisany w panelu przy tej płycie — rozmiar ogólny (audyt GPT N258).
+- **Formatka węższa niż 30 mm do docięcia** (`MIN_DOCIECIE`, błąd w uwagach) nie idzie do pliku Kornera — panel pokazuje ją w ramce
+  „pominięte” (`korner-pominiete`) z wymiarem i szafką (`zaWaskaDoPliku`, audyt GPT N229).
+- **Kod blatu w Kornerze** zapamiętany osobno dla każdego koloru i arkusza blatu (`kluczKornera`: blat → `<id>|arkusz:<ark>`) — dwa blaty
+  różnych kolorów nie dzielą kodu; stary wpis po samym id zostaje jako zapasowy (N231).
+- **Info1 (szafki)**: przy kilku szafkach z ilościami („Dolna A x 1, Dolna B x 3”), powtórzona nazwa z pomieszczeniem — podział sztuk
+  nie ginie, a plik dla 1+3 różni się od 2+2 (audyt GPT N219).
+- **Komunikat „skopiowano N wierszy”** dotyczy listy, którą skopiowano: po zmianie zakresu albo kodów — „Dane się zmieniły od
+  skopiowania — skopiuj ponownie” (w schowku zostaje poprzednia lista; N220).
 - **Krawędzie**: „lewy / prawy” biegną wzdłuż długości (nasze `a1` / `a2`), „góra / dół” — wzdłuż szerokości (`b1` / `b2`).
   Przykład: bok 720 × 560 — obrzeże na czole = „lewy”.
 - **Struktura** 1 — słoje zawsze wzdłuż długości, formatka się nie obraca (szafka z „Kierunek usłojenia ma znaczenie”); 0 — Korner
@@ -103,8 +126,13 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Eksportuj**: płyty meblowe i HDF domyślnie tak, blat roboczy domyślnie nie (zwykle osobne zamówienie); każdą płytę da się
   zaznaczyć / odznaczyć (`plik`, zapis w projekcie).
 - **Wycięcia i otwory** (po imporcie 2026-12-04): Korner tnie sam prostokąt — panel wypisuje formatki z wycięciem / otworem (nazwa albo
-  `otwory`) do obróbki ręcznej albo uwag w zamówieniu Kornera (`data-el="korner-obrobka"`).
+  `otwory`, `data-el="korner-obrobka"`). Wycięcia robi się ręcznie przy montażu; wymiar i położenie są w zestawieniu PDF — plik dla
+  Kornera służy tylko do cięcia i oklejania prostokątów, bez instrukcji CNC (audyt GPT 2026-12-05).
 - **Lista szafek** w Info dzielona po przecinkach na kawałki do 50 znaków: Info1, dalej Info3–5 (Info2 — pełna długa nazwa; `kornerInfoSzafek`).
+  Nazwa szafki dłuższa niż 50 znaków — skrót z „...”; pierwsza szafka zawsze w Info1 (audyt GPT N192: przy jednej nazwie 60 znaków
+  Info1 było puste, a urwany początek trafiał do Info3).
+- **Puste pole kodu** = po usunięciu spacji nic nie zostaje (same spacje też): w tabeli, uwagach i pliku ta sama reguła — kod domyślny
+  płyty, a bez niego „bez kodu” (audyt GPT N193: panel ostrzegał o braku kodu, a plik miał domyślny).
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
   krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 
@@ -138,4 +166,6 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 - **Obliczenia**: `computeGeo`, koniec — `P(...)` (formatki z `edges`, `noteOf`), `drawerParts` / `dpGroups`; `maleFormatkiMsgs`, `naZamowienie`, `kluczDociecia`, `bezWspolnychFormatek`, `formatkiSzafki`; ciąg — `runPlinthPanels`, `runTopPanels`; narożnik — `cornerArmParts`.
 - **Przyciski**: `dociacpanel:`, `zwieksz60:`, `wstawkadociac`.
 - **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerAscii`, `kornerSkrot`, `kornerKod`, `kornerLiczba`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`, stałe `KORNER_OPIS` (30), `KORNER_INFO` (50); App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
+- **Kolidujące opisy CSV** (N360): jeśli różne pełne nazwy skracają się identycznie, Opis zachowuje końcówkę z numerem, a program pokazuje legendę. Nazwa na rysunku i w PDF nie zmienia się.
+- **Nazwa kopii CSV** (`kornerPlik`, N379): projekt ma sam tytuł, a pomieszczenie i szafka dopisek z typem, numerem w projekcie i nazwą. Przy długim tytule program skraca tytuł, nie dopisek. Zawartość CSV jest od tego niezależna.
 - **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.

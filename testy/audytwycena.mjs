@@ -40,7 +40,11 @@ const tabela = (re) => page.evaluate((src) => {
     const inp = tr.querySelector('input'); if (inp) o._cena = inp.value || inp.getAttribute('placeholder');
     // lista szafki pokazuje krawedzie jako przelaczniki — liczymy tylko oklejone
     const chips = [...tr.querySelectorAll('button[title]')].filter((x) => /^Oklejona/.test(x.getAttribute('title')));
-    if (tr.querySelector('button[title]')) { o._okl = chips.reduce((sum, x) => sum + (Number((x.textContent.match(/[\d.]+/) || [0])[0]) || 0), 0); o._boki = chips.length; }
+    if (tr.querySelector('button[title]')) {
+      // „bok 1 / bok 2” opisuje stronę, a długość to ostatnia liczba w chipie (N340).
+      o._okl = chips.reduce((sum, x) => sum + Number((x.textContent.trim().match(/(\d+(?:[.,]\d+)?)$/)?.[1] || "0").replace(",", ".")), 0);
+      o._boki = chips.length;
+    }
     o._pierwszy = td[0] ? (td[0].childNodes[0]?.textContent || '').trim() : '';
     return o;
   });

@@ -18,9 +18,10 @@ await page.waitForTimeout(400);
 const dump = async () => wyc.evaluate((sec) => ({
   rows: [...sec.querySelectorAll('tbody tr')].map(tr => {
     const td = [...tr.querySelectorAll('td')];
-    const inp = tr.querySelector('input');
+    const inp = tr.querySelector('input'), stala = tr.querySelector('[data-el="cena-stala"]');
+    // pole ceny pokazuje przecinek (N237); stala stawka (Formatowanie, Korner) — tekst bez pola
     return { label: td[0].innerText.trim().split('\n')[0], spec: td[0].innerText.trim().split('\n').slice(1).join(' '), qty: td[1].innerText.trim(),
-      cena: inp ? inp.value : null, ph: inp ? inp.placeholder : null, wart: td[3].innerText.trim() };
+      cena: inp ? inp.value.replace(',', '.') : stala ? stala.innerText.trim().replace(/\s/g, '').replace(',', '.') : null, ph: inp ? inp.placeholder : null, wart: td[3].innerText.trim() };
   }),
   suma: (sec.innerText.match(/RAZEM\s+([\d.,]+)/i) || [])[1] || null,
   zlSuffix: /z\u0142 brutto/.test(sec.innerText),
@@ -42,7 +43,9 @@ d.rows.forEach(r => console.log('    ', JSON.stringify(r)));
 const f = (re) => d.rows.find(r => re.test(r.label));
 // domyslny dekor plyty to dab sonoma, wiec cena kolorowa
 ok('płyta laminowana 18 (dekor) → 240 brutto', f(/^Płyta /)?.ph === '240', JSON.stringify(f(/^Płyta /)));
-ok('formatowanie płyty → 51,66 brutto', f(/Formatowanie/)?.ph === '51.66', JSON.stringify(f(/Formatowanie/)));
+// stala stawka Korner Go (decyzja uzytkownika 2026-12-06, N237): bez pola, arkusze × 51,66 brutto (42,00 netto, KORUSLFOR0011)
+ok('formatowanie płyty → stała stawka 51,66 brutto bez pola, z kodem i netto w opisie', f(/Formatowanie/)?.ph === null && f(/Formatowanie/)?.cena === '51.66'
+  && /KORUSLFOR0011: 42[.,]00 zł netto/.test(f(/Formatowanie/)?.spec || ''), JSON.stringify(f(/Formatowanie/)));
 ok('formatowanie liczone od arkusza', /ark\./.test(f(/Formatowanie/)?.qty || ''), f(/Formatowanie/)?.qty);
 ok('HDF 3 → 70 zł brutto', f(/HDF/)?.ph === '70', JSON.stringify(f(/HDF/)));
 

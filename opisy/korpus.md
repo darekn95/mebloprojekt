@@ -40,6 +40,9 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
     kolejność montażu (w karcie „Notatka montażowa” i na stronie szafki w PDF): przykręć prawe jednym
     konfirmatem, obróć je na nim (leżące do pionu), zamontuj lewe (łby od strony prawej kolumny), obróć
     prawe z powrotem i przykręć jego prawy koniec;
+  - Cofnięcie przegród tak duże, że przegroda ma mniej niż 60 mm (`MIN_PART`) — błąd z przyciskiem „Cofnięcie przegród N mm”
+    (`przegrodycof:`, największe, przy którym przegroda ma 60 mm); formatka o wymiarze zero lub ujemnym nie idzie do zamówienia, CSV
+    ani rozkroju (audyt GPT N253).
   - **Cofnięcie przegród pionowych od frontu** (`cab.przegrodyCof`, użytkownik 2026-11-22: „brak możliwości manipulowania głębokościami
     przegród pionowych”) — wszystkie przegrody pionowe szafki krótsze o tyle z przodu (formatka, wiercenia od przedniej krawędzi
     przegrody, rysunki); za drzwiami przesuwnymi większe z tego i strefy drzwi (`przegrodyCofOf`). Pole w zakładce Przegroda makiety
@@ -134,8 +137,11 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   - luz większy niż frez — błąd;
   - poza głębokością korpusu — błąd;
   - płytszy niż HDF — ostrzeżenie „plecy wystają za tył”.
-- **Kolor HDF inny niż korpus** (użytkownik 2026-11-22) — ostrzeżenie z przyciskami „HDF jak korpus” (wszystkie takie szafki dostają kolor
-  swojego korpusu) i „Zostaw HDF tak jak jest” (`mat.back.kolorOk`, `hdfInnyKolor`).
+- **Kolor HDF inny niż korpus** (użytkownik 2026-11-22) — ostrzeżenie z przyciskami „HDF jak korpus” (szafki dostają kolor
+  swojego korpusu) i „Zostaw HDF” (`mat.back.kolorOk`, `hdfInnyKolor`). Zakres do wyboru (audyt GPT N297, decyzja użytkownika 2026-12-07):
+  **ta szafka · ten ciąg · to pomieszczenie · cały projekt** — przyciski w jednej linii po napisie „HDF jak korpus:” / „Zostaw HDF:”
+  (akcje `hdfkorpus:1|:ciag|:pokoj|` bez sufiksu = projekt). „Ten ciąg” tylko przy szafce w ciągu, „to pomieszczenie” tylko przy kilku
+  pomieszczeniach (przy jednym to samo co cały projekt).
 - **Szafka płytka**:
   - na styku mieści się jeden konfirmat (poniżej 132 mm) — ostrzeżenie z „Popraw głębokość”;
   - dwa rzędy nóżek nachodzą na siebie — ostrzeżenie.

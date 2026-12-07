@@ -21,6 +21,8 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
     - nic nie pasuje — błąd „przesuń półkę o 10 mm albo zmień mocowanie” z przyciskami „Półki kolumny N na trójkątach / na konfirmatach” (konfirmatów nie, gdy sąsiad jest na konfirmatach — N45);
     - po drugiej stronie konfirmaty półki sąsiedniej kolumny (⌀7 przez przegrodę w osi półki): kołki i trójkąty omijają je tak samo — ścianka między otworami min. 5 mm (`OTW_SCIANKA`; kołek obok kołka 10 mm między środkami, obok konfirmatu 11); przesuwa się strona z kołkami, także prawa (użytkownik 2026-10-24: „przesuwamy albo trójkąty albo konfirmaty”, przy konfirmatach sprawdzić, czy nie nachodzą).
   - Trójkąty pod półką tak samo (50 mm od krawędzi półki, przesunięcie jak wyżej).
+  - na przegrodzie cofniętej od frontu (cofnięcie przegród, np. 120 mm): przedni kołek stoi 50 mm od przedniej krawędzi przegrody, z dopiskiem
+    „(przedni przesunięty na przegrodę cofniętą o X mm)”; za mało miejsca — jeden kołek albo „bez kołków” (`kolkiNaCofnietej`, audyt GPT N225).
 - **Trójkąty meblowe**: półki na trójkątach, wspornik pionowy bez płyty nad sobą (co 300 mm, min. 2), cokół bez nóżek.
 - **Zawiasy drzwi**: oś zawiasu na boku, przegrodzie albo wsporniku — puszka ⌀35 we froncie, prowadnik na płycie. Wysokości po ominięciu półek i wzmocnień (`opisy/drzwi.md`).
 - **Zawiasy i podnośniki klap**: `opisy/klapy.md` (każda klapa osobną płytą — w kolumnie z poziomami „Klapa — poziom M kolumny N”).
@@ -45,6 +47,14 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
 ## Kontrole i przyciski
 
 - **Kołki nie mieszczą się na półce** (przód + tył ≥ głębokość najpłytszej) — błąd z „Ustaw 50 / 50 mm” (na płytkiej półce mniej — tyle, ile się zmieści). To samo na półce ramienia szafki w L (N136).
+- **Płytka półka** (duże cofnięcie, np. 460 mm przy korpusie 560 — półka 100 mm): dwa kołki albo dwa trójkąty z jednej strony (50 mm od
+  przedniej i tylnej krawędzi) wypadałyby w jednym miejscu albo zamieniały się kolejnością. Idą bliżej krawędzi — na ćwiartki głębokości
+  półki, min. 20 mm od krawędzi i min. 10 mm między sobą (`odKrawedziPolki`; decyzja użytkownika 2026-12-06 „dwa bliżej krawędzi”,
+  audyt GPT N228): półka 100 → 25 i 25 mm, w planie wierceń i w otworach sąsiada; informacja z nowymi odległościami. Półka płytsza niż
+  50 mm (nawet 20 + 20 się nie mieści) — błąd z przyciskami: cofnięcie, przy którym otwory mijają się o 10 mm (`polkicof`), i „konfirmaty”
+  (na krótkim styku jeden pośrodku; nie, gdy sąsiad ma konfirmaty).
+- **Dwa wzmocnienia w tym samym miejscu** (te same ustawienia położenia) — błąd z przyciskiem „Usuń wzmocnienie N” (`wzmusun:`); „+ wzmocnienie”
+  stawia nowe w pierwszym wolnym miejscu: góra z przodu, góra z tyłu, dół z przodu, dół z tyłu (audyt GPT N227).
 - **Kołki / trójkąty po obu stronach przegrody** trafiłyby w siebie (albo w konfirmaty z drugiej strony): przesunięte inaczej niż zwykle — informacja z przyciskami „Półki kolumny N na trójkątach / na konfirmatach”; nie da się rozsunąć — błąd z tymi przyciskami (audyt GPT N75, decyzje użytkownika 2026-10-22 i 2026-10-24).
 - **Konfirmaty z obu stron jednej płyty w tej samej osi** — błąd z wyborem mocowania drugiej strony (`opisy/poziomy.md`).
 - **Zawiasy w jednym miejscu** albo na przeszkodzie — błąd (`opisy/drzwi.md`).

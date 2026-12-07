@@ -21,9 +21,23 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
   - **rura na wieszaki ⌀25** — każda docięta na światło kolumny − 2 mm; zakup w odcinkach 0,5 / 1 / 1,5 / 2 / 2,5 / 3 m jak listwa (`ruraWiersz`: najmniej metrów, docinki na krótsze rury, najchętniej odcinki do 2 m — 2,5 i 3 m tylko dla rury dłuższej niż 2 m; wiersz „kupić … / potrzeba / odpad / cięcie” — tak samo w zamówieniu pomieszczenia i projektu, z nazwami szafek przy docinkach; audyt GPT N90: tam plan znikał, zostawał opis „drążek na wieszaki w szafie”), 15 zł/m; **rozety** 2 na rurę, 1 zł (ceny użytkownika 2026-10-24); **podpora rury GTV WP-10** — 1 na rurę dłuższą niż 2 m, gdy kliknięto „Podpora rury na środku” (N181/N182), 4 zł (cena użytkownika 2026-10-31).
   - **kątownik Sevroll 40343** — 1 na szufladę V-BOX szerszą niż 600 mm, z 4 wkrętami 3,5 × 13 (N178), 4 zł (cena użytkownika 2026-10-31).
 - **Zestawienie projektu**: jeden wiersz na produkt i wariant (nakładany i wpuszczany zawias to dwa wiersze, nóżka 100 kwadratowa i 150 okrągła też). Ilości się sumują. Oznaczenie modelu (tip-on AM-SVN-DL-MG-30, zawieszka ZK-ZAW-R0-10 — pole `model`) zostaje w opisie zbiorczego wiersza przed listą zastosowań; nie wchodzi w klucz ceny (N155).
-- **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję):
+- **Wycena** (ceny brutto, każdą można nadpisać, 0 zeruje pozycję; pole ceny przyjmuje przecinek i kropkę — „3,10” = 3,10 zł,
+  błędny wpis ma czerwoną ramkę i nie zmienia ceny, `PoleCeny`, N237):
+  - obrzeże 22 × 2 mm — do płyt do 20 mm (`OBRZEZE_22_MAX`); krawędzie płyty grubszej (np. własna 25 mm) — obrzeże „od blatów”: wiersz
+    „Obrzeże ABS 43 × 2 mm — płyta 25 mm” (albo „— blat i płyta 25 mm” razem z końcami blatu) i „Oklejanie prostoliniowe PCV > 23 mm”.
+    Szerokość taśmy z blatów **projektu**, nie zaznaczonej szafki (N331): blat T → taśma T + 5 (28 → 33, 38 → 43); płyta grubsza idzie na taśmę
+    najgrubszego blatu (bez blatu — 43). Kilka szerokości — osobne wiersze (`obrzezeBlat:<szer.>`, cena wpisana dawniej zostaje zapasem)
+    od tych metrów; zwykłe oklejanie liczy tylko krawędzie 22 mm (decyzja użytkownika 2026-12-06: „obrzeża są 2 rozmiary: 22 i od
+    blatów”; N261);
+  - własna płyta: cena pusta — z listy (240 / 223,10), wpisane 0 — jawne 0 zł (`cenaJawna`, N262); formularz płyty nie przyjmuje
+    grubości spoza 1–60 mm ani arkusza spoza 200–6000 mm — błąd przy polu zamiast cichego zamiennika (N263);
+  - formatka pominięta w rozkroju (większa niż arkusz) — nad „Razem” czerwona ramka „Wycena niepełna” z jej nazwą i wymiarem,
+    „Razem (niepełne)” (N264);
+  - cena okucia zapisuje się pod kluczem wariantu (`kluczOkucia`) — nie przechodzi na inny wariant tego samego produktu (N234);
+  - cena własnej płyty — pod jej identyfikatorem (`plytaw:<id>`), zapasowo pod starą nazwą; zmiana nazwy płyty jej nie gubi (N235);
   - **arkusze płyty** — liczba z rozkroju, cena wg materiału: biała 223,10 zł, w kolorze 240 zł (2800 × 2100 × 18), HDF 70 zł;
-  - **formatowanie płyty** — 51,66 zł za arkusz;
+  - **formatowanie płyty** — stała stawka z cennika Korner Go (`KORNER_FORMATOWANIE`: KORUSLFOR0011, 42,00 zł netto / 51,66 zł brutto
+    za arkusz), bez pola do zmiany — w wycenie stawka i kwota (decyzja użytkownika 2026-12-06, audyt GPT N237);
   - **obrzeże 22 × 2 mm** — 3,38 zł/mb; do każdego oklejanego boku 9 cm zapasu;
   - **oklejanie prostoliniowe** — 8,86 zł za każdy rozpoczęty metr (od okleiny z zapasem, w górę);
   - **blat roboczy**:
@@ -35,6 +49,9 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
     - DXS-3D: 50 zł za komplet;
     - zawias 3 zł; uchwyt 10 zł; reling 30 zł; podnośnik / amortyzator 10 zł;
     - zawias 165° i łamany po 15 zł; złącze do blatów 9 zł.
+- **Wycena niepełna** (N264, N330): czerwona ramka „Wycena niepełna” i podpis „Razem (niepełne)”, gdy rozkrój pominął formatkę albo pozycja nie ma żadnej
+  ceny (brak domyślnej i nic nie wpisano; `wycena-bez-cen`) — to nie to samo co jawne 0. W trakcie rozkroju — „Suma częściowa — bez płyty i formatowania” (N375).
+  Ujemna cena z pliku nie odejmuje (N288); suma liczona w groszach (N289). Wiersze lakierni mają osobny `rowId` na kolor przy wspólnej stawce `lakier` (N374).
 - **Konfirmaty**: na styk 1 (krótszy niż 132 mm) albo co ok. 200 mm, min. 2. Zaślepki — tyle samo, w blistrach po 25; także konfirmaty ramienia szafki w L (N168). Wzmocnienia poziome, czołowe i tylne — po 2 na koniec („wzmocnienia N” w opisie wiersza; przy wycięciu tyle, ile się zmieści).
 - **Wkręty 4 × 30** (wzmocnienia pionowe i te z wyborem „Wkręty 4 × 30”, kątownik, zawieszki, dwie przegrody na styku): w szafce jeden wiersz z rozpisaniem; w liście projektu każde zastosowanie osobno z ilością (`czesci` w `scalOkucia`, audyt GPT N163 — przy samych zawieszkach opis mówił o wzmocnieniach).
 - **Dystans szafki wiszącej** (kantówka, klocki pod haki): grubość / przekrój jako wariant — różne grubości to osobne wiersze listy projektu i ceny (N160). Listwa z płyty jest w formatkach.
@@ -72,4 +89,6 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 
 ## Karty zamówienia (2026-10-24)
 
+Opis pod kartami Formatki i Produkty mówi o tym samym zakresie co tabela: przy „Pomieszczenie” — szafki tego pomieszczenia (z liczbą)
+i że inne pomieszczenia nie są ujęte, przy „Projekt” — suma całości naraz (audyt GPT N215).
 Formatki, Rozkrój na płycie, Produkty do zamówienia i Wycena — po jednej karcie, pod tytułem przyciski **Szafka / Pomieszczenie / Projekt** (Pomieszczenie tylko przy kilku pomieszczeniach; przy jednej szafce w projekcie bez przycisków). Przyciski są w każdej karcie, ale działają wspólnie — zmiana w jednej zmienia zakres we wszystkich (2026-10-25, decyzja użytkownika); Pomieszczenie / Projekt to zarazem zakres „Zamówienie” na pasku pomieszczeń. Na starcie: Formatki — szafka, Rozkrój, Produkty i Wycena — pomieszczenie (przy jednym pomieszczeniu to cały projekt); wybór przeglądarka pamięta. Rozkrój i wycena „Szafka” liczą arkusze, obrzeże i okucia samej szafki (bez elementów ciągu: cokołu, blatu, listwy).

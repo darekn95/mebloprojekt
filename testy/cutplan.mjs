@@ -40,6 +40,8 @@ const info = await page.evaluate(() => {
       svgs.forEach((sv, si) => {
         const vb = sv.getAttribute('viewBox').split(/\s+/).map(Number);
         const all = [...sv.querySelectorAll('rect')].slice(1);
+        // obrys z narysowanego arkusza (pierwszy prostokat) — HDF z katalogu Kornera ma 2850 × 2070, nie 2800 × 2100 (N258)
+        const ark = sv.querySelector('rect'), AW = +ark.getAttribute('width') || 2800, AH = +ark.getAttribute('height') || 2100;
         const offs = all.filter(r => r.getAttribute('stroke') === '#15803d').map(r => ({
           x: +r.getAttribute('x'), y: +r.getAttribute('y'),
           w: +r.getAttribute('width'), h: +r.getAttribute('height'),
@@ -49,7 +51,7 @@ const info = await page.evaluate(() => {
           w: +r.getAttribute('width'), h: +r.getAttribute('height'),
         }));
         rs.forEach(r => {
-          if (r.x < -0.001 || r.y < -0.001 || r.x + r.w > 2800.001 || r.y + r.h > 2100.001)
+          if (r.x < -0.001 || r.y < -0.001 || r.x + r.w > AW + 0.001 || r.y + r.h > AH + 0.001)
             out.push('arkusz ' + (si + 1) + ': poza obrysem');
         });
         for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) {
@@ -59,7 +61,7 @@ const info = await page.evaluate(() => {
           if (ox > 0.001 && oy > 0.001) out.push('arkusz ' + (si + 1) + ': nachodzenie');
         }
         offs.forEach(o => {
-          if (o.x < -0.001 || o.y < -0.001 || o.x + o.w > 2800.001 || o.y + o.h > 2100.001)
+          if (o.x < -0.001 || o.y < -0.001 || o.x + o.w > AW + 0.001 || o.y + o.h > AH + 0.001)
             out.push('arkusz ' + (si + 1) + ': zrzut poza obrysem');
           rs.forEach(p => {
             const ox = Math.min(o.x + o.w, p.x + p.w) - Math.max(o.x, p.x);

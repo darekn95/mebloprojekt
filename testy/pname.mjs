@@ -24,7 +24,8 @@ ok('nazwa szafki domyślna', (await cabInp.inputValue()) === 'Szafka 1');
 await projInp.fill('Kuchnia Kowalscy');
 await page.waitForTimeout(400);
 // pole nazwy projektu zabralo fokus — pole szafki zamknelo sie, otwieramy je znow
-await (await cabOtworz()).fill('Dolna pod zlew');
+// nazwa szafki idzie do projektu przy Enter / wyjsciu z pola (szkic do tego czasu — audyt GPT N240)
+{ const p = await cabOtworz(); await p.fill('Dolna pod zlew'); await p.press('Enter'); }
 await page.waitForTimeout(1300);
 ok('nazwy niezależne', (await projInp.inputValue()) === 'Kuchnia Kowalscy' && (await (await cabOtworz()).inputValue()) === 'Dolna pod zlew');
 

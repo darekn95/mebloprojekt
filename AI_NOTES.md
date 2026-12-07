@@ -18,7 +18,13 @@ Informacje organizacyjne, instrukcje dla AI, workflow i notatki o synchronizacji
 
 Do roboczych informacji używamy prostych tagów tekstowych zamiast dopisywania komentarzy w kodzie aplikacji:
 
-- `[AI-INFO]` — ważna informacja dla kolejnych prac,
+- `[AI-INFO] Wymiana z GPT (2026-12-06, prośba użytkownika): `WYMIANA_GPT_CLAUDE.md` — ocena audytu, gdzie GPT się mylił, prośby o formę
+zgłoszeń (JSON projektu, testować gałąź roboczą, nazwy funkcji zamiast linii) i pytania do GPT. Zasada użytkownika: zawsze sprawdzać, czy
+GPT ma rację (np. N280 — dopisek „— wycięcie” w nazwie jest celowy). GPT odpowiada na swojej gałęzi (`gpt/audyt-2026-10-16`).
+Grupa 1 GPT (geometria ciągu górnego): `ruchDoluCiagu` / `zastosujRuchDoluCiagu` — jeden rzeczywisty ruch dla dialogu dołu, zapisu i „do sufitu”.
+
+[AI-INFO]` — ważna informacja dla kolejnych prac,
+- `[AI-INFO]` Podział pracy z GPT (decyzja użytkownika 2026-12-07): wszystkie niezrobione zgłoszenia audytu (38, lista w `WYMIANA_GPT_CLAUDE.md`, wpis 2026-12-07) GPT przygotowuje jako propozycje napraw na gałęziach `gpt/…` (commity do cherry-pick). Claude ich w tym czasie nie rusza; po przyjściu — sprawdza każdą grupę (czy GPT ma rację, ustalenia użytkownika, liczby z `instrukcje/`, kolejność montażu), przejmuje albo poprawia, testy, wpis w `BLEDY.md`. Pierwszy prototyp (N374–N377, `cd29b39`) przejęty z poprawką N376 i przepisanym testem — błędy GPT opisane wprost w pliku wymiany.
 - `[AI-TODO]` — rzecz do zrobienia później,
 - `[CLAUDE-CHANGE]` — opis zmiany przenoszonej z Claude,
 - `[CHECK]` — rzecz do ręcznego sprawdzenia w podglądzie.
@@ -42,10 +48,9 @@ w `.gitignore`, więc w świeżym środowisku trzeba go założyć:
 Ścieżkę można nadpisać zmienną `VENDOR`.
 [AI-INFO] Po restarcie kontenera (2026-10-11) znikają `testy/vendorpkg`, `testy/cdn`
 i zbudowane strony. CDN-y (unpkg, cdn.tailwindcss.com) są zablokowane przez proxy —
-`testy/cdn/*.js` kopiuje się z `vendorpkg/node_modules`: `react/umd/react.development.js`
-→ `react.js`, `react-dom/umd/react-dom.development.js` → `react-dom.js`,
-`@babel/standalone/babel.min.js` → `babel.min.js`, `@tailwindcss/browser/dist/index.global.js`
-→ `tailwind.js`. Serwer 5205 potrafi nie wystartować albo paść — przed pełnym
+`testy/cdn/tailwind.js` kopiuje się z `vendorpkg/node_modules/@tailwindcss/browser/dist/index.global.js`
+(od 2026-12-07 tylko ten; React do `standalone-local.html` idzie wprost z `vendorpkg/node_modules/react*/umd/*.production.min.js`,
+Babel już nie jest potrzebny w przeglądarce). Serwer 5205 potrafi nie wystartować albo paść — przed pełnym
 przebiegiem sprawdź oba porty (`curl …/mebloprojekt-app.html`, `…/standalone-local.html`)
 i odpalaj go w pętli: `setsid nohup bash -c 'while true; do python3 -m http.server 5205;
 sleep 1; done' &` (z katalogu `testy`). Masowe „name: 'Error'” w pełnym przebiegu =
@@ -71,9 +76,9 @@ warto sprawdzić `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:5205/m
 [AI-INFO] Część suit nie chodzi po 5205, tylko po **5199**: `stdfull`, `stdnew`,
 `stdtest` i `narjedne` (przy `STD=1`) czytają `standalone-local.html`, a `interact`
 i `savetest` — `preview-local.html`. Bez tego serwera zgłaszają `CRASH: name: 'Error'`,
-co wygląda jak regresja, a jest tylko brakiem hosta. `standalone-local.html` robi się
-z `standalone.html` przez podmianę czterech adresów CDN na `cdn/…`; po każdej zmianie
-w `szafki.jsx` trzeba go odświeżyć razem ze `standalone.html`.
+co wygląda jak regresja, a jest tylko brakiem hosta. `standalone-local.html` robi sam
+`node scripts/generate-standalone.mjs` (gdy jest `testy/vendorpkg`) — ta sama strona co `standalone.html`, tylko biblioteki
+z dysku (3 adresy, 8 linii różnicy w diff); po każdej zmianie w `szafki.jsx` uruchom generator.
 
 ## Kontrola otwierania skrzydeł
 
@@ -123,6 +128,56 @@ Nazwa sciany na pasku to przycisk `data-el="nazwa-sciany"` (nie `span`).
 musza go najpierw rozwinac (`label[data-el^="podzial-"] input`, jak w `ciag4`).
 [AI-INFO] `window.__audytBryl` ma teraz takze `v` (wierzcholki, zaokraglone) — do brył
 nieprostopadlosciennych (blat na lyzwe).
+[AI-INFO] Audyt GPT N241–N270 (2026-12-06, commit f86eee5 na galezi GPT): wszystkie odtworzone; suita `audytgpt20` (UI), funkcje —
+koniec `funkcje` (N246–N260). Zmiany, o ktorych test musi wiedziec:
+- HDF z palety (bialy, Sonoma, wotan) ma arkusz z katalogu Kornera 2850 × 2070 (`arkuszKatalogowy`) — rozkroj HDF i naglowek arkusza
+  w PDF / karcie Rozkroj pokazuja 2850 × 2070, nie 2800 × 2100;
+- formatki o wymiarze <= 0 znikaja z `geo.panels` (zamowienie, CSV, rozkroj) — zostaje blad w uwagach;
+- obrzeze w wycenie dzieli sie wg grubosci plyty (`Obrzeże do płyty N mm` dla > 20 mm);
+- opis podzialu blatu: „cięte na styku korpusów (…), łączone złączem do blatów, bez okleiny na łączeniu” (blat roboczy) — stary tekst
+  „ciętych … i oklejonych także na łączeniu” zostal tylko dla plyty;
+- okno „Nowy projekt” to `OknoModalne` (`data-el="okno-nowy-projekt"`, role dialog): Esc zamyka, fokus na pierwszym przycisku / polu;
+- „Podziel na dwie szafy” tworzy nowe obiekty szafek — NIE zmieniac `cab` w miejscu po `computeGeo` (bryla jest zapamietana po obiekcie).
+[AI-INFO] Audyt GPT N221–N240 (2026-12-06, commity b6360f7 i 21c3a27 na galezi GPT): wszystkie odtworzone; suita `audytgpt19`
+(UI: N221–N224, N227), funkcje — koniec `funkcje` (N222, N225–N230). Zmiany, o ktorych test musi wiedziec:
+- naglowek makiety (pole sciany, „− / +”, wysokosc, rodzaj zabudowy) dotyczy ciagu wybranego w menu „Ciąg”, nie ciagu zaznaczonej
+  szafki (`runPokaz`); paleta „Dodaj” — dalej ciag zaznaczonej;
+- „ściana niższa niż szafki” liczy blat (`szczytSciany`), napis „… z blatem (N mm)”;
+- widok „Z góry” makiety ma pod rzutem ciagow `mak-wolnostojace-gora` (wolnostojace z zakresu) — test liczacy `makieta-szafka`
+  w calym widoku zobaczy wiecej szafek; z boku / 3D / 45° napis `mak-wolne-poza-widokiem`;
+- „Formatowanie płyty” w wycenie bez pola (`cena-stala`, 51,66), pozostale ceny w `PoleCeny` (`type="text"`, przecinek dozwolony);
+- nazwa szafki na pasku zapisuje sie dopiero po Enter / wyjsciu z pola (szkic) — test wpisujacy nazwe musi nacisnac Enter;
+- „+ wzmocnienie” drugi raz stawia wzmocnienie z tylu (`fromBack: true`), trzeci — na dole; dwa identyczne — blad z `wzmusun:`;
+- plytka polka (< 110 mm) na kolkach / trojkatach — lacznik bliżej krawedzi (`odKrawedziPolki`, decyzja 2026-12-06), informacja
+  „… bliżej krawędzi: 25 mm od przedniej i 25 mm od tylnej”; blad tylko ponizej 50 mm glebokosci (N228);
+- plyta grubsza niz 20 mm — krawedzie w wierszu `obrzezeBlat` („Obrzeże ABS 43 × 2 mm — płyta 25 mm”) i `oklejanieBlat`; wiersza
+  „Obrzeże do płyty N mm” juz nie ma (N261, decyzja 2026-12-06);
+- wolnostojace pod ciagami z przodu tez w skali ciagow (`mak-wolnostojace-przod`, svg ciagow `ciag-z-przodu`) — renderuja sie dopiero
+  po zmierzeniu (efekt), test musi chwile poczekac.
+[AI-INFO] Audyt GPT N200 (drugi objaw) i N201–N217 (2026-12-05, commit 7430b59 na galezi GPT): wszystkie odtworzone i poprawione,
+suita `audytgpt18` (funkcje — koniec `funkcje`). Zmiany, o ktorych test musi wiedziec:
+- przelaczenie szafki / pomieszczenia nie wchodzi juz do historii (`setWidok`) — Cofnij po samym kliknieciu w inna szafke nie wraca
+  do poprzedniej, tylko cofa ostatnia zmiane projektu; puste pomieszczenie pokazuje okienko `pusty-pokoj` zamiast tworzyc szafke;
+- Ctrl+Z w polu tekstowym (input text / textarea) to zwykle cofanie tekstu — test, ktory chce Cofnij projektu, musi zdjac fokus
+  z pola tekstowego (pola liczbowe — jak dotad);
+- odhaczone uwagi sa w projekcie (`item.przeczytane`, `project.przeczytane`), nie w `localStorage` „szafki:przeczytane”;
+- dodatkowe formatki maja `id` (`d1`…), wyjatki pod `#dodatkowa:<id>`;
+- N218–N220 i kopia L do rogu (ta sama seria): w zestawieniach i w Info pliku Kornera przy kilku szafkach sa ilosci („A × 1, B × 3”,
+  w pliku „x”); szafki o tej samej nazwie maja w `projectParts` nazwe z pomieszczeniem albo „#n” (`etykietySzafek`) — test, ktory
+  szuka zrodla po golej nazwie w zbiorczym, musi to uwzglednic;
+- wydruk w tescie (`audytgpt18`, N214): aplikacja zdejmuje zestawienie zaraz po `window.print` — kopia `.print-only` do body,
+  `emulateMedia print`, `page.pdf`, `pdftotext -layout`.
+[AI-INFO] Audyt GPT N197–N200 (2026-12-05, commit 53475eb na galezi GPT): wszystkie odtworzone i poprawione, suita `audytgpt17`
+(funkcje — koniec `funkcje`). Wyjatki przy formatce z otworem (`cab.sloje`, `cab.edgeOverrides`) ida teraz pod stalym kluczem
+`klucz` („Dno / wieniec — z otworem”), nie pod pelna nazwa — test, ktory wpisuje wyjatek po pelnej nazwie formatki z otworem,
+dalej dziala (odczyt po nazwie zostal), ale klik w tabeli zapisuje juz pod kluczem. Dolaczanie pliku zmienia identyfikatory
+wlasnych plyt i kawalkow przy kolizji (`…-2`).
+[AI-INFO] Audyt GPT N191–N196 (2026-12-05, ta sama galaz, commit 30e4646): wszystkie odtworzone i poprawione,
+suita `audytgpt16` (N192 / N193 — `funkcje`). Zapis w przegladarce ma teraz kontrole innej karty: test, ktory
+wpisuje projekt do `localStorage` bez przeladowania, a potem cos klika, dostanie pytanie `konflikt-zapisu`
+zamiast cichego nadpisania (wczesniej autozapis nadpisywal wpis testu) — wpisuj i przeladowuj jak dotad.
+`pagehide` zapisuje czekajaca zmiane tylko, gdy w pamieci jest to, co strona ostatnio wczytala / zapisala —
+wpis testu przed `reload` zostaje.
 [AI-INFO] Audyt GPT (2026-10-16, galaz `gpt/audyt-2026-10-16`, plik `AUDYT_GPT.md`):
 B1, B2, B3 odtworzone i poprawione, U1 poprawione; U2 (waski podglad) — nie ruszane.
 
@@ -1595,3 +1650,15 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [AI-INFO] 2026-12-05: scalenie PR #45 do `main` (zgoda użytkownika: „Tak, scal do main”) — eksport Korner Go, słoje przy formatkach, „Zamówienie” w prostej, poprawka audytu; Pages wdrożone. Gałąź robocza od nowa od `main`.
 [CLAUDE-CHANGE] 2026-12-05 (użytkownik): słoje — przyciski z zakresem szafka / ciąg / pomieszczenie / projekt zapisują reguły szafki (`grainMatters`, `slojeNiew`, `slojeFronty`), nie listy nazw; ostrzeżenia o kierunku frontów (szafka: fronty między sobą, boki vs fronty; ciąg: fronty szafek) z przyciskami. Korner: uwaga o wycięciach / otworach, lista szafek w Info1 + Info3–5. Testy: `sloje` (26), `korner`, `funkcje`.
 [AI-INFO] 2026-12-05 pełny przebieg `pelny1205`: 181 suit, 6229 OK; jedyny błąd `wyglstd` (ten sam co `wygl` 12-04 — osobny plik testu) poprawiony, przechodzi szybko i wolno; `losowe` 66 / 0; audyt projektu v56 84 / 0 w obu wersjach. Uwaga: suita z sufiksem `std` bywa osobnym plikiem — przy poprawce testu szukać jego kopii (`grep` po treści).
+[AI-INFO] 2026-12-05: scalenie PR #46 do `main` (zgoda użytkownika: „działamy testy audyty sprawdzanie błędów i scalamy do main”) — słoje z zakresem i ostrzeżeniami, Korner: wycięcia, Info szafek, `wyglstd`. Gałąź robocza od nowa od `main`.
+[AI-INFO] 2026-12-07: przegląd techniczny GPT (`PRZEGLAD_TECHNICZNY_GPT.md`, gałąź `gpt/audyt-2026-10-16`) — ocena i stan.
+  - Pkt 1 (dane): walidacja pliku (N287 `bladPlikuProjektu`), `active` w zakresie (`loadProject`), dwie karty (N194), F5 (N191) i status zapisu już były; dorobione — zapis nie do wczytania idzie do kopii `szafki:projekt-uszkodzony` + żółta ramka (test `zapis-uszkodzony`).
+  - Pkt 1 (bramka testów przed Pages) i pkt 3 (prekompilacja JSX w `standalone.html`) — do decyzji użytkownika. Pomiar 2026-12-07 (lokalnie, pliki na miejscu, 3 próby): start 2,83–3,24 s → 0,42–0,49 s; wariant pomiarowy w scratchpadzie (`prekomp.mjs`: Babel z `testy/vendorpkg`, React 18.3.1 production, Tailwind CDN bez zmian). Przy wdrożeniu: `generate-standalone.mjs` potrzebuje `@babel/standalone` (workflow `promote-claude-changes.yml` robi tylko `npm install` z `package.json`), sed w budowaniu `standalone-local.html` na adresy produkcyjne, pełny przebieg STD.
+  - Pkt 2–4 (jeden model formatki z pochodzeniem, wspólny model wyceny w groszach, reducer poleceń zamiast historii w aktualizatorze, podział pliku, Web Worker dla rozkroju) — bez osobnego wdrożenia; robić przy okazji poprawek w danym obszarze, po pomiarach (GPT sam pisze „nie przepisywać aplikacji”).
+[CLAUDE-CHANGE] 2026-12-07 (użytkownik: „Tak, zrób” — szybszy start strony roboczej; „Nie, jak teraz” — bez bramki testów na GitHubie):
+  `scripts/generate-standalone.mjs` kompiluje JSX przy budowaniu (`@babel/standalone` z `node_modules` repo — `devDependencies` w `package.json`
+  dla workflow „Promote” — albo z `testy/vendorpkg`), React 18.3.1 produkcyjny z unpkg, Tailwind z CDN jak dotąd; brak Babela w przeglądarce.
+  Kod w IIFE `(function (React, ReactDOM) {…})(window.React, window.ReactDOM)` z try/catch → ta sama strona błędu co dawniej (sprawdzone: bez Reacta
+  „Nie udało się uruchomić podglądu”). Generator pisze też `testy/standalone-local.html`. `standalone.html` nie zawiera już źródła — źródło tylko `szafki.jsx`
+  (Pages publikuje go obok). Pomiar: start 2,8–3,2 s → 0,4–0,5 s lokalnie.
+[AI-TODO] 2026-12-07 (użytkownik: „przekładamy na później”): pomiar, ile suit naraz w `pelny.sh` (dziś `xargs -P 5`, 4 rdzenie, obciążenie ~7). GPT u siebie: 12 naraz o ~33% szybciej niż wcześniej, 15 bez zysku. Skrypt gotowy w scratchpadzie (`mierzP.sh`: 30 suit, kolejno 5 8 12 12 8 5 — czas i liczba błędów); po wyniku ustawić `-P` (najlepiej zmienną, np. `PW_RAZEM`) i sprawdzić fałszywe alarmy w powtórce wolno.

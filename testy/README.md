@@ -37,14 +37,13 @@ powstaje inną drogą niż artefakt testowy.
 node scripts/generate-standalone.mjs    # z katalogu głównego repo
 ```
 
-Potem podmienia się w nim cztery adresy CDN na lokalne pliki, zapisuje jako
-`standalone-local.html`, podaje na porcie 5199 i uruchamia suity z `STD=1`.
-Poprawny build różni się od `standalone.html` **dokładnie ośmioma liniami** —
-to te cztery tagi `<script>` razy dwa.
+Generator kompiluje JSX już przy budowaniu (w przeglądarce nie ma Babela) i, gdy jest `vendorpkg`,
+zapisuje też `standalone-local.html` — tę samą stronę z bibliotekami z dysku. Podaje się ją na porcie
+5199 i uruchamia suity z `STD=1`. Różnica z `standalone.html` to **dokładnie osiem linii** —
+trzy tagi `<script>` (Tailwind, React, ReactDOM) razy dwa.
 
-Lokalne odpowiedniki tych czterech plików leżą w `vendorpkg/node_modules`
-(`react/umd/react.development.js`, `react-dom/umd/react-dom.development.js`,
-`@babel/standalone/babel.min.js`, `@tailwindcss/browser/dist/index.global.js`).
+Lokalne biblioteki: `cdn/tailwind.js` (kopia `@tailwindcss/browser/dist/index.global.js`)
+i wprost z `vendorpkg/node_modules`: `react/umd/react.production.min.js`, `react-dom/umd/react-dom.production.min.js`.
 
 ## Suity narożnika
 

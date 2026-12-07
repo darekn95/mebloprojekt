@@ -1,0 +1,225 @@
+{
+  "wersja": 2,
+  "name": "Kuchnia / test:1",
+  "prices": {},
+  "plyty": [],
+  "resztki": [],
+  "rooms": [
+    {
+      "id": "p1",
+      "name": "Pomieszczenie 1"
+    }
+  ],
+  "items": [
+    {
+      "cab": {
+        "version": 6,
+        "name": "Szafka 1",
+        "W": 600,
+        "H": 720,
+        "D": 550,
+        "bottomMode": "between",
+        "topMode": "between",
+        "depthIncludesBack": false,
+        "depthIncludesFront": false,
+        "back": "hdf",
+        "backPos": "inside",
+        "backBoardMat": "shelf",
+        "backGroove": {
+          "on": false,
+          "offset": 3,
+          "depth": 16,
+          "play": 1,
+          "wreg": true
+        },
+        "frontMode": "overlay",
+        "gaps": {
+          "edge": 2,
+          "between": 2,
+          "top": 3,
+          "bottom": 3,
+          "inset": 2,
+          "divOverlay": 7,
+          "overBottom": 15,
+          "overTop": 15,
+          "underRail": 5
+        },
+        "maxGap": 5,
+        "handleOut": 20,
+        "shelfExtraSetback": 0,
+        "levels": [
+          {
+            "h": null,
+            "cols": [
+              {
+                "w": null,
+                "kind": "doors",
+                "doors": 2,
+                "shelfTargets": [
+                  null,
+                  null
+                ],
+                "nl": null,
+                "drawers": [],
+                "doorWidths": [],
+                "mirrors": [],
+                "handles": [],
+                "hinges": [],
+                "rails": [],
+                "backMode": "inherit",
+                "fix": {
+                  "side": "none",
+                  "w": 60,
+                  "mode": "overlay",
+                  "support": false,
+                  "supportDepth": 100
+                },
+                "blendaMode": "overlay",
+                "drawerMode": "inherit",
+                "hinge": "auto"
+              }
+            ]
+          }
+        ],
+        "plinth": {
+          "on": false,
+          "height": 100,
+          "mode": "under",
+          "setback": 0
+        },
+        "top": {
+          "mode": "wieniec",
+          "widthMode": "outside",
+          "overL": 0,
+          "overR": 0,
+          "overFront": 0,
+          "overBack": 0
+        },
+        "topFiller": {
+          "on": false,
+          "height": 100
+        },
+        "extraParts": [],
+        "note": "",
+        "frontSameAsBoard": true,
+        "shelfSameAsBoard": true,
+        "openAngle": 90,
+        "hinge": "auto",
+        "legs": {
+          "on": true,
+          "height": 100,
+          "color": "#3f3f46",
+          "shape": "box",
+          "count": null
+        },
+        "corner": {
+          "on": false,
+          "arm": 600,
+          "doors": "wsporniki",
+          "bracket": "krotsze",
+          "post": {
+            "on": true,
+            "w": 150
+          },
+          "side": "auto",
+          "backBoard": false,
+          "bracketW": null,
+          "railW": {
+            "przod": null,
+            "tyl": null
+          }
+        },
+        "shelfMount": "pins",
+        "shelfPin": {
+          "dFront": 50,
+          "dBack": 50
+        },
+        "pinDatum": "panel",
+        "hangers": "auto",
+        "hangerMode": "haczyki",
+        "grainMatters": false,
+        "sloje": {},
+        "slojeNiew": false,
+        "slojeFronty": null,
+        "texture": false,
+        "textureDir": "v",
+        "realColors": false,
+        "cutout": {
+          "on": false,
+          "w": 100,
+          "d": 100,
+          "fullHeight": true,
+          "levelIndex": 0,
+          "mask": true,
+          "maskType": "auto",
+          "maskFront": "over"
+        },
+        "cutoutR": {
+          "on": false,
+          "w": 100,
+          "d": 100,
+          "fullHeight": true,
+          "levelIndex": 0,
+          "mask": true,
+          "maskType": "auto",
+          "maskFront": "over"
+        },
+        "obstacles": [],
+        "obstacle": {
+          "on": false,
+          "w": 80,
+          "d": 80,
+          "h": 0,
+          "side": "right",
+          "fromSide": 0,
+          "fromBack": 0,
+          "fromBottom": 0,
+          "fullHeight": true,
+          "mask": false,
+          "maskType": "auto",
+          "maskFront": "over"
+        },
+        "edgeOverrides": {}
+      },
+      "mat": {
+        "board": {
+          "name": "Płyta",
+          "thickness": 18,
+          "color": "#d8c3a0"
+        },
+        "front": {
+          "name": "Płyta",
+          "thickness": 18,
+          "color": "#c2a880"
+        },
+        "shelf": {
+          "name": "Płyta",
+          "thickness": 18,
+          "color": "#d0bb96"
+        },
+        "back": {
+          "name": "HDF",
+          "thickness": 3,
+          "color": "#d8c3a0"
+        },
+        "mirror": {
+          "name": "Lustro",
+          "thickness": 4,
+          "color": "#c3d0d6"
+        },
+        "worktop": {
+          "name": "Blat roboczy",
+          "thickness": 38,
+          "color": "#8d7b68",
+          "depth": 600
+        }
+      },
+      "runId": null,
+      "roomId": "p1",
+      "offset": 0,
+      "wallGap": null
+    }
+  ],
+  "runs": [],
+  "active": 0
+}

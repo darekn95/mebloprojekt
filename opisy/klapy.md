@@ -43,7 +43,7 @@ wybranych drzwiach.
 
 - **Kierunek**: do góry / w dół.
 - **Kąt** (do góry): 75°, 90° albo 100°.
-- **Liczba zawiasów**: 2–4.
+- **Liczba zawiasów**: 2–4. Auto: tyle, ile trzeba na szerokość (`zawiasowWystarczy`), ale klapa szersza niż 900 mm ma co najmniej 3 (audyt GPT N285: klapa 960 dostawała 2).
 - **Podnośniki / amortyzatory**: auto / 1 / 2.
 - **Siła**: lista sił z karty producenta. Przy każdej jest udźwig przy tej klapie i znacznik „za słaby”.
 - **Strona jednego podnośnika**: lewy / prawy.
@@ -55,7 +55,8 @@ wybranych drzwiach.
 - **Zawiasy**:
   - wpisano mniej niż 2 albo więcej niż 4 — błąd z „Ustaw N zawiasy”;
   - 3 lub 4 przy odstępie poniżej 600 mm — ostrzeżenie „za dużo zawiasów” z przyciskiem;
-  - nie ma w czym zawiesić zawiasów (do góry: brak wieńca / płaskiego wzmocnienia nad klapą; w dół: brak dna) — błąd; przy klapie do góry z przyciskiem „Dodaj parę wzmocnień pod blat”.
+  - klapa do góry: bok płytszy niż środek płytki podnośnika (25 mm od przodu) + 15 mm — błąd „płytka podnośnika … potrzeba co najmniej N mm” (N284);
+  - nie ma w czym zawiesić zawiasów (do góry: brak wieńca / płaskiego wzmocnienia **przy licu** nad klapą — płaskie tylko z tyłu nie trzyma prowadników, N283; w dół: brak dna) — błąd; przy klapie do góry z przyciskiem „Dodaj parę wzmocnień pod blat”.
 - **Siła**:
   - dobrana z tabeli albo wybrana z listy (nie słabsza) — bez uwagi; siła, wymiar i waga klapy są w Produktach (podpowiedź „klapa … — 1 × podnośnik 150 N (tabela …)” usunięta, użytkownik 2026-10-26: zbędna);
   - wybrana słabsza niż z tabeli — ostrzeżenie z „Zwiększ siłę do N N” i (przy jednym) „Dołóż drugi — 2 × N N”; w poziomie kolumny oba zapisują jawne auto (`silaN: null`) — bez pola klapa dziedziczy ręczną siłę kolumny (audyt GPT N106);
@@ -72,7 +73,12 @@ wybranych drzwiach.
 
 ## Plan wierceń
 
-- **Zawiasy klapy**: puszka ⌀35 w klapie, prowadnik na płycie nad klapą (do góry) albo pod nią (w dół).
+- **Zawiasy klapy**: puszka ⌀35 w klapie, prowadnik na płycie nad klapą (do góry) albo pod nią (w dół). Rozstaw jak zawiasy drzwi
+  (`hingePositions`): 100 mm od krawędzi, na klapie węższej niż ok. 255 mm — na całej szerokości (oś 27,5 mm od krawędzi); klapa za
+  wąska na tyle zawiasów (osie bliżej niż 55 mm albo poza płytą) — błąd „klapa N mm jest za wąska na 2 zawiasy” (audyt GPT N249).
+- **Podnośnik po stronie bez płyty**: przy usuniętej przegrodzie (`noDiv`, przelot) po tej stronie nie ma do czego przykręcić płytki —
+  jeden podnośnik liczy się po drugiej stronie (ostrzeżenie z przyciskiem zapisania tej strony), dwa — jeden mocniejszy; z obu stron
+  bez płyty — błąd (audyt GPT N250; wcześniej tylko narożnik L, N187).
 - **Podnośnik PD-G00** — płytka na boku (albo przegrodzie / wsporniku):
   - wysokość: H mm pod spodem płyty z zawiasami; H zależy od kąta i nałożenia frontu, np. nakładane 90° → 234, wpuszczane 90° → 250;
   - 25 mm od przedniej krawędzi boku, przy wpuszczanych + grubość frontu.

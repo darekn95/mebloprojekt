@@ -44,7 +44,10 @@ Wybór pamięta przeglądarka; nowy użytkownik zaczyna w trybie technicznym.
   - **przybliżanie** (użytkownik 2026-11-09: „powiększ jako domyślny … jak w technicznym większe powiększenie,
     dopasowanie i pełny ekran”): „Powiększ” (przełącznik, **domyślnie włączony**) — widok z przodu na wysokość okna,
     przewijany w bok i w dół; „− 100 % +” — dalsze kroki jak w trybie technicznym (do 400 %), Ctrl + kółko nad
-    rysunkiem przybliża w miejscu kursora; „Dopasuj” — cały rysunek w oknie (bez „Powiększ”, 100 %); „Pełny ekran” —
+    rysunkiem przybliża w miejscu kursora; „Dopasuj” — cały rysunek w oknie (bez „Powiększ”, 100 %) — razem z widokiem z góry,
+    napisami wymiarów i podpisami: po narysowaniu program mierzy, ile wystaje poza okno, i zmniejsza skalę, aż się zmieści
+    (`dopKor`; audyt GPT N196 — przy 1440 × 950 dół wypadał 258 px pod oknem, bo widok z góry liczył się na stałe jako 900 mm);
+    „Pełny ekran” —
     rysunek na całe okno, Esc zamyka. Pamięta przeglądarka (`mp-mak-zoom`).
     Przybliżanie działa w każdym widoku, także „Tylko zaznaczona szafka”.
   - szafka wolnostojąca z cokołem pod korpusem — cokół narysowany pod nią (zasłania nóżki za nim); drążek
@@ -325,13 +328,23 @@ Kafelki można przeciągnąć na rysunek albo kliknąć.
 
 ## Co ustawiasz ręcznie
 - Pomieszczenie, ciąg, szafka i widok — przyciski z rozwijaną listą. Na liście pomieszczeń „+ nowe pomieszczenie” (2026-11-22) — dodaje je i do niego przechodzi.
+- Przejście do innego pomieszczenia albo szafki to zmiana widoku, nie projektu — bez wpisu w historii, więc „Ponów” po „Cofnij” zostaje
+  (audyt GPT N201). Pomieszczenie bez szafek (np. po przeniesieniu ostatniej) — okienko „„…” jest puste”: „+ Dodaj szafkę”, „Usuń to
+  pomieszczenie”, „Zostań tutaj”; samo kliknięcie nic nie dodaje do zamówienia (audyt GPT N217; wcześniej dochodziła szafka 600 × 720).
+- Ctrl+Z w polu tekstowym (nazwa pomieszczenia, szafki, formatki) cofa tekst, nie projekt; pole nazwy pomieszczenia zmienia nazwę
+  pomieszczenia, w którym je otwarto (audyt GPT N202). W polach liczbowych Ctrl+Z — jak dotąd Cofnij projektu.
 - Kafelek **„Płyty i kolory”** (makieta szczegółowa, 2026-11-22; kolory zostają też w zakładce Szafka): palety korpusu / frontów / półek zaznaczonej szafki z „cały ciąg”, „jak w tej szafce — w całym pomieszczeniu” (korpus, fronty, półki), kolor cokołu i kolor maskownic przy tej szafce (zaznaczona maskownica — jej kolor); płyty z listy i dekory — „Wszystkie opcje” (karta Płyty).
 - Zaznaczona maskownica w zakładce Wzmocnienia: jej kolor i głębokość (pozycje bez korpusu — bez wzmocnień).
 - Zoom: „−” / „+” w krokach 25–400 % (`MAK_ZOOM`; od 2026-11-22 także poniżej 100 % — rysunek mniejszy niż okno), Ctrl + kółko, „Dopasuj”.
 - **Nowy projekt — „Co projektujesz?”** (2026-11-22, #44; przycisk „Nowy projekt”): kuchnia / szafa w zabudowie / pokój / pusta szafka, pola szerokości i wysokości ściany (`start-szer`, `start-wys`). Projekt ma od razu ciąg tego rodzaju (`zabudowa`, blat tylko w kuchni) ze ścianą i sufitem i pierwszą szafkę ze wzoru palety (kuchnia — „Dolna, 2 drzwi”; szafa — „Szafa do zabudowy” na całą ścianę, przy znanym suficie do sufitu, przy ścianie szerszej niż 2761 mm od razu dwie szafy; pokój — „Szafa” 800 × 2000), potem makieta („prosta”, gdy był Techniczny). „Pusta szafka” — jak dotąd, tryb Techniczny (`projektStartowy`, `START_RODZAJE`). Przy pierwszym uruchomieniu okno się nie pokazuje.
 - **Wzór z palety bez ostrzeżeń** (2026-11-22, `wzorBezUwag` przy dodaniu z `opcje.zmien`): półki przesunięte poza strefy zawiasów (zawias w swoim miejscu ± 27,5 + 30 mm luzu; światła w `shelfTargets`, ostatnie auto, każde co najmniej 120 mm) i luz frontów szuflad z przycisku `fixgap` (równe fronty).
 - Zoom działa też w widokach z boku, z góry, 3D i 45° (użytkownik 2026-11-22: „w 45 i 3d oddalanie poniżej 100% nie działa”): rysunek ma szerokość okna razy zoom (`mak-widok-zoom`); powyżej 100% bez limitu wysokości 3D.
-- „Wczytaj plik” (pasek u góry) przy projekcie z szafkami pyta: dodać jako nowe pomieszczenie czy zastąpić cały projekt (`importOferta`, `dolaczJakoPomieszczenia`). Ciąg domyślnie: ciąg
+- „Wczytaj plik” (pasek u góry) przy projekcie z szafkami pyta: dodać jako nowe pomieszczenie czy zastąpić cały projekt (`importOferta`, `dolaczJakoPomieszczenia`). Dołączenie zachowuje cennik obecnego projektu, a zastąpienie wczytuje cennik z pliku. Podgląd uprzedza o różniących się jawnych cenach z karty Wycena; to liczba wpisów, nie przeliczenie kosztu (N378).
+  Przy dołączaniu (audyt GPT N197–N199, 2026-12-05): nazwa pomieszczenia zajęta — kolejny wolny numer „(2)”, „(3)”…; własna płyta z pliku
+  o tych samych danych (nazwa, kolor, grubość, arkusz) i bez sprzecznego kodu Kornera to ta sama płyta co w projekcie (cena zostaje z projektu),
+  inna pod tym samym identyfikatorem albo nazwą — osobna płyta z nową nazwą („… (2)”), a szafki z pliku, ich kody Kornera i kawałki idą za nią;
+  własny kawałek już obecny w projekcie nie dochodzi drugi raz, inny pod zajętym identyfikatorem dostaje nowy. Co rozdzielono albo pominięto —
+  ramka „Uwaga” obok paska (`import-uwagi`, „OK” zamyka). Ciąg domyślnie: ciąg
   zaznaczonej szafki z piętrem nad nim (cały pokój na raz jest za drobny do chwytania półek);
   „Wszystkie ciągi” — cały pokój i szafki wolnostojące; „Tylko zaznaczona szafka” — duży rysunek
   jednej szafki do przeciągania półek i szuflad.
@@ -447,7 +460,11 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   Wcześniej drugi sprzęt zastępował pierwszy.
 - **Szuflady**: „usuń szuflady” (`mak-szuflady-usun`) — kolumna / poziom wraca do jednych drzwi.
 - **Ściana**: wysokość (`run.ceiling`, pole `mak-sciana-wys` nad rysunkiem i w zakładce Ciąg); bez niej tło ściany
-  kończy się 300 mm nad szafkami; niższa niż szafki — ostrzeżenie i „wyrównaj do szafek” (`mak-sciana-wyrownaj`).
+  kończy się 300 mm nad szafkami; niższa niż szafki — ostrzeżenie i „wyrównaj do szafek” (`mak-sciana-wyrownaj`). Najwyższy punkt
+  liczy `szczytSciany`: szafki dolne z nóżkami / cokołem, **blat roboczy na nich** („ściana niższa niż szafki z blatem (858 mm)” —
+  720 + 100 + 38; audyt GPT N222) i szafki górne tej ściany.
+  Nagłówek nad rysunkiem (nazwa, „− / +” ściany, wysokość, rodzaj zabudowy) dotyczy ciągu **wybranego w menu „Ciąg”**, a przy
+  „Ciąg zaznaczonej szafki” — ciągu tej szafki (audyt GPT N221: przy wybranej B „+” zmieniał A). Paleta „Dodaj” — ciąg zaznaczonej szafki.
   Za krótka ściana: „wydłuż do N” w zakładce Ciąg i przycisk przy uwadze (`wallw:<mm>:<ciąg>`).
 - **Kolory płyt włączone** = prawdziwe kolory płyt (`realColors` w `projRys`). Karta Drzwi — grupy w osobnych wierszach.
   Nazwy szafek pod blatem na froncie. Napis „W × H” przy uchwytach tylko bez wymiarów na rysunku.
@@ -608,6 +625,15 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
     wymiary zaznaczonego wycięcia; „Fronty” znikają, jest **„Blat”** — blat zasłania szafki od góry, widać podział na kawałki
     („blat 1: N”, linia styku — `kawalkiBlatu`), zaznaczona szafka (obrys i znaczki) nad blatem; wyłączony — przezroczysty.
     Z boku, 45° i 3D — podgląd (zaznaczanie z boku i w 45°).
+    Szafki wolnostojące z zakresu („Wszystkie ciągi”, zaznaczona wolnostojąca) — z góry pod rzutem ciągów, w jego skali (mierzonej
+    z narysowanego rzutu, `MakWolneWSkali`), z nazwą na rzucie (`nazwa-z-gory`); z przodu tak samo — w skali widoku ciągów
+    (`ciag-z-przodu`), nie na całą szerokość okna; w pokoju bez ciągów — wszystkie wolnostojące, nie sama zaznaczona. Z boku, 45° i 3D ich
+    nie ma — pod rysunkiem napis „Szafki wolnostojące (N) nie są na tym rysunku” (`mak-wolne-poza-widokiem`; audyt GPT N223).
+    Wymiary z góry i z boku idą za listą „Wymiary” (przy „żadne” — bez wymiarów, N241); „Ciąg górny” i „Ciąg dolny” wyłączone —
+    rysunek pusty z napisem, bez zastępczego rzutu zaznaczonej szafki (N242); „Wyposażenie” wyłączone — także w 3D pojedynczej szafki (N243).
+    Rysunek szafki wolnostojącej obejmuje nawisy blatu z płyty (z boków, z przodu i z tyłu; N244). Przeciąganie przerwane przez
+    przeglądarkę (dotyk przejęty na przewijanie — `pointercancel`) działa jak Esc: podgląd znika, nic się nie zapisuje (N245).
+    Z boku przy kilku ciągach wymiar „z frontem” każdego ciągu z jego szafek (dwa ciągi o tym samym profilu dawały „-Infinity”, N224).
     Widok „Z boku” pojedynczej szafki wiszącej (górna, biurko, RTV) — **podłoga i wymiar „N od podłogi”** (2026-11-24; `SideView` `odPodlogi` z `makOdPodlogi`, `data-el="podloga-bok"`); odstęp dłuższy niż 220 mm rysowany z przerwą (zygzak), ściana do podłogi. To samo w technicznym.
   - **Nazwa zaznaczonej szafki** przy wymiarach wzmocnień (szczegółowa, otwarte) — pod wzmocnieniami u góry (była chowana;
     zgłoszenie: „czemu szafka 1 c2 nie jest opisana?”).
@@ -621,6 +647,8 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
 - **Klik w widokach podglądu** (2026-11-12: „na widoku 45 stopni nie da się zaznaczyć szafki”, „klikalność szafek poza 3D”):
   z boku, z góry i 45° klik w szafkę ją zaznacza (45° — obrys bryły na zielono, każda ściana bryły ma numer szafki;
   z boku — profil wspólny dla kilku szafek: kolejny klik zaznacza następną), klik obok nie zdejmuje zaznaczenia;
+  podpisy profili z boku leżą nad profilami, a podpis, który nachodziłby na inny, schodzi linię niżej (`podpisyBoku`; audyt GPT N195
+  — szafki tej samej wysokości o różnej głębokości pisały nazwy w jednej linii); klik w podpis zaznacza jego szafkę; tak samo w technicznym (bez zaznaczania);
   w 3D (obracanym) — bez zaznaczania. W widokach podglądu nie ma przeciągania (zmiany — w widoku „Z przodu”).
 - **Wyposażenie we wszystkich widokach**: 45° i 3D — płyta (ciemne szkło, pola grzewcze jako kwadraty, kaseta pod blatem),
   zlew (rant, komory, bateria), sprzęt na blacie, sprzęt w słupku; z boku — sprzęt w słupku (bryła i front), szkło płyty i

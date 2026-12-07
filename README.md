@@ -41,7 +41,7 @@ http://localhost:5173/preview.html
 
 Po włączeniu GitHub Pages ze źródłem `GitHub Actions`, workflow `Deploy Web Preview` publikuje podgląd automatycznie po zmianach na `main`/`master` albo ręcznie z zakładki Actions. Strona główna Pages używa `standalone.html` jako `index.html`, więc link GitHub Pages otwiera aplikację od razu.
 
-Jeśli nie chcesz używać Pages, możesz też pobrać `standalone.html` z repozytorium i otworzyć go dwuklikiem w przeglądarce. Plik zawiera kod aplikacji w środku, więc nie potrzebuje `localhost`; wymaga tylko internetu do pobrania React, Babel i Tailwind z CDN.
+Jeśli nie chcesz używać Pages, możesz też pobrać `standalone.html` z repozytorium i otworzyć go dwuklikiem w przeglądarce. Plik zawiera kod aplikacji w środku, więc nie potrzebuje `localhost`; wymaga tylko internetu do pobrania React i Tailwind z CDN. Kod jest już skompilowany, więc strona otwiera się w ułamku sekundy.
 
 
 ## Budowanie

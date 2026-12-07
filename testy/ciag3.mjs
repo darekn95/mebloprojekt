@@ -102,8 +102,8 @@ ok('podaje długość 4000 mm', !!dziel && /4000 mm/.test(dziel.txt), dziel && d
 ok('podaje maksimum formatki', !!dziel && /2761/.test(dziel.txt), dziel && dziel.txt);
 // podzial idzie na styku korpusow, a nie po rownej dlugosci: 5 x 800 tnie na 2400
 ok('mówi o 2 częściach po 2400 i 1600 mm', !!dziel && /2 części po 2400 i 1600 mm/.test(dziel.txt), dziel && dziel.txt);
-ok('cięcie na styku korpusów', !!dziel && /ciętych na styku korpusów \(2400 mm od lewej\)/.test(dziel.txt), dziel && dziel.txt);
-ok('mówi o oklejeniu na łączeniu', !!dziel && /oklejonych także na łączeniu/.test(dziel.txt), dziel && dziel.txt);
+ok('cięcie na styku korpusów', !!dziel && /cięte na styku korpusów \(2400 mm od lewej\)/.test(dziel.txt), dziel && dziel.txt);
+ok('mówi o oklejeniu na łączeniu', !!dziel && /oklejone także na łączeniu/.test(dziel.txt), dziel && dziel.txt);
 pf = await cutRows(/Formatki całego projektu/);
 const dzielRow = pf.find((r) => /^Cokół ciągu/.test(r));
 console.log('     ' + dzielRow);

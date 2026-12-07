@@ -85,7 +85,8 @@ if (snap) {
   console.log('  wiersz "Razem":', snap.lastRow);
   ok('wiersz Razem trzyma się kolumn', /Razem/.test(snap.lastRow || ''), snap.lastRow);
   const body = (snap.cells || []).slice(0, -1);
-  ok('każdy wiersz ma 7 komórek', body.length > 0 && body.every(n => n === 7), JSON.stringify([...new Set(body)]));
+  // 8 kolumn: od audytu GPT N218 (2026-12-05) także „Słoje”
+  ok('każdy wiersz ma 8 komórek (z kolumną Słoje)', body.length > 0 && body.every(n => n === 8), JSON.stringify([...new Set(body)]));
 }
 
 console.log('\nBLEDY:', errors.length ? errors.join('\n') : '(brak)');
