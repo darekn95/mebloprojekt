@@ -29692,12 +29692,20 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
            górnej półki — jest tylko ile od dołu, a nie ile od góry”, „usunięcie konkretnej półki”): swiatlo pod nia i nad
            nia — wpisane jedno, drugie to reszta; „Usuń tę półkę” laczy oba swiatla. */
         const { idx, li, j, k } = swiatloPolki;
+        const it = project.items[idx], geo = geoRysunku.current[idx], lv = geo && makLv(geo, li);
+        const o = lv?.cols.find((q) => q.j === j)?.openings || [];
+        const suma = o[k] && o[k + 1] ? o[k].h + o[k + 1].h : 0;
+        const max = Math.floor(suma - MAK_MIN);
+        const zakres = max >= MAK_MIN ? `${MAK_MIN}–${max} mm` : null;
         const zapisz = (v, nad) => {
-          const it = project.items[idx], geo = geoRysunku.current[idx];
-          if (!it || !geo || !(v > 0)) { setSwiatloPolki(null); return; }
-          const sw = nad ? swiatloPolki.h + swiatloPolki.hNad - v : v;
-          const w = sw > 0 ? makWylicz(it.cab, geo, { u: "polka", li, j, k, sw }, null) : null;
-          if (w && w.zmien) zmien(idx, w.zmien);
+          const sw = nad ? Math.round(suma) - v : v;
+          const dalobySie = it && geo && zakres && Number.isFinite(v) && v >= MAK_MIN && v <= max;
+          const w = dalobySie ? makWylicz(it.cab, geo, { u: "polka", li, j, k, sw }, null) : null;
+          if (!w?.zmien || w.wartosc !== sw) {
+            setSwiatloPolki({ ...swiatloPolki, blad: zakres ? `Wpisz światło w zakresie ${zakres}.` : "Za mało miejsca na wymagane światło pod i nad półką." });
+            return;
+          }
+          zmien(idx, w.zmien);
           setSwiatloPolki(null);
         };
         const usunPolke = () => {
@@ -29711,6 +29719,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           setSwiatloPolki(null);
         };
         const pole = (el, v, nad) => <input type="number" step="10" autoFocus={!nad} defaultValue={v} data-el={el}
+          min={zakres ? MAK_MIN : undefined} max={zakres ? max : undefined}
+          onChange={() => { if (swiatloPolki.blad) setSwiatloPolki({ ...swiatloPolki, blad: null }); }}
           onKeyDown={(e) => { if (e.key === "Enter") zapisz(Math.round(Number(e.currentTarget.value)), nad); }}
           className="w-20 rounded border border-stone-300 px-1.5 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />;
         const ok = (e) => {
@@ -29721,7 +29731,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         };
         return (
           <div role="dialog" aria-label={`Półka ${k + 1}`} data-el="mak-swiatlo" className="fixed z-50 w-64 rounded-lg border border-stone-200 bg-white p-2 shadow-xl"
-            style={{ left: Math.max(8, Math.min(swiatloPolki.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 270)), top: Math.max(8, Math.min(swiatloPolki.y + 10, oknoH - 170)) }}>
+            style={{ left: Math.max(8, Math.min(swiatloPolki.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 270)), top: Math.max(8, Math.min(swiatloPolki.y + 10, oknoH - 210)) }}>
             <b className="block text-[12px] text-stone-900">Półka {k + 1}</b>
             <span className="block text-[11px] text-stone-500">Wpisz jedno światło — drugie przejmie resztę.</span>
             <div className="mt-1.5 grid grid-cols-[1fr_auto_auto] items-center gap-x-1.5 gap-y-1 text-[11px] text-stone-600">
@@ -29730,6 +29740,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               </>}
               <span>pod nią {k === 0 ? "(od dna)" : "(od półki niżej)"}</span>{pole("mak-swiatlo-pole", swiatloPolki.h, false)}<span>mm</span>
             </div>
+            {zakres && <p className="mt-1 text-[11px] text-stone-600">Dopuszczalne światło: {zakres}.</p>}
+            {swiatloPolki.blad && <p role="alert" className="mt-1 text-[11px] text-red-800">{swiatloPolki.blad}</p>}
             <div className="mt-1.5 flex items-center gap-1.5">
               <button data-el="mak-polka-usun" onClick={usunPolke}
                 className="rounded border border-stone-300 px-2 py-0.5 text-[11px] text-stone-700 hover:border-red-400 hover:text-red-700">Usuń tę półkę</button>
