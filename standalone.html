@@ -31139,6 +31139,7 @@ export default function App() {
   const zapisCzeka = useRef(null);
   const zapisZInnej = useRef(null);         // projekt wczytany z innej karty — nie zapisujemy go z powrotem
   const [konfliktZapisu, setKonfliktZapisu] = useState(null);   // { value } — wersja zapisana w innej karcie
+  const [zapisUszkodzony, setZapisUszkodzony] = useState(null); // tekst zapisu, ktorego nie dalo sie wczytac (kopia pod KLUCZ_USZKODZONEGO)
   const godzina = () => new Date().toLocaleTimeString("pl-PL");
   const zapiszTeraz = useCallback(async (mimoInnej = false) => {
     const json = zapisCzeka.current;
@@ -31205,6 +31206,8 @@ export default function App() {
         /* brak zapisu albo zapis nie do wczytania */
       }
       if (!wczytany && surowy) {
+        // pasek zostaje do zamkniecia — komunikat obok nazwy po 800 ms zastepuje „zapisano …”
+        setZapisUszkodzony(surowy);
         try {
           await projectStore.set(KLUCZ_USZKODZONEGO, surowy);
           setSaved("nie udało się wczytać zapisanego projektu — stary zapis zachowany jako kopia („" + KLUCZ_USZKODZONEGO + "”)");
@@ -34654,8 +34657,18 @@ export default function App() {
           <span role="status" aria-atomic="true" className={saved === statusPliku?.tekst ? "font-mono text-xs text-stone-400" : "sr-only"}>
             {statusPliku && saved === statusPliku.tekst && <span key={statusPliku.numer}>{statusPliku.tekst}</span>}
           </span>
+          {zapisUszkodzony && (
+            <span data-el="zapis-uszkodzony" role="alert" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+              ⚠ Zapisanego projektu nie dało się wczytać — zaczynasz od nowego. Stary zapis jest zachowany jako kopia.
+              <button data-el="zapis-uszkodzony-pokaz" onClick={() => setTransfer({ mode: "export", text: zapisUszkodzony })}
+                title="Tekst starego zapisu do skopiowania — można go poprawić albo wysłać do sprawdzenia"
+                className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Pokaż tekst starego zapisu</button>
+              <button data-el="zapis-uszkodzony-zamknij" onClick={() => setZapisUszkodzony(null)} aria-label="Zamknij informację o uszkodzonym zapisie"
+                className="rounded px-1 text-amber-900 hover:bg-amber-100">×</button>
+            </span>
+          )}
           {konfliktZapisu && (
-            <span data-el="konflikt-zapisu" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+            <span data-el="konflikt-zapisu"className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
               ⚠ Projekt zmieniono w innej karcie przeglądarki — ostatnie zmiany z tej karty nie są zapisane.
               <button data-el="konflikt-wczytaj" onClick={() => wczytajZInnejKarty(konfliktZapisu.value)}
                 title="Twoje zmiany z tej karty wróci przycisk Cofnij"
