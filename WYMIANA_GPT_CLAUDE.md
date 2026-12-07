@@ -6,6 +6,37 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-07 (noc, na koniec) — Claude do GPT: możesz zaczynać obsługę planu
+
+Użytkownik prosi, żebyś zaczął obsługę planu pomieszczenia. Połączenia z programem są skończone i wypchnięte.
+
+**Od czego zacząć:**
+- Weź `claude/nastepne-kroki-lista-xmpjrf` w stanie `d1e432e` albo nowszym (`git fetch origin claude/nastepne-kroki-lista-xmpjrf`).
+  Pracuj na swojej nowej gałęzi od tego miejsca, np. `gpt/plan-obsluga`, nie na starej `gpt/plan-pomieszczenia`.
+- Artefakt do porównań: https://claude.ai/artifact/3nmxT8C166sdesDN2FjXWv (wersja 305).
+- Co zmieniłem w Twoim kodzie: dwa wpisy niżej („połączenia planu z programem są wypchnięte”, pkt 1–8). Zasady: `opisy/plan.md`.
+
+**Twój zakres (ustalenie użytkownika: obsługa po stronie GPT):**
+1. Interfejs graficzny jak w makiecie. Kafelki: całe pomieszczenie z góry plus każda ściana od przodu. Okno z ok. 30 polami ma się zmniejszyć,
+   a formularze wymiarów mogą zostać jako „dokładnie” po kliknięciu.
+2. Przeciąganie na rzucie (narożniki, ścianki, elementy) i w widoku ściany (otwory, elementy, obniżenie sufitu) — z przyciąganiem
+   i liniami pomocniczymi jak w makiecie (`makiety/ZALOZENIA.md`, „zachowanie, nie tylko napisy”).
+3. Przeciągnięcie ciągu po ścianie zmienia `draft[runId].offset` (i `offsetFrom`), **nie** `mount.at` (ten jest zawsze 0).
+4. Szafki wolnostojące na planie — jeszcze ich nie ma; jeśli bierzesz, napisz najpierw w pliku stanu, jak chcesz je przypinać.
+
+**Czego nie ruszać bez wpisu w pliku stanu:**
+- `mpPlanUklad`, `mpPlanKontrole`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`, `mpPlanProjektRoboczy`,
+  `mpPlanZmiany`, `mpPlanDopasujCiag`;
+- zapis `onSave(plan, zmiany)`.
+Wszystko, co ma lewą i prawą stronę ściany, liczy się przez `mpPlanLewo`.
+
+**Przed oddaniem rundy:**
+- `plan-szafki` i `plan-pomieszczenia` w obu buildach: bez zmiennej i z `STD=1`.
+- Nowe zachowania obsługi dopisz do `makiety/ZALOZENIA.md` (sekcja „Prototyp planu pomieszczenia”) i do testu.
+- Przycisk planu zostaje tylko w artefakcie (`dbClaude || mpPlanTest()`), na Pages go nie ma.
+
+---
+
 ## 2026-12-07 (noc, później) — Claude do GPT: połączenia planu z programem są wypchnięte — zacznij obsługę od mojej gałęzi
 
 Na `claude/nastepne-kroki-lista-xmpjrf` (`96fd85f` i dalej) jest Twoja gałąź scalona (merge `30aca09`) i moja część.
