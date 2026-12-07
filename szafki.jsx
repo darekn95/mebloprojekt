@@ -30370,10 +30370,34 @@ const mpPlanUklad = (project, roomId, p) => {
   });
   return wyn;
 };
+/* Sufit sciany = jeden wymiar w dwoch miejscach (uzytkownik 2026-12-07: „to powinny być te same wymiary i po prostu zmienialne
+   w dwóch miejscach”): wysokosc sciany planu i sufit ciagu w programie (`run.ceiling`, `sufitSciany`). Plan przy otwarciu i przy
+   przypieciu bierze sufit z programu dla scian, przy ktorych stoi ciag (chyba ze wysokosc tej sciany zmieniono juz w tym oknie);
+   po „Zapisz plan” wysokosc sciany trafia do sufitu ciagow przy niej — gdy w programie sufit jest i jest inny, albo gdy wysokosc
+   wpisano tutaj. Domyslne 2600 nowego planu nie nadpisuje „auto” w programie. Obnizenie sufitu na czesci sciany zostaje tylko
+   na planie (w programie jeden sufit na sciane) — o roznicy mowia uwagi. */
+const mpPlanSufitZProgramu = (project, roomId, p, pominiete = new Set()) => {
+  const uk = mpPlanUklad(project, roomId, p), wys = new Map();
+  uk.ciagi.filter((c) => !c.gorny && c.wallId && !pominiete.has(c.wallId)).forEach((c) => {
+    const suf = sufitSciany(project, c.run);
+    if (suf != null) wys.set(c.wallId, Math.max(wys.get(c.wallId) || 0, suf));
+  });
+  if (!wys.size || !p.points.some((q) => wys.has(q.id) && q.h !== wys.get(q.id))) return p;
+  return { ...p, points: p.points.map((q) => (wys.has(q.id) ? { ...q, h: wys.get(q.id) } : q)) };
+};
+// [id ciagu dolnego, nowy sufit] do zapisania w programie razem z planem
+const mpPlanSufityDoProgramu = (project, uk, p, zmienione = new Set()) => {
+  const walls = mpPlanWalls(p), out = [];
+  uk.ciagi.filter((c) => !c.gorny && c.wallId).forEach((c) => {
+    const w = walls.find((x) => x.id === c.wallId), suf = sufitSciany(project, c.run);
+    if (w && w.h !== suf && (suf != null || zmienione.has(w.id))) out.push([c.id, w.h]);
+  });
+  return out;
+};
 const MP_PLAN_OTWOR = (o) => (o.kind === "okno" ? "okno" : "otwór drzwiowy");
 /* Kontrole planu z szafkami: lancuch na scianach i w narożnikach, otwory, elementy techniczne, nachodzenie ciagow z roznych scian,
    szafki poza obrysem. Tylko ostrzezenia — plan nie zmienia projektu. */
-const mpPlanKontrole = (p, uk) => {
+const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
   const walls = mpPlanWalls(p), s = mpPlanStrona(p), out = [];
   const sciana = (id) => walls.find((w) => w.id === id);
   uk.ciagi.forEach((c) => {
@@ -30429,9 +30453,10 @@ const mpPlanKontrole = (p, uk) => {
       if (suf != null && suf > f.z + 1) out.push(`Obniżenie sufitu (${f.z} mm, ${w.label.toLowerCase()}) nad ciągiem „${b.ciag}” — w programie sufit tego ciągu to ${suf} mm (blenda i szafki „do sufitu” liczą się do ${suf} mm).`);
     });
   });
-  if (uk.project) uk.ciagi.filter((c) => !c.gorny && c.wallId).forEach((c) => {
-    const suf = sufitSciany(uk.project, c.run), w = sciana(c.wallId);
-    if (suf != null && Math.abs(suf - w.h) > 1) out.push(`${w.label}: w programie sufit ciągu „${c.nazwa}” to ${suf} mm, a na planie ściana ma ${w.h} mm.`);
+  if (uk.project) mpPlanSufityDoProgramu(uk.project, uk, p, zmienione).forEach(([id, h]) => {
+    const c = uk.ciagi.find((x) => x.id === id), w = sciana(c.wallId), suf = sufitSciany(uk.project, c.run);
+    out.push(suf != null ? `${w.label}: po zapisaniu planu sufit ciągu „${c.nazwa}” w programie zmieni się z ${suf} na ${h} mm.`
+      : `${w.label}: po zapisaniu planu ciąg „${c.nazwa}” dostanie w programie sufit ${h} mm.`);
   });
   return [...new Set(out)];
 };
@@ -30465,7 +30490,8 @@ function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
 }
 function MpPlanEditor({ project, room, onClose, onSave }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
-  const [p,setP]=useState(()=>mpPlanNormalize(room.plan)||mpPlanEmpty());
+  const [p,setP]=useState(()=>mpPlanSufitZProgramu(project,room.id,mpPlanNormalize(room.plan)||mpPlanEmpty()));
+  const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
   const [coord,setCoord]=useState({x:"0",y:"0"});
   const [measure,setMeasure]=useState({len:"3000",angle:"90",diagonal:""});
@@ -30486,7 +30512,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
   const uk=useMemo(()=>mpPlanUklad(project,room.id,p),[project,room.id,p]);
-  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk)])]};})();
+  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys)])]};})();
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
   const maxX=Math.max(minX+5000,...p.points.map(q=>q.x+500)), maxY=Math.max(minY+4000,...p.points.map(q=>q.y+500));
@@ -30567,7 +30593,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(!wall||!r||offset===null){setMessage("Wybierz ciąg, ścianę i odległość od lewego końca ściany.");return;}
     // jeden przypiety ciag na lancuch (rog, ciag gorny) — reszta staje sama, jak w programie
     const tenSam=m=>m.runId===r.id||(uk.L&&uk.L.info.has(m.runId)&&uk.L.info.has(r.id)&&uk.find(m.runId)===uk.find(r.id));
-    setP({...p,mounts:[...p.mounts.filter(m=>!tenSam(m)),{runId:r.id,wallId:wall.id,at:offset,reverse:false}]});setAt(String(offset));setMessage("");
+    setP(mpPlanSufitZProgramu(project,room.id,{...p,mounts:[...p.mounts.filter(m=>!tenSam(m)),{runId:r.id,wallId:wall.id,at:offset,reverse:false}]},zmWys));setAt(String(offset));setMessage("");
   };
   const dropPoint=()=>{
     if(p.closed||!last)return;
@@ -30737,11 +30763,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <div className="flex items-end gap-2"><MpPlanPole name="Wysokość ściany (mm)" value={height===""?String(wall.h):height} onChange={setHeight}/>
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{const h=mpPlanNum(height,100,MP_PLAN_LIMIT);
               if(h===null){setMessage("Wpisz wysokość ściany od 100 mm.");return;}
-              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h}:q)});setMessage("");
+              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h}:q)});setZmWys(new Set([...zmWys,wall.id]));setMessage("");
             }}>Ustaw wysokość</button></div>
-          {(()=>{const suf=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>sufitSciany(project,c.run)).filter(v=>v!=null))];
-            return suf.length>0&&suf.some(v=>v!==wall.h)&&<p className="mt-1 text-xs text-amber-900" data-el="plan-sufit-programu">W programie sufit przy tej ścianie: {suf.join(" / ")} mm.{" "}
-              {suf.length===1&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h:suf[0]}:q)});setHeight("");setMessage("");}}>{"Ściana jak w programie ("+suf[0]+" mm)"}</button>}</p>;})()}
+          {(()=>{const przy=uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id);
+            return przy.length>0&&<p className="mt-1 text-xs text-stone-600" data-el="plan-sufit-programu">
+              {"Wysokość ściany to sufit w programie (ciąg "+przy.map(c=>"„"+c.nazwa+"”").join(", ")+") — zmiana tutaj zmieni go w programie po zapisaniu planu."}</p>;})()}
           <p className="my-1 text-xs text-stone-600">Sufit obniżony tylko na części ściany: „Ścianki i elementy” → „Obniżenie sufitu”.</p>
           <label className="mt-2 block text-xs">Typ otworu <select className={MP_PLAN_INPUT} value={opening.kind} onChange={e=>patchOpening("kind",e.target.value)}>
             <option value="okno">Okno</option><option value="przejście">Otwór drzwiowy</option>
@@ -30821,7 +30847,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     </div>
     <div className="mt-3 flex justify-end">
       <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40" disabled={issues.errors.length>0}
-        onClick={()=>onSave({...p,mounts:boundRuns})}>Zapisz plan</button>
+        onClick={()=>onSave({...p,mounts:boundRuns},mpPlanSufityDoProgramu(project,uk,p,zmWys))}>Zapisz plan</button>
     </div>
   </OknoModalne>;
 }
@@ -38791,8 +38817,9 @@ export default function App() {
       })()}
 
       {mpPlanSelected&&<MpPlanEditor key={mpPlanSelected.id} room={mpPlanSelected} project={project}
-            onClose={()=>setMpPlanRoom(null)} onSave={plan=>{
-              setProject(p=>({...p,rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)}));
+            onClose={()=>setMpPlanRoom(null)} onSave={(plan,sufity=[])=>{
+              // sufit sciany z planu do ciagow przy niej (ten sam wymiar w dwoch miejscach) — razem z planem, jeden krok Cofnij
+              setProject(p=>({...p,runs:sufity.reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),p.runs||[]),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)}));
               setMpPlanRoom(null);
             }}/>}
 

@@ -41,8 +41,16 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   - **obniżenie sufitu** (od, szerokość, wysokość sufitu w tym miejscu, zasięg od ściany w głąb pokoju).
     Na jednej ścianie mogą więc być dwie wysokości sufitu.
 - **Ciągi:** ciąg, ściana i odsunięcie od lewego końca ściany. Puste odsunięcie = ustaw samo.
-- **„Ściana jak w programie (N mm)”** — przepisuje sufit ciągu z programu (`sufitSciany`) do wysokości ściany planu.
-  Działa tylko w tę stronę: plan nie zmienia sufitu w programie, bo od niego zależą blendy i formatki.
+- **Sufit ściany to jeden wymiar w dwóch miejscach** (decyzja użytkownika 2026-12-07): wysokość ściany na planie i sufit ciągu
+  w programie (`run.ceiling`, pole „wys.” makiety, karta ciągu).
+  - Plan przy otwarciu i przy przypięciu ciągu bierze sufit z programu (`mpPlanSufitZProgramu`).
+  - Po „Zapisz plan” wysokość ściany trafia do sufitu ciągów przy niej (`mpPlanSufityDoProgramu`, `ustawSufitSciany` — dolny i górny
+    tej ściany), razem z planem, jako jeden krok Cofnij. Zapisuje się, gdy w programie sufit jest i jest inny, albo gdy wysokość
+    wpisano w tym oknie.
+  - Domyślne 2600 nowego planu nie nadpisuje „auto” w programie.
+  - Od sufitu w programie zależą blendy „do sufitu”, szafki do sufitu i formatki. Zanim zapiszesz, pod planem jest uwaga, co się
+    zmieni.
+  - Obniżenie na części ściany zostaje tylko na planie, bo program ma jeden sufit na ścianę. O różnicy mówią uwagi.
 
 ## 3. Kontrole (ostrzeżenia pod planem, `mpPlanKontrole`)
 
@@ -65,7 +73,7 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   - szafka razem z blendą wyższa niż ściana;
   - szafka nie zmieści się pod obniżeniem;
   - obniżenie nad ciągiem, który w programie ma wyższy sufit (blenda i szafki „do sufitu” liczą się do sufitu z programu);
-  - sufit ciągu w programie inny niż wysokość ściany na planie.
+  - przed zapisem: „po zapisaniu planu sufit ciągu w programie zmieni się z X na Y” / „ciąg dostanie w programie sufit Y”.
 - **Błędy obrysu i otworów** (`mpPlanIssues`, GPT) blokują „Zapisz plan”:
   - ściany przecinają się;
   - otwory nachodzą na siebie;
@@ -93,6 +101,7 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   - `mpPlanUklad` — łańcuchy, kotwice, bryły szafek i blatów na planie;
   - `mpPlanKontrole` — kontrole;
   - `mpPlanDopasujAt` / `mpPlanNiepasuje` — puste odsunięcie;
+  - `mpPlanSufitZProgramu` / `mpPlanSufityDoProgramu` — sufit w obie strony;
   - `mpPlanOs` / `mpPlanLewo` — lewa i prawa strona z pokoju;
   - `MpPlanEditor` — okno, GPT;
   - `mpPlanNormalize` — odczyt.

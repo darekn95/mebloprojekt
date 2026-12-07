@@ -89,7 +89,8 @@ try {
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem("szafki:projekt")).rooms[0].plan?.closed);
   let saved=await state();
   ok("zapis obejmuje sciany, wysokosc, trzy otwory i ciag",saved.rooms[0].plan.points.length===6&&saved.rooms[0].plan.points[0].h===2800&&saved.rooms[0].plan.points[0].name==="Ściana okienna"&&saved.rooms[0].plan.openings.length===3&&saved.rooms[0].plan.mounts[0].at===1800&&saved.rooms[0].plan.fixtures.length===2&&saved.rooms[0].plan.fixtures[0].depth===800);
-  ok("plan nie zmienia oryginalnych szafek, ciagow ani innych pokoi",JSON.stringify(saved.items)===JSON.stringify(old.items)&&JSON.stringify(saved.runs)===JSON.stringify(old.runs)&&!saved.rooms[1].plan);
+  // sufit sciany = sufit ciagu w programie (Claude 2026-12-07): wysokosc 2800 wpisana na scianie z ciagiem c1 trafia do c1
+  ok("plan nie zmienia szafek ani innych pokoi; sufit sciany z c1 trafia do c1",JSON.stringify(saved.items)===JSON.stringify(old.items)&&JSON.stringify(saved.runs)===JSON.stringify(old.runs.map(r=>r.id==="c1"?{...r,ceiling:2800}:r))&&!saved.rooms[1].plan);
   await page.reload({waitUntil:"domcontentloaded"});
   await button("Plan pomieszczenia").click();
   ok("plan przezywa odswiezenie i odczyt JSON",await dlg.getByLabel("Wybrana ściana").locator("option").count()===6&&await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);

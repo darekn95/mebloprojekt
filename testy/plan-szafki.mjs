@@ -168,29 +168,26 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
   await ctx.close();
 }
 
-console.log('\n== sufit: każda ściana osobno, obniżenie na części ściany, sufit z programu ==');
+console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obniżenie na części ściany ==');
 {
   const P = JSON.parse(JSON.stringify(KUCHNIA));
   P.runs.find((r) => r.id === 'A').ceiling = 2435;
   P.items.find((x) => x.cab.name === 'G1').cab.topFiller = { on: true, height: 100 };
-  const { page, ctx, errors } = await otworz(true, P);
+  let { page, ctx, errors } = await otworz(true, P);
   const btn = (n) => page.getByRole('button', { name: n, exact: true });
   const dlg = page.getByRole('dialog', { name: 'Plan pomieszczenia' });
   const uw = async () => (await dlg.locator('[aria-live="polite"] p').allInnerTexts()).join(' / ');
+  const zapis = () => page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')));
+  const ceil = async (id) => (await zapis()).runs.find((r) => r.id === id).ceiling;
   await btn('Plan pomieszczenia').click();
   await btn('Prostokąt 4 × 3 m').click();
   await dlg.getByLabel('Wybrana ściana').selectOption({ index: 0 });
   await dlg.getByLabel('Ciąg z bieżącego pomieszczenia').selectOption('A');
   await btn('Przypnij do wybranej ściany').click();
-  let u = await uw();
-  ok('sufit ciągu w programie (2435) inny niż ściana na planie (2600) — uwaga', /Ściana 1: w programie sufit ciągu „Ściana A” to 2435 mm, a na planie ściana ma 2600 mm/.test(u), u);
-  ok('ściana B bez sufitu w programie — bez uwagi', !/Ściana 2: w programie sufit/.test(u), u);
   await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
-  ok('ściana od przodu: linia „sufit w programie 2435 mm”', (await dlg.locator('[data-el="plan-elewacja-sufit-programu"]').count()) === 1);
-  await dlg.locator('[data-el="plan-sufit-programu"]').getByRole('button', { name: 'Ściana jak w programie (2435 mm)' }).click();
-  u = await uw();
-  ok('„Ściana jak w programie”: ściana 2435, uwaga znika, linia też', !/w programie sufit/.test(u) && (await dlg.locator('[data-el="plan-elewacja-sufit-programu"]').count()) === 0
-    && /4000 × 2435 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()), u);
+  let u = await uw();
+  ok('przypięcie: ściana 1 bierze sufit z programu (2435), bez uwag o sufitach', /4000 × 2435 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()) && !/sufit ciągu/.test(u), u);
+  ok('podpowiedź: wysokość ściany to sufit w programie', /Wysokość ściany to sufit w programie \(ciąg „Ściana A”\)/.test(await dlg.locator('[data-el="plan-sufit-programu"]').innerText()));
   // obnizenie nad szafka gorna G1 (2200–2800 od lewej, gora 2078 + blenda 100)
   await dlg.getByLabel('Rodzaj elementu').selectOption('soffit');
   await dlg.getByLabel('Odstęp elementu od krawędzi (mm)').fill('2000');
@@ -206,12 +203,34 @@ console.log('\n== sufit: każda ściana osobno, obniżenie na części ściany, 
     && Math.abs(Number(await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').getAttribute('height')) - 335) <= 1);
   await btn('▦ Całe pomieszczenie · rzut 2D').click();
   ok('rzut: obniżenie jako obszar przy ścianie (przerywana linia)', (await dlg.locator('[data-el="plan-2d-element"] polygon[fill="#a8a29e"]').count()) === 1);
-  // ściana niższa niż szafki i niż obniżenie
+  // ściana niższa niż szafki i niż obniżenie — błąd, bez zapisu
   await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2050');
   await btn('Ustaw wysokość').click();
   u = await uw();
   ok('ściana 2050: G1 z blendą (2178) wyższa niż ściana', /Ściana 1: „G1” \(Ściana A\) sięga 2178 mm z blendą, a ściana ma 2050 mm/.test(u), u);
   ok('ściana 2050: obniżenie 2100 wyżej niż sufit ściany — błąd, bez zapisu', /Obniżenie sufitu: obniżenie musi być niżej niż sufit ściany/.test(u) && !(await btn('Zapisz plan').isEnabled()), u);
+  // ściana 2500: po zapisie sufit w programie 2500 (ciąg A i górny nad nim); ściana 2 (B bez sufitu) 2400 — B dostaje sufit
+  await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2500');
+  await btn('Ustaw wysokość').click();
+  await dlg.getByLabel('Wybrana ściana').selectOption({ index: 1 });
+  await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2400');
+  await btn('Ustaw wysokość').click();
+  u = await uw();
+  ok('przed zapisem: uwaga, że sufit A w programie zmieni się 2435 → 2500', /Ściana 1: po zapisaniu planu sufit ciągu „Ściana A” w programie zmieni się z 2435 na 2500 mm/.test(u), u);
+  ok('przed zapisem: B dostanie w programie sufit 2400', /Ściana 2: po zapisaniu planu ciąg „Ściana B” dostanie w programie sufit 2400 mm/.test(u), u);
+  await btn('Zapisz plan').click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan);
+  await page.waitForTimeout(1200);
+  ok('po zapisie: sufit w programie — A i górny 2500, B 2400', (await ceil('A')) === 2500 && (await ceil('G')) === 2500 && (await ceil('B')) === 2400,
+    `${await ceil('A')} / ${await ceil('G')} / ${await ceil('B')}`);
+  // zmiana w programie (jak pole „wys.” makiety) — plan pokazuje ją po otwarciu
+  await page.evaluate(() => { const q = JSON.parse(localStorage.getItem('szafki:projekt'));
+    q.runs.forEach((r) => { if (r.id === 'A' || r.id === 'G') r.ceiling = 2300; }); localStorage.setItem('szafki:projekt', JSON.stringify(q)); });
+  await page.reload({ waitUntil: 'networkidle' });
+  await btn('Plan pomieszczenia').click();
+  await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
+  u = await uw();
+  ok('sufit zmieniony w programie (2300) — plan po otwarciu ma 2300, bez uwagi o zmianie', /4000 × 2300 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()) && !/po zapisaniu planu/.test(u), u);
   ok('bez błędów JS', !errors.length, errors.join(' / '));
   await ctx.close();
 }

@@ -171,7 +171,7 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Szafki zamiast klocka: każda szafka ze swoją wysokością, cokół / nóżki, blat, szafki górne, ramię szafki w L | jest (07.12, `plan-szafki`) |
 | Kontrole per szafka: okno nad blatem, szafka górna na oknie, wentylacja zasłonięta, woda za szafką / w szafce | jest (07.12, `plan-szafki`) |
 | Każda ściana ma swój sufit; na jednej ścianie może być obniżony fragment (dwie wysokości) | jest (07.12, element „Obniżenie sufitu”, `plan-szafki`) |
-| Sufit z programu a wysokość ściany na planie — uwaga i „Ściana jak w programie”; plan nie zmienia sufitu w programie | jest (07.12); czy plan ma ustawiać sufit w programie — do decyzji |
+| Te same wymiary, zmienialne w dwóch miejscach (decyzja 07.12: plan to nakładka na program): sufit ściany na planie = sufit ciągu w programie — plan bierze go przy otwarciu, „Zapisz plan” zapisuje zmianę w programie | jest (07.12, `plan-szafki`); długość ściany i odsunięcie ciągu — do decyzji |
 | Lewa / prawa ściany jak z pokoju (twarzą do ściany), także przy obrysie rysowanym w drugą stronę | jest (07.12, `plan-szafki`) |
 | Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | do zrobienia (GPT) |
 | Szafki wolnostojące na planie | do zrobienia |

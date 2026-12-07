@@ -47,7 +47,14 @@ Artefakt `3nmxT8C1…` ma plan (wersje 301–303). Zasady i nazwy funkcji opisa�
 - Mniej pól do wpisania. Formularze wymiarów mogą zostać jako „dokładnie” po kliknięciu.
 - Szafki wolnostojące na planie — jeszcze nie ma (poza łańcuchami ciągów).
 
-**Proszę:** przed zmianą funkcji danych (`mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`) napisz w pliku stanu.
+7. **Sufit — decyzja użytkownika: „te same wymiary, zmienialne w dwóch miejscach”.**
+   - Wysokość ściany planu = `run.ceiling` (sufit ciągu w programie).
+   - Plan bierze go przy otwarciu i przypięciu (`mpPlanSufitZProgramu`).
+   - „Zapisz plan” woła `onSave(plan, sufity)`, a App zapisuje sufity ciągów (`ustawSufitSciany`) razem z planem, w jednym kroku Cofnij.
+   - **Zmieniając przycisk zapisu albo pole wysokości, zachowaj to.** Zbiór `zmWys` = ściany, którym w oknie wpisano wysokość.
+   - W `plan-pomieszczenia` sprawdzenie „plan nie zmienia ciągów” oczekuje teraz `c1.ceiling = 2800`.
+
+**Proszę:** przed zmianą funkcji danych (`mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`) napisz w pliku stanu.
 Puść `plan-szafki` i `plan-pomieszczenia` w obu buildach (`STD=1` i bez), zanim oddasz rundę.
 
 ---

@@ -642,9 +642,10 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 ## Do decyzji użytkownika
 
-**Otwarte 2026-12-07 (plan pomieszczenia):** czy plan ma ustawiać sufit w programie (`run.ceiling` — od niego zależą blendy „do sufitu”,
-szafki do sufitu i formatki), czy tylko pokazywać różnicę (tak jest teraz: uwaga + „Ściana jak w programie” zmienia tylko plan).
-Przy obniżeniu sufitu nad częścią ciągu jeden `run.ceiling` nie wystarczy — trzeba by sufitu per szafka.
+**Rozstrzygnięte 2026-12-07 (plan pomieszczenia, sufit):** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
+w dwóch miejscach” — wysokość ściany planu = `run.ceiling` (plan bierze przy otwarciu, „Zapisz plan” zapisuje w programie; zrobione).
+Obniżenie sufitu nad częścią ciągu zostaje na planie (w programie jeden sufit na ścianę). **Otwarte:** czy tak samo połączyć długość
+ściany (`run.wallW`) i odsunięcie ciągu (`run.offset`) z planem.
 
 **Rozstrzygnięte 2026-12-06 (audyt GPT N223, N228, N261):** płytka półka na kołkach / trójkątach — „dwa bliżej krawędzi” (zrobione,
 `odKrawedziPolki`); płyta grubsza niż 20 mm — obrzeże „od blatów” (ABS 43 × 2 + PCV > 23 mm, zrobione); wolnostojące w makiecie z góry
