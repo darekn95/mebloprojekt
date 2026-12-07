@@ -29088,13 +29088,6 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         {pelny ? "Zamknij pełny ekran" : "Pełny ekran"}
       </MiniBtn>
     </span>);
-  const zwinWidoki = (
-    <button data-el="mak-widoki-zwin" aria-expanded="false" onClick={przelaczWidoki} title="Pokaż widoki: przełączniki i „Widok”"
-      className="flex min-w-0 items-center gap-1.5 text-left text-[11px] text-stone-500 hover:text-stone-800">
-      <span className="-rotate-90 text-[10px]">▼</span>
-      <span className="font-medium text-stone-600">Widoki</span>
-      <span className="text-stone-400" data-el="mak-widoki-opis">— {({ przod: "z przodu", bok: "z boku", gora: "z góry", "3d": "3D", iso: "45°" })[widokM] || widokM}{!przel.fronty && widokM !== "gora" ? ", bez frontów" : ""}</span>
-    </button>);
   useEffect(() => {
     if (!pelny) return undefined;
     const esc = (e) => { if (e.key === "Escape") setPelny(false); };
@@ -29146,6 +29139,16 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const wymiaryRys = tryb === "szczegolowa" && MAK_WYM.some(([k]) => wym[k] !== false);
   // ciag gorny / dolny — ktore pietra rysowac
   const rysowane = wybrane.filter((r) => (r.tier === "gorny" ? przel.gorny : przel.dolny));
+  // 45° to stały widok zabudowy; przy jednej szafce pokaż faktyczne 3D bez kasowania preferencji.
+  const maWidok45 = !samaSzafka && rysowane.length > 0;
+  const widokAktywny = widokM === "iso" && !maWidok45 ? "3d" : widokM;
+  const zwinWidoki = (
+    <button data-el="mak-widoki-zwin" aria-expanded="false" onClick={przelaczWidoki} title="Pokaż widoki: przełączniki i „Widok”"
+      className="flex min-w-0 items-center gap-1.5 text-left text-[11px] text-stone-500 hover:text-stone-800">
+      <span className="-rotate-90 text-[10px]">▼</span>
+      <span className="font-medium text-stone-600">Widoki</span>
+      <span className="text-stone-400" data-el="mak-widoki-opis">— {({ przod: "z przodu", bok: "z boku", gora: "z góry", "3d": "3D", iso: "45°" })[widokAktywny] || widokAktywny}{!przel.fronty && widokM !== "gora" ? ", bez frontów" : ""}</span>
+    </button>);
   /* przelaczniki zalezne od zabudowy (uzytkownik 2026-12-01): „Blat” bez blatu roboczego nazywa sie „Wieniec” (to samo dzialanie —
      zaslania wszystko albo widac wnetrze), „Wyposażenie” tylko, gdy w rysowanych szafkach jest jakies wyposazenie */
   const idRys = new Set(rysowane.map((r) => r.id));
@@ -29486,9 +29489,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             ? <MakWymiaryMenu key={k} wym={wym} ustaw={(v) => setPrzel((p) => ({ ...p, wymiary: true, wym: v }))} />
             : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
           ))}
-          <Rozwijana el="mak-widoki" etykieta="Widok" wartosc={widokM}
+          <Rozwijana el="mak-widoki" etykieta="Widok" wartosc={widokAktywny}
             opcje={[{ v: "przod", l: "Z przodu", opis: "makieta — przeciąganie po rysunku" }, { v: "bok", l: "Z boku" }, { v: "gora", l: "Z góry" },
-              { v: "3d", l: "3D", opis: "przeciągnij, żeby obrócić" }, ...(rysowane.length ? [{ v: "iso", l: "45°", opis: "cała zabudowa, stały widok" }] : [])]}
+              { v: "3d", l: "3D", opis: "przeciągnij, żeby obrócić" }, ...(maWidok45 ? [{ v: "iso", l: "45°", opis: "cała zabudowa, stały widok" }] : [])]}
             onWybierz={setWidokM} />
           {widokRys !== widok && <span className="text-[11px] text-stone-500">wnętrze — w tej zakładce zawsze</span>}
           {celOpis && <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-medium text-white" data-el="mak-cel">upuść: {celOpis}</span>}
@@ -29567,7 +29570,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           const zCiagow = !samaSzafka && rysowane.length > 0;
           const it0 = projRys.items[project.active];
           const geo0 = it0 ? (() => { try { return geoZProjektu(projRys, project.active); } catch (er) { return null; } })() : null;
-          const w = widokM === "iso" && !zCiagow ? "3d" : widokM;
+          const w = widokAktywny;
           /* wymiary z boku i z gory wg listy „Wymiary” (audyt GPT N241: przy „żadne” z przodu ich nie bylo, a z gory i z boku
              zostawaly); w prostej — jak dotad */
           const wymTu = (...k) => tryb !== "szczegolowa" || (wymiaryRys && k.some((x) => wym[x] !== false));

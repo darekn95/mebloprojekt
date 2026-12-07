@@ -17,6 +17,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-07 | audyt GPT N369 — aktywny widok po zmianie zakresu | Pasek i rysunek pokazują 3D dla pojedynczej szafki, zachowując preferencję 45° po powrocie do ciągu. Sterowanie i znaczenie widoków nie zmienione; `audytgpt43-widok-zakresu`: 8 OK w każdym buildzie. | (ten commit) |
 | 2026-12-07 | audyt GPT N361 — kołki na krawędzi półki | Gdy oś kołka wypada bliżej krawędzi niż promień istniejącego otworu Ø5 lub nie ma miejsca na poprawny rozstaw, aplikacja ostrzega i nie drukuje niewykonalnych wierceń. Dotychczasowa korekta rozstawu i prawidłowe ustawienia pozostają bez zmian. `audytgpt42-kolki-krawedz`. | (ten commit) |
 | 2026-12-07 | ustalenie użytkownika — płyta spoza palety Kornera | Ostrzeżenie niezależne od ręcznie wpisanego kodu. „Mam taką własną płytę” używa formularza stanu Rozkroju i dokładnej tożsamości materiału, nie zmienia eksportu. `audytgpt36-paleta-kornera`. | (ten commit) |
 | 2026-12-07 | audyt GPT N357 — niewykonalne docinki torów | Przy świetle >6000 mm `przesuwneTor` nie dobiera za krótkiego toru. Lista zakupów, wycena i wydruk wyjaśniają brak torów i maskownicy. Limit, zakaz łączenia, przycisk podziału, pozostałe okucia i montaż bez zmian. | (ten commit) |
