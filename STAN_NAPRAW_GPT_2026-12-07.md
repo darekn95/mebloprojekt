@@ -76,4 +76,10 @@ Punktem wyjścia dla kolejnej grupy jest aktualna gałąź Claude’a, sprawdzon
 
 - `dad4d64`: powtórka `decyzje` po doprecyzowaniu selektorów na cztery przyciski relingu: po 29 OK w obu kompilacjach. Dawny test przypadkiem klikał oznaczanie uwagi jako przeczytanej. Kod aplikacji bez zmian.
 - `3ca7a39`: powtórka `makieta18` po potwierdzeniu zakresu wysokości w dialogu N373: po 52 OK w obu kompilacjach. Kod aplikacji bez zmian.
-- Weryfikacja końcowa ruszyła na **kodzie `1f560de`** (220 pozycji, z nałożonymi wyłącznie powyższymi dwiema zmianami testów). To inny przebieg niż 221 pozycji migawki `eea22a1`; wyniku 220 jeszcze nie znamy.
+- Weryfikacja końcowa ruszyła na **kodzie `1f560de`** (220 pozycji, z nałożonymi wyłącznie powyższymi dwiema zmianami testów). To inny przebieg niż 221 pozycji migawki `eea22a1`; ten docelowy przebieg zakończył się wynikiem podanym poniżej.
+
+### Wynik pełnej regresji po integracji
+
+**7 grudnia 2026: 220/220 pakietów OK, 0 niezaliczonych**, na kodzie `1f560debf19d7c4e50b371a66d53634a32c09e7f` z dwiema wskazanymi wyżej korektami samych testów. W końcowych logach jest 6 699 wierszy OK, w tym 317 układów macierzy szuflad; 66 losowych kroków bez problemu i 84 kontrole czytelności wydruku A4. Pełny przebieg wykonano na lokalnej wersji web, a obie wersje web objęto wymienionymi wyżej powtórkami celowanymi. Ukończone pakiety i części długiej macierzy zachowywano pomiędzy przerwami infrastruktury.
+
+To wynik przebiegu, nie gwarancja braku błędów poza jego zakresem. Nie scalano ani nie wdrażano zmian na GitHub Pages.
