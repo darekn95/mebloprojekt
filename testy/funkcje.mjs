@@ -1463,7 +1463,7 @@ console.log('\n== 2026-11-16: drzwi przesuwne GTV NOVO S (wzory z instrukcji, fo
   ok('skrzydła na torach: 2 — tylne z lewej; 3 — środkowe z tyłu; zakładka 34', w2.skrzydla[0].tor === 1 && w2.skrzydla[1].tor === 0 && w2.skrzydla[0].x1 - w2.skrzydla[1].x0 === 30
     && w3.skrzydla.map((q) => q.tor).join() === '0,1,0', JSON.stringify(w2.skrzydla));
   ok('liczba skrzydeł sama: do 2000 — 2, do 3000 — 3, wyżej — 4', G.przesuwneLiczba(1964) === 2 && G.przesuwneLiczba(2500) === 3 && G.przesuwneLiczba(3600) === 4 && G.przesuwneLiczba(3600, 3) === 3);
-  ok('tor GTV: 1964 → 2350, 2400 → 3000, 7000 → 6000 (najdłuższy; otwór ponad 6000 — błąd „podziel”)', G.przesuwneTor(1964) === 2350 && G.przesuwneTor(2400) === 3000 && G.przesuwneTor(7000) === 6000);
+  ok('tor GTV: 1964 → 2350, 2400 → 3000, 6000 → 6000, 6001 i 7000 → brak', G.przesuwneTor(1964) === 2350 && G.przesuwneTor(2400) === 3000 && G.przesuwneTor(6000) === 6000 && G.przesuwneTor(6001) === null && G.przesuwneTor(7000) === null);
   const szafa = (o = {}, cols) => G.migrateCab({ name: 'Szafa', W: 2000, H: 2400, D: 600, plinth: { on: true, height: 100 }, legs: { on: false }, przesuwne: { on: true, ...o },
     levels: [{ h: null, cols: cols || [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null, null] }, { kind: 'doors', doors: 1, w: null, shelfTargets: [null, 300], drazki: [0] }] }] }, M0);
   const g = G.computeGeo(szafa(), M0), ile = (n) => g.hardware.filter((h) => h.name === n).reduce((a, h) => a + h.qty, 0);
@@ -1672,11 +1672,14 @@ console.log('\n== 2026-11-22: 5 i 6 skrzydeł (6 jak 4 — dwie połowy po 3; 5 
   ok('6000 mm na 6 skrzydłach: bez uwagi o szerokim skrzydle, 12 wózków, 12 rączek', !g.msgs.some((m) => /Skrzydło drzwi przesuwnych ma/.test(m.text))
     && g.hardware.some((h) => h.name === 'Wózek dolny EVO' && h.qty === 12) && g.hardware.some((h) => h.name === 'Rączka NOVO S' && h.qty === 12));
   ok('przegrody na stykach 6 skrzydeł: 957, 997, 966, 966, 997, reszta', JSON.stringify(G.przesuwneKolumny(cab, g, 18)) === '[957,997,966,966,997,null]', JSON.stringify(G.przesuwneKolumny(cab, g, 18)));
-  // otwor ponad 6000 — torow nie laczymy (uzytkownik 2026-11-24): blad z „Podziel na dwie szafy”, w zamowieniu po 1 torze
-  const g65 = G.computeGeo({ ...JSON.parse(JSON.stringify(cab)), W: 6500 }, M0), e65 = g65.msgs.find((m) => /tor GTV ma najwyżej 6000 mm/.test(m.text));
-  ok('otwór 6464 mm: błąd „tor GTV ma najwyżej 6000 mm — torów nie łączymy” z przyciskiem podziału; tory po 1 szt.', !!e65 && e65.level === 'error' && /\|przesdziel$/.test(e65.text)
-    && ['Tor górny GTV', 'Tor dolny EVO', 'Maskownica toru dolnego EVO'].every((n) => g65.hardware.some((h) => h.name === n && h.qty === 1)), e65 && e65.text);
-  ok('… 6000 mm (otwór 5964): bez tego błędu', !g.msgs.some((m) => /tor GTV ma najwyżej/.test(m.text)));
+  // N357: otwór ponad 6000 — nie zamawiaj torów, zachowaj komunikat i resztę okuć.
+  const g65 = G.computeGeo({ ...cab, W: 6500 }, M0), e65 = g65.msgs.find((m) => /tor GTV ma najwyżej 6000 mm/.test(m.text));
+  const nazwyTorow = ['Tor górny GTV', 'Tor dolny EVO', 'Maskownica toru dolnego EVO'];
+  ok('N357: otwór 6464 mm, błąd i przycisk podziału, bez niewykonalnych pozycji w zamówieniu',
+    !!e65 && e65.level === 'error' && /\|przesdziel$/.test(e65.text) && !!g65.przesuwne.uwagaTorow
+    && !g65.hardware.some((h) => nazwyTorow.includes(h.name)) && g65.hardware.some((h) => h.name === 'Wózek dolny EVO'), e65?.text);
+  ok('N357 kontrola: otwór 5964 mm — po jednej pozycji z docinką i bez blokady',
+    !g.przesuwne.uwagaTorow && nazwyTorow.every(n => g.hardware.some(h => h.name === n && h.qty === 1 && h.docinki?.[0] === 5964)));
 }
 
 console.log('\n== 2026-11-24: TANDEMBOX TIP-ON BLUMOTION (katalog Blum s. 407–409; decyzje użytkownika: prowadnica 3 mm nad dnem, zestaw do 20 kg domyślnie) ==');
