@@ -18,3 +18,10 @@ Nie projektujemy instalacji i nie robimy osobnego rysunku ani PDF dla ekipy. Uż
 Nowe gniazdko wymaga jawnego pomiaru wysunięcia. Wpisz 0 tylko dla elementu niewystającego. Jeśli ma pozostać podłączona wtyczka, można wpisać całkowite wysunięcie od ściany wraz z nią. Warunek uwzględnia szerokość, wysokość, położenie i głębokość. Nawet 1 mm faktycznego wejścia w obrys zabudowy jest wykrywany; sam styk krawędzi nie jest kolizją. To sprawdzenie obrysu zabudowy, nie obietnica prześwitu przy konkretnych plecach, szufladzie czy okuciu.
 
 Fizyczne nałożenie ma czerwony komunikat, a zasłonięcie lub ryzyko problemu z dostępem pozostaje oddzielną uwagą. Na tym etapie czerwony komunikat nie blokuje zapisu roboczego i nie generuje wycięć. Testy: wymiar niewpisany, 1 mm nakładania, styk bez nakładania, płaski punkt za szafką i przesunięcie mebli bez przesunięcia punktu.
+
+
+### Kontrola luzu lodówki wolnostojącej
+
+Czerwony komunikat dla punktu elektrycznego liczymy względem wymodelowanej bryły lodówki bez bocznych i tylnych luzów. W obrębie zarezerwowanego miejsca ostrzeżenie o dostępie i wymaganym luzie zostaje. Pozostałe kontrole pozycji, rysowanie obrysu i dane produkcyjne bez zmian.
+
+`testy/plan-gniazdko-lodowka.mjs`: syntetyczna lodówka o szerokości 600 mm w pozycji 700 mm, 50 mm ustawionego luzu z tyłu plus 3 mm wynikające z odsunięcia pozycji w modelu. Dla 20 mm wysunięcia jest uwaga, 53 mm to sam styk, 54 mm daje kolizję. Punkt w bocznym luzie ma uwagę, punkt poza pozycją nie ma uwagi, a przesunięcie ciągu nie rusza zapisanego punktu. Przykład nie określa wymaganej wentylacji rzeczywistego modelu.

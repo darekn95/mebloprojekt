@@ -76,7 +76,9 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
-  - podejście wody za szafką — dostęp przez plecy.
+  - podejście wody za szafką — sprawdź dostęp; plan nie stwierdza, że dostęp przez plecy jest możliwy.
+  - gniazdko / wyłącznik / puszka: czerwony komunikat przy fizycznym wejściu w obrys, zwykła uwaga przy zasłonięciu. Dla lodówki wolnostojącej czerwony komunikat sprawdza jej bryłę, a nie pełny obrys miejsca z luzami; w strefie urządzenia nadal trzeba sprawdzić dostęp i wymagany luz.
+  - punkty elektryczne, wodne i wentylacyjne są wyłącznie odniesieniem do projektu mebli. Nie generujemy osobnego rysunku instalacji ani PDF-u.
 - **Między ciągami:**
   - szafki z różnych ciągów nachodzą na siebie;
   - szafka wychodzi poza ściany pomieszczenia.

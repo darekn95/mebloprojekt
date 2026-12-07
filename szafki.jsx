@@ -30429,8 +30429,16 @@ const mpPlanUklad = (project, roomId, p) => {
       const u0 = k.lead + c.x, cdV1 = k.depth + (c.offset || 0);
       const gl = geo.carcassDepth || Number(c.cab.D) || 0, front = c.cab.frontMode === "inset" ? 0 : geo.tf || 0;
       const nazwa = (c.cab.name || "").trim() || `szafka ${c.index + 1}`;
+      // Wolnostojąca lodówka zajmuje tylko swoją bryłę, nie całą pozycję z luzami na wentylację.
+      // Współrzędne głębokości geometrii AGD są liczone od lica do ściany, odwrotnie niż P.
+      const fb=sp?.typ==="lodowka"?sp.bryla:null;
+      const rzeczywistyPrzod=fb?Math.min(sp.fz0,fb.z0):null;
+      const lodowka=fb&&Number.isFinite(rzeczywistyPrzod)&&fb.d>rzeczywistyPrzod&&fb.x1>fb.x0&&fb.y1>fb.y0?{
+        pts:[P(u0+fb.x0,cdV1-fb.d),P(u0+fb.x1,cdV1-fb.d),P(u0+fb.x1,cdV1-rzeczywistyPrzod),P(u0+fb.x0,cdV1-rzeczywistyPrzod)],
+        z0:c.base+fb.y0,z1:c.base+fb.y1
+      }:null;
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab) });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
@@ -30510,13 +30518,15 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
     const poly = f.depth > 0 ? mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle) : null;
     uk.bryly.forEach((b) => {
       const touch = electric ? .01 : 1;
-      const inVolume = poly && zach(b.z0, b.z1, f.z, f.z + f.h, touch) && mpPlanZachodzi(poly, b.pts, electric ? .01 : 2);
+      const obj = electric && b.lodowka ? b.lodowka : b;
+      const inVolume = poly && zach(obj.z0, obj.z1, f.z, f.z + f.h, touch) && mpPlanZachodzi(poly, obj.pts, electric ? .01 : 2);
       if (inVolume) {
         const part = b.co === "blat" ? "blat " + b.ciag : "„" + b.nazwa + "” (" + b.ciag + ")";
         out.push(electric ? `Kolizja fizyczna: ${lab} (${f.depth} mm od ściany) wchodzi w obrys: ${part}.` : `${lab}: wchodzi w ${part}.`);
       } else if ((!poly || electric) && b.wallId === w.id && (f.kind !== "vent" || b.co !== "blat") &&
         zach(b.t0,b.t1,t0,t1,0) && zach(b.z0,b.z1,f.z,f.z+f.h,0)) {
         out.push(f.kind === "vent" ? `${lab}: zasłonięty przez „${b.nazwa}” (${b.ciag}).` :
+          electric&&b.lodowka ? `${lab}: w strefie „${b.nazwa}” (${b.ciag}) — sprawdź dostęp i wymagany luz.` :
           `${lab}: ${b.co==="blat"?"na wysokości blatu "+b.ciag:"za „"+b.nazwa+"” ("+b.ciag+")"} — sprawdź dostęp.`);
       }
     });

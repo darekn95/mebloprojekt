@@ -1,5 +1,8 @@
 # Plan instalacji: audyt i kierunek rozwoju
 
+> Audyt historyczny. Po decyzji użytkownika nie robimy rysunku ani PDF-u instalacji. Obowiązujący zakres i stan poprawek: [notatka wdrożeniowa](QA_PLAN_INSTALACJE_WDROZENIE_GPT.md).
+
+
 Sprawdzone przez interfejs w Chromium, lokalny artefakt i standalone z aktywnym planem, kod aplikacji `d770ee1`. Prostokąt 4000 × 3000, ściana 1, ciąg A z blatem 820–858 mm, szafka A1 na odcinku 2200–2800 mm od lewej. To audyt, nie zmiana działania aplikacji.
 
 | ID | Odtworzenie i wynik | Oczekiwane |
