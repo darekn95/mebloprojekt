@@ -6089,6 +6089,11 @@ function computeGeoLiczy(cab, mat, ctx) {
             .filter((r) => r.y0 >= y && r.z0 < 100 && r.x1 > dsx0 && r.x0 < dsx1).map((r) => r.y0))))
           : 0;
         const fh = Math.max(0, fhFull - grip - nadPlyta);
+        // Brak fizycznego frontu jest błędem niezależnie od systemu prowadnic (N364).
+        const brakFrontu = fh === 0;
+        if (brakFrontu) add("error", `${where}, szuflada ${i + 1}: ${grip
+          ? "podfrez pozostawia front bez wysokości. Zmniejsz podfrez albo zwiększ wysokość pasma szuflady."
+          : "front nie ma wysokości. Zwiększ wysokość pasma szuflady."}`);
         if (systemSzuflady(d) === "dxs") {
           szufladaDxs(d, i, fhFull, fh);
           y += fhFull + drGap;
@@ -6327,7 +6332,7 @@ function computeGeoLiczy(cab, mat, ctx) {
            a dopiero drugi przycisk dawal 178 (audyt GPT 2026-10-16, B1). Gdy
            oba bledy sa naraz, przycisk stoi przy pierwszym. */
         const frontZaNiski = fh < minF;
-        if (frontZaNiski)
+        if (frontZaNiski && !brakFrontu)
           add("error",
             `${where}, szuflada ${i + 1}: front ${fmt(fh)} mm, a minimum dla wysokości ${BX.et(hClass)} przy froncie ${
               dIn ? "wpuszczanym" : "na korpusie"
@@ -32000,8 +32005,9 @@ export default function App() {
     });
   // nowa szuflada: system kolumny, szafki, ciagu albo pomieszczenia (domyslnie V-BOX)
   const addDrawer = (i, j) => editLevels((L) => {
-    const sys = systemKontekstu(project, project.active, kolumnaW(L, i, j));
-    kolumnaW(L, i, j).drawers.push(sys === "dxs" ? { ...newDrawer(), system: "dxs" } : newDrawer());
+    const col = kolumnaW(L, i, j), sys = systemKontekstu(project, project.active, col);
+    // N353: „podfrez zamiast uchwytu” dotyczy także nowo dodanej szuflady.
+    col.drawers.push({ ...newDrawer(), ...(sys === "dxs" ? { system: "dxs" } : {}), ...(col.fingerGrip ? { handle: false } : {}) });
   });
   // „vbox” / „dxs”, z „-push” — wersja push to open (2026-11-23): bez uchwytu, prowadnice PUSH
   const setDrawerSystem = (i, j, k, wybor) => editLevels((L) => {
