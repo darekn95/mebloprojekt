@@ -23637,9 +23637,12 @@ const podpisFormatki = (p) => {
   const fd0 = Math.min(56, Math.max(30, Math.min(p.w, p.h) / 4));
   // dwie linie jak dotad: nazwa 44 mm pod srodkiem — formatka 100 mm byla za niska (napis wystawal)
   if (p.w > 190 && p.h >= 120 && szerPodpisu(wym, fd0, true) <= p.w - 16) {
-    // Limit dla nazwy, niezależny od pasujących cyfr (N338). Zapas także dla szerokich liter przy różnych fontach PDF.
-    const fn = 34, znaki = Array.from(naz), n = Math.floor((p.w - 16) / fn);
-    const skrot = znaki.length <= n ? naz : znaki.slice(0, n - 1).join("").trimEnd() + "…";
+    /* Limit dla nazwy, niezależny od pasujących cyfr (N338). Miara jak reszta podpisów (`szerPodpisu`), z 10% zapasu na szersze
+       litery w PDF — w propozycji GPT litera liczona jak cała wysokość czcionki ucinała nazwę 600 mm formatki już po 17 znakach. */
+    const fn = 34, miesci = (t) => szerPodpisu(t, fn, false) <= (p.w - 16) * 0.9;
+    const znaki = Array.from(naz);
+    while (znaki.length > 1 && !miesci(znaki.join("").trimEnd() + (znaki.length < Array.from(naz).length ? "…" : ""))) znaki.pop();
+    const skrot = znaki.length === Array.from(naz).length ? naz : znaki.join("").trimEnd() + "…";
     return { rot: false, linie: [{ cz: [[wym, true]], f: fd0, dy: -6 }, { cz: [[skrot, false]], f: fn, dy: 44, op: 0.65 }] };
   }
   const rot = p.h > p.w;
