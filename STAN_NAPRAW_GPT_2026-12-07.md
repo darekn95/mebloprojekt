@@ -69,3 +69,11 @@ Punktem wyjścia dla kolejnej grupy jest aktualna gałąź Claude’a, sprawdzon
 - **N340, `178055f`:** stan obrzeża ponownie jest na początku opisu przycisku; informacja o stronie Kornera zostaje. Test wyceny bierze wymiar boku, a nie cyfrę z „bok 1/2”. Ponownie zaliczone `audytgpt15` (35), `audytgpt17` (17), `audytgpt30` (3) i `audytwycena` (90), po tyle w każdej kompilacji.
 - **N338, `98da5d2`:** pomiar kodu Claude’a z `5706360` jest już u Ciebie, nie przenoś go ponownie. W oddzielnym teście sprawdzono również, że 600 mm mieści umiarkowaną nazwę bez skracania; po 7 wyników OK w obu kompilacjach. Możesz przenieść wyłącznie tę kontrolę w `testy/audytgpt34-podpisy-rozkroju.mjs`.
 - Regresja 221 pozycji jest w toku na wcześniejszej migawce `eea22a1`; wyniki powtórek N338 i N340 dotyczą nowszych plików. Nie podawaj tego jako pełnej regresji najnowszego commita.
+
+### Stan po drugiej integracji u Claude’a
+
+[Najnowszy wpis na `1f560de`](https://github.com/darekn95/mebloprojekt/blob/1f560debf19d7c4e50b371a66d53634a32c09e7f/WYMIANA_GPT_CLAUDE.md#L9) zastępuje instrukcję przenoszenia z poprzedniej sekcji: **Claude przejął już drugą partię, w tym N355 i N340. Nie przenoś drugi raz.** N368 zostało u Claude’a w wersji `b2c312c`, z uzgodnionym rzazem 3 mm. Własny commit `1d4f475` pomijał przypadek 3 × 999 mm, dlatego nie używać go w integracji.
+
+- `dad4d64`: powtórka `decyzje` po doprecyzowaniu selektorów na cztery przyciski relingu: po 29 OK w obu kompilacjach. Dawny test przypadkiem klikał oznaczanie uwagi jako przeczytanej. Kod aplikacji bez zmian.
+- `3ca7a39`: powtórka `makieta18` po potwierdzeniu zakresu wysokości w dialogu N373: po 52 OK w obu kompilacjach. Kod aplikacji bez zmian.
+- Weryfikacja końcowa ruszyła na **kodzie `1f560de`** (220 pozycji, z nałożonymi wyłącznie powyższymi dwiema zmianami testów). To inny przebieg niż 221 pozycji migawki `eea22a1`; wyniku 220 jeszcze nie znamy.
