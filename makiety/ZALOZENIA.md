@@ -156,3 +156,4 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Pole „Góra ciągu” odrzuca za niską wartość czerwoną ramką i podaje „najwyższa szafka sięga N mm” | jest (06.12, audyt GPT N313, N314) |
 | Powiązany ciąg górny: „Poziom montażu” pokazuje wysokość od podłogi i zapisuje prześwit | jest (06.12, audyt GPT N320) |
 | „Wszystkie opcje”: Esc zamyka, Tab zostaje w panelu (nic pod spodem nie da się kliknąć klawiaturą) | jest (06.12, audyt GPT N328; `audytgpt21`) |
+| „Ciąg zaznaczonej szafki” przy szafce wolnostojącej — same szafki wolnostojące (bez przypadkowych, pomniejszonych ciągów pokoju) | jest (07.12, pełny przebieg; `makieta12`) |

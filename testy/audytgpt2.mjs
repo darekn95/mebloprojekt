@@ -124,8 +124,13 @@ await seed(proj([{ cab: cab({ topFiller: { on: true, height: 80 } }) }]));
 console.log('\n== N16: kołki półki poza płytą ==');
 await seed(proj([{ cab: cab({ shelfPin: { dFront: 700, dBack: 700 }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null] }] }] }) }]));
 u = await uwagi();
+/* decyzja użytkownika 2026-12-06 (audyt GPT N228, „dwa bliżej krawędzi”): kołki, które nie mieszczą się na półce, idą na ćwiartki
+   jej głębokości z informacją — błąd tylko, gdy nie mieszczą się wcale albo wartość jest ujemna */
+ok('700 / 700 mm na półce 560: kołki bliżej krawędzi (140 i 140) — informacja, bez błędu', /dwa kołki z każdej strony bliżej krawędzi: 140 mm od przedniej i 140 mm od tylnej/.test(u) && !/Kołki półek 700 mm/.test(u), linie(u, /kołki/i));
+await seed(proj([{ cab: cab({ shelfPin: { dFront: -10, dBack: 50 }, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null] }] }] }) }]));
+u = await uwagi();
 // domyslne kolki 50 / 50 jak trojkaty (uzytkownik 2026-10-24)
-ok('700 / 700 mm na półce 560: błąd z przyciskiem „Ustaw 50 / 50 mm”', /Kołki półek 700 mm od przodu i 700 mm od tyłu nie mieszczą się na półce głębokości 560 mm/.test(u) && /Ustaw 50 \/ 50 mm/.test(u), linie(u, /Kołki/));
+ok('−10 / 50 mm: błąd z przyciskiem „Ustaw 50 / 50 mm”', /Kołki półek −?-?10 mm od przodu i 50 mm od tyłu nie mieszczą się na półce głębokości 560 mm/.test(u) && /Ustaw 50 \/ 50 mm/.test(u), linie(u, /Kołki/));
 await page.getByRole('button', { name: 'Ustaw 50 / 50 mm' }).first().click(); await page.waitForTimeout(800);
 ok('po przycisku 50 / 50 i bez błędu', JSON.stringify((await zapis()).items[0].cab.shelfPin) === '{"dFront":50,"dBack":50}' && !/Kołki półek/.test(await uwagi()));
 

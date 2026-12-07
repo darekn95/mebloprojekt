@@ -28934,7 +28934,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   /* Wybor „Ciąg” to sciana (uzytkownik 2026-11-14: „ściana to ściana, nie dzielimy jej bardziej, tylko możemy wyświetlać ciągi”) —
      ciag gorny idzie ze swoja sciana, pokazuja go / chowaja przyciski „Ciąg górny” / „Ciąg dolny”; zapamietany gorny = jego sciana */
   const ciagSc = (() => { const r = runs.find((x) => x.id === ciagId); return r && r.tier === "gorny" && r.wall ? r.wall : ciagId; })();
-  const wybrane = ciagId === "wszystkie" ? runs : ciagId === "aktywny" || ciagId === "szafka" ? runs.filter((r) => r.id === sciana || r.wall === sciana)
+  /* zaznaczona szafka wolnostojaca nie ma ciagu (`sciana` null) — „Ciąg zaznaczonej szafki” to wtedy same wolnostojace. Dotad
+     `r.wall === null` lapalo kazdy ciag dolny (ich `wall` to null), wiec rysunek dokladal przypadkiem wszystkie ciagi pokoju,
+     pomniejszone pod szafke (pelny przebieg 2026-12-07, `makieta12`: napisy 6–8 px po „Wyłącz szafkę z ciągu”) */
+  const wybrane = ciagId === "wszystkie" ? runs : ciagId === "aktywny" || ciagId === "szafka" ? (sciana ? runs.filter((r) => r.id === sciana || r.wall === sciana) : [])
     : runs.filter((r) => r.id === ciagSc || r.wall === ciagSc);
   const wolne = itemsInRoom(project, pokoj).filter(({ it }) => !it.runId);
   const pokazWolne = ciagId === "wszystkie" || (ciagId === "aktywny" && aktIt && !aktIt.runId);
