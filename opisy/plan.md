@@ -121,3 +121,23 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
 - **Testy:**
   - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk tylko w artefakcie;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
+
+## 6. Pas obniżonego sufitu
+
+W zamkniętym obrysie wybierz ścianę główną, następnie „Ścianki i elementy techniczne” → „Dodaj pas sufitu”.
+Pas obejmuje całą wybraną ścianę. Nawroty w lewo i w prawo mierzymy po sąsiednich ścianach od wspólnego
+narożnika, patrząc na ścianę główną od środka pokoju. Zero oznacza brak nawrotu. Głębokość oznacza wymiar
+od każdej ściany w głąb, a wysokość pod pasem to wymiar od podłogi (np. 2300 mm przy suficie 2600 mm).
+„Edytuj pas” z dowolnej części pasa zmienia cały komplet, „Usuń cały pas” usuwa wszystkie jego części.
+Starsze, osobne obniżenia można edytować przez „Edytuj obniżenie”. Po zmianie geometrii ścian, jeśli pas
+nie pokrywa już całej ściany bazowej lub nie zaczyna się w narożniku, edytuj go i zatwierdź ponownie.
+
+Pas widać na rzucie, elewacjach i w uproszczonym 3D. Fragment wystający poza zamknięty obrys uniemożliwia
+zapis. Jeśli lokalne strefy mają różne wysokości i nachodzą na siebie, w części wspólnej obowiązuje niższy
+sufit. Dla każdej szafki kontrola porównuje najwyższy punkt szafki (z blendą) z najniższym sufitem,
+którego obszar wchodzi nad jej obrys. Pas nie zmienia wspólnej wysokości ciągu ani automatycznie nie skraca
+szafek czy blend. Ręczna zmiana **wysokości ściany** nadal może wpłynąć na formatki „do sufitu” po zapisaniu.
+
+Regresja `testy/plan-sufit-u.mjs`: pas na trzech ścianach, rzut/elewacje/3D, wysokość szafek pod i poza
+pasem, zapis, edycja, różne wysokości, niepoprawna głębokość i wklęsły pokój, obrys w odwrotnym kierunku.
+Kroki pierwotnego odtworzenia PLAN-U-01–04: `QA_PLAN_SUFIT_U_GPT.md`.
