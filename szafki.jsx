@@ -30575,6 +30575,9 @@ export default function App() {
   /* Wczytany plik / tekst: gdy w otwartym projekcie sa szafki — pytanie: zastapic projekt czy dolaczyc jako nowe pomieszczenie
      (`importOferta`); pusty projekt — od razu zastepuje */
   const [importOferta, setImportOferta] = useState(null);
+  // Liczymy jawne, odmienne wpisy w cenniku, nie szacujemy różnicy całej wyceny (N378).
+  const inneCenyImportu = Object.entries(importOferta?.proj.prices || {}).filter(([k, v]) =>
+    Number.isFinite(v) && v >= 0 && v !== (project.prices || {})[k]).length;
   const applyImportText = (raw, pytaj = true) => {
     // nowy plik kasuje propozycje poprzedniego — po bledzie „Zastąp” nie wczytywal juz starego pliku (audyt GPT N287)
     setImportOferta(null);
@@ -34346,6 +34349,10 @@ export default function App() {
               <button data-el="import-dolacz" onClick={importDolacz} className="rounded bg-teal-700 px-2 py-0.5 font-medium text-white hover:bg-teal-800">Dodaj jako nowe pomieszczenie</button>
               <button data-el="import-zastap" onClick={importZastap} className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Zastąp cały projekt</button>
               <button data-el="import-anuluj" onClick={() => setImportOferta(null)} className="rounded border border-stone-300 bg-white px-2 py-0.5 text-stone-700 hover:bg-stone-50">Anuluj</button>
+              <span className="basis-full text-stone-700" data-el="import-cennik">
+                Dołączenie zachowa cennik obecnego projektu. Zastąpienie wczyta cennik z pliku.
+                {inneCenyImportu > 0 && ` Bez przeniesienia przy dołączeniu: ${inneCenyImportu} ${plural(inneCenyImportu, "wpisana cena", "wpisane ceny", "wpisanych cen")} z karty Wycena.`}
+              </span>
             </span>
           )}
           {importUwagi && (
