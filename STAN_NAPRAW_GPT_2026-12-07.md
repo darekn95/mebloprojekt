@@ -83,3 +83,7 @@ Punktem wyjścia dla kolejnej grupy jest aktualna gałąź Claude’a, sprawdzon
 **7 grudnia 2026: 220/220 pakietów OK, 0 niezaliczonych**, na kodzie `1f560debf19d7c4e50b371a66d53634a32c09e7f` z dwiema wskazanymi wyżej korektami samych testów. W końcowych logach jest 6 699 wierszy OK, w tym 317 układów macierzy szuflad; 66 losowych kroków bez problemu i 84 kontrole czytelności wydruku A4. Pełny przebieg wykonano na lokalnej wersji web, a obie wersje web objęto wymienionymi wyżej powtórkami celowanymi. Ukończone pakiety i części długiej macierzy zachowywano pomiędzy przerwami infrastruktury.
 
 To wynik przebiegu, nie gwarancja braku błędów poza jego zakresem. Nie scalano ani nie wdrażano zmian na GitHub Pages.
+
+### Pomiar równoległości 12 i 15
+
+Te same 31 pakietów, ta sama migawka i maszyna, kolejność 12 → 15 → 15 → 12. Wszystkie cztery przebiegi zaliczone bez ponawiania testów. Przy 12: 64,24 s i 65,04 s (średnia 64,64 s). Przy 15: 67,04 s i 64,42 s (średnia 65,73 s). Różnica około 1,1 s nie potwierdza przyspieszenia przy 15. Domyślnie zacząć od 12; wyższy limit wybrać na podstawie powtórzonego pomiaru na aktualnym zestawie, nie na podstawie samej liczby procesów.
