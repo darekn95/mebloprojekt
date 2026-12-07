@@ -3302,7 +3302,7 @@ const loadProject = (d) => {
     items = zSzafka.map((it) => {
       const mat = migrateMat(it.mat);
       return { cab: migrateCab(it.cab, mat), mat,
-        runId: it.runId || null, roomId: it.roomId != null ? String(it.roomId) : null,
+        runId: typeof it.runId === "number" || (typeof it.runId === "string" && it.runId) ? String(it.runId) : null, roomId: it.roomId != null ? String(it.roomId) : null,
         offset: Math.round(Number(it.offset) || 0),
         wallGap: migrateWallGap(it.wallGap), ...przeczytaneZ(it) };
     });
