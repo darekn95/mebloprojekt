@@ -17,6 +17,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-07 | audyt GPT N368 — podział nominalnego pręta bez rzazu | A-K18-300 o nominalnych 3000 mm nie daje 3 × 1000 mm przy dodatnim rzazie: na 6 odcinków lista i PDF podają 3 pręty, nie 2. Bez wprowadzania arbitralnej szerokości rzazu i zmiany pozostałych reguł. `audytgpt53-rzaz-profilu`. | (ten commit) |
 | 2026-12-07 | audyt GPT N351 — kod po zmianie podpisu płyty | Po zatwierdzeniu samej nazwy ręczny kod płyty i obrzeża są zachowane. Gdy docelowa nazwa ma już własny wpis, program go nie nadpisuje i wskazuje potrzebę sprawdzenia eksportu. Innych dekorów ani szafek nie scala; `audytgpt52-nazwa-korner`. | (ten commit) |
 | 2026-12-07 | audyt GPT N335 — osie na półce nad lub pod klapą | Instrukcja wiercenia gotowej półki podaje wymiar od jej rzeczywistej lewej krawędzi. Geometria zawiasów i reszta punktów bez zmiany. Odtworzenie PDF: globalne 664/1040, lokalne 93/469 mm na półce 553 mm. `audytgpt51-klapa-polka-lokalnie`. | (ten commit) |
 | 2026-12-07 | audyt GPT N334 — powrót po wyłączeniu wspólnego wieńca | Szafka zapisuje własną górę i złącza przed zastąpieniem wspólną płytą. Wyłączenie je przywraca również po odświeżeniu; pary wzmocnień wracają przy zachowanym układzie kolumn. Zapis sprzed migawki nie jest odtwarzany na podstawie domysłu. `audytgpt50-wieniec-powrot`: po 4 OK. | (ten commit) |

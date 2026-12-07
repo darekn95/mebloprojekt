@@ -9909,7 +9909,15 @@ function geoPrzesuwne(cab, mat, ctx) {
     note: `skrzydło ${fmt(w.SD)} × ${fmt(w.WD)} mm (GTV NOVO S): płyta w rączkach i listwach — bez okleiny; frezowanie pod wózki dolne wg instrukcji GTV (s. 24)` };
   wypelnienie.sloje = slojeFormatki({ ...wypelnienie, sloje: wyjatekFormatki(cab.sloje, wypelnienie) }, cab);
   const panels = [...g.panels, ...bokiWewnPl, ...listwyPl, wypelnienie];
-  const torL = przesuwneTor(SO), nListew = 2 * n, naListwe = Math.max(1, Math.floor(PRZES.LISTWA_DL / Math.max(1, w.DLP)));
+  const torL = przesuwneTor(SO), nListew = 2 * n;
+  const dlListwy = Math.max(1, w.DLP);
+  const ileBezRzazu = Math.floor(PRZES.LISTWA_DL / dlListwy);
+  // Przy dokładnym podziale nominalnego pręta nawet dodatni, nieznany rzaz wyklucza ostatni odcinek.
+  const rownoBezRzazu = ileBezRzazu > 1 && ileBezRzazu * dlListwy === PRZES.LISTWA_DL;
+  const naListwe = Math.max(1, ileBezRzazu - (rownoBezRzazu ? 1 : 0));
+  const uwagaListwy = rownoBezRzazu
+    ? `Profil poziomy: ${ileBezRzazu} × ${fmt(dlListwy)} mm zajęłoby całe nominalne ${fmt(PRZES.LISTWA_DL)} mm bez rzazu. Przyjęto ${naListwe} pełne odcinki z pręta; jeśli masz dłuższy profil na stanie, sprawdź jego użyteczną długość i rzaz.`
+    : null;
   const torMax = PRZES.TORY_DL[PRZES.TORY_DL.length - 1];
   const uwagaTorow = torL === null
     ? `Otwór drzwi przesuwnych ma ${fmt(SO)} mm, a tor GTV ma najwyżej ${fmt(torMax)} mm — torów nie łączymy. Pominięto tory i maskownicę w zamówieniu. Podziel zabudowę na dwie szafy obok siebie.`
@@ -9921,7 +9929,7 @@ function geoPrzesuwne(cab, mat, ctx) {
     { name: "Maskownica toru dolnego EVO", use: "drzwi przesuwne — na torze dolnym", spec: `A-MEVO, ${fmt(torL)} mm, dociąć do ${fmt(SO)} mm`, qty: 1, unit: "szt.", model: `A-MEVO ${fmt(torL)} mm`, docinki: [SO] },
     ] : []),
     { name: "Rączka NOVO S", use: "drzwi przesuwne — po dwie na skrzydło", spec: `A-R18NOVS-270, ${fmt(PRZES.RACZKA_DL)} mm, dociąć do ${fmt(w.DR)} mm`, qty: 2 * n, unit: "szt.", docinki: Array(2 * n).fill(Math.round(w.DR)) },
-    { name: "Kątownik 18 mm (listwa pozioma)", use: "drzwi przesuwne — listwa górna i dolna skrzydła", spec: `A-K18-300, ${fmt(PRZES.LISTWA_DL)} mm: ${nListew} × ${fmt(w.DLP)} mm`, qty: Math.ceil(nListew / naListwe), unit: "szt." },
+    { name: "Kątownik 18 mm (listwa pozioma)", use: "drzwi przesuwne — listwa górna i dolna skrzydła", spec: `A-K18-300, ${fmt(PRZES.LISTWA_DL)} mm: ${nListew} × ${fmt(w.DLP)} mm` + (uwagaListwy ? `; ${naListwe} pełne odcinki/pręt (rzaz)` : ""), qty: Math.ceil(nListew / naListwe), unit: "szt." },
     { name: "Wózek dolny EVO", use: "drzwi przesuwne — dwa na skrzydło", spec: "A-WD-EVO, regulacja 0–10 mm, skrzydło do 50 kg", qty: 2 * n, unit: "szt." },
     { name: "Prowadnik górny 18 mm", use: "drzwi przesuwne — dwa na skrzydło", spec: "A-PG-18", qty: 2 * n, unit: "szt." },
     { name: "Pozycjoner górny", use: "drzwi przesuwne — w torze górnym (przy torze dolnym EVO zawsze)", spec: "A-PTG", qty: n, unit: "szt." },
@@ -9940,6 +9948,7 @@ function geoPrzesuwne(cab, mat, ctx) {
   const rada = n < 4 ? " Dołóż skrzydło (więcej, węższych)." : n < 6 ? " Dołóż skrzydło (więcej, węższych) albo podziel zabudowę na dwie szafy obok siebie." : " 6 skrzydeł to najwięcej — podziel zabudowę na dwie szafy obok siebie.";
   const akcje = `${n < 6 ? `|przesn:${n + 1}` : ""}${n >= 4 ? "|przesdziel" : ""}`;
   /* tor GTV najwyzej 6000 mm — dluzszych nie laczymy (uzytkownik 2026-11-24: „jeśli max 6m to max 6m i koniec i następna szafa”) */
+  if (uwagaListwy) add("info", uwagaListwy);
   if (uwagaTorow) add("error", `${uwagaTorow}|przesdziel`);
   if (kg > PRZES.MAX_KG) add("error", `Skrzydło drzwi przesuwnych waży ok. ${fmt(Math.round(kg))} kg — wózki EVO udźwigną najwyżej ${PRZES.MAX_KG} kg.${rada}${akcje}`);
   if (w.SD > PRZES.SKRZ_MAX + 150) add("warn", `Skrzydło drzwi przesuwnych ma ${fmt(w.SD)} mm szerokości — szerokie i ciężkie; zwykle do ok. ${fmt(PRZES.SKRZ_MAX)} mm.${rada}${akcje}`);

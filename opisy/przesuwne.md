@@ -18,6 +18,7 @@ Stan: 2026-11-17. Decyzje użytkownika z 2026-11-16 i 2026-11-17 (w `BLEDY.md`, 
   - wysokość skrzydła WD = WO − 40;
   - wypełnienie z płyty frontu 18 mm: SW = SD − 36, WW = WD − 3; formatka „Wypełnienie drzwi przesuwnych”, bez okleiny;
   - listwy poziome DLP = SD − 52;
+    Profil A-K18-300 ma nominalnie 3000 mm (GTV NOVO S, s. 22). Jeśli kilka odcinków wykorzystuje nominalną długość co do milimetra, dodatni rzaz wyklucza taki podział. Nie wpisujemy domyślnej szerokości rzazu do aluminium.
   - rączki DR = WD.
 - **Tory.** Skrzydła jadą na dwóch torach co 24 mm, w strefie 8–52 mm od lica korpusu:
   - 2 skrzydła: lewe na tylnym torze;
