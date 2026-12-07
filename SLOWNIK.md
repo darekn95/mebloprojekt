@@ -876,6 +876,7 @@ cd testy && bash sweep.sh narozn2 okucia3 # wynik: „NN OK, N BLAD"
 # Długie suity idą w częściach (SHARD przez `jedna.sh`, lista w pelny.sh):
 # macierzszuflad → macierzszuflad@0-4 … @3-4 (w całości ponad 600 s przy 5 naraz).
 cd testy && bash pelny.sh /tmp/pelny            # albo: bash pelny.sh /tmp/p narozn2 zoom
+# PW_RAZEM=N bash pelny.sh … — ile suit naraz (domyślnie 5; na 4 rdzeniach 5 najszybsze, 8 i 12 wolniej)
 ```
 
 | karta szafki górnej / zakładka Ciąg (2026-11-15): „od blatu do dołu szafek górnych (prześwit)” (`mak-gorny-od-blatu`, `mak-gorny-blat-krok`), „do sufitu (N)” przy dole ciągu górnego (`mak-gorny-do-sufitu`), „Blenda nad szafką” w karcie Szafka górnej i słupka (`mak-sz-blenda` tak / nie, `mak-sz-blenda-h`, `mak-sz-blenda-sufit`), „Blenda do sufitu” w zakładce Ciąg (`mak-ciag-blenda-sufit`) | `run.clearance`, `run.mountY`/`clearance` (`gornyDolW`), `cab.topFiller`; `sufitSciany`, `blendaH`, `makOdPodlogi` |

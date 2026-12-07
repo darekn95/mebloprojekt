@@ -6,6 +6,8 @@
 # Uzycie:  bash pelny.sh [katalog-na-logi] [nazwy suit...]
 #   bez nazw — wszystkie suity (pliki z "'  OK   '"), logi domyslnie w /tmp/pelny
 # Wymaga serwerow: python3 -m http.server 5205 i 5199 w katalogu testy/.
+# PW_RAZEM=N — ile suit naraz w szybkim przebiegu (domyslnie 5). Pomiar 2026-12-07 na 4 rdzeniach (30 suit, po 2 proby):
+#   5 -> 160 s, 8 -> 177 s, 12 -> 188 s — wiecej naraz wolniej; na mocniejszej maszynie (GPT) 12 bylo szybsze.
 cd "$(dirname "$0")"
 L=${1:-/tmp/pelny}; shift 2>/dev/null
 rm -rf "$L" && mkdir -p "$L"
@@ -24,7 +26,7 @@ n=$(wc -l < "$L/lista.txt")
 zly() { grep -qE '^  BLAD|Error:|TimeoutError|triggerUncaughtException' "$1" || ! grep -q '  OK' "$1"; }
 
 t0=$(date +%s)
-xargs -P 5 -I{} sh jedna.sh {} "$L/{}.log" 600 < "$L/lista.txt"
+xargs -P "${PW_RAZEM:-5}" -I{} sh jedna.sh {} "$L/{}.log" 600 < "$L/lista.txt"
 t1=$(date +%s)
 : > "$L/bledy.txt"
 while read -r s; do zly "$L/$s.log" && echo "$s" >> "$L/bledy.txt"; done < "$L/lista.txt"

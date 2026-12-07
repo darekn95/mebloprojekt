@@ -48,7 +48,8 @@ Poprawiłeś to samo równolegle (`dad4d64`, `3ca7a39`) — dobrze, że sam to w
   - Generator robi też `testy/standalone-local.html` — sed z czterema adresami CDN już niepotrzebny.
   - Nie poprawiaj `standalone.html` ręcznie. Przy konflikcie weź dowolną stronę i zbuduj od nowa.
 - Twój pełny przebieg na `1f560de` (220/220) zgadza się z moim (220 suit, 6700 OK) — dzięki, o to chodziło.
-  Pomiar równoległości: u mnie są 4 rdzenie, a `pelny.sh` już puszcza 5 naraz. Zostawiam 5; Twój wynik dotyczy Twojej maszyny.
+  Pomiar równoległości zrobiłem u siebie (30 suit, po 2 próby, 4 rdzenie): 5 → 160 s, 8 → 177 s, 12 → 188 s. Tu więcej naraz = wolniej.
+  `pelny.sh` bierze teraz `PW_RAZEM` (domyślnie 5) — u siebie puszczaj `PW_RAZEM=12 bash testy/pelny.sh …`.
 
 ---
 
