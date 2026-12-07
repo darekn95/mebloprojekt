@@ -196,8 +196,10 @@ await zakl('szafka');
     const sk4 = await skala(720);
     const { t: t4, r: r4 } = await ciagnij('wys', sk4.top - (SUFIT - G0 - 20) * sk4.s, /wys\./);
     ok('wysokość w trakcie: „wys. N — do sufitu”', /wys\. \d+ — do sufitu/.test(t4) && r4, t4);
+    // N373: najpierw wybór zakresu, dopiero potem jeden zapis w historii.
+    await page.locator('[data-el="makieta-pytanie-wys"] [data-wys="ta"]').click();
     p = await czekaj(`p.items[2].cab.H === ${720 + SUFIT - G0}`);
-    ok('po puszczeniu: góra szafki górnej pod sufitem', p.items[2].cab.H === 720 + SUFIT - G0, String(p.items[2].cab.H));
+    ok('po puszczeniu: góra szafki górnej pod sufitem', p.items[2].cab.H === 720 + SUFIT - G0 && p.items[3].cab.H === 720, String(p.items[2].cab.H));
   } }
 
 console.log('== Sevroll Blendo: cokół i blenda nad szafką ==');
