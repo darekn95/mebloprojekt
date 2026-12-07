@@ -168,5 +168,53 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
   await ctx.close();
 }
 
+console.log('\n== sufit: każda ściana osobno, obniżenie na części ściany, sufit z programu ==');
+{
+  const P = JSON.parse(JSON.stringify(KUCHNIA));
+  P.runs.find((r) => r.id === 'A').ceiling = 2435;
+  P.items.find((x) => x.cab.name === 'G1').cab.topFiller = { on: true, height: 100 };
+  const { page, ctx, errors } = await otworz(true, P);
+  const btn = (n) => page.getByRole('button', { name: n, exact: true });
+  const dlg = page.getByRole('dialog', { name: 'Plan pomieszczenia' });
+  const uw = async () => (await dlg.locator('[aria-live="polite"] p').allInnerTexts()).join(' / ');
+  await btn('Plan pomieszczenia').click();
+  await btn('Prostokąt 4 × 3 m').click();
+  await dlg.getByLabel('Wybrana ściana').selectOption({ index: 0 });
+  await dlg.getByLabel('Ciąg z bieżącego pomieszczenia').selectOption('A');
+  await btn('Przypnij do wybranej ściany').click();
+  let u = await uw();
+  ok('sufit ciągu w programie (2435) inny niż ściana na planie (2600) — uwaga', /Ściana 1: w programie sufit ciągu „Ściana A” to 2435 mm, a na planie ściana ma 2600 mm/.test(u), u);
+  ok('ściana B bez sufitu w programie — bez uwagi', !/Ściana 2: w programie sufit/.test(u), u);
+  await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
+  ok('ściana od przodu: linia „sufit w programie 2435 mm”', (await dlg.locator('[data-el="plan-elewacja-sufit-programu"]').count()) === 1);
+  await dlg.locator('[data-el="plan-sufit-programu"]').getByRole('button', { name: 'Ściana jak w programie (2435 mm)' }).click();
+  u = await uw();
+  ok('„Ściana jak w programie”: ściana 2435, uwaga znika, linia też', !/w programie sufit/.test(u) && (await dlg.locator('[data-el="plan-elewacja-sufit-programu"]').count()) === 0
+    && /4000 × 2435 mm/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()), u);
+  // obnizenie nad szafka gorna G1 (2200–2800 od lewej, gora 2078 + blenda 100)
+  await dlg.getByLabel('Rodzaj elementu').selectOption('soffit');
+  await dlg.getByLabel('Odstęp elementu od krawędzi (mm)').fill('2000');
+  await dlg.getByLabel('Szerokość obniżenia (mm)').fill('1000');
+  await dlg.getByLabel('Sufit w tym miejscu — od podłogi (mm)').fill('2100');
+  await dlg.getByLabel('Obniżenie od ściany w głąb pokoju (mm)').fill('400');
+  await btn('Dodaj element').click();
+  u = await uw();
+  ok('obniżenie 2100 nad G1 z blendą (2178) — nie zmieści się', /Obniżenie sufitu \(2100 mm, ściana 1\): „G1” \(Ściana A\) sięga 2178 mm z blendą — nie zmieści się pod obniżeniem/.test(u), u);
+  ok('obniżenie a sufit ciągu w programie (2435)', /Obniżenie sufitu \(2100 mm, ściana 1\) nad ciągiem „Ściana A” — w programie sufit tego ciągu to 2435 mm/.test(u), u);
+  ok('dolne szafki pod obniżeniem się mieszczą (bez uwagi o A1–A3)', !/„A\d”.*nie zmieści/.test(u), u);
+  ok('ściana od przodu: obniżenie narysowane od sufitu w dół', (await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').count()) === 1
+    && Math.abs(Number(await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').getAttribute('height')) - 335) <= 1);
+  await btn('▦ Całe pomieszczenie · rzut 2D').click();
+  ok('rzut: obniżenie jako obszar przy ścianie (przerywana linia)', (await dlg.locator('[data-el="plan-2d-element"] polygon[fill="#a8a29e"]').count()) === 1);
+  // ściana niższa niż szafki i niż obniżenie
+  await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2050');
+  await btn('Ustaw wysokość').click();
+  u = await uw();
+  ok('ściana 2050: G1 z blendą (2178) wyższa niż ściana', /Ściana 1: „G1” \(Ściana A\) sięga 2178 mm z blendą, a ściana ma 2050 mm/.test(u), u);
+  ok('ściana 2050: obniżenie 2100 wyżej niż sufit ściany — błąd, bez zapisu', /Obniżenie sufitu: obniżenie musi być niżej niż sufit ściany/.test(u) && !(await btn('Zapisz plan').isEnabled()), u);
+  ok('bez błędów JS', !errors.length, errors.join(' / '));
+  await ctx.close();
+}
+
 await b.close();
 console.log(bledy ? `\n${bledy} BLAD` : '\nWSZYSTKO OK');

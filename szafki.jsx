@@ -30166,7 +30166,7 @@ const mpPlanNormalize = (d) => {
   }
   const seenF=new Set();
   for(const f of (Array.isArray(d.fixtures)?d.fixtures:[]).slice(0,120)){
-    if(typeof f?.id!=="string"||!f.id||f.id.length>100||seenF.has(f.id)||!walls.has(f.wallId)||!["partition","water","vent","obstacle"].includes(f.kind))continue;
+    if(typeof f?.id!=="string"||!f.id||f.id.length>100||seenF.has(f.id)||!walls.has(f.wallId)||!["partition","water","vent","obstacle","soffit"].includes(f.kind))continue;
     const at=mpPlanNum(f.at,0,MP_PLAN_LIMIT),w=mpPlanNum(f.w,1,MP_PLAN_LIMIT),h=mpPlanNum(f.h,1,MP_PLAN_LIMIT),
       z=f.kind==="partition"?0:mpPlanNum(f.z,0,MP_PLAN_LIMIT),depth=f.kind==="vent"?0:mpPlanNum(f.depth,f.kind==="partition"?1:0,MP_PLAN_LIMIT),
       angle=f.kind==="partition"?mpPlanNum(f.angle,1,179):90;
@@ -30188,7 +30188,9 @@ const mpPlanIntersect = (a,b,c,d) => (Math.sign(mpPlanCross(a,b,c))*Math.sign(mp
   || mpPlanOn(a,b,c) || mpPlanOn(a,b,d) || mpPlanOn(c,d,a) || mpPlanOn(c,d,b);
 const mpPlanArea = (p) => p.points.reduce((sum,a,i,all) => {const b=all[(i+1)%all.length];return sum + a.x*b.y - b.x*a.y;},0)/2;
 const mpPlanOverlap = (a,l,b,k) => Math.max(a,b) < Math.min(a+l,b+k);
-const MP_PLAN_FIX_LABELS={partition:"Ścianka działowa",water:"Podejście wody",vent:"Otwór kominowy / wentylacyjny",obstacle:"Wystająca przeszkoda"};
+// soffit — obnizony sufit na czesci sciany (uzytkownik 2026-12-07: „czasem obniża się sufit nad częścią ścian … na jednej ścianie mogą wystąpić dwie wysokości”):
+// z = wysokosc sufitu w tym miejscu od podlogi, depth = jak daleko od sciany w glab pokoju siega obnizenie
+const MP_PLAN_FIX_LABELS={partition:"Ścianka działowa",water:"Podejście wody",vent:"Otwór kominowy / wentylacyjny",obstacle:"Wystająca przeszkoda",soffit:"Obniżenie sufitu"};
 const mpPlanPoly = (wall,at,w,depth,inward,angle=90) => {
   const ux=wall.dx/(wall.len||1),uy=wall.dy/(wall.len||1),nx=-uy*inward,ny=ux*inward;
   const r=angle*Math.PI/180, L=(ux*Math.cos(r)+nx*Math.sin(r))*depth, D=(uy*Math.cos(r)+ny*Math.sin(r))*depth;
@@ -30229,7 +30231,7 @@ const mpPlanIssues = (p, runs = []) => {
   for(const f of p.fixtures){
     const wall=walls.find(w=>w.id===f.wallId);if(!wall)continue;
     const label=MP_PLAN_FIX_LABELS[f.kind], poly=mpPlanPoly(wall,f.at,f.w,f.depth,inward,f.angle);
-    if(f.at+f.w>Math.round(wall.len)||f.z+f.h>wall.h)errors.push(label+": położenie lub wymiary wykraczają poza ścianę bazową.");
+    if(f.at+f.w>Math.round(wall.len)||(f.kind==="soffit"?f.z>=wall.h:f.z+f.h>wall.h))errors.push(label+(f.kind==="soffit"?": obniżenie musi być niżej niż sufit ściany i mieścić się na jej długości.":": położenie lub wymiary wykraczają poza ścianę bazową."));
     if(f.kind==="partition"&&p.closed&&walls.some(w=>w.id!==wall.id&&[1,2,3].some(i=>mpPlanIntersect(poly[i],poly[(i+1)%4],w.a,w.b))))
       warnings.push(label+": dochodzi do innej ściany lub wychodzi poza obrys.");
     if(f.depth>0)for(const m of p.mounts){
@@ -30299,7 +30301,7 @@ const mpPlanWObrysie = (p, q, tol = 2) => {
 /* Rozmieszczenie z programu na planie: ciagi lancuchow z przypietym ciagiem, kazda szafka (z cokolem / nozkami), ramie szafki w L
    i blat jako bryly w ukladzie planu, przy scianie, pod ktora stoi tyl ciagu. */
 const mpPlanUklad = (project, roomId, p) => {
-  const wyn = { ciagi: [], bryly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null };
+  const wyn = { ciagi: [], bryly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
   let L = null;
   try { L = projectLayout(project).pokoje.get(roomId) || null; } catch (e) { L = null; }
   if (!L) return wyn;
@@ -30337,7 +30339,7 @@ const mpPlanUklad = (project, roomId, p) => {
       const pts = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
       const os = wall ? mpPlanOs(wall, s) : null, ts = os ? pts.map((q) => mpPlanNaOs(os, q).t) : [];
       wyn.bryly.push({ pts, z0: Math.round(z0), z1: Math.round(z1), runId: k.id, ciag: nazwaCiagu, wallId: wall ? wall.id : null,
-        t0: os ? Math.min(...ts) : null, t1: os ? Math.max(...ts) : null, gorny: k.run.tier === "gorny", ...meta });
+        t0: os ? Math.min(...ts) : null, t1: os ? Math.max(...ts) : null, gorny: k.run.tier === "gorny", run: k.run, ...meta });
     };
     const mount = Math.round(k.g.mount || 0);
     k.g.cabs.forEach((c) => {
@@ -30347,7 +30349,7 @@ const mpPlanUklad = (project, roomId, p) => {
       const gl = geo.carcassDepth || Number(c.cab.D) || 0, front = c.cab.frontMode === "inset" ? 0 : geo.tf || 0;
       const nazwa = (c.cab.name || "").trim() || `szafka ${c.index + 1}`;
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500 });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab) });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
@@ -30397,7 +30399,7 @@ const mpPlanKontrole = (p, uk) => {
       out.push(`${w.label}: ${opis(b)} zachodzi na ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej).`));
   });
   p.fixtures.forEach((f) => {
-    const w = sciana(f.wallId); if (!w) return;
+    const w = sciana(f.wallId); if (!w || f.kind === "soffit") return;
     const lab = MP_PLAN_FIX_LABELS[f.kind], t0 = mpPlanLewo(w, s, f.at, f.w), t1 = t0 + f.w;
     if (f.depth > 0) {
       const poly = mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle);
@@ -30413,6 +30415,24 @@ const mpPlanKontrole = (p, uk) => {
   }
   if (p.closed) uk.bryly.filter((b) => b.co !== "blat" && b.pts.some((q) => !mpPlanWObrysie(p, q))).forEach((b) =>
     out.push(`„${b.nazwa}” (${b.ciag}) wychodzi poza ściany pomieszczenia.`));
+  /* Sufit (uzytkownik 2026-12-07): kazda sciana ma swoja wysokosc, na czesci sciany sufit moze byc obnizony. Szafka z blenda sprawdzana
+     do gory blendy. Sufit ciagu w programie (`sufitSciany`) tylko porownujemy — plan go nie zmienia (blendy i formatki zostaja). */
+  const gora = (b) => b.z1 + (b.blenda || 0);
+  uk.bryly.forEach((b) => { const w = sciana(b.wallId);
+    if (w && b.co !== "blat" && gora(b) > w.h + 1) out.push(`${w.label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""}, a ściana ma ${w.h} mm.`); });
+  p.fixtures.filter((f) => f.kind === "soffit").forEach((f) => {
+    const w = sciana(f.wallId); if (!w) return;
+    const poly = mpPlanPoly(w, f.at, f.w, f.depth, s, 90);
+    uk.bryly.filter((b) => b.co !== "blat" && mpPlanZachodzi(poly, b.pts)).forEach((b) => {
+      if (gora(b) > f.z + 1) out.push(`Obniżenie sufitu (${f.z} mm, ${w.label.toLowerCase()}): „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""} — nie zmieści się pod obniżeniem.`);
+      const suf = uk.project ? sufitSciany(uk.project, b.run) : null;
+      if (suf != null && suf > f.z + 1) out.push(`Obniżenie sufitu (${f.z} mm, ${w.label.toLowerCase()}) nad ciągiem „${b.ciag}” — w programie sufit tego ciągu to ${suf} mm (blenda i szafki „do sufitu” liczą się do ${suf} mm).`);
+    });
+  });
+  if (uk.project) uk.ciagi.filter((c) => !c.gorny && c.wallId).forEach((c) => {
+    const suf = sufitSciany(uk.project, c.run), w = sciana(c.wallId);
+    if (suf != null && Math.abs(suf - w.h) > 1) out.push(`${w.label}: w programie sufit ciągu „${c.nazwa}” to ${suf} mm, a na planie ściana ma ${w.h} mm.`);
+  });
   return [...new Set(out)];
 };
 /* Gdzie przypiac ciag, gdy odsuniecie zostawiono puste: od lewego konca albo do prawego — wybieramy to, przy ktorym lancuch lepiej
@@ -30529,9 +30549,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const addFixture=()=>{
     if(!wall || p.fixtures.length>=120)return;
     const kind=fixture.kind, round=kind==="vent"&&fixture.shape==="round";
-    const w=mpPlanNum(fixture.w,1,MP_PLAN_LIMIT), h=round?w:mpPlanNum(fixture.h,1,MP_PLAN_LIMIT);
-    const gap=mpPlanNum(fixture.at,0,MP_PLAN_LIMIT), depth=kind==="vent"?0:mpPlanNum(fixture.depth,kind==="partition"?1:0,MP_PLAN_LIMIT);
-    const z=kind==="partition"?0:mpPlanNum(fixture.z,0,MP_PLAN_LIMIT),angle=kind==="partition"?mpPlanNum(fixture.angle,1,179):90;
+    const soffit=kind==="soffit";
+    const gap=mpPlanNum(fixture.at,0,MP_PLAN_LIMIT), depth=kind==="vent"?0:mpPlanNum(fixture.depth,kind==="partition"||soffit?1:0,MP_PLAN_LIMIT);
+    const z=kind==="partition"?0:mpPlanNum(fixture.z,soffit?1:0,MP_PLAN_LIMIT),angle=kind==="partition"?mpPlanNum(fixture.angle,1,179):90;
+    // obnizenie: od sufitu sciany w dol do `z` (wysokosc sufitu w tym miejscu)
+    const w=mpPlanNum(fixture.w,1,MP_PLAN_LIMIT), h=round?w:soffit?(z===null||z>=wall.h?null:wall.h-z):mpPlanNum(fixture.h,1,MP_PLAN_LIMIT);
     const lewo=gap===null||w===null?null:fixture.from==="right"?Math.round(wall.len)-gap-w:gap;
     const at=lewo===null?null:mpPlanLewo(wall,sign,lewo,w);
     if([w,h,at,z,depth,angle].some(v=>v===null)||at<0||at+w>Math.round(wall.len)||z+h>wall.h){
@@ -30590,6 +30612,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja">
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
           <rect x="0" y="0" width={wall.len} height={wall.h} fill="#e2e8f0" stroke="#334155" strokeWidth="18"/>
+          {[...new Set(brylyScianyX(wall).map(b=>sufitSciany(project,b.run)).filter(v=>v!=null&&v!==wall.h))].map(v=><g key={"suf"+v} data-el="plan-elewacja-sufit-programu">
+            <line x1="0" x2={wall.len} y1={wall.h-v} y2={wall.h-v} stroke="#b45309" strokeWidth="10" strokeDasharray="60 40"/>
+            <text x={wall.len-20} y={wall.h-v-25} textAnchor="end" fontSize="70" fill="#b45309">{"sufit w programie "+v+" mm"}</text></g>)}
           {p.openings.filter(o=>o.wallId===wall.id).map(o=><g key={o.id} data-el="plan-elewacja-otwor">
             <rect x={mpPlanLewo(wall,sign,o.at,o.w)} y={wall.h-o.z-o.h} width={o.w} height={o.h} fill={o.kind==="okno"?"#bae6fd":"white"} stroke="#0369a1" strokeWidth="13"/>
             <text x={mpPlanLewo(wall,sign,o.at,o.w)+o.w/2} y={wall.h-o.z-o.h/2} textAnchor="middle" fontSize="95">{o.w+" × "+o.h}</text>
@@ -30600,12 +30625,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {b.co!=="blat"&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
             <rect x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
               fill={b.co==="blat"?"#a8a29e":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity=".85" stroke={b.co==="blat"?"#57534e":"#0f766e"} strokeWidth={b.co==="blat"?8:12}/>
+            {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
           {p.fixtures.filter(f=>f.wallId===wall.id).map(f=><g key={f.id} data-el="plan-elewacja-element">
             <title>{MP_PLAN_FIX_LABELS[f.kind]+" · "+f.z+" mm nad podłogą"}</title>
             {f.shape==="round" ? <circle cx={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} cy={wall.h-f.z-f.h/2} r={f.w/2} fill="#6366f1" stroke="#3730a3" strokeWidth="10"/>:
+              f.kind==="soffit" ? <rect x={mpPlanLewo(wall,sign,f.at,f.w)} y={0} width={f.w} height={Math.max(0,wall.h-f.z)} fill="#d6d3d1" fillOpacity=".8" stroke="#57534e" strokeWidth="10" strokeDasharray="40 25"/> :
               <rect x={mpPlanLewo(wall,sign,f.at,f.w)} y={wall.h-f.z-f.h} width={f.w} height={f.h} fill={f.kind==="partition"?"#78716c":f.kind==="water"?"#0284c7":"#fbbf24"} stroke="#44403c" strokeWidth="12"/>}
+            {f.kind==="soffit"&&f.w>=400&&<text x={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} y={Math.max(0,wall.h-f.z)/2+30} textAnchor="middle" fontSize="70">{"sufit "+f.z}</text>}
           </g>)}
           <text x="0" y={wall.h+155} fontSize="92">{"Lewa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.a:wall.b).id)+1)}</text>
           <text x={wall.len} y={wall.h+155} textAnchor="end" fontSize="92">{"Prawa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.b:wall.a).id)+1)}</text>
@@ -30636,7 +30664,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             const poly=mpPlanPoly(w,f.at,f.w,f.depth,sign,f.angle),center=xy(w,f.at+f.w/2), label=MP_PLAN_FIX_LABELS[f.kind];
             return <g key={f.id} data-el={f.kind==="partition"?"plan-2d-scianka":"plan-2d-element"} pointerEvents="none">
               <title>{label+" · od "+f.at+" mm · wysokość "+f.z+" mm"}</title>
-              {f.depth>0&&<polygon points={poly.map(a=>a.x+","+a.y).join(" ")} fill={f.kind==="partition"?"#78716c":"#fbbf24"} stroke="#44403c" strokeWidth={12*scale}/>}
+              {f.depth>0&&<polygon points={poly.map(a=>a.x+","+a.y).join(" ")} fill={f.kind==="partition"?"#78716c":f.kind==="soffit"?"#a8a29e":"#fbbf24"} fillOpacity={f.kind==="soffit"?.25:1}
+                stroke="#44403c" strokeWidth={12*scale} strokeDasharray={f.kind==="soffit"?(40*scale)+" "+(25*scale):undefined}/>}
               {f.depth===0 && (f.shape==="round"?<circle cx={center[0]} cy={center[1]} r={54*scale} fill="#4338ca"/>:
                 <rect x={center[0]-42*scale} y={center[1]-42*scale} width={84*scale} height={84*scale} fill={f.kind==="water"?"#0284c7":"#4338ca"}/>)}
               {f.kind==="partition"&&<text x={(poly[0].x+poly[3].x)/2+80*scale} y={(poly[0].y+poly[3].y)/2} fontSize={100*scale} fill="#292524">{f.depth} mm</text>}
@@ -30710,6 +30739,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               if(h===null){setMessage("Wpisz wysokość ściany od 100 mm.");return;}
               setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h}:q)});setMessage("");
             }}>Ustaw wysokość</button></div>
+          {(()=>{const suf=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>sufitSciany(project,c.run)).filter(v=>v!=null))];
+            return suf.length>0&&suf.some(v=>v!==wall.h)&&<p className="mt-1 text-xs text-amber-900" data-el="plan-sufit-programu">W programie sufit przy tej ścianie: {suf.join(" / ")} mm.{" "}
+              {suf.length===1&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h:suf[0]}:q)});setHeight("");setMessage("");}}>{"Ściana jak w programie ("+suf[0]+" mm)"}</button>}</p>;})()}
+          <p className="my-1 text-xs text-stone-600">Sufit obniżony tylko na części ściany: „Ścianki i elementy” → „Obniżenie sufitu”.</p>
           <label className="mt-2 block text-xs">Typ otworu <select className={MP_PLAN_INPUT} value={opening.kind} onChange={e=>patchOpening("kind",e.target.value)}>
             <option value="okno">Okno</option><option value="przejście">Otwór drzwiowy</option>
             {opening.kind==="drzwi"&&<option value="drzwi">Otwór drzwiowy (stary zapis)</option>}
@@ -30746,21 +30779,22 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         {wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ścianki i elementy techniczne</legend>
           <label className="text-xs">Rodzaj elementu <select className={MP_PLAN_INPUT} value={fixture.kind} onChange={e=>{
             const kind=e.target.value;
-            setFixture({...fixture,kind,h:kind==="partition"?String(wall.h):kind==="vent"?"180":"50",w:kind==="partition"?"120":kind==="vent"?"180":"50",depth:kind==="partition"?"800":kind==="vent"?"0":"50",z:kind==="vent"?"2000":kind==="partition"?"0":"500"});
+            setFixture({...fixture,kind,h:kind==="partition"?String(wall.h):kind==="vent"?"180":"50",w:kind==="partition"?"120":kind==="vent"?"180":kind==="soffit"?"1200":"50",
+              depth:kind==="partition"?"800":kind==="vent"?"0":kind==="soffit"?"600":"50",z:kind==="vent"?"2000":kind==="partition"?"0":kind==="soffit"?String(Math.max(100,wall.h-300)):"500"});
           }}>{Object.entries(MP_PLAN_FIX_LABELS).map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
           <div className="mt-1 grid grid-cols-2 gap-2">
             <label className="text-xs">Pozycja elementu od <select className={MP_PLAN_INPUT} value={fixture.from} onChange={e=>setFixture({...fixture,from:e.target.value})}><option value="left">Lewej krawędzi</option><option value="right">Prawej krawędzi</option></select></label>
             <MpPlanPole name="Odstęp elementu od krawędzi (mm)" value={fixture.at} onChange={at=>setFixture({...fixture,at})}/>
             {fixture.kind==="vent"&&<label className="text-xs">Kształt otworu <select className={MP_PLAN_INPUT} value={fixture.shape} onChange={e=>setFixture({...fixture,shape:e.target.value})}><option value="rect">Prostokątny</option><option value="round">Okrągły</option></select></label>}
-            <MpPlanPole name={fixture.kind==="partition"?"Grubość ścianki (mm)":fixture.kind==="vent"&&fixture.shape==="round"?"Średnica otworu (mm)":"Szerokość elementu (mm)"} value={fixture.w} onChange={w=>setFixture({...fixture,w})}/>
-            {!(fixture.kind==="vent"&&fixture.shape==="round")&&<MpPlanPole name={fixture.kind==="partition"?"Wysokość ścianki (mm)":"Wysokość elementu (mm)"} value={fixture.h} onChange={h=>setFixture({...fixture,h})}/>}
-            {fixture.kind!=="partition"&&<MpPlanPole name="Element nad podłogą (mm)" value={fixture.z} onChange={z=>setFixture({...fixture,z})}/>}
-            {fixture.kind!=="vent"&&<MpPlanPole name={fixture.kind==="partition"?"Długość ścianki (mm)":"Wysunięcie ze ściany (mm)"} value={fixture.depth} onChange={depth=>setFixture({...fixture,depth})}/>}
+            <MpPlanPole name={fixture.kind==="partition"?"Grubość ścianki (mm)":fixture.kind==="vent"&&fixture.shape==="round"?"Średnica otworu (mm)":fixture.kind==="soffit"?"Szerokość obniżenia (mm)":"Szerokość elementu (mm)"} value={fixture.w} onChange={w=>setFixture({...fixture,w})}/>
+            {!(fixture.kind==="vent"&&fixture.shape==="round")&&fixture.kind!=="soffit"&&<MpPlanPole name={fixture.kind==="partition"?"Wysokość ścianki (mm)":"Wysokość elementu (mm)"} value={fixture.h} onChange={h=>setFixture({...fixture,h})}/>}
+            {fixture.kind!=="partition"&&<MpPlanPole name={fixture.kind==="soffit"?"Sufit w tym miejscu — od podłogi (mm)":"Element nad podłogą (mm)"} value={fixture.z} onChange={z=>setFixture({...fixture,z})}/>}
+            {fixture.kind!=="vent"&&<MpPlanPole name={fixture.kind==="partition"?"Długość ścianki (mm)":fixture.kind==="soffit"?"Obniżenie od ściany w głąb pokoju (mm)":"Wysunięcie ze ściany (mm)"} value={fixture.depth} onChange={depth=>setFixture({...fixture,depth})}/>}
             {fixture.kind==="partition"&&<MpPlanPole name="Kąt ścianki (°)" value={fixture.angle} onChange={angle=>setFixture({...fixture,angle})}/>}
           </div>
           <button type="button" className={MP_PLAN_BUTTON+" mt-2"} onClick={addFixture}>Dodaj element</button>
           <ul className="mt-2 space-y-1 text-xs">{p.fixtures.filter(f=>f.wallId===wall.id).map(f=><li key={f.id}>
-            {MP_PLAN_FIX_LABELS[f.kind]} · od lewej {mpPlanLewo(wall,sign,f.at,f.w)} mm · {f.kind==="partition"?f.depth+" mm długości":(f.shape==="round"?"⌀ "+f.w:f.w+" × "+f.h)+" mm"}
+            {MP_PLAN_FIX_LABELS[f.kind]} · od lewej {mpPlanLewo(wall,sign,f.at,f.w)} mm · {f.kind==="partition"?f.depth+" mm długości":f.kind==="soffit"?"sufit "+f.z+" mm · szer. "+f.w+" mm · "+f.depth+" mm od ściany":(f.shape==="round"?"⌀ "+f.w:f.w+" × "+f.h)+" mm"}
             {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,fixtures:p.fixtures.filter(q=>q.id!==f.id)})}>Usuń element</button>
           </li>)}</ul>
         </fieldset>}
