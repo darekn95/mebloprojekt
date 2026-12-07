@@ -17,3 +17,9 @@ Osobny widok planu 2D dla wybranego pomieszczenia, model ścian niezależny od c
 - Na rzucie **jeden typ: otwór drzwiowy od podłogi**; szerokość, wysokość i położenie. Rozróżnienie drzwi od przejścia, wygląd i kierunek otwierania skrzydła należą do późniejszej wizualizacji.
 - Osobno zaznaczamy **podejścia wody i inne wystające przeszkody** (położenie, wysokość i faktyczne wysunięcie) oraz **otwór kominowy / wentylacyjny** (prostokąt albo koło, odpowiednie wymiary, położenie i wysokość). Otwór kominowy nie oznacza automatycznie kolidującej bryły; wystający fragment można opisać osobno. Oznaczenia planu nie zmieniają formatek, wyceny ani danych wysyłanych do Kornera.
 - Ta część opisuje ustalenia i etapowanie, a nie potwierdzenie ukończenia. Kod jest rozwijany na `gpt/plan-pomieszczenia`, bez publikacji.
+
+## Wymiarowanie ścian i ścianki działowe
+
+- Na rzucie widać długość każdej ściany. W edycji prowadź użytkownika przez ustawienie długości odcinka, kąta do poprzedniego odcinka i wysokości, bez wymogu wprowadzania samych współrzędnych. Zachowaj możliwość obrysu prostokątnego, L i nieregularnego ze skosami. Niewymiarowany szkic nie może udawać dokładnego pomiaru.
+- Ścianka działowa, która wychodzi ze środka istniejącej ściany i kończy się wewnątrz pomieszczenia, to osobny odcinek, niezależny od zamkniętego obrysu. Model: ściana bazowa, odległość od jej początku albo końca, długość, grubość i wysokość ścianki oraz kąt (domyślnie 90° do ściany). Wyświetl jej wymiar na rzucie; traktuj ją jako przeszkodę dla mebli, nie jako otwór ani jako pełną granicę dzielącą pokój. Po przesunięciu ściany bazowej sprawdź pozycję ścianki i ewentualne kolizje; nie przeliczaj po cichu wymiarów mebli.
+- To wymagania użytkownika do wdrożenia i prób, nie stwierdzenie, że te elementy zostały już opublikowane.
