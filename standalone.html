@@ -30027,6 +30027,8 @@ export default function App() {
   // zastepuje caly projekt (wczytanie / nowy) i czysci historie
   const replaceProject = useCallback((proj) => {
     setNrProjektu((n) => n + 1);
+    // N362: niezapisany kawałek dotyczy starego projektu, nawet gdy nowy używa tej samej płyty.
+    setFormResztki(null);
     histRef.current = { past: [], future: [] };
     setHistLen({ undo: 0, redo: 0 });
     setProjectRaw(naprawProjekt(proj));
