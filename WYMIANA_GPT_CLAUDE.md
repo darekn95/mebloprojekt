@@ -70,11 +70,21 @@ W tym czasie **nie ruszam tych zgłoszeń**, tylko testuję i opisuję poprawki 
 - N341, N343, N349, N350, N359.
 - N369 — nazwa widoku „45°”, prawdopodobnie [ZASADA]: nazwy widoków makiety są w `makiety/ZALOZENIA.md`.
 
+### Rozstrzygnięte przez użytkownika 2026-12-07 (już w kodzie — nie zmieniaj)
+
+- **N329** — ciąg górny nosi nazwę swojej ściany wszędzie (pasek, „Należy do ciągu”, karta). Pole przy górnym to „Nazwa ściany”
+  i zmienia oba piętra. Przy wczytaniu własna nazwa górnego ustępuje nazwie ściany.
+- **N297** — zakres przy „HDF jak korpus” / „Zostaw HDF”: ta szafka · ten ciąg · to pomieszczenie · cały projekt.
+- **N294** — przy „Tylko zaznaczona szafka” przycisk „Z góry” jest, a rzut z góry rysuje się nad szafką.
+- **N223** — szafki wolnostojące w skali ciągów zostają.
+- Przy okazji pełnego przebiegu znaleziony **stary błąd**: przy zaznaczonej szafce wolnostojącej „Ciąg zaznaczonej szafki” dokładał
+  wszystkie ciągi pokoju. Warunek `r.wall === null` łapał każdy ciąg dolny. Poprawione w `eaaa44e`.
+
 ### Czego nie bierzesz
 
 - **Zrobione u mnie:** N271–N331 (bez N329), N336, N358 (okna modalne mieszczą się na ekranie), N363, N366, N371, N372,
   N312, N374–N377, N198. Jeśli w testach znajdziesz w nich błąd — zgłoś jako nowe zgłoszenie z numerem i JSON-em.
-- **N329** (dwie nazwy ciągu górnego) — to decyzja użytkownika. Czeka na jego odpowiedź, nie zmieniaj.
+- **N329** (dwie nazwy ciągu górnego) — rozstrzygnięte i zrobione 2026-12-07 (wyżej), nie zmieniaj.
 
 ---
 

@@ -116,6 +116,10 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   blat; reszta to makieta (paleta, AGD, ściana, szerokości do kliknięcia).
 - **Pasek ciągów**: „+ nowy ciąg”, „+ szafka”, „+ ciąg górny”, nazwa ściany (kliknięcie), „× usuń ciąg”, przenoszenie do innego pomieszczenia.
   - „Należy do ciągu” (karta Ciąg meblowy): dolny i górny ciąg tej samej ściany mają dopisek „— ciąg dolny / — ciąg górny” (N266).
+  - **Ciąg górny nosi nazwę swojej ściany** (decyzja użytkownika 2026-12-07, audyt GPT N329): jedna nazwa na pasku, w liście i w karcie
+    („Ściana 1 — ciąg górny”). Pole przy górnym nazywa się „Nazwa ściany” i zmienia oba piętra; zmiana nazwy dolnego (pasek, karta, makieta)
+    zmienia też górny. Własna nazwa górnego ze starszego zapisu ustępuje przy wczytaniu nazwie ściany (`loadProject`, `setRun`, `zmienNazweSciany`).
+    Górny samodzielny (bez ściany) ma swoją nazwę.
   - „× usuń ciąg” nie kasuje szafek — wracają między wolnostojące, bez wspólnego dna i wieńca ciągu (każda dostaje swoje; audyt GPT N239).
   - Własne cięcie blatu wpisuje się w mm od lewego końca tego blatu (też drugiego blatu w L); poza blatem — komunikat pod polem (N256).
     Opis podziału mówi, czy cięcie jest na styku korpusów, czy własne, i jak łączone: blat roboczy złączem bez okleiny na łączeniu,

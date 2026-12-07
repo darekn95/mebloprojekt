@@ -137,8 +137,11 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   - luz większy niż frez — błąd;
   - poza głębokością korpusu — błąd;
   - płytszy niż HDF — ostrzeżenie „plecy wystają za tył”.
-- **Kolor HDF inny niż korpus** (użytkownik 2026-11-22) — ostrzeżenie z przyciskami „HDF jak korpus” (wszystkie takie szafki dostają kolor
-  swojego korpusu) i „Zostaw HDF tak jak jest” (`mat.back.kolorOk`, `hdfInnyKolor`).
+- **Kolor HDF inny niż korpus** (użytkownik 2026-11-22) — ostrzeżenie z przyciskami „HDF jak korpus” (szafki dostają kolor
+  swojego korpusu) i „Zostaw HDF” (`mat.back.kolorOk`, `hdfInnyKolor`). Zakres do wyboru (audyt GPT N297, decyzja użytkownika 2026-12-07):
+  **ta szafka · ten ciąg · to pomieszczenie · cały projekt** — przyciski w jednej linii po napisie „HDF jak korpus:” / „Zostaw HDF:”
+  (akcje `hdfkorpus:1|:ciag|:pokoj|` bez sufiksu = projekt). „Ten ciąg” tylko przy szafce w ciągu, „to pomieszczenie” tylko przy kilku
+  pomieszczeniach (przy jednym to samo co cały projekt).
 - **Szafka płytka**:
   - na styku mieści się jeden konfirmat (poniżej 132 mm) — ostrzeżenie z „Popraw głębokość”;
   - dwa rzędy nóżek nachodzą na siebie — ostrzeżenie.

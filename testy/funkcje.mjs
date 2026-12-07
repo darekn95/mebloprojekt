@@ -2543,6 +2543,15 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
     const ok2 = G.scalOkucia([{ name: 'Podnośnik', model: 'A', qty: 1 }, { name: 'Podnośnik', model: 'B', qty: 1 }]);
     ok('N295: ten sam produkt, dwa modele — dwa wiersze', ok2.length === 2, JSON.stringify(ok2));
   }
+  console.log('\n== N329 — ciąg górny nosi nazwę swojej ściany (decyzja użytkownika 2026-12-07) ==');
+  {
+    const pN = G.loadProject({ name: 'P', active: 0, runs: [{ id: 'A', name: 'Ściana 1' }, { id: 'G', name: 'Górne osobno', tier: 'gorny', wall: 'A' }, { id: 'S', name: 'Osobny górny', tier: 'gorny' }],
+      items: [{ cab: { name: 'D', W: 600, H: 720, D: 560 }, runId: 'A' }, { cab: { name: 'G1', W: 600, H: 720, D: 320 }, runId: 'G' }] });
+    const nm = Object.fromEntries(pN.runs.map((r) => [r.id, r.name]));
+    ok('wczytanie: górny „Górne osobno” przy ścianie „Ściana 1” → „Ściana 1”', nm.G === 'Ściana 1' && nm.A === 'Ściana 1', JSON.stringify(nm));
+    ok('kontrola: górny bez ściany (samodzielny) zachowuje własną nazwę', nm.S === 'Osobny górny', JSON.stringify(nm));
+  }
+
   console.log('\n== N336 / N363 — wzmocnienie przy licu: zawias i szuflada (projekty GPT, ODPOWIEDZI_GPT.md 2026-12-06) ==');
   {
     const M0 = G.defaultMaterials;

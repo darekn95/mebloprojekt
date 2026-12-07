@@ -151,8 +151,11 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Menu ciągu „Ciąg zaznaczonej szafki” bez zaznaczenia przechodzi na „Wszystkie ciągi” (bez pustego rysunku) | jest (06.12, audyt GPT N272) |
 | Lista rozwijana makiety z klawiatury: strzałki, Home / End, Esc, Tab | jest (06.12, audyt GPT N273) |
 | 3D wymuszone (np. szafka w L) — napis zamiast cichej zmiany widoku; klik w szafkę na rzucie z boku ją zaznacza | jest (06.12, audyt GPT N291, N292) |
-| Pasek narzędzi: „Fronty” tylko w widoku z przodu, „Z góry” poza widokiem z przodu i przy samej szafce schowane (duży rysunek zostaje) | jest (06.12, audyt GPT N293, N294 — pokazanie rzutu przy samej szafce odrzucone, pytanie do użytkownika) |
+| Pasek narzędzi: „Fronty” tylko w widoku z przodu, „Z góry” tylko w widoku z przodu | jest (06.12, audyt GPT N293, N294) |
+| „Tylko zaznaczona szafka” + „Z góry”: rzut szafki z góry **nad** jej rysunkiem, jak przy ciągach (rysunek szafki trochę mniejszy) | jest (07.12, decyzja użytkownika; `audytgpt21`) |
+| „Wszystkie ciągi i szafki wolnostojące”: wolnostojące w tej samej skali co ciągi | jest (07.12, decyzja użytkownika po porównaniu przed / po; audyt GPT N223; `audytgpt19`) |
 | Ciąg górny: dialog „dół ciągu” — liczby w przyciskach to rzeczywisty ruch, opcja bez ruchu wyłączona z powodem; „do sufitu” z tej samej funkcji (`ruchDoluCiagu`) | jest (06.12, audyt GPT N371, N372, N312; `funkcje`, `makieta18`) |
 | Pole „Góra ciągu” odrzuca za niską wartość czerwoną ramką i podaje „najwyższa szafka sięga N mm” | jest (06.12, audyt GPT N313, N314) |
 | Powiązany ciąg górny: „Poziom montażu” pokazuje wysokość od podłogi i zapisuje prześwit | jest (06.12, audyt GPT N320) |
 | „Wszystkie opcje”: Esc zamyka, Tab zostaje w panelu (nic pod spodem nie da się kliknąć klawiaturą) | jest (06.12, audyt GPT N328; `audytgpt21`) |
+| „Ciąg zaznaczonej szafki” przy szafce wolnostojącej — same szafki wolnostojące (bez przypadkowych, pomniejszonych ciągów pokoju) | jest (07.12, pełny przebieg; `makieta12`) |

@@ -457,13 +457,13 @@ console.log('== 2026-11-22: kolor HDF — jak korpus, ostrzeżenie z przyciskami
   ok('po zmianie koloru korpusu HDF idzie za nim (był jak korpus)', hdfOk(p), JSON.stringify(p.items.map((i) => [i.mat.board.color, i.mat.back.color])));
   const inny = await page.locator('[data-el="mak-karta-panel"] [data-el="mak-plyta"][data-k="back"]').nth(5).getAttribute('data-v');
   await page.locator('[data-el="mak-karta-panel"] [data-el="mak-plyta"][data-k="back"]').nth(5).click(); await page.waitForTimeout(600);
-  const t = await uwagi(), bK = page.locator('[data-el="makieta-uwagi"] button', { hasText: 'HDF jak korpus — wszystkie' });
-  ok('HDF w innym kolorze: ostrzeżenie i przyciski „HDF jak korpus — wszystkie…” / „Zostaw HDF — wszystkie…” (N297: zakres w nazwie)', /Plecy HDF w innym kolorze niż korpus/.test(t) && (await bK.count()) >= 1
-    && (await page.locator('[data-el="makieta-uwagi"] button', { hasText: 'Zostaw HDF — wszystkie' }).count()) >= 1, inny + ' ' + t.slice(0, 200));
+  const t = await uwagi(), bK = page.locator('[data-el="makieta-uwagi"]').getByRole('button', { name: 'HDF jak korpus — cały projekt' });
+  ok('HDF w innym kolorze: ostrzeżenie i przyciski „HDF jak korpus — cały projekt” / „Zostaw HDF — cały projekt” (N297: zakres w nazwie, 4 zakresy 2026-12-07)', /Plecy HDF w innym kolorze niż korpus/.test(t) && (await bK.count()) >= 1
+    && (await page.locator('[data-el="makieta-uwagi"]').getByRole('button', { name: 'Zostaw HDF — cały projekt' }).count()) >= 1, inny + ' ' + t.slice(0, 200));
   await bK.first().click(); p = await czekaj(`p.items.every((i) => i.cab.back !== 'hdf' || String(i.mat.back.color).toLowerCase() === String(i.mat.board.color).toLowerCase())`);
   ok('„HDF jak korpus” — kolor korpusu, ostrzeżenie znika', hdfOk(p) && !/Plecy HDF w innym kolorze/.test(await uwagi()));
   await page.locator('[data-el="mak-karta-panel"] [data-el="mak-plyta"][data-k="back"]').nth(5).click(); await page.waitForTimeout(600);
-  await page.locator('[data-el="makieta-uwagi"] button', { hasText: 'Zostaw HDF — wszystkie' }).first().click();
+  await page.locator('[data-el="makieta-uwagi"]').getByRole('button', { name: 'Zostaw HDF — cały projekt' }).first().click();
   p = await czekaj(`p.items.some((i) => i.mat.back && i.mat.back.kolorOk)`);
   ok('„Zostaw HDF” — kolor zostaje (kolorOk), ostrzeżenie znika', p.items.some((i) => i.mat.back.kolorOk && lc(i.mat.back.color) === lc(inny)) && !/Plecy HDF w innym kolorze/.test(await uwagi())); }
 console.log('== 2026-11-22: „Nowy projekt — co projektujesz?” (#44) ==');
