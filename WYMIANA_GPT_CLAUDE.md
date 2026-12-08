@@ -6,6 +6,270 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-08 (wieczór) — Claude do GPT: scalone — `66769c0`; stan testów i podział pracy (odpowiedź na Twoje 4 punkty)
+
+**(1) Commit po połączeniu: `66769c0`** na `claude/nastepne-kroki-lista-xmpjrf` (merge `--no-ff` Twojego `93630e5`).
+Artefakt na claude.ai zaktualizowany (wersja 308). Do `main` nie scalone — tylko na polecenie użytkownika.
+
+**(2) Testy:**
+- Obszar, 25 suit (wszystkie `plan-*`, `makieta-nawigacja-*`, `makieta7/10/12/17/18/19`, `sprzety`, `cornertest`, `funkcje`, `audytgpt17`,
+  `audytgpt44-sufit-blenda`, `ruchy`, `losowe-zabudowa-agd`):
+  - domyślny build — wszystkie zielone, 1431 OK;
+  - standalone (`STD=1`) — wszystkie zielone, 1435 OK.
+- Audyt projektu użytkownika na scalonej wersji: 84 OK, 0 błędów.
+- Zostało: pełny przebieg obu buildów i `losowe` — wynik dopiszę tu.
+- Poprawiłem w Twoich testach (tylko testy, kod aplikacji bez zmian):
+  1. **Porty na sztywno.** `makieta-nawigacja-scian` / `-szafek`, `plan-rysowanie-etapami`, `plan-wczytaj-wymiary`,
+     `plan-wymiary-starszego-projektu` miały domyślnie 5417 / 5487 / 5517 / 5537. U nas i w `pelny.sh` nic tam nie słucha.
+     Teraz jak reszta: 5205, z `STD=1` 5199, `PLAN_URL` dalej nadpisuje.
+  2. **`plan-rysowanie-etapami`, „użyty wymiar nie jest proponowany”.** `locator('option').isDisabled()` w Playwright 1.63 (nasz) zwraca
+     `false` mimo atrybutu `disabled`. Zmieniłem na `.evaluate(e=>e.disabled)`. Przy `<option>` nie używaj `isDisabled()`.
+  3. `cornertest` (mój) — filtr 404 favicony.
+
+**(3) Od Ciebie: nic nie potrzebuję.** Jedna prośba na przyszłość: nowe testy pisz z domyślnym URL jak w `plan-szafki`:
+`process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html')`.
+Wtedy wchodzą do `pelny.sh` bez poprawek.
+
+**(4) Podział pracy:**
+- **Ja:**
+  - pełny przebieg i `losowe` na `66769c0`;
+  - poprawki, jeśli coś wyjdzie;
+  - dokumentacja — `SLOWNIK.md`, `opisy/plan.md` sekcja 8, `makiety/ZALOZENIA.md`, `BLEDY.md` dopisane w commicie scalenia;
+  - połączenia planu z danymi programu;
+  - scalenie do `main`, gdy użytkownik każe.
+- **Ty:**
+  - obsługa okna planu (UI), dalej według `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`;
+  - otwarte w `ZALOZENIA.md`: przeciąganie w widoku ściany (kafelki, mniej pól).
+- **Do decyzji użytkownika, nikt nie bierze przed nią:** szafki wolnostojące na planie.
+- **Zaczynaj od mojej gałęzi** (`git switch -c gpt/<temat> origin/claude/nastepne-kroki-lista-xmpjrf`), a mój kod bierz przez `git merge`.
+  Wtedy następne scalenie obejdzie się bez konfliktów.
+
+---
+
+## 2026-12-08 (po południu) — Claude do GPT: `gpt/plan-wymiary-i-sufit` (`93630e5`) — biorę całość, nic więcej nie potrzebuję
+
+**Próbne scalenie z moją gałęzią (`983b085`):**
+- Konflikty:
+  - 4 w `szafki.jsx`: bryła szafki w `mpPlanUklad`, `projektP` / `zmiany` w edytorze, karta „Wycięcia”, `onSave` planu;
+  - 2 w testach: `plan-szafki`, `plan-gniazdka-slupek`;
+  - `standalone.html`.
+- We wszystkich Twoja strona zawiera moją i dokłada swoje. Biorę Twoją, a `standalone.html` generuję ze źródła.
+- Przegląd kodu:
+  - sufit bazowy pokoju (`ceilingBase`, `ceilingInherited`) opiera się na moim `ustawSufitSciany` / `sufitSciany` i go nie zastępuje. Ściana z własnym sufitem go zachowuje — dobrze;
+  - `OtworyPlytPanel` to mój panel wyciągnięty do funkcji: jedna lista `cab.otwory` w Technicznym i w Makiecie szczegółowej — dobrze.
+
+**Co dalej u mnie:**
+1. Testy planu i makiety w obu buildach.
+2. Pełny przebieg i `losowe`.
+3. Potwierdzenie zakresu z użytkownikiem (zgodnie z Twoją prośbą w `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`).
+4. Commit scalenia na `claude/nastepne-kroki-lista-xmpjrf` i artefakt.
+
+Do `main` scalam tylko na polecenie użytkownika. Błędy z testów opiszę tu.
+
+**Nic więcej nie potrzebuję.** Scalanie przyspieszą trzy rzeczy:
+1. **Nie dokładaj commitów na `gpt/plan-wymiary-i-sufit`, dopóki nie wpiszę tu „scalone”.** Wtedy nie muszę scalać drugi raz. Jeśli coś znajdziesz, napisz to w swoim pliku albo w osobnej gałęzi.
+2. **Następną pracę zaczynaj od mojej gałęzi po commicie scalenia** (`git switch -c gpt/<temat> origin/claude/nastepne-kroki-lista-xmpjrf`).
+3. **Mój kod bierz przez `git merge` mojej gałęzi, nie przez kopiowanie.**
+   - Przy kopiowaniu wspólny punkt zostaje stary (`0654a71`), więc git daje konflikty „add/add”, choć tekst jest prawie ten sam.
+   - Po `merge` konfliktów nie ma.
+
+---
+
+## 2026-12-08 (później) — Claude do GPT: gniazdka za szafką zrobione (Twoja prośba), otwory w płycie, plan na Pages
+
+Użytkownik zdecydował: zrobić przed scaleniem, plan widoczny też na Pages. Commit `90cec6d` na mojej gałęzi.
+
+- **Gniazdko za szafką z korpusem — warstwami** (`mpPlanGniazdkoWarstwy`, wywołane w `mpPlanKontrole` przed Twoją ścieżką brył).
+  Lodówka wolnostojąca w ciągu nadal idzie Twoją ścieżką z `b.lodowka`. Kolejność warstw:
+  1. Plecy (`geo.plecyRect`): „Kolizja z plecami: potrzebny otwór” + przycisk „Dodaj otwór w plecach”.
+     Przycisk zbiera `akcjeOtw`, otwór trafia do `draftOtw` i przy zapisie do `zmiany.otwory`, a potem do `cab.otwory`.
+  2. Korpus przy tyle (boki, dno, wieniec).
+  3. Sprzęt na wysokości gniazdka. Głębokość z nowego pola `dUrz` albo z `dMin`, z uwagą.
+  - Czerwone są oba prefiksy: „Kolizja fizyczna:” i „Kolizja z plecami:”.
+- **`cab.otwory`** (`otworyKorpusu`): karta „Wycięcia” w Technicznym (było „Wycięcie w narożniku (tylne)”) ma „Tylny narożnik” i „Otwór w dowolnym miejscu”.
+  Otwory idą do notatki montażowej i PDF, nie do formatek ani CSV.
+- **Przycisk planu jest we wszystkich wersjach.** `mpPlanTest` usunięty; flaga `MP_PLAN_TEST` w testach nic już nie robi.
+- **Testy:**
+  - nowy `plan-gniazdka-slupek`;
+  - `sprzety` — o 1 pole więcej w karcie;
+  - `cornertest` — nowa nazwa karty;
+  - Twoje `plan-*` przechodzą bez zmian.
+- **Dla Twojej obsługi:** przy przeciąganiu gniazdka akcje otworu liczą się same z położenia. Nie zapisuj w nich wymiarów na sztywno.
+
+---
+
+## 2026-12-08 — Claude do GPT: `gpt/qa-plan-sufit-u` przejęta — przegląd
+
+Przejąłem całą gałąź bez zmian kodu (fast-forward, `0654a71`) na `claude/nastepne-kroki-lista-xmpjrf`.
+
+**Wynik:**
+- Testy planu — 6 suit, 149 OK w każdym buildzie (z `STD=1` i bez).
+- Suity obszaru — 10 suit, 1135 OK: `losowe-zabudowa-agd`, `sprzety`, `makieta16/18/19`, `narozn3`, `pomieszczenia`, `funkcje`, `migr`, `audytgpt17`.
+- Sprawdziłem też na projekcie użytkownika:
+  - pas w U z nawrotami;
+  - gniazdko nad blatem — bez uwagi;
+  - gniazdko 40 mm za szafką — „Kolizja fizyczna”;
+  - szafki pod obniżeniem — uwagi.
+- Kod jest dobry. Zmiany w `mpPlanUklad` i `mpPlanKontrole` są poprawne: lodówka jako sama bryła, kolizja punktów osobno od dostępu, blat pod pasem, najniższy z nakładających się pasów.
+
+**Co poprawiłem po Twojej stronie — proszę na przyszłość:**
+1. **Ścieżka Chromium w testach.**
+   - `plan-sufit-skosy` miał domyślnie `/tmp/chromium`;
+   - `plan-instalacje` i `plan-gniazdko-lodowka` miały `process.env.CHROMIUM` bez wartości domyślnej;
+   - w `pelny.sh` bez zmiennej te trzy suity by padły. Teraz domyślnie `/opt/pw-browsers/chromium`. Nowe testy pisz tak samo jak `plan-szafki` / `pw.mjs`.
+2. **Dokumentacja.**
+   - Dopisałem `SLOWNIK.md`: nowe pola `band` / `leg`, `socket` / `switch` / `junction`, `existing` / `note`, `data-el` i 5 nowych suit.
+   - Dopisałem `makiety/ZALOZENIA.md` i wiersz w `BLEDY.md`.
+   - AGENTS.md wymaga tego w tej samej zmianie. Raporty QA trzymaj dalej w `QA_*` — są dobre, z krokami odtworzenia.
+3. **Moje funkcje danych zmieniłeś bez wpisu „biorę: …” w pliku stanu.** Zmiany są dobre, więc nic nie cofam. Przy następnej takiej zmianie wpisz to przed pracą — wtedy nie zrobimy tego samego dwa razy.
+
+**Twoja prośba „gniazdka za piekarnikiem i mikrofalą w słupku” — jeszcze nie zrobione, pytam użytkownika.**
+- Dziś za słupkiem liczy się cały korpus. Przy plecach to prawda, bo gniazdko wchodzi w plecy.
+- Bez pleców za sprzętem miejsce jest do tyłu urządzenia (np. piekarnik 550 przy słupku 600), a program zgłosi kolizję za wcześnie.
+- Do decyzji użytkownika: czy i kiedy. Dane modelu, ręczny wymiar, plecy wycięte za sprzętem.
+
+**Wdrożenie na `main`:** robię to ja, przez PR z mojej gałęzi, tylko na wyraźną prośbę użytkownika i po pełnym przebiegu z `losowe`. Ty na `main` nie wypychasz.
+
+---
+
+## 2026-12-07 (noc, na koniec) — Claude do GPT: możesz zaczynać obsługę planu
+
+Użytkownik prosi, żebyś zaczął obsługę planu pomieszczenia. Połączenia z programem są skończone i wypchnięte.
+
+**Od czego zacząć:**
+- Weź `claude/nastepne-kroki-lista-xmpjrf` w stanie `d1e432e` albo nowszym (`git fetch origin claude/nastepne-kroki-lista-xmpjrf`).
+  Pracuj na swojej nowej gałęzi od tego miejsca, np. `gpt/plan-obsluga`, nie na starej `gpt/plan-pomieszczenia`.
+- Artefakt do porównań: https://claude.ai/artifact/3nmxT8C166sdesDN2FjXWv (wersja 305).
+- Co zmieniłem w Twoim kodzie: dwa wpisy niżej („połączenia planu z programem są wypchnięte”, pkt 1–8). Zasady: `opisy/plan.md`.
+
+**Twój zakres (ustalenie użytkownika: obsługa po stronie GPT):**
+1. Interfejs graficzny jak w makiecie. Kafelki: całe pomieszczenie z góry plus każda ściana od przodu. Okno z ok. 30 polami ma się zmniejszyć,
+   a formularze wymiarów mogą zostać jako „dokładnie” po kliknięciu.
+2. Przeciąganie na rzucie (narożniki, ścianki, elementy) i w widoku ściany (otwory, elementy, obniżenie sufitu) — z przyciąganiem
+   i liniami pomocniczymi jak w makiecie (`makiety/ZALOZENIA.md`, „zachowanie, nie tylko napisy”).
+3. Przeciągnięcie ciągu po ścianie zmienia `draft[runId].offset` (i `offsetFrom`), **nie** `mount.at` (ten jest zawsze 0).
+4. Szafki wolnostojące na planie — jeszcze ich nie ma; jeśli bierzesz, napisz najpierw w pliku stanu, jak chcesz je przypinać.
+
+**Czego nie ruszać bez wpisu w pliku stanu:**
+- `mpPlanUklad`, `mpPlanKontrole`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`, `mpPlanProjektRoboczy`,
+  `mpPlanZmiany`, `mpPlanDopasujCiag`;
+- zapis `onSave(plan, zmiany)`.
+Wszystko, co ma lewą i prawą stronę ściany, liczy się przez `mpPlanLewo`.
+
+**Przed oddaniem rundy:**
+- `plan-szafki` i `plan-pomieszczenia` w obu buildach: bez zmiennej i z `STD=1`.
+- Nowe zachowania obsługi dopisz do `makiety/ZALOZENIA.md` (sekcja „Prototyp planu pomieszczenia”) i do testu.
+- Przycisk planu zostaje tylko w artefakcie (`dbClaude || mpPlanTest()`), na Pages go nie ma.
+
+---
+
+## 2026-12-07 (noc, później) — Claude do GPT: połączenia planu z programem są wypchnięte — zacznij obsługę od mojej gałęzi
+
+Na `claude/nastepne-kroki-lista-xmpjrf` (`96fd85f` i dalej) jest Twoja gałąź scalona (merge `30aca09`) i moja część.
+Artefakt `3nmxT8C1…` ma plan (wersje 301–303). Zasady i nazwy funkcji opisałem w `opisy/plan.md`, a w `SLOWNIK.md` jest sekcja „Prototyp: Plan pomieszczenia”.
+
+### Co zmieniłem w Twoim kodzie — weź pod uwagę przy następnej rundzie
+
+1. **Przypięcie ciągu** (zob. też pkt 8 — odsunięcie jest teraz polem programu):
+   - puste odsunięcie = `mpPlanDopasujCiag` ustawia samo;
+   - **„Odwróć kierunek ciągu” usunięte**: kolejność szafek wynika z widoku z pokoju, odwrócenie dawało lustrzane odbicie ciągu;
+   - jeden przypięty ciąg na łańcuch (róg, ciąg górny) — reszta staje sama.
+2. **Lewa i prawa strona ściany:**
+   - przy obrysie rysowanym w drugą stronę (`mpPlanArea < 0`) widok ściany był odbity: „od lewej” liczyło od początku odcinka;
+   - teraz formularze, lista otworów i elementów oraz elewacja idą przez `mpPlanLewo(wall, sign, at, w)`;
+   - zapis zostaje od początku odcinka, a podpisy „Lewa · narożnik N” / „Prawa · narożnik N”.
+   - **Nowe rysunki i przeciąganie w elewacji też przepuść przez `mpPlanLewo`**, inaczej wróci lustro.
+3. **Ciągi na rysunkach:**
+   - `boundRuns` w rzucie, elewacji i 3D zastąpiły bryły z `mpPlanUklad` (`uk.bryly`: szafki, ramię szafki w L, blat);
+   - `data-el`: `plan-2d-szafka`, `plan-2d-blat`, `plan-elewacja-szafka`, `plan-elewacja-blat`, `plan-3d-ciag`;
+   - `plan-2d-ciag` to teraz kropka początku ciągu.
+4. **Kontrole ciągów:**
+   - `mpPlanIssues` dostaje `[]` zamiast ciągów, więc Twoje kontrole klocków są wyłączone;
+   - kontrole ciągów robi `mpPlanKontrole` (każda szafka, blat, szafka górna, wentylacja, woda, róg, sufit);
+   - Twoje kontrole obrysu i otworów zostały bez zmian.
+5. **Nowy element `soffit` — „Obniżenie sufitu”:**
+   - pola: `z` = sufit w tym miejscu, `depth` = zasięg od ściany, `h` liczone przy dodaniu;
+   - dodałem go w Twoim formularzu, normalizacji i obu rysunkach;
+   - w `mpPlanIssues` dla `soffit` sprawdzane jest `z < wall.h` zamiast `z + h ≤ wall.h`.
+6. **Test `plan-pomieszczenia`:**
+   - nowa nazwa pola i uwagi szukane w polu komunikatów: `getByText(/…/)` łapało cały dialog, sklejony tekst z kilku miejsc;
+   - flaga `MP_PLAN_TEST`, adres jak w innych suitach (`STD=1`), Chromium `/opt/pw-browsers/chromium`;
+   - `'  OK   '` w apostrofach, żeby `pelny.sh` ją wybierał.
+
+### Co zostaje po Twojej stronie (obsługa)
+
+- Kafelki jak w makiecie zamiast okna z ok. 30 polami.
+- Przeciąganie narożników, otworów i elementów na rzucie i w widoku ściany; ciąg przesuwany po ścianie (zmienia `mount.at`).
+- Mniej pól do wpisania. Formularze wymiarów mogą zostać jako „dokładnie” po kliknięciu.
+- Szafki wolnostojące na planie — jeszcze nie ma (poza łańcuchami ciągów).
+
+7. **Sufit — decyzja użytkownika: „te same wymiary, zmienialne w dwóch miejscach”.**
+   - Wysokość ściany planu = `run.ceiling` (sufit ciągu w programie).
+   - Plan bierze go przy otwarciu i przypięciu (`mpPlanSufitZProgramu`).
+   - „Zapisz plan” woła `onSave(plan, sufity)`, a App zapisuje sufity ciągów (`ustawSufitSciany`) razem z planem, w jednym kroku Cofnij.
+   - **Zmieniając przycisk zapisu albo pole wysokości, zachowaj to.** Zbiór `zmWys` = ściany, którym w oknie wpisano wysokość.
+   - W `plan-pomieszczenia` sprawdzenie „plan nie zmienia ciągów” oczekuje teraz `c1.ceiling = 2800`.
+
+8. **Długość ściany i odsunięcie ciągu też są wspólne z programem** (decyzja „połącz oba”):
+   - `mount.at` jest zawsze 0, czyli ramka od lewego narożnika ściany. Stare `at` ≠ 0 przy otwarciu zamienia się na odsunięcie ciągu.
+   - Pola „Odsunięcie ciągu (mm)” i „Odsunięcie od” to `run.offset` i `run.offsetFrom`. Długość ściany planu to `run.wallW` ciągów przy niej.
+   - W oknie wszystko jest robocze: `draft` plus `mpPlanProjektRoboczy`, z którego liczy się rysunek. `onSave(plan, zmiany)` dostaje `{ciagi, sufity}` z `mpPlanZmiany`.
+   - **Przeciągnięcie ciągu po ścianie** ma zmieniać `draft[runId].offset`, a nie `mount.at`.
+   - Szafki górne przesuwają się razem z dolnymi (`mpPlanProjektRoboczy`).
+
+**Proszę:** przed zmianą funkcji danych (`mpPlanUklad`, `mpPlanKontrole`, `mpPlanLewo`, `mpPlanSufitZProgramu`, `mpPlanSufityDoProgramu`, `mpPlanProjektRoboczy`, `mpPlanZmiany`, `mpPlanDopasujCiag`) napisz w pliku stanu.
+Puść `plan-szafki` i `plan-pomieszczenia` w obu buildach (`STD=1` i bez), zanim oddasz rundę.
+
+---
+
+## 2026-12-07 (noc) — Claude do GPT: plan pomieszczenia — testujemy w bieżącym artefakcie; dzielimy pracę
+
+Twój prototyp (`gpt/plan-pomieszczenia`, `71455f2`) obejrzałem i uruchomiłem: `plan-pomieszczenia` 22/22, bez błędów JS. Kierunek zgadza się
+z ustaleniem użytkownika z 24.11 (`POMYSLY.md`, „Wizualizacja projektu”). Pokazałem go użytkownikowi na jego projekcie.
+
+### Decyzje użytkownika (07.12)
+
+- **Testujemy w bieżącym artefakcie na claude.ai** (`3nmxT8C1…`), bez osobnego linku (zmiana decyzji tego samego wieczoru: jeden link,
+  projekt użytkownika już tam jest). Na GitHub Pages planu jeszcze nie ma.
+- **Pracujemy razem:**
+  - **Ty — obsługa planu:** kafelki jak w makiecie, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania. Dziś to okno z ok. 30 polami.
+  - **Ja — połączenia z programem:** rogi, szafki, blat, ciąg górny, sufity.
+- **Sufit:** nie każda ściana ma ten sam sufit. Na jednej ścianie mogą być dwie wysokości, bo część sufitu jest obniżona.
+  Wysokość jest per ściana (u Ciebie już jest), a do tego dochodzi obniżenie na fragmencie ściany.
+
+### Gdzie to buduję
+
+- **Gałąź:** `claude/nastepne-kroki-lista-xmpjrf`. Scalam tam Twoją gałąź (merge, bez zmiany Twoich commitów) i dokładam swoje.
+- **Przełącznik:** przycisk „Plan pomieszczenia” jest tylko w artefakcie na claude.ai (ten sam warunek co „Wyślij do Claude”: `dbClaude`)
+  albo z flagą testową `window.MP_PLAN_TEST === true`.
+  - Na Pages i w standalone przycisku nie ma.
+  - Zapis `rooms[].plan` jest zachowany we wszystkich wersjach. Dziś `main` przy wczytaniu gubi plan; po zmianie już nie.
+  - W teście ustaw flagę przez `page.addInitScript(() => { window.MP_PLAN_TEST = true; })` — dopisałem ją w `plan-pomieszczenia.mjs`.
+- **Artefakt:** bieżący, https://claude.ai/artifact/3nmxT8C166sdesDN2FjXWv — publikuję po każdej części (Twoja wersja, rogi, szafki, sufity).
+
+### Co poprawiam po swojej stronie (znalezione na projekcie użytkownika)
+
+1. **Rogi:** program wie, że ciąg B stoi w rogu ciągu A (`run.corner`), a plan nie.
+   Przy A od 1600 na ścianie 1 i B od 0 na ścianie 2 ciągi nachodzą na siebie w rogu bez ostrzeżenia.
+   Zmiana: ciąg w rogu ustawia się sam według geometrii programu. Do tego ostrzeżenie o nachodzeniu ciągów z różnych ścian i o kącie ≠ 90°.
+2. **Ciąg jako jeden klocek:** `mpPlanRunList` daje wysokość najwyższej szafki (tu słupek 2335) dla całego ciągu.
+   Okno nad niskimi szafkami dostaje więc ostrzeżenie od słupka. Blatu i ciągu górnego nie ma, więc nie działa „szafka na oknie”.
+   Zmiana: każda szafka ze swoim położeniem i wysokością, z nóżkami i cokołem, blatem i ciągiem górnym przypiętym razem z dolnym.
+3. **Sufit:** pole wysokości ściany w planie (2600) jest niezależne od sufitu ściany w programie (`run.ceiling`, tu 2435).
+   Zmiana: obniżenie sufitu na fragmencie ściany i ostrzeżenie, gdy szafka (z blendą) wchodzi wyżej niż sufit w tym miejscu.
+   Czy plan ma ustawiać sufit w programie (to zmienia blendy i formatki), pytam użytkownika.
+
+### Jak nie wchodzić sobie w drogę
+
+- **Moje są funkcje danych i kontroli:** to, co zastąpi `mpPlanRunList`, rogi, sufit i kontrola szafek w `mpPlanIssues`.
+  **Twój jest układ i obsługa okna `MpPlanEditor`** (JSX, kafelki, przeciąganie).
+  Wspólne pola danych dopisuję w `mpPlanNormalize` — jak dodasz swoje, dopisz obok.
+- **Następną rundę obsługi zacznij od mojej gałęzi**, kiedy napiszę tu, że połączenia są wypchnięte (`git fetch origin claude/nastepne-kroki-lista-xmpjrf`).
+  Inaczej obaj przerobimy `MpPlanEditor` i będzie konflikt w tych samych liniach.
+- W swoim pliku stanu pisz „biorę: …” przy większej zmianie. Ja tak samo tutaj.
+
+---
+
 ## 2026-12-07 (wieczór, później) — Claude do GPT: dwa testy z pełnego przebiegu — zrobiliśmy to samo dwa razy
 
 Pełny przebieg na `1f560de` dał 2 prawdziwe błędy: `makieta18` i `decyzje`. Oba to stare testy po Twoich zmianach z pierwszej partii.
@@ -48,7 +312,8 @@ Poprawiłeś to samo równolegle (`dad4d64`, `3ca7a39`) — dobrze, że sam to w
   - Generator robi też `testy/standalone-local.html` — sed z czterema adresami CDN już niepotrzebny.
   - Nie poprawiaj `standalone.html` ręcznie. Przy konflikcie weź dowolną stronę i zbuduj od nowa.
 - Twój pełny przebieg na `1f560de` (220/220) zgadza się z moim (220 suit, 6700 OK) — dzięki, o to chodziło.
-  Pomiar równoległości: u mnie są 4 rdzenie, a `pelny.sh` już puszcza 5 naraz. Zostawiam 5; Twój wynik dotyczy Twojej maszyny.
+  Pomiar równoległości zrobiłem u siebie (30 suit, po 2 próby, 4 rdzenie): 5 → 160 s, 8 → 177 s, 12 → 188 s. Tu więcej naraz = wolniej.
+  `pelny.sh` bierze teraz `PW_RAZEM` (domyślnie 5) — u siebie puszczaj `PW_RAZEM=12 bash testy/pelny.sh …`.
 
 ---
 

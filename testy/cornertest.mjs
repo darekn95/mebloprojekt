@@ -7,7 +7,7 @@ const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error' && !/favicon/.test(m.text())) errors.push('[console] ' + m.text()); });
+page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('[console] ' + m.text()); });
 await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
 await page.goto(URL, { waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
@@ -23,7 +23,8 @@ async function clickText(t) {
 await page.locator('input[value="600"]').first().fill('900');
 await page.waitForTimeout(300);
 
-await page.locator('h2', { hasText: /^Wycięcie w narożniku/ }).first().click();
+// karta „Wycięcia” (od 2026-12-08, bylo „Wycięcie w narożniku (tylne)”)
+await page.locator('h2', { hasText: /^Wycięcia$/ }).first().click();
 await page.waitForTimeout(400);
 // wlacz oba narozniki
 await clickText('Wytnij narożnik lewy (np. na rurę)');

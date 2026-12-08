@@ -1,0 +1,58 @@
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(new URL('./vendorpkg/package.json',import.meta.url))('playwright');
+const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
+const check=(label,v)=>{assert.ok(v,label);console.log('  OK   '+label)};
+const run=(id,name,roomId,wallW,ceiling)=>({id,name,roomId,wallW,ceiling,gap:0,mountY:0,worktop:false});
+const cab=(runId,roomId,name)=>({runId,roomId,cab:{name,W:450,H:2100,D:560,plinth:{on:false},levels:[{h:null,cols:[{kind:'doors',doors:1,w:null}]}]}});
+const P={name:'Nawigacja',active:0,rooms:[{id:'p1',name:'Kuchnia'},{id:'p2',name:'Salon'}],
+ runs:[run('c1','Ściana 1','p1',3006,null),run('c2','Ściana 2','p1',2595,null),run('c3','Ściana 3','p1',2700,2300),run('c4','Ściana salonu','p2',3100,null)],
+ items:[cab('c1','p1','Kuchnia A'),cab('c2','p1','Kuchnia B'),cab('c3','p1','Kuchnia C'),cab('c4','p2','Salon A')]};
+try{
+ const p=await b.newPage({viewport:{width:1360,height:950}});
+ p.setDefaultTimeout(7500);
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(proj=>{window.MP_PLAN_TEST=true;if(!localStorage.getItem('szafki:projekt')){localStorage.setItem('szafki:projekt',JSON.stringify(proj));localStorage.setItem('mp-tryb','szczegolowa')}},P);
+ const btn=n=>p.getByRole('button',{name:n,exact:true});
+ const next=btn('Następna ściana'), prev=btn('Poprzednia ściana');
+ const wall=p.locator('[data-el="mak-sciana"]'), h=p.locator('[data-el="mak-sciana-wys"]');
+ const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('szafki:projekt')));
+ const front=p.locator('[data-el="ciag-z-przodu"]');
+ const has=async i=>JSON.stringify(await front.locator('[data-el="makieta-szafka"]').evaluateAll(gs=>gs.map(g=>Number(g.dataset.idx))))===JSON.stringify([i]);
+ await p.goto(process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html'));
+ await next.waitFor();
+ check('na pierwszej ścianie lewa strzałka jest nieaktywna',await prev.isDisabled());
+ await h.fill('2435');await h.press('Enter');
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].ceilingBase===2435);
+ await next.click();
+ check('jedno kliknięcie zmienia rysunek i panel na drugą ścianę',await has(1)&&await wall.inputValue()==='2595');
+ check('pusta ściana przejmuje bazę 2435',await h.inputValue()==='2435');
+ await next.click();
+ check('własna wysokość 2300 zostaje, strzałka nie wychodzi poza pokój',await has(2)&&await h.inputValue()==='2300'&&await next.isDisabled());
+ await p.locator('[data-el="mak-panel-zwin"]').click();
+ await prev.click();
+ check('strzałka działa także w zwiniętym panelu',await has(1));
+ await p.locator('[data-el="mak-panel-zwin"]').click();
+ await prev.click();
+ check('powrót na pierwszą ścianę aktualizuje panel',await has(0)&&await wall.inputValue()==='3006');
+ await btn('Plan pomieszczenia').click();
+ const d=p.getByRole('dialog',{name:'Plan pomieszczenia'});
+ const base=d.getByLabel('Sufit bazowy pomieszczenia (mm)',{exact:true});
+ check('plan widzi tę samą bazę pomieszczenia',await base.inputValue()==='2435');
+ await btn('Zacznij z wymiarów projektu').click();await btn('Dodaj odcinek').click();
+ await base.fill('2460');await btn('Ustaw sufit bazowy').click();await btn('Zapisz plan').click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].ceilingBase===2460);
+ const data=await st();
+ check('nowa baza przelicza ścianę dziedziczącą, bez nadpisania innych pokoi',data.rooms[0].plan.points[0].h===2460&&!data.rooms[1].ceilingBase&&data.runs[2].ceiling===2300);
+ await p.reload();await next.waitFor();await next.click();
+ check('po odświeżeniu druga ściana trzyma 2460',await h.inputValue()==='2460');
+ check('rodzaju zabudowy nie ma przy nagłówku ściany',await p.locator('[data-el="mak-naglowek"] [data-el="mak-rodzaj"]').count()===0);
+ const menu=p.locator('[data-el="makieta-karta"] [data-el="mak-rodzaj-opcje"]');
+ check('ustawienie jest zwinięte w karcie Szafka',await menu.count()===1&&await menu.getAttribute('open')===null);
+ await menu.locator('summary').click();
+ await menu.getByRole('button',{name:'Szafa (bez blatu)',exact:true}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).runs[1].zabudowa==='szafa');
+ const p2=await st();
+ check('wybór dotyka tylko aktywnego ciągu, razem z blatem',p2.runs[1].worktop===false&&p2.runs[0].zabudowa!=='szafa');
+ check('brak błędów JS',errors.length===0);
+} finally { await b.close(); }

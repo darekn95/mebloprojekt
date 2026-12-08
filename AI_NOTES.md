@@ -1661,4 +1661,37 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   Kod w IIFE `(function (React, ReactDOM) {…})(window.React, window.ReactDOM)` z try/catch → ta sama strona błędu co dawniej (sprawdzone: bez Reacta
   „Nie udało się uruchomić podglądu”). Generator pisze też `testy/standalone-local.html`. `standalone.html` nie zawiera już źródła — źródło tylko `szafki.jsx`
   (Pages publikuje go obok). Pomiar: start 2,8–3,2 s → 0,4–0,5 s lokalnie.
-[AI-TODO] 2026-12-07 (użytkownik: „przekładamy na później”): pomiar, ile suit naraz w `pelny.sh` (dziś `xargs -P 5`, 4 rdzenie, obciążenie ~7). GPT u siebie: 12 naraz o ~33% szybciej niż wcześniej, 15 bez zysku. Skrypt gotowy w scratchpadzie (`mierzP.sh`: 30 suit, kolejno 5 8 12 12 8 5 — czas i liczba błędów); po wyniku ustawić `-P` (najlepiej zmienną, np. `PW_RAZEM`) i sprawdzić fałszywe alarmy w powtórce wolno.
+[AI-INFO] 2026-12-07: pomiar, ile suit naraz w `pelny.sh` (30 suit, po 2 próby, 4 rdzenie): 5 → 160 s, 8 → 177 s, 12 → 188 s, bez błędów w żadnym. Tu więcej naraz = wolniej (procesor pełny); u GPT (mocniejsza maszyna) 12 o ~33% szybciej. `pelny.sh` bierze `PW_RAZEM` (domyślnie 5).
+[AI-INFO] 2026-12-07: scalenie PR #47 do `main` (zgoda użytkownika: „sprawdzisz czy wszystkie błędy zostały naprawione i wtedy audyty i scalamy do main?”) — naprawy audytu GPT N271–N379, ochrona uszkodzonego zapisu, `standalone.html` skompilowany przy budowaniu. Przed scaleniem: `pelny10` (artefakt) 220 suit / 6700 OK, `pelny11std` (`STD=1`, kod końcowy) 221 suit / 6707 OK, `losowe` 66 / 0, audyt projektu v56 84 / 0 w obu wersjach. Gałąź robocza od nowa od `main`.
+[AI-INFO] 2026-12-07: GPT rozwija osobny prototyp planu pomieszczenia (#46) na gałęzi gpt/plan-pomieszczenia. Zakres i decyzje z rozmowy: PLAN_POMIESZCZENIA_GPT.md. Kod planu nie zmienia formatek, wyceny ani zamówienia; bez publikacji.
+[CLAUDE-CHANGE] 2026-12-07: plan pomieszczenia — scalona gałąź GPT `gpt/plan-pomieszczenia` (`71455f2`) i dołożone połączenia z programem
+  (decyzje użytkownika: test w bieżącym artefakcie, praca „razem” — GPT obsługa okna, Claude połączenia; rogi z programu, szafki zamiast
+  klocka, sufit różny dla ścian i obniżony na części ściany). Przycisk tylko w artefakcie (`dbClaude || mpPlanTest()`), na Pages nie ma.
+  Zasady: `opisy/plan.md`; kod: `mpPlanUklad`, `mpPlanKontrole`, `mpPlanDopasujAt`, `mpPlanLewo`; testy `plan-szafki`, `plan-pomieszczenia`
+  (oba w pełnym przebiegu). Do decyzji: czy plan ma ustawiać sufit w programie (`BLEDY.md` „Do decyzji”).
+  Później tego dnia (decyzje użytkownika): sufit, długość ściany i odsunięcie ciągu — te same wymiary w planie i w programie
+  (robocze w oknie, zapis przy „Zapisz plan”; szafki górne przesuwają się z dolnymi).
+[AI-INFO] 2026-12-08: przejęta gałąź GPT `gpt/qa-plan-sufit-u` (fast-forward z `69190c6`, 12 commitów: pas sufitu w U, edycja elementów, blokada zapisu przy
+  otwartej edycji, punkty G / W / P, kolizja gniazdka za lodówką, test losowych kuchni z AGD). Przegląd Claude: kod OK, testy planu 149 OK w obu buildach,
+  obszar (losowe-zabudowa-agd, sprzety, makieta16/18/19, narozn3, pomieszczenia, funkcje, migr, audytgpt17) 1135 OK. Dopisane SLOWNIK / ZALOZENIA /
+  BLEDY i domyślna ścieżka Chromium w trzech testach GPT. Otwarte (prośba GPT): gniazdka za sprzętem w słupku — rzeczywista bryła sprzętu, plecy.
+[CLAUDE-CHANGE] 2026-12-08 (decyzje użytkownika po przeglądzie GPT): gniazdko za szafką warstwami (plecy → otwór, korpus, sprzęt z `dUrz` / `dMin`),
+  „Dodaj otwór w plecach” (robocze do „Zapisz plan”, do `cab.otwory`), karta „Wycięcia” (Tylny narożnik + Otwór w dowolnym miejscu), otwory w notatce
+  montażowej / PDF (nie w formatkach i CSV), plan pomieszczenia widoczny we wszystkich wersjach. Scalenie do `main` — po obejrzeniu artefaktu przez użytkownika.
+
+[AI-INFO] 2026-12-08 (po południu): scalona gałąź GPT `gpt/plan-wymiary-i-sufit` (`93630e5`, merge `--no-ff`).
+  - Zakres:
+    - sufit bazowy pokoju `rooms[].ceilingBase` + `runs[].ceilingInherited`;
+    - „Wczytaj wymiary z projektu”;
+    - rysowanie obrysu etapami, obrót rzutu;
+    - strzałki ścian i szafek w Makiecie szczegółowej;
+    - rodzaj zabudowy w karcie „Szafka”;
+    - kreski sufitu, pas ściany 80;
+    - wspólny panel otworów `OtworyPlytPanel` (Techniczny + Makieta szczegółowa).
+  - Konflikty: GPT skopiował mój commit `90cec6d` zamiast go scalić (wspólny przodek `0654a71`). Jego strona zawierała moją, więc wzięta w całości;
+    `standalone.html` wygenerowany ze źródła. SLOWNIK / opisy / ZALOZENIA dopisał Claude (GPT ich nie zmieniał).
+  - Uwaga dla następnych: `sufitSciany` = własny sufit ściany ?? baza pokoju. Ciąg z `ceilingInherited` nie liczy się jako „wpisany”
+    (`sufitWpisanySciany`), a `ustawSufitSciany` zdejmuje flagę.
+[AI-INFO] 2026-12-08: decyzje użytkownika po scaleniu planu GPT:
+  - zakres z `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` potwierdzony w całości („Tak, całość”);
+  - zgoda na scalenie do `main` po zielonym pełnym przebiegu obu buildów i `losowe` („Scalaj po zielonych testach”). Przy błędzie — wstrzymać i napisać.
