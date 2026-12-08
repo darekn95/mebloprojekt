@@ -752,7 +752,8 @@ const lodowkaMalaUstaw = (c) => {
 /* Lodowka podblatowa w szafce: lodowka z wlasnymi drzwiami w kolumnie szafki dolnej (nie slupka) */
 const lodowkaMalaWSzafce = (cab, sp) => !!(sp && sp.typ === "lodowka" && sp.montaz === "brak" && cab && !(cab.slupek || cab.H > 1500));
 const bezBlatuCiagu = (cab) => lodowkaCiagu(cab) || !!(cab && cab.sprzetCiagu && cab.sprzetCiagu.typ === "zmywarkaW" && cab.sprzetCiagu.pokrywa);
-const SPRZET_POLA = ["frontW", "frontH", "wMin", "wMax", "hMin", "hMax", "dMin", "drzwi", "drzwiWym", "uchwyt", "wysuw",
+// dUrz — glebokosc samego urzadzenia od lica korpusu (z instrukcji modelu; uzytkownik 2026-12-08: gniazdko za sprzetem) — puste: glebokosc wneki
+const SPRZET_POLA = ["frontW", "frontH", "wMin", "wMax", "hMin", "hMax", "dMin", "dUrz", "drzwi", "drzwiWym", "uchwyt", "wysuw",
   "montaz", "fronty", "dolny", "lodW", "lodH", "lodD", "luzBok", "luzGora", "luzTyl"];
 const SPRZET_TEKST = ["drzwi", "montaz"];   // pola z wyborem, nie liczba
 const MONTAZE_LODOWKI = { slizg: "ślizgowo", staly: "na stałe", brak: "bez frontu (wolnostojąca)" };
@@ -765,6 +766,16 @@ const SPRZET_KOLOR = "#3f3f46";   // jak uchwyty — audyty plyt nie biora tego 
    zabudowy nie ma wlasnego frontu (`front: false`) — jej front to drzwi szafki. */
 const sprzetZ = (s) => ({ fz0: s.fz0 ?? -SPRZET_FRONT_GR, fz1: s.fz1 ?? 0, bz0: s.bryla.z0 ?? 0, bz1: s.bryla.d, front: s.front !== false });
 // parametry sprzetu kolumny: typ z SPRZETY i wpisane pola
+/* Otwory w plycie szafki (`cab.otwory`, uzytkownik 2026-12-08): { id, el (nazwa formatki), nr (ktora z tak nazwanych, od 1), x, y (od lewej
+   i od dolnej krawedzi elementu), w, h, zrodlo ("gniazdko" — z planu pomieszczenia, "recznie"), opis }. */
+const otworyKorpusu = (cab) => (Array.isArray(cab && cab.otwory) ? cab.otwory : []).slice(0, 40).flatMap((o) => {
+  if (!o || typeof o.el !== "string" || !o.el) return [];
+  const n = (v, min) => { const x = Math.round(Number(v)); return Number.isFinite(x) && x >= min ? x : null; };
+  const x = n(o.x, 0), y = n(o.y, 0), w = n(o.w, 1), h = n(o.h, 1);
+  if ([x, y, w, h].some((v) => v === null)) return [];
+  return [{ id: typeof o.id === "string" && o.id ? o.id.slice(0, 60) : `otw-${x}-${y}-${w}-${h}`, el: o.el.slice(0, 80), nr: n(o.nr, 1) || 1, x, y, w, h,
+    zrodlo: o.zrodlo === "gniazdko" ? "gniazdko" : "recznie", opis: typeof o.opis === "string" ? o.opis.trim().slice(0, 80) : "" }];
+});
 const sprzetKolumny = (col) => {
   const sp = col && col.sprzet;
   if (!sp) return null;
@@ -2681,6 +2692,8 @@ const migrateCab = (rawCab, mat) => {
   merged.sloje = Object.fromEntries(Object.entries(merged.sloje && typeof merged.sloje === "object" && !Array.isArray(merged.sloje) ? merged.sloje : {})
     .filter(([, v]) => SLOJE_STANY.includes(v)));
   merged.slojeNiew = !!merged.slojeNiew;
+  // otwory w plycie (karta „Wycięcia”, gniazdko z planu) — tylko poprawne; brak pola zostaje brakiem (stare zapisy bez zmian)
+  if (merged.otwory != null) merged.otwory = otworyKorpusu(merged);
   if (!SLOJE_STANY.includes(merged.slojeFronty)) merged.slojeFronty = null;
   ["cutout", "cutoutR", "obstacle", "backGroove", "plinth", "topFiller", "legs", "corner", "gaps", "joints", "shelfPin"].forEach((k) => {
     if (defaultCab[k] && typeof defaultCab[k] === "object")
@@ -7472,6 +7485,10 @@ function computeGeoLiczy(cab, mat, ctx) {
      lista dla formatek i dla bryly (audyt GPT N11: bryla rysowala plecy calej
      szafki, a zamowienie — kolumn). */
   const plecyKolumn = backOverride ? [] : null;
+  /* Plecy w ukladzie szafki (x od lewej patrzac od przodu, y od dolu korpusu) i polozenie ich tylnej plaszczyzny wzgledem tylu korpusu
+     (`pos`: ujemne — za korpusem, przybijane; dodatnie — cofniete do srodka). Do otworow w plecach i do kontroli gniazdek na planie
+     pomieszczenia (uzytkownik 2026-12-08). Kolejnosc i nazwy jak w formatkach. */
+  const plecyRect = [];
   if (backOverride) {
     if (grooved)
       add(
@@ -7489,6 +7506,8 @@ function computeGeoLiczy(cab, mat, ctx) {
         const y0 = lv.i === 0 ? 1 : lv.y0 - hh;
         const y1 = lv.i === levels.length - 1 ? H - 1 : lv.y1 + hh;
         plecyKolumn.push({ x0, x1, y0, y1, mode, grub: mode === "hdf" ? (mat.back || {}).thickness || 3 : t });
+        plecyRect.push({ nazwa: mode === "hdf" ? "Plecy HDF" : "Plecy z płyty", x0, x1, y0, y1, mode, grub: mode === "hdf" ? (mat.back || {}).thickness || 3 : t,
+          pos: -(mode === "hdf" ? (mat.back || {}).thickness || 3 : t) });
         P({
           name: mode === "hdf" ? "Plecy HDF" : "Plecy z płyty",
           qty: 1,
@@ -7505,6 +7524,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     const gx0 = Math.max(interior.x0 - grab, cornerCut.backLeftX ?? (interior.x0 - grab));
     const gx1 = Math.min(interior.x1 + grab, cornerCut.backRightX ?? (interior.x1 + grab));
     const wCzym = ["bokach", ...(hasTop && !isBlat ? ["wieńcu"] : []), ...(hasBot ? ["dnie"] : [])];
+    plecyRect.push({ nazwa: "Plecy HDF we frezie", x0: gx0, x1: gx1, y0: frezY0, y1: frezY1, mode: "hdf", grub: tb, pos: grOff - tb });
     P({ name: "Plecy HDF we frezie", qty: 1,
         a: gx1 - gx0, b: Math.round(frezY1 - frezY0), matKey: "back",
         edges: { a1: false, a2: false, b1: false, b2: false },
@@ -7518,6 +7538,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     /* Blat na bokach wysuniety do tylu przykrywa krawedz plecow — wtedy plecy
        koncza sie pod nim (to samo w `plecyBryla`). */
     const podBlatemTyl = isBlat && blat.overBack > 0 ? tTop : 0;
+    plecyRect.push({ nazwa: "Plecy HDF", x0, x1, y0: 1, y1: H - 1 - podBlatemTyl, mode: "hdf", grub: tb, pos: -tb });
     P({ name: "Plecy HDF", qty: 1, a: x1 - x0, b: H - 2 - podBlatemTyl, matKey: "back",
         edges: { a1: false, a2: false, b1: false, b2: false },
         note: "luz 1 mm z każdej strony" + cutInfo });
@@ -7530,11 +7551,13 @@ function computeGeoLiczy(cab, mat, ctx) {
     if (backPos === "outside") {
       const x0 = cornerCut.backLeftX ?? 0;
       const x1 = cornerCut.backRightX ?? W;
+      plecyRect.push({ nazwa: "Plecy z płyty (na zewnątrz)", x0, x1, y0: 0, y1: H - plecyPodBlat, mode: "board", grub: tb, pos: -tb });
       P({ name: "Plecy z płyty (na zewnątrz)", qty: 1, a: x1 - x0, b: H - plecyPodBlat, matKey: backMat,
           edges: { a1: false, a2: false, b1: false, b2: false }, note: "na całą tylną płaszczyznę korpusu" + cutInfo });
     } else {
       const x0 = Math.max(interior.x0, cornerCut.backLeftX ?? interior.x0);
       const x1 = Math.min(interior.x1, cornerCut.backRightX ?? interior.x1);
+      plecyRect.push({ nazwa: "Plecy z płyty (wewnątrz)", x0, x1, y0: interior.y0, y1: interior.y1, mode: "board", grub: tb, pos: backRecess });
       P({ name: "Plecy z płyty (wewnątrz)", qty: 1, a: x1 - x0, b: innerH, matKey: backMat,
           edges: { a1: false, a2: false, b1: false, b2: false },
           note: "między bokami, wieńcem i dnem" + (backRecess ? `, cofnięte ${fmt(backRecess)} mm od tyłu boków` : "") + cutInfo });
@@ -9773,6 +9796,31 @@ function computeGeoLiczy(cab, mat, ctx) {
     panels.push({ name: "Listwa dystansowa", qty: dystWarstwy, a: W, b: LISTWA_DYST_SZER, matKey: "board",
       edges: { a1: false, a2: false, b1: false, b2: false }, dzielona: true,
       note: `pod listwę montażową (szafka wisząca z dala od ściany): ${dystWarstwy === 2 ? `2 warstwy = ${fmt(2 * t)} mm` : `1 warstwa = ${fmt(t)} mm`}, bez okleiny — może być z kilku kawałków (rozkrój dobiera je ze zrzutów)` });
+  /* Otwory w plycie w dowolnym miejscu (uzytkownik 2026-12-08: karta „Wycięcia” → „Otwór w dowolnym miejscu”, a z planu pomieszczenia
+     „Dodaj otwór w plecach” przy gniazdku) — element (formatka po nazwie i numerze), wymiary i polozenie od lewej i dolnej krawedzi
+     elementu (wzdluz wymiaru A i B formatki). Wycina sie przy montazu: formatki i CSV Kornera zostaja pelne, otwor idzie do notatki
+     montazowej szafki (zestawienie PDF). Otwor poza plyta — blad. */
+  const otworyMontaz = [], otworyPlecow = [];
+  const otwKorp = otworyKorpusu(cab);
+  if (otwKorp.length) {
+    const ile = new Map(), wszystkie = new Map();
+    panels.forEach((q) => wszystkie.set(q.name, (wszystkie.get(q.name) || 0) + 1));
+    const lista = panels.map((q) => { const n = (ile.get(q.name) || 0) + 1; ile.set(q.name, n); return { q, nr: n }; });
+    otwKorp.forEach((o, k) => {
+      const el = lista.find((x) => x.q.name === o.el && x.nr === o.nr);
+      const nazwaEl = o.el + ((wszystkie.get(o.el) || 0) > 1 ? ` ${o.nr}` : "") + (el && el.q.note && /poziom|kolumna/.test(el.q.note) ? ` (${el.q.note.replace(/ — przybijane$/, "")})` : "");
+      const opis = `Otwór ${k + 1} (${fmt(o.w)} × ${fmt(o.h)} mm${o.opis ? ", " + o.opis : ""})`;
+      if (!el) { add("warn", `${opis}: w szafce nie ma elementu „${o.el}${o.nr > 1 ? " " + o.nr : ""}” — wybierz element w karcie „Wycięcia” albo usuń otwór.`); return; }
+      const A = Math.round(el.q.a), B = Math.round(el.q.b);
+      if (o.x + o.w > A || o.y + o.h > B) {
+        add("error", `${opis} w „${nazwaEl}” wychodzi poza płytę ${fmt(A)} × ${fmt(B)} mm (od lewej ${fmt(o.x)}, od dołu ${fmt(o.y)}) — popraw wymiary albo położenie w karcie „Wycięcia”.`);
+        return;
+      }
+      otworyMontaz.push(`${nazwaEl}: otwór ${fmt(o.w)} × ${fmt(o.h)} mm, ${fmt(o.x)} mm od lewej i ${fmt(o.y)} mm od dolnej krawędzi${o.opis ? ` (${o.opis})` : ""} — wyciąć przy montażu.`);
+      const pr = plecyRect.filter((r) => r.nazwa === o.el)[o.nr - 1];
+      if (pr) otworyPlecow.push({ ...o, x0: pr.x0 + o.x, x1: pr.x0 + o.x + o.w, y0: pr.y0 + o.y, y1: pr.y0 + o.y + o.h });
+    });
+  }
   const panelsZam = panels.map(naZamowienie);
   maleFormatkiMsgs(panelsZam, cab.dociac, "@").forEach((m) => add(m.level, m.text));
 
@@ -9780,6 +9828,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     hardware,
     t, tf, tb, ts, carcassDepth, plecyZa, glebOdSciany, hasBack, interior, innerW, innerH, backRecess, dnoCof,
     shelfDepth, shelfBack, dividerDepth, backIntrusion, frontCut, levels, sepShelves, dividers, doors, klapy, panels: panelsZam, dystansZa, dnoOtwory, wienOtwory, msgs, maxNL, zawiasyMontaz, montazKolejnosc, plecyKolumn,
+    plecyRect, otworyMontaz, otworyPlecow,
     plinthInBody, plinthH, bottomY, legH, legTop, legBelow, legs, pMode, grooved, grOff, grDep, grPlay, geoCuts, geoOb, geoObs,
     backPos, backIsBoard, cornerCut, builtFront,
     topL, topR, botL, botR, hasTop, hasBot, leftLen, rightLen, leftY0, rightY0,
@@ -10141,7 +10190,7 @@ function geoSprzetuCiagu(cab, mat, ctx) {
     spec: sp.typ === "lodowkaP" ? "na front lodówki — pionowo przy wolnej krawędzi" : "na front zmywarki — poziomo u góry, na środku", qty: 1, unit: "szt." }] : [];
   return { ...baza, bezKorpusu: true, sprzetCiagu: dane, panels, hardware: [...hwSprzetu, ...hwBlendy], msgs, doors: [], klapy: [],
     hasTop: false, hasBot: false, hasBack: false, isBlat: false, isWorktop: false, blat: null, dividers: [], sepShelves: [],
-    zawieszki: [], drillPlan: [], zawiasyMontaz: [], montazKolejnosc: [], dystansZa: null, dnoOtwory: [], wienOtwory: [], dnoKawalki: [], wienKawalki: [],
+    zawieszki: [], drillPlan: [], zawiasyMontaz: [], montazKolejnosc: [], plecyRect: [], otworyMontaz: [], otworyPlecow: [], dystansZa: null, dnoOtwory: [], wienOtwory: [], dnoKawalki: [], wienKawalki: [],
     levels: baza.levels.map((lv) => ({ ...lv, cols: lv.cols.map((c) => ({ ...c, shelves: [], doors: [], rails: [], drazki: [], sprzet: null })) })) };
 }
 
@@ -24139,6 +24188,13 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
           {geo.montazKolejnosc.join(" ")}
         </div>
       )}
+      {/* otwory w plycie (`cab.otwory`) — wycina sie przy montazu, nie w zamowieniu formatek */}
+      {(geo.otworyMontaz || []).length > 0 && (
+        <div data-el="notatka-otwory" style={{ fontSize: "9pt", marginTop: 3 }}>
+          <strong>Otwory do wycięcia przy montażu:</strong>{" "}
+          {geo.otworyMontaz.join(" ")}
+        </div>
+      )}
     </div>
   );
 
@@ -26889,6 +26945,49 @@ const maskownicaWiersze = (project, idx, cab, sp, wiersz, Btn, zmienProjekt, klu
       ? { ...x, cab: { ...x.cab, sprzetCiagu: { ...x.cab.sprzetCiagu, gl: sp.gl, glWyb: true } } } : x)) }))}>tak samo w całym ciągu ({sp.gl === "front" ? "do lica frontów" : "do lica korpusu"})</Btn>], "mak-maskownica-tak-samo-w"));
   return out;
 };
+function OtworyPlytPanel({cab,geo,zapisz}) {
+  /* Otwor w dowolnym miejscu (`cab.otwory`) — ta sama lista co otwory dodane z planu pomieszczenia („Dodaj otwór w plecach”) */
+  const otw = otworyKorpusu(cab), ile = new Map(), razem = new Map();
+  (geo.panels || []).forEach((q) => razem.set(q.name, (razem.get(q.name) || 0) + 1));
+  const elementy = (geo.panels || []).map((q) => { const nr = (ile.get(q.name) || 0) + 1; ile.set(q.name, nr);
+    return { key: `${q.name}#${nr}`, el: q.name, nr, label: `${q.name}${(razem.get(q.name) || 0) > 1 ? " " + nr : ""}${q.note && /poziom|kolumna/.test(q.note) ? ` (${q.note.replace(/ — przybijane$/, "")})` : ""} · ${fmt(q.a)} × ${fmt(q.b)}` }; });
+  const upd = (k, patch) => zapisz(otw.map((o, i) => (i === k ? { ...o, ...patch } : o)));
+  const pierwszy = elementy.find((e) => /^Plecy/.test(e.el)) || elementy[0];
+  return (
+    <div className="space-y-2 border-t border-stone-200 pt-3" data-el="wyciecia-otwory">
+      <p className="text-xs font-semibold text-stone-700">Otwór w dowolnym miejscu</p>
+      <p className="text-xs text-stone-500">Np. na gniazdko w plecach. Wycinasz przy montażu — formatka i CSV Kornera zostają pełne, otwór idzie do notatki montażowej szafki (zestawienie PDF).</p>
+      {otw.map((o, k) => {
+        const el = elementy.find((e) => e.el === o.el && e.nr === o.nr);
+        return (
+          <div key={o.id} className="space-y-2 rounded border border-stone-200 p-2" data-el="otwor-wiersz">
+            <Field label="Element">
+              <select className="w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm" data-el="otwor-element" value={el ? el.key : ""}
+                onChange={(e) => { const w = elementy.find((x) => x.key === e.target.value); if (w) upd(k, { el: w.el, nr: w.nr }); }}>
+                {!el && <option value="">{o.el} — nie ma w szafce</option>}
+                {elementy.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+              </select>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Szerokość otworu"><Num value={o.w} onChange={(v) => upd(k, { w: v })} /></Field>
+              <Field label="Wysokość otworu"><Num value={o.h} onChange={(v) => upd(k, { h: v })} /></Field>
+              <Field label="Od lewej krawędzi elementu"><Num value={o.x} onChange={(v) => upd(k, { x: v })} /></Field>
+              <Field label="Od dolnej krawędzi elementu"><Num value={o.y} onChange={(v) => upd(k, { y: v })} /></Field>
+            </div>
+            <Field label="Opis (np. gniazdko)">
+              <input className="w-full rounded border border-stone-300 px-2 py-1 text-sm" maxLength={80} value={o.opis} onChange={(e) => upd(k, { opis: e.target.value })} />
+            </Field>
+            {o.zrodlo === "gniazdko" && <p className="text-xs text-stone-500">Dodany z planu pomieszczenia (gniazdko za szafką).</p>}
+            <MiniBtn onClick={() => zapisz(otw.filter((_, i) => i !== k))}>Usuń otwór</MiniBtn>
+          </div>
+        );
+      })}
+      {pierwszy && <MiniBtn onClick={() => zapisz([...otw, { id: `otw-${Date.now().toString(36)}`, el: pierwszy.el, nr: pierwszy.nr, x: 0, y: 0, w: 100, h: 100, zrodlo: "recznie", opis: "" }])}>
+        + Otwór w dowolnym miejscu</MiniBtn>}
+    </div>
+  );
+}
+
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke }) {
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
@@ -27468,6 +27567,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         className="w-full rounded border border-stone-300 bg-white px-1.5 py-1 text-xs focus:border-teal-600 focus:outline-none" />
       {((geoKarty && geoKarty.zawiasyMontaz) || []).length > 0 && <div data-el="mak-zawiasy-montazu" className="mt-1 text-[11px] text-stone-600">
         <b className="font-medium text-stone-700">Zawiasy przesunięte (z projektu, idzie do PDF):</b> {geoKarty.zawiasyMontaz.join(" ")}</div>}
+      {((geoKarty && geoKarty.otworyMontaz) || []).length > 0 && <div data-el="mak-otwory-montazu" className="mt-1 text-[11px] text-stone-600">
+        <b className="font-medium text-stone-700">Otwory do wycięcia przy montażu (z projektu, idzie do PDF):</b> {geoKarty.otworyMontaz.join(" ")}</div>}
       {((geoKarty && geoKarty.montazKolejnosc) || []).length > 0 && <div data-el="mak-kolejnosc-montazu" className="mt-1 text-[11px] text-stone-600">
         <b className="font-medium text-stone-700">Kolejność montażu (z projektu):</b>
         {geoKarty.montazKolejnosc.map((m, i) => <p key={i} className="mt-0.5">{m}</p>)}</div>}
@@ -28076,6 +28177,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
             className="w-16 rounded border border-stone-300 px-1 py-0.5 text-right font-mono text-xs" />)}</span></label>] : [])];
     };
     tresc = [...wyc("cutout", "Wycięcie tylnego narożnika z lewej (rura, pion)"), ...wyc("cutoutR", "Wycięcie tylnego narożnika z prawej"),
+      ...(tryb==="szczegolowa"?[<OtworyPlytPanel key={`otwory-${idx}`} cab={cab} geo={geoKarty} zapisz={arr=>zmien(idx,c=>{c.otwory=arr;})} />]:[]),
       <MakPlanKolizji key={`kol-${idx}`} cab={cab} zapisz={(arr) => zmien(idx, (c) => { c.obstacles = arr; c.obstacle = { ...(c.obstacle || {}), on: false }; })} />];
   }
   return (
@@ -30203,7 +30305,6 @@ function KontrolkaPrzenosin({ co, tytul, cele, przenies }) {
 
 /* Plan pomieszczenia: geometria wizualizacji, niezalezna od wymiarow produkcji. */
 const MP_PLAN_LIMIT = 50000;
-const mpPlanTest = () => { try { return typeof window !== "undefined" && window.MP_PLAN_TEST === true; } catch (e) { return false; } };
 const mpPlanId = () => globalThis.crypto?.randomUUID?.() || ('plan-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 const mpPlanNum = (v, min, max) => {
   if ((typeof v !== "string" && typeof v !== "number") || String(v).trim() === "") return null;
@@ -30504,8 +30605,24 @@ const mpPlanUklad = (project, roomId, p) => {
         pts:[P(u0+fb.x0,cdV1-fb.d),P(u0+fb.x1,cdV1-fb.d),P(u0+fb.x1,cdV1-rzeczywistyPrzod),P(u0+fb.x0,cdV1-rzeczywistyPrzod)],
         z0:c.base+fb.y0,z1:c.base+fb.y1
       }:null;
+      /* Warstwy za szafka do kontroli gniazdek (uzytkownik 2026-12-08: „nie traktuj całego słupka jak litej bryły”): plecy (polozenie
+         i otwory w nich, `geo.plecyRect` / `geo.otworyPlecow`), tyl korpusu, sprzet w srodku (glebokosc z instrukcji `dUrz` albo
+         wneki `dMin`; lodowka wolnostojaca we wnece — z jej wymiarow i luzu). t — wzdluz sciany jak `bryly[].t0`, v — od sciany. */
+      const t0c = wall ? mpPlanNaOs(mpPlanOs(wall, s), P(u0, 0)).t : null, cdV0 = cdV1 - gl, zC = c.base;
+      const ilePl = new Map();
+      const warstwy = t0c == null || geo.bezKorpusu ? null : {
+        tyl: cdV0, th: geo.t || 18, W: geo.W || 0, H: Number(c.cab.H) || 0, t0: t0c, z0: zC,
+        plecy: (geo.plecyRect || []).map((r) => { const nr = (ilePl.get(r.nazwa) || 0) + 1; ilePl.set(r.nazwa, nr);
+          return { nazwa: r.nazwa, nr, x0: r.x0, y0: r.y0, t0: t0c + r.x0, t1: t0c + r.x1, z0: zC + r.y0, z1: zC + r.y1, v: cdV0 + (r.pos || 0) }; }),
+        otwory: (geo.otworyPlecow || []).map((o) => ({ ...o, t0: t0c + o.x0, t1: t0c + o.x1, z0: zC + o.y0, z1: zC + o.y1 })),
+        sprzety: (geo.levels || []).flatMap((lv) => (lv.cols || []).map((col) => col.sprzet).filter((q) => q && q.bryla)).map((q) => {
+          const wolna = q.typ === "lodowka" && q.montaz === "brak", d = wolna ? q.bryla.d : (Number(q.dUrz) > 0 ? Number(q.dUrz) : Number(q.dMin) || q.bryla.d);
+          return { nazwa: q.nazwa || "sprzęt", t0: t0c + q.bryla.x0, t1: t0c + q.bryla.x1, z0: zC + q.bryla.y0, z1: zC + q.bryla.y1, vTyl: cdV1 - d, d: Math.round(d),
+            zrodlo: wolna || Number(q.dUrz) > 0 ? "model" : "wneka" };
+        }),
+      };
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
@@ -30595,7 +30712,45 @@ const mpPlanSufityDoProgramu = (project, uk, p, zmienione = new Set()) => {
 const MP_PLAN_OTWOR = (o) => (o.kind === "okno" ? "okno" : "otwór drzwiowy");
 /* Kontrole planu z szafkami: lancuch na scianach i w narożnikach, otwory, elementy techniczne, nachodzenie ciagow z roznych scian,
    szafki poza obrysem. Tylko ostrzezenia — plan nie zmienia projektu. */
-const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
+/* Gniazdko / wylacznik / puszka za szafka z korpusem — warstwami (uzytkownik 2026-12-08): plecy (kolizja → „potrzebny otwór” z
+   przyciskiem, otwor w plecach mieszczacy obrys punktu usuwa kolizje), boki / dno / wieniec przy tyle, sprzet w srodku (tyl urzadzenia
+   na jego wysokosci; wtyczka liczy sie w wysunieciu punktu). Zwraca true, gdy punkt lezy na obrysie korpusu (sprawdzony tutaj). */
+const mpPlanGniazdkoWarstwy = (f, lab, b, t0, t1, out, akcje, zach) => {
+  const L = b.warstwy, d = f.depth, fz0 = f.z, fz1 = f.z + f.h, part = `„${b.nazwa}” (${b.ciag})`;
+  if (!(zach(L.t0, L.t0 + L.W, t0, t1, 0) && zach(L.z0, L.z0 + L.H, fz0, fz1, 0))) return false;
+  const na = (r) => zach(r.t0, r.t1, t0, t1, 0) && zach(r.z0, r.z1, fz0, fz1, 0);
+  const plecy = L.plecy.filter(na);
+  const vPl = plecy.length ? Math.min(...plecy.map((r) => r.v)) : null;
+  if (vPl != null && d > vPl + 0.01) {
+    const otw = L.otwory.find((o) => o.t0 <= t0 + 0.01 && o.t1 >= t1 - 0.01 && o.z0 <= fz0 + 0.01 && o.z1 >= fz1 - 0.01);
+    if (!otw) {
+      const czesc = L.otwory.some(na);
+      const msg = `Kolizja z plecami: potrzebny otwór — ${lab} (${d} mm od ściany) wchodzi w plecy ${part}, plecy ${Math.round(vPl)} mm od ściany`
+        + `${czesc ? "; otwór w plecach jest za mały albo przesunięty" : ""}.`;
+      out.push(msg);
+      const r = plecy.slice().sort((a, c) => a.v - c.v)[0];
+      if (akcje) akcje.push({ tekst: msg, index: b.index, el: r.nazwa, nr: r.nr, x: Math.max(0, Math.round(t0 - L.t0 - r.x0)), y: Math.max(0, Math.round(fz0 - L.z0 - r.y0)),
+        w: Math.round(t1 - t0), h: Math.round(fz1 - fz0), opis: MP_PLAN_FIX_LABELS[f.kind].toLowerCase() + (f.note ? " — " + f.note : "") });
+      return true;
+    }
+  }
+  if (d <= L.tyl + 0.01) { out.push(`${lab}: za ${part} — sprawdź dostęp.`); return true; }
+  const th = L.th;
+  if (t0 < L.t0 + th - 0.01 || t1 > L.t0 + L.W - th + 0.01 || fz0 < L.z0 + th - 0.01 || fz1 > L.z0 + L.H - th + 0.01) {
+    out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany) wchodzi w ${t0 < L.t0 + th - 0.01 || t1 > L.t0 + L.W - th + 0.01 ? "bok" : "dno albo wieniec"} ${part} przy tyle korpusu.`);
+    return true;
+  }
+  const sp = L.sprzety.filter(na).sort((a, c) => a.vTyl - c.vTyl)[0];
+  if (sp) {
+    if (d > sp.vTyl + 0.01) out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany, z wtyczką) wchodzi w ${sp.nazwa} w ${part} — tył urządzenia ${Math.round(sp.vTyl)} mm od ściany.`);
+    else out.push(`${lab}: za ${sp.nazwa} w ${part} mieści się (tył urządzenia ${Math.round(sp.vTyl)} mm od ściany) — sprawdź dostęp i wentylację wg instrukcji modelu.`);
+    if (sp.zrodlo === "wneka") out.push(`${part}: głębokość urządzenia (${sp.nazwa}) przyjęta z wnęki — ${sp.d} mm. Wpisz głębokość z instrukcji modelu w karcie sprzętu, żeby kontrola gniazdka była dokładna.`);
+    return true;
+  }
+  out.push(`${lab}: wchodzi do wnętrza ${part} na ${Math.round(d - L.tyl)} mm — sprawdź półki, szuflady i dostęp.`);
+  return true;
+};
+const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   const walls = mpPlanWalls(p), s = mpPlanStrona(p), out = [];
   const sciana = (id) => walls.find((w) => w.id === id);
   uk.ciagi.forEach((c) => {
@@ -30626,6 +30781,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
     const electric = mpPlanElectric(f.kind);
     const poly = f.depth > 0 ? mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle) : null;
     uk.bryly.forEach((b) => {
+      if (electric && b.warstwy && b.wallId === w.id && mpPlanGniazdkoWarstwy(f, lab, b, t0, t1, out, akcje, zach)) return;
       const touch = electric ? .01 : 1;
       const obj = electric && b.lodowka ? b.lodowka : b;
       const inVolume = poly && zach(obj.z0, obj.z1, f.z, f.z + f.h, touch) && mpPlanZachodzi(poly, obj.pts, electric ? .01 : 2);
@@ -30679,8 +30835,10 @@ const mpPlanKontrole = (p, uk, zmienione = new Set()) => {
    a polozenie wynika z odsuniecia. W oknie planu zmiany sa robocze (`draft`): rysunek i kontrole licza z projektu roboczego, program
    dostaje je dopiero przy „Zapisz plan” (jak sufit). Dlugosc z planu wpisujemy wszystkim ciagom dolnym stojacym przy scianach —
    ciag „od prawej” bez dlugosci sciany nie mialby sie od czego odmierzyc. Kilka przejsc, bo dlugosc zmienia polozenie ciagow w rogu. */
-const mpPlanProjektRoboczy = (project, roomId, p, draft = {}) => {
-  const zMap = (extra) => ({ ...project, runs: (project.runs || []).map((r) => (extra[r.id] ? { ...r, ...extra[r.id] } : r)) });
+const mpPlanProjektRoboczy = (project, roomId, p, draft = {}, draftOtw = {}) => {
+  // otwory w plecach dodane z planu (`draftOtw`: indeks szafki -> lista `cab.otwory`) — tez robocze do „Zapisz plan”
+  const itemy = Object.keys(draftOtw || {}).length ? (project.items || []).map((it, i) => (draftOtw[i] ? { ...it, cab: { ...it.cab, otwory: draftOtw[i] } } : it)) : project.items;
+  const zMap = (extra) => ({ ...project, items: itemy, runs: (project.runs || []).map((r) => (extra[r.id] ? { ...r, ...extra[r.id] } : r)) });
   const walls = mpPlanWalls(p);
   let d = { ...draft }, pr = zMap(d);
   for (let i = 0; i < 3; i++) {
@@ -30727,10 +30885,20 @@ const mpPlanZmiany = (project, projektP, uk, p, zmienione = new Set()) => {
     }
     if (txt.length) { ciagi.push([r.id, patch]); opisy.push(`„${o.name || "Ciąg"}”${o.tier === "gorny" ? " (góra)" : ""}: ${txt.join(", ")}`); }
   });
+  const otwory = [];
+  (projektP.items || []).forEach((it, i) => {
+    const o = (project.items || [])[i];
+    if (!o || it.cab === o.cab) return;
+    const nowe = otworyKorpusu(it.cab), stare = otworyKorpusu(o.cab);
+    if (JSON.stringify(nowe) === JSON.stringify(stare)) return;
+    otwory.push([i, nowe]);
+    nowe.filter((q) => !stare.some((x) => x.id === q.id)).forEach((q) => opisy.push(`„${(o.cab.name || "").trim() || "szafka " + (i + 1)}”: otwór ${q.w} × ${q.h} mm w „${q.el}”, `
+      + `${q.x} mm od lewej i ${q.y} mm od dołu${q.opis ? " (" + q.opis + ")" : ""} — wyciąć przy montażu (notatka montażowa, nie formatka)`));
+  });
   const sufity = mpPlanSufityDoProgramu(project, uk, p, zmienione);
   sufity.forEach(([id, h]) => { const o = (project.runs || []).find((x) => x.id === id), suf = sufitSciany(project, o);
     opisy.push(`„${(o && o.name) || "Ciąg"}”: sufit ${suf ?? "auto"} → ${h} mm`); });
-  return { ciagi, sufity, opisy };
+  return { ciagi, sufity, otwory, opisy };
 };
 /* Gdzie przypiac ciag, gdy odsuniecie zostawiono puste: od lewego konca albo do prawego — wybieramy to, przy ktorym lancuch lepiej
    pasuje do planu: kazdy ciag przy scianie i w niej, rog z programu w narożniku planu. Liczy sie tylko to (okno albo woda za
@@ -30771,6 +30939,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   });
   const [p,setP]=useState(start.p);
   const [draft,setDraft]=useState(start.d);   // robocze odsuniecia ciagow (program dostaje je przy „Zapisz plan”)
+  const [draftOtw,setDraftOtw]=useState({});   // otwory w plecach dodane z ostrzezenia (indeks szafki -> lista), robocze jak wyzej
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
   const [coord,setCoord]=useState({x:"0",y:"0"});
@@ -30844,10 +31013,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [skosZamkniecia,setSkosZamkniecia]=useState(false);
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
-  const projektP=useMemo(()=>mpPlanProjektRoboczy(zBaza,room.id,p,draft),[zBaza,room.id,p,draft]);
+  const projektP=useMemo(()=>mpPlanProjektRoboczy(zBaza,room.id,p,draft,draftOtw),[zBaza,room.id,p,draft,draftOtw]);
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
   const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
-  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys)])]};})();
+  const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
+  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
+  const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
+    setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),{id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis}]});setMessage("");};
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
   const maxX=Math.max(minX+5000,...p.points.map(q=>q.x+500)), maxY=Math.max(minY+4000,...p.points.map(q=>q.y+500));
@@ -31099,7 +31271,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     // odsuniecie ciagu = pole programu: wpisane albo (puste) to, przy ktorym rog z programu trafia w narożnik planu
     const k=v===null?mpPlanDopasujCiag(project,room.id,q,draft,r.id):{offset:v,offsetFrom:atOd};
     const d2=k?{...draft,[r.id]:{...(draft[r.id]||{}),...k}}:draft;
-    const pr=mpPlanProjektRoboczy(zBaza,room.id,q,d2), rr=pr.runs.find(x=>x.id===r.id);
+    const pr=mpPlanProjektRoboczy(zBaza,room.id,q,d2,draftOtw), rr=pr.runs.find(x=>x.id===r.id);
     setDraft(d2);setP(mpPlanSufitZProgramu(pr,room.id,q,zmWys));
     setAt(String(Math.round(Number(rr&&rr.offset)||0)));setAtOd(rr&&rr.offsetFrom==="right"?"right":"left");setMessage("");
   };
@@ -31521,8 +31693,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       {message&&<p className="text-sm text-red-800" role="alert">{message}</p>}
       {issues.errors.map(v=><p className="text-sm text-red-800" key={v}>{v}</p>)}
       {issues.warnings.map(v=>{
-        const physical=v.startsWith("Kolizja fizyczna:");
-        return <p className={physical?"text-sm font-semibold text-red-800":"text-sm text-amber-900"} data-el={physical?"plan-kolizja-fizyczna":undefined} key={v}>{v}</p>;
+        const physical=v.startsWith("Kolizja fizyczna:")||v.startsWith("Kolizja z plecami:");
+        const a=akcjeOtw.find(q=>q.tekst===v);
+        return <p className={physical?"text-sm font-semibold text-red-800":"text-sm text-amber-900"} data-el={physical?"plan-kolizja-fizyczna":undefined} key={v}>{v}
+          {a&&<>{" "}<button type="button" data-el="plan-dodaj-otwor" className={MP_PLAN_BUTTON+" font-normal text-stone-800"} onClick={()=>dodajOtwor(a)}>Dodaj otwór w plecach</button></>}</p>;
       })}
     </div>
     {zmiany.opisy.length>0&&<div className="mt-2 rounded border border-sky-200 bg-sky-50 p-2 text-sm text-sky-900" data-el="plan-zmiany">
@@ -34172,6 +34346,7 @@ export default function App() {
               {pole("hMin", "Wnęka — wysokość od")}
               {pole("hMax", "Wnęka — wysokość do")}
               {pole("dMin", "Wnęka — głębokość min.")}
+              {pole("dUrz", "Urządzenie — głębokość (z instrukcji)", "od lica korpusu do tyłu; puste — głębokość wnęki (do gniazdka za sprzętem)")}
             </div>
             {wybor("zawiasy", sp.drzwi, (v) => setSprzet(lv.i, c.j, { drzwi: v === "lewe" ? null : v }),
               [{ v: "lewe", l: "z lewej" }, { v: "prawe", l: "z prawej" }])}
@@ -34206,6 +34381,7 @@ export default function App() {
               {pole("wMax", "Wnęka — szerokość do")}
               {pole("hMin", "Wnęka — wysokość min.")}
               {pole("dMin", "Wnęka — głębokość min.")}
+              {pole("dUrz", "Urządzenie — głębokość (z instrukcji)", "od lica korpusu do tyłu; puste — głębokość wnęki (do gniazdka za sprzętem)")}
             </div>
             {wybor("drzwi", sp.drzwi, (v) => setSprzet(lv.i, c.j, { drzwi: v === typowy.drzwi ? null : v }),
               [{ v: "dol", l: "w dół" }, { v: "lewe", l: "zawias z lewej" }, { v: "prawe", l: "zawias z prawej" },
@@ -36181,10 +36357,9 @@ export default function App() {
             <input type="file" accept="application/json,.json,.txt" className="hidden" tabIndex={-1}
               onChange={importProject} />
           </label>
-          {/* plan pomieszczenia (prototyp, uzytkownik 2026-12-07): tylko w artefakcie na claude.ai (tam testujemy), na Pages jeszcze nie;
-             testy wlaczaja go przez window.MP_PLAN_TEST. Zapis planu (rooms[].plan) zostaje we wszystkich wersjach. */}
-          {(dbClaude || mpPlanTest()) && <button type="button" data-el="plan-pomieszczenia-otworz" onClick={()=>setMpPlanRoom(pokoj)}
-            className="text-xs font-medium text-teal-700 hover:underline">Plan pomieszczenia</button>}
+          {/* plan pomieszczenia: od 2026-12-08 we wszystkich wersjach (uzytkownik: „Też na Pages”; wczesniej tylko artefakt i flaga testowa) */}
+          <button type="button" data-el="plan-pomieszczenia-otworz" onClick={()=>setMpPlanRoom(pokoj)}
+            className="text-xs font-medium text-teal-700 hover:underline">Plan pomieszczenia</button>
           <button onClick={() => setPrinting(true)}
             title="Zestawienie z rysunkami i listami — zapisz jako PDF w oknie druku"
             className="text-xs font-medium text-teal-700 hover:underline">Zestawienie PDF</button>
@@ -38423,7 +38598,9 @@ export default function App() {
             ))}
           </Card>
 
-          <Card title="Wycięcie w narożniku (tylne)" collapsible defaultOpen={false}>
+          {/* „Wycięcia” (uzytkownik 2026-12-08, bylo „Wycięcie w narożniku (tylne)”): tylny narożnik jak dotad + otwor w dowolnym miejscu */}
+          <Card title="Wycięcia" collapsible defaultOpen={false}>
+            <p className="text-xs font-semibold text-stone-700" data-el="wyciecia-naroznik">Tylny narożnik</p>
             <p className="text-xs text-stone-500">
               Oba tylne narożniki można wyciąć niezależnie (np. na dwie rury), każdy z własnymi wymiarami.
             </p>
@@ -38491,6 +38668,7 @@ export default function App() {
               Formatki korpusu do zamówienia zostają pełnymi prostokątami — wycięcie
               robisz sam. Zabudowa jest liczona z płyty półek.
             </p>
+            <OtworyPlytPanel cab={cab} geo={geo} zapisz={otwory=>set({otwory})} />
           </Card>
 
           <Card title="Elementy kolizyjne" collapsible defaultOpen={false}
@@ -39315,6 +39493,12 @@ export default function App() {
               </div>
             )}
             {/* liczone z projektu — laczniki, ktore da sie skrecic tylko po kolei (AGENTS.md, 2026-11-08) */}
+            {(geo.otworyMontaz || []).length > 0 && (
+              <div data-el="otwory-montazu" className="mt-2 text-xs text-stone-600">
+                <div className="font-medium text-stone-700">Otwory do wycięcia przy montażu (karta „Wycięcia”, idzie do PDF):</div>
+                {geo.otworyMontaz.map((m, i) => <p key={i} className="mt-1">{m}</p>)}
+              </div>
+            )}
             {(geo.montazKolejnosc || []).length > 0 && (
               <div data-el="kolejnosc-montazu" className="mt-2 text-xs text-stone-600">
                 <div className="font-medium text-stone-700">Kolejność montażu (z projektu, idzie do PDF):</div>
@@ -39514,7 +39698,8 @@ export default function App() {
               // te same wymiary w planie i w programie: dlugosc sciany, odsuniecie i sufit ciagow — razem z planem, jeden krok Cofnij
               setProject(p=>{const rs0=(p.runs||[]).map(r=>{const z=(zm.ciagi||[]).find(([id])=>id===r.id);return z?{...r,...z[1]}:r;});
                 const rus=rs0.map(r=>zm.ceilingBase!=null&&r.ceilingInherited&&roomOfRun(p,r)===mpPlanSelected.id?{...r,ceiling:zm.ceilingBase}:r);
-                return {...p,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rus),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan,...(zm.ceilingBase!=null?{ceilingBase:zm.ceilingBase}:{})}:r)};});
+                const items=(zm.otwory||[]).length?p.items.map((it,i)=>{const z=zm.otwory.find(([k])=>k===i);return z?{...it,cab:{...it.cab,otwory:z[1]}}:it;}):p.items;
+                return {...p,items,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rus),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan,...(zm.ceilingBase!=null?{ceilingBase:zm.ceilingBase}:{})}:r)};});
               setMpPlanRoom(null);
             }}/>}
 

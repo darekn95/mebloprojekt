@@ -1,5 +1,5 @@
 /* Plan pomieszczenia <-> program (Claude 2026-12-07; uzytkownik: „rogi z programu”, „szafki zamiast klocka”).
-   - przycisk planu tylko w artefakcie (albo z flaga testowa MP_PLAN_TEST), nie na Pages;
+   - przycisk Planu także bez flagi testowej (Pages / standalone);
    - przypiety jeden ciag lancucha: puste odsuniecie ustawia rog z programu w narożniku planu, ciag w rogu i ciag gorny staja same;
    - rzut / sciana od przodu / 3D: kazda szafka osobno, blat, szafka gorna;
    - kontrole per szafka: okno nad blatem (wierzch blatu, nie najwyzsza szafka ciagu), szafka gorna na oknie, wentylacja zaslonieta,
@@ -37,10 +37,10 @@ const otworz = async (flaga, projekt) => {
   return { page, ctx, errors };
 };
 
-console.log('\n== przycisk planu tylko w artefakcie ==');
+console.log('\n== przycisk planu bez flagi ==');
 {
   const { page, ctx } = await otworz(false, KUCHNIA);
-  ok('bez artefaktu (Pages / standalone) nie ma przycisku „Plan pomieszczenia”', (await page.locator('[data-el="plan-pomieszczenia-otworz"]').count()) === 0);
+  ok('bez flagi przycisk „Plan pomieszczenia” jest dostępny', (await page.locator('[data-el="plan-pomieszczenia-otworz"]').count()) === 1);
   await ctx.close();
 }
 
