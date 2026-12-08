@@ -1695,3 +1695,16 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [AI-INFO] 2026-12-08: decyzje użytkownika po scaleniu planu GPT:
   - zakres z `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` potwierdzony w całości („Tak, całość”);
   - zgoda na scalenie do `main` po zielonym pełnym przebiegu obu buildów i `losowe` („Scalaj po zielonych testach”). Przy błędzie — wstrzymać i napisać.
+[AI-INFO] 2026-12-08: scalenie PR #48 do `main` (`868bb47`; zgoda użytkownika: „Scalaj po zielonych testach”). Zakres:
+  - plan pomieszczenia (GPT + Claude, trzy gałęzie GPT), widoczny we wszystkich wersjach;
+  - otwory w płycie (karta „Wycięcia”, też w Makiecie szczegółowej);
+  - gniazdka warstwami;
+  - sufit bazowy pokoju;
+  - strzałki ścian / szafek;
+  - rodzaj zabudowy w karcie „Szafka”.
+  Przed scaleniem:
+  - `pelny13` (artefakt) — 233 suity / 6953 OK;
+  - `pelny13std` (`STD=1`) — 233 / 6953 OK;
+  - `losowe` — 66 / 0;
+  - audyt projektu v56 — 84 / 0 w obu wersjach.
+  Gałąź robocza od nowa od `main`.
