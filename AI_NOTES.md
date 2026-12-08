@@ -1692,3 +1692,6 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
     `standalone.html` wygenerowany ze źródła. SLOWNIK / opisy / ZALOZENIA dopisał Claude (GPT ich nie zmieniał).
   - Uwaga dla następnych: `sufitSciany` = własny sufit ściany ?? baza pokoju. Ciąg z `ceilingInherited` nie liczy się jako „wpisany”
     (`sufitWpisanySciany`), a `ustawSufitSciany` zdejmuje flagę.
+[AI-INFO] 2026-12-08: decyzje użytkownika po scaleniu planu GPT:
+  - zakres z `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` potwierdzony w całości („Tak, całość”);
+  - zgoda na scalenie do `main` po zielonym pełnym przebiegu obu buildów i `losowe` („Scalaj po zielonych testach”). Przy błędzie — wstrzymać i napisać.
