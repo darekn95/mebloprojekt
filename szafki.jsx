@@ -30835,6 +30835,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [height,setHeight]=useState("");
   const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
+  const [obrotRzutu,setObrotRzutu]=useState(0);
+  const rzutWarstwa=useRef(null);
   const show3d=view==="3d";
   const svgRef=useRef(null);
   const gestRysunku=useRef(null);
@@ -30850,6 +30852,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
   const maxX=Math.max(minX+5000,...p.points.map(q=>q.x+500)), maxY=Math.max(minY+4000,...p.points.map(q=>q.y+500));
   const W=maxX-minX,H=maxY-minY, scale=Math.max(W,H)/5000;
+  // Tylko orientacja rysunku: współrzędne pokoju i zapis projektu nie zmieniają się.
+  const katRzutu=obrotRzutu*90, srX=minX+W/2,srY=minY+H/2;
+  const rzutBox=obrotRzutu%2?[srX-H/2,srY-W/2,H,W]:[minX,minY,W,H];
+  const obrocRzut=k=>{setObrotRzutu(v=>(v+k+4)%4);setCelRysunku(null);};
+
   const boundRuns = p.mounts.filter(m=>runs.some(r=>r.id===m.runId));
   const sign=mpPlanArea(p)>=0?1:-1;
   const xy=(w,t,n=0)=>[w.a.x+(w.dx*t-w.dy*n*sign)/(w.len||1),w.a.y+(w.dy*t+w.dx*n*sign)/(w.len||1)];
@@ -30905,7 +30912,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     setP(q);setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
   };
   const wskazanie=(e,od=null,domkniecie=true)=>{
-    const svg=svgRef.current,m=svg?.getScreenCTM();if(!m)return null;
+    const svg=svgRef.current,m=rzutWarstwa.current?.getScreenCTM();if(!svg||!m)return null;
     const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;
     const r=q.matrixTransform(m.inverse()), low=12/Math.max(.001,Math.hypot(m.a,m.b)), first=p.points[0];
     if(domkniecie&&!p.closed&&p.points.length>=3&&Math.hypot(r.x-first.x,r.y-first.y)<low)
@@ -31162,6 +31169,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           }}>Zacznij z wymiarów projektu</button>}
           {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:2600}))})}>Prostokąt 4 × 3 m</button>}
         </div>
+        {view==="top"&&p.points.length>0&&<div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Orientacja rzutu">
+          <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(-1)}>↶ Obróć w lewo o 90°</button>
+          <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(1)}>↷ Obróć w prawo o 90°</button>
+          {obrotRzutu!==0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setObrotRzutu(0);setCelRysunku(null);}}>Resetuj obrót</button>}
+        </div>}
         {zbiorczy&&!p.points.length&&<section className="mb-3 space-y-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3" aria-label="Podgląd zapisanych wymiarów">
           <h3 className="font-semibold text-emerald-950">Zapisane wymiary ścian</h3>
           {grupyImportu.length>1&&<label className="block text-xs">Ściany do wczytania <select aria-label="Ściany do wczytania" className={MP_PLAN_INPUT} value={zbiorczy.i}
@@ -31233,10 +31245,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {faces.map((pts,i)=><polygon key={i} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
             <polygon points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
           </g>)}
-        </svg> : <svg ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={[minX,minY,W,H].join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
+        </svg> : <svg ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={rzutBox.join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
           onPointerDown={poczatekGestu} onPointerMove={aktualizujGest} onPointerUp={koniecGestu}
           onPointerCancel={()=>{gestRysunku.current=null;setCelRysunku(null);}}
           onPointerLeave={()=>{if(!gestRysunku.current)setCelRysunku(null);}}>
+          <g ref={rzutWarstwa} data-el="plan-warstwa-rzutu" transform={obrotRzutu?`rotate(${katRzutu} ${srX} ${srY})`:undefined}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
           {[...uk.bryly].sort((a,b)=>(b.co==="blat")-(a.co==="blat")||(a.gorny-b.gorny)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} pointerEvents="none"
             points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity={b.co==="blat"?.35:b.gorny?.5:.95}
@@ -31262,7 +31275,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <line x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={wall?.id===w.id?"#0f766e":"#334155"} strokeWidth={40*scale}/>
             {(()=>{
               const vx=sign*w.dy/(w.len||1),vy=-sign*w.dx/(w.len||1), cx=(w.a.x+w.b.x)/2,cy=(w.a.y+w.b.y)/2;
-              const a=Math.atan2(w.dy,w.dx)*180/Math.PI, obr=a>90?a-180:a<=-90?a+180:a;
+              const a=Math.atan2(w.dy,w.dx)*180/Math.PI, k=(((a+katRzutu+90)%180)+180)%180-90, obr=(k===-90?90:k)-katRzutu;
               const [mx,my]=[cx+vx*125*scale,cy+vy*125*scale], [lx,ly]=[cx+vx*245*scale,cy+vy*245*scale];
               const size=Math.max(50,Math.min(105,w.len/Math.max(1,w.label.length*.62)))*scale;
               return <g data-el="plan-podpis-sciany" data-sciana={w.label} pointerEvents="none" textAnchor="middle"
@@ -31280,7 +31293,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               return <line key={w.id} x1={a.x} y1={a.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>;
             }):celRysunku.od&&<g>
               <line x1={celRysunku.od.x} y1={celRysunku.od.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>
-              <text x={(celRysunku.od.x+celRysunku.x)/2} y={(celRysunku.od.y+celRysunku.y)/2-75*scale} textAnchor="middle" fontSize={110*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>
+              <text x={(celRysunku.od.x+celRysunku.x)/2} y={(celRysunku.od.y+celRysunku.y)/2-75*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${(celRysunku.od.x+celRysunku.x)/2} ${(celRysunku.od.y+celRysunku.y)/2-75*scale})`:undefined} textAnchor="middle" fontSize={110*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>
                 {celRysunku.close?"Domknięcie · ":""}{Math.round(Math.hypot(celRysunku.x-celRysunku.od.x,celRysunku.y-celRysunku.od.y))} mm
               </text>
             </g>}
@@ -31288,7 +31301,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 5"/>}
             {celRysunku.prosty&&<g data-el="plan-kat-prosty">
               <circle cx={celRysunku.x} cy={celRysunku.y} r={96*scale} fill="none" stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>
-              <text x={celRysunku.x+116*scale} y={celRysunku.y-80*scale} fontSize={105*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>{celRysunku.prowadz?"90° · oś startu":"90°"}</text>
+              <text x={celRysunku.x+116*scale} y={celRysunku.y-80*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${celRysunku.x+116*scale} ${celRysunku.y-80*scale})`:undefined} fontSize={105*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>{celRysunku.prowadz?"90° · oś startu":"90°"}</text>
             </g>}
             <circle cx={celRysunku.x} cy={celRysunku.y} r={60*scale} fill="none" stroke="#059669" strokeWidth={18*scale}/>
           </g>}
@@ -31296,8 +31309,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <title>{i===0&&!p.closed?"Początek obrysu — przeciągnij albo kliknij, by domknąć":"Przeciągnij narożnik "+(i+1)}</title>
             <circle cx={q.x} cy={q.y} r={110*scale} fill="transparent"/>
             <circle cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
-            <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale}>{i===0&&!p.closed?"Start":i+1}</text></g>)}
+            <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${q.x+68*scale} ${q.y+110*scale})`:undefined}>{i===0&&!p.closed?"Start":i+1}</text></g>)}
+          </g>
         </svg>}
+        {view==="top"&&uk.bryly.some(b=>b.gorny)&&<p className="mt-1 flex flex-wrap gap-3 text-xs text-stone-600" aria-label="Legenda szafek">
+          <span><span className="mr-1 inline-block h-2.5 w-4 border border-stone-700" aria-hidden="true"/>Dolne i słupki</span>
+          <span><span className="mr-1 inline-block h-2.5 w-4 border border-dashed border-stone-700" aria-hidden="true"/>Górne</span>
+        </p>}
         <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Podwójne kółko oznacza 90°, a przerywana prowadnica wskazuje oś punktu startowego. Shift wymusza przyciąganie."}</p>
         {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{

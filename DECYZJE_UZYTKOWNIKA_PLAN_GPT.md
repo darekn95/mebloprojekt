@@ -35,3 +35,8 @@
 - Po kliknięciu narożnika na prowadnicy można kliknąć punkt startowy i dorysować ostatni bok. „Domknij prostokątem” zostaje jako zielony skrót.
 - „Zapisz plan” na górze po prawej od „Zamknij bez zapisu”. Rzut szafek bierze kolory płyt, elewacja kolory frontów, blat kolor materiału używany przez rysunek.
 - Przed wdrożeniem do głównej wersji potwierdzić zakres z użytkownikiem. Nie scalano do main.
+
+### Orientacja i czytelność rzutu
+
+- Na rzucie z góry obrót w lewo i w prawo o 90° oraz powrót do domyślnego ułożenia. To jedynie orientacja widoku: współrzędne, kolejność i nazwy ścian, montaż mebli i kolizje są bez zmian.
+- Szafki górne zachowują własny kolor i przerywany obrys opisany w legendzie, żeby można było odróżnić je od dolnych i słupków, także gdy mają ten sam dekor.

@@ -14,7 +14,7 @@ try{
  const d=p.getByRole('dialog',{name:'Plan pomieszczenia'});
  const svg=d.locator('[data-el="plan-2d"]'), ghost=svg.locator('[data-el="plan-podglad-odcinka"]');
  const det=()=>d.getByText('Ścianki i elementy techniczne',{exact:true}).count();
- const xy=async(x,y)=>svg.evaluate((s,[x,y])=>{const q=s.createSVGPoint();q.x=x;q.y=y;const r=q.matrixTransform(s.getScreenCTM());return [r.x,r.y]},[x,y]);
+ const xy=async(x,y)=>svg.evaluate((s,[x,y])=>{const q=s.createSVGPoint();q.x=x;q.y=y;const r=q.matrixTransform((s.querySelector('[data-el=plan-warstwa-rzutu]')||s).getScreenCTM());return [r.x,r.y]},[x,y]);
  await p.goto(process.env.PLAN_URL || 'http://127.0.0.1:5537/mebloprojekt-app.html');
  await btn('Plan pomieszczenia').click();
  check('od razu rzut 2D; bez okien, gniazdek i 3D',await svg.count()===1&&await det()===0&&!(await btn('◇ Podgląd 3D').count())&&!(await btn('Dodaj otwór').count()));
@@ -56,11 +56,19 @@ try{
  check('powrót do całego pomieszczenia chowa szczegóły',await det()===0&&await svg.count()===1);
  await btn('Zamknij bez zapisu').click();
  await btn('Plan pomieszczenia').click();await btn('Wczytaj wymiary z projektu').click();await btn('Użyj 2435 mm jako bazy').click();await btn('Wstaw ściany na plan').click();
+ await btn('↶ Obróć w lewo o 90°').click();
+ const warstwa=svg.locator('[data-el="plan-warstwa-rzutu"]');
+ const bok=svg.locator('[data-plan-sciana] > line').first();
+ check('obrót w lewo zmienia orientację na ekranie, nie współrzędne ściany',/^rotate\(270 /.test(await warstwa.getAttribute('transform'))&&await bok.getAttribute('x2')==='3006'&&await bok.getAttribute('y2')==='0');
+ const firstPoint=await xy(0,0), firstEnd=await xy(3006,0);
+ check('ściana 1 staje się pionowa na ekranie',Math.abs(firstPoint[0]-firstEnd[0])<1&&Math.abs(firstPoint[1]-firstEnd[1])>100);
  await svg.scrollIntoViewIfNeeded();
  await p.mouse.click(...await xy(90,2700));
  check('kliknięcie pod startem ustawia czwarty narożnik dokładnie w osi',await svg.locator('[data-plan-punkt] circle[cx="0"][cy="2595"]').count()>0&&await svg.locator('[data-plan-sciana]').count()===3);
  await p.mouse.click(...await xy(30,40));
  check('kliknięcie pierwszego punktu dorysowuje czwartą ścianę bez przycisku',await svg.locator('[data-plan-sciana]').count()===4);
+ await btn('↷ Obróć w prawo o 90°').click();
+ check('obrót w prawo przywraca widok bez ruszania domkniętych ścian',!(await warstwa.getAttribute('transform'))&&await svg.locator('[data-plan-sciana]').count()===4);
  await d.getByLabel('Wybrana ściana',{exact:true}).selectOption({index:1});
  const dl=d.getByLabel('Długość ściany (mm)',{exact:true});
  check('pole długości ściany od razu pokazuje wartość 2595',await dl.inputValue()==='2595');
