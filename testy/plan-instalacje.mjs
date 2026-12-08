@@ -115,10 +115,25 @@ ok('pozycja puszki od prawej przeliczona na oś od lewej',await box().count()===
 ok('puszka przy blacie zgłoszona',await contains(/Puszka przyłączeniowa · Indukcja: na wysokości blatu/));
 await btn('▦ Całe pomieszczenie · rzut 2D').click();
 ok('rzut z góry ma wszystkie symbole punktów',await dlg.locator('[data-el="plan-2d-elektryka"]').count()===3);
+const rzut=dlg.locator('[data-el="plan-warstwa-rzutu"]');
+const sn=()=>rzut.evaluate(g=>{
+  const svg=g.ownerSVGElement, p=(x,y,n)=>{const a=svg.createSVGPoint();a.x=x;a.y=y;const b=a.matrixTransform(n.getCTM());return [b.x,b.y]};
+  const selector='[data-el="plan-2d-elektryka"], [data-el="plan-2d-element"] > :is(rect,polygon), [data-plan-sciana] > line:has(title)';
+  return Array.from(g.querySelectorAll(selector),n=>{const q=n.points?.numberOfItems?n.points.getItem(0):null;const x=+(n.getAttribute('x1')||n.getAttribute('x')||q?.x||0),y=+(n.getAttribute('y1')||n.getAttribute('y')||q?.y||0);return {poz:p(x,y,n),surowe:n.outerHTML};});
+});
+const bezObrotu=await sn(), komunikaty=await uwagi();
+await btn('↶ Obróć w lewo o 90°').click();
+const poObrocie=await sn();
+ok('gniazdko, włącznik, puszka, punkty wody i okno obracają się z rzutem',bezObrotu.length===8&&poObrocie.length===bezObrotu.length&&poObrocie.every((v,i)=>v.surowe===bezObrotu[i].surowe&&Math.hypot(v.poz[0]-bezObrotu[i].poz[0],v.poz[1]-bezObrotu[i].poz[1])>1),JSON.stringify(bezObrotu.map(v=>v.poz)));
+ok('obrót nie zmienia ostrzeżeń o kolizji',JSON.stringify(await uwagi())===JSON.stringify(komunikaty));
+await btn('↷ Obróć w prawo o 90°').click();
+ok('powrót przywraca pozycję wszystkich elementów',JSON.stringify(await sn())===JSON.stringify(bezObrotu));
+await btn('↷ Obróć w prawo o 90°').click();
 await zapisz.click();
 await page.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.fixtures.length===7);
 const po=await zapis(), j=po.rooms[0].plan.fixtures.find(x=>x.kind==='junction');
 ok('zapis zachował pozycję, opis i status, meble bez zmian',j?.at===3210&&j?.z===805&&j?.existing===true&&j?.note==='Indukcja'&&JSON.stringify(po.items)===JSON.stringify(przed.items));
+ok('po zapisie obróconego widoku punkty i otwór zachowały tę samą ścianę',po.rooms[0].plan.fixtures.every(f=>f.wallId===po.rooms[0].plan.points[0].id)&&po.rooms[0].plan.openings[0].wallId===po.rooms[0].plan.points[0].id);
 await page.reload({waitUntil:'networkidle'});
 await btn('Plan pomieszczenia').click();
 ok('po przeładowaniu trzy punkty przechodzą normalizację',await dlg.locator('[data-el="plan-2d-elektryka"]').count()===3);
