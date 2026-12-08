@@ -51,7 +51,7 @@ try{
  await page.getByTitle('Ponów (Ctrl+Shift+Z)',{exact:true}).click();
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt'))?.rooms[0].plan?.fixtures.length===3);
  ok('Ponów odtwarza wszystkie 3 odcinki z tymi samymi identyfikatorami',JSON.stringify((await st()).rooms[0].plan.fixtures)===original);
- await open();await btn('Edytuj pas').click();
+ await open();await l('Wybrana ściana').selectOption({index:0});await btn('Edytuj pas').click();
  await l('Wysokość pod pasem (mm od podłogi)').fill('2150');
  ok('Zapisz plan nieaktywny, gdy edycja pasa nie została zatwierdzona',!await btn('Zapisz plan').isEnabled());
  ok('przy zapisie widoczna instrukcja zatwierdzenia albo anulowania',await page.getByText('Zatwierdź lub anuluj edycję formularza przed zapisaniem planu.',{exact:true}).isVisible());
@@ -69,17 +69,20 @@ try{
 {
  const {ctx,btn,d,l,open,band,warnings,markers,errors}=await setup(false);
  await open();
+ await d.getByText('Dokładne współrzędne X/Y',{exact:true}).click();
  for(const [x,y] of [[0,0],[4000,0],[3500,3600],[500,3600]]){
    await l('Nowy X (mm)').fill(''+x);await l('Nowy Y (mm)').fill(''+y);await btn('Dodaj narożnik XY').click();}
  await btn('Zamknij obrys').click();
+ await btn('Potwierdź zamknięcie po skosie').click();
  await l('Wybrana ściana').selectOption({index:0});
  await band(0,0,600,2300);
+ await btn('▦ Całe pomieszczenie · rzut 2D').click();
  ok('pas pełnej ściany w trapezie zapisuje się przy 600 mm głębokości',await markers.count()===1&&await btn('Zapisz plan').isEnabled());
  const [a,b,c,q]=(await markers.getAttribute('points')).trim().split(/\s+/).map(v=>v.split(',').map(Number));
  ok('docina oba końce do ścian; na głębokości 600 końce przesunięte o 83,33 mm',a[0]===0&&b[0]===4000&&Math.abs(q[0]-83.3333)<0.02&&Math.abs(c[0]-3916.6667)<0.02,JSON.stringify([a,b,c,q]));
  await btn('◇ Podgląd 3D').click();
  ok('docięty pas ma bryłę w 3D',await d.locator('[data-el="plan-3d-soffit"]').count()===1);
- await btn('Edytuj pas').click();await l('Głębokość pasa (mm)').fill('5000');await btn('Zaktualizuj pas').click();
+ await l('Wybrana ściana').selectOption({index:0});await btn('Edytuj pas').click();await l('Głębokość pasa (mm)').fill('5000');await btn('Zaktualizuj pas').click();
  ok('dopasowanie nie omija walidacji przeciwległej ściany',!await btn('Zapisz plan').isEnabled()&&(await warnings()).some(s=>s.includes('wychodzi poza obrys')));
  ok('brak błędów JS (skos)',!errors.length);await ctx.close();
 }

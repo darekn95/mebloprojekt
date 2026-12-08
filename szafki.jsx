@@ -3749,8 +3749,9 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     ...(r.wall ? { wall: mapC.get(r.wall) || r.wall } : {}), ...(r.corner && r.corner.of ? { corner: { ...r.corner, of: mapC.get(r.corner.of) || r.corner.of } } : {}) }));
   // Powiazania planu sa w obrebie pokoju; dolaczenie zmienia identyfikatory ciagow.
   rooms.slice(roomsOf(cur).length).forEach((r) => {
-    if (r.plan) r.plan = { ...r.plan, mounts: r.plan.mounts.flatMap((m) =>
-      mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []) };
+    if (r.plan) r.plan = { ...r.plan,
+      points:r.plan.points.map(({sourceRunId,...q})=>mapC.has(sourceRunId)?{...q,sourceRunId:mapC.get(sourceRunId)}:q),
+      mounts: r.plan.mounts.flatMap((m) => mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []) };
   });
   // wlasne plyty z pliku: ta sama — laczy sie z ta w projekcie; inna pod tym samym identyfikatorem — nowy identyfikator i nazwa
   const plyty = (cur.plyty || []).slice(), kCur = cur.korner || {}, kImp = imp.korner || {};
@@ -30220,7 +30221,7 @@ const mpPlanNormalize = (d) => {
   for (const q of d.points.slice(0,80)) {
     const x = mpPlanNum(q?.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT), y = mpPlanNum(q?.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
     if (typeof q?.id !== "string" || !q.id || q.id.length > 100 || seen.has(q.id) || x === null || y === null) continue;
-    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(q.hInherited===true?{hInherited:true}:{}), ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
+    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(q.hInherited===true?{hInherited:true}:{}), ...(typeof q.sourceRunId==="string"&&q.sourceRunId.length<=100?{sourceRunId:q.sourceRunId}:{}), ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
   }
   p.closed = d.closed === true && p.points.length >= 3;
   const walls = new Set(mpPlanWalls(p).map(w=>w.id)), seenO = new Set();
@@ -30772,11 +30773,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
   const [coord,setCoord]=useState({x:"0",y:"0"});
-  const [measure,setMeasure]=useState({len:"3000",angle:"90",diagonal:""});
+  const [measure,setMeasure]=useState({len:"",angle:"0",diagonal:""});
   const [pickedRun,setPickedRun]=useState("");
   const zProgramu=useMemo(()=>mpPlanWymiaryCiagow(zBaza,room.id),[zBaza,room.id]);
   const [zrodlo,setZrodlo]=useState("");
   const wybraneWymiary=zProgramu.find(r=>r.id===zrodlo);
+  // W tym samym szkicu nie proponujemy ponownie już wykorzystanego wymiaru.
+
   const [wysNowej,setWysNowej]=useState("");
   const grupyImportu=useMemo(()=>mpPlanLancuchyWymiarow(project,room.id,zProgramu),[project,room.id,zProgramu]);
   const [zbiorczy,setZbiorczy]=useState(null);
@@ -30790,7 +30793,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     let x=0,y=0;
     const kierunki=[[1,0],[0,1],[-1,0],[0,-1]];
     const points=grupaImportu.map((r,i)=>{
-      const [dx,dy]=kierunki[i%4], q={id:mpPlanId(),x,y,name:r.name,h:r.h??baz,hInherited:r.h==null};
+      const [dx,dy]=kierunki[i%4], q={id:mpPlanId(),x,y,name:r.name,h:r.h??baz,hInherited:r.h==null,sourceRunId:r.id};
       x+=dx*r.len;y+=dy*r.len;
       return q;
     });
@@ -30829,10 +30832,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [vertex,setVertex]=useState(null);
   const [vertexXY,setVertexXY]=useState({x:"",y:""});
   const [height,setHeight]=useState("");
-  const [wallDraft,setWallDraft]=useState({name:"",len:""});
+  const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
   const show3d=view==="3d";
   const svgRef=useRef(null);
+  const gestRysunku=useRef(null);
+  const [celRysunku,setCelRysunku]=useState(null);
+  const [skosZamkniecia,setSkosZamkniecia]=useState(false);
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
   const projektP=useMemo(()=>mpPlanProjektRoboczy(zBaza,room.id,p,draft),[zBaza,room.id,p,draft]);
@@ -30851,7 +30857,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(x===null||y===null||p.points.length>=80){setMessage("Wpisz poprawne współrzędne w milimetrach.");return;}
     if(p.points.some(q=>q.x===x&&q.y===y)){setMessage("Narożnik już istnieje. Użyj „Zamknij obrys”, aby wrócić do początku.");return;}
     const nowy={id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true};
-    const points=from&&last?p.points.map(q=>q.id===last.id?{...q,h:from.h,name:from.name,hInherited:from.h===bazowy}:q):p.points;
+    const uzyteNazwy=new Set(walls.map(w=>w.label));
+    let nazwa=from?.name;
+    if(nazwa&&uzyteNazwy.has(nazwa)) {
+      nazwa="Ściana "+(walls.length+1);
+      while(uzyteNazwy.has(nazwa))nazwa+=" (nowa)";
+    }
+    const points=from&&last?p.points.map(q=>q.id===last.id?{...q,h:from.h,name:nazwa,hInherited:from.h===bazowy,sourceRunId:from.id}:q):p.points;
     const q={...p,points:[...points,nowy]};
     if(from&&last){
       // Róg i górny ciąg mają wspólną kotwicę. Nigdy nie odpinaj istniejącej kotwicy importem drugiej ściany.
@@ -30862,7 +30874,84 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       setZrodlo("");setWysNowej("");
     }
     setP(q);
-    if(last)setWid(last.id); setMessage("");
+    if(last){setWid(last.id);setMeasure(old=>({...old,angle:"90"}));} setSkosZamkniecia(false);setMessage("");
+  };
+  const przeniesNaroznik=(id,x,y)=>{
+    if(x===null||y===null){setMessage("Wpisz poprawne współrzędne.");return;}
+    const points=p.points.map(q=>q.id===id?{...q,x,y}:q), zmiana={...p,points};
+    if(new Set(points.map(q=>q.x+"|"+q.y)).size!==points.length){setMessage("Narożniki nie mogą się pokrywać.");return;}
+    const bledy=mpPlanIssues(zmiana).errors, stare=new Set(mpPlanIssues(p).errors);
+    if(bledy.some(b=>!stare.has(b))){setMessage("Nie przesunięto narożnika: "+bledy.find(b=>!stare.has(b)));return;}
+    setP(zmiana);setVertex(id);setVertexXY({x:String(x),y:String(y)});setMessage("");
+  };
+  const domknij=(wymusSkos=false)=>{
+    if(p.points.length<3)return;
+    const a=p.points[0], b=p.points.at(-1);
+    if(a.x!==b.x&&a.y!==b.y&&!wymusSkos){
+      setSkosZamkniecia(true);setMessage("Nie dodano ukośnej ściany. Dorysuj brakujący bok albo wybierz zamknięcie po skosie.");return;
+    }
+    const q={...p,closed:true}, err=mpPlanIssues(q).errors;
+    if(err.length||Math.abs(mpPlanArea(q))<1){setMessage(err[0]||"Domknięty obrys musi mieć powierzchnię.");return;}
+    setP(q);setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+  };
+  const dopelnijProstokat=()=>{
+    if(p.closed||p.points.length!==3)return;
+    const [a,b,c]=p.points;
+    const u={x:b.x-a.x,y:b.y-a.y}, v={x:c.x-b.x,y:c.y-b.y};
+    if(u.x*v.x+u.y*v.y!==0)return;
+    const q={...p,closed:true,points:[...p.points,{id:mpPlanId(),x:a.x+v.x,y:a.y+v.y,h:bazowy??2600,hInherited:true}]};
+    if(q.points.some(v=>Math.abs(v.x)>MP_PLAN_LIMIT||Math.abs(v.y)>MP_PLAN_LIMIT)||mpPlanIssues(q).errors.length){setMessage("Nie da się bezpiecznie domknąć prostokąta. Dodaj ściany ręcznie.");return;}
+    setP(q);setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+  };
+  const wskazanie=(e,od=null,domkniecie=true)=>{
+    const svg=svgRef.current,m=svg?.getScreenCTM();if(!m)return null;
+    const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;
+    const r=q.matrixTransform(m.inverse()), low=12/Math.max(.001,Math.hypot(m.a,m.b)), first=p.points[0];
+    if(domkniecie&&!p.closed&&p.points.length>=3&&Math.hypot(r.x-first.x,r.y-first.y)<low)
+      return {...first,close:true};
+    let x=Math.round(r.x/50)*50,y=Math.round(r.y/50)*50;
+    if(od){
+      const dx=r.x-od.x,dy=r.y-od.y, osX=Math.abs(dx)>=Math.abs(dy);
+      if(e.shiftKey||(osX?Math.abs(dy):Math.abs(dx))<low*.65){if(osX)y=od.y;else x=od.x;}
+    }
+    x=mpPlanNum(x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);y=mpPlanNum(y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
+    return x===null||y===null?null:{x,y};
+  };
+  const poczatekGestu=(e)=>{
+    if(e.button!==0||zbiorczy)return;
+    const svg=svgRef.current, marker=e.target.closest?.("[data-plan-punkt]"), w=e.target.closest?.("[data-plan-sciana]");
+    const q=marker?p.points.find(r=>r.id===marker.dataset.planPunkt):null;
+    if(!q&&w&&p.closed){pickWall(w.dataset.planSciana);setView("wall");return;}
+    if(!q&&p.closed)return;
+    const pocz=wskazanie(e,last,false);if(!pocz)return;
+    gestRysunku.current={id:e.pointerId,x:e.clientX,y:e.clientY,q,pocz,move:false};
+    if(q){setVertex(q.id);setVertexXY({x:String(q.x),y:String(q.y)});}
+    svg.setPointerCapture?.(e.pointerId);
+  };
+  const aktualizujGest=(e)=>{
+    const g=gestRysunku.current;
+    if(g&&g.id!==e.pointerId)return;
+    if(g){
+      if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>5)g.move=true;
+      if(g.q&&!g.move)return;
+    }
+    if(p.closed&&!g?.q)return;
+    const od=g?.q?null:last||(g?.move?g.pocz:null);
+    const q=wskazanie(e,od,!g?.q);
+    setCelRysunku(q?{...q,od,gid:g?.q?.id||null}:null);
+  };
+  const koniecGestu=(e)=>{
+    const g=gestRysunku.current;if(!g||g.id!==e.pointerId)return;
+    gestRysunku.current=null;setCelRysunku(null);
+    const od=g.q?null:last||(g.move?g.pocz:null);
+    const q=wskazanie(e,od,!g.q);
+    if(g.q){if(g.move&&q)przeniesNaroznik(g.q.id,q.x,q.y);else if(!p.closed&&g.q.id===p.points[0]?.id&&p.points.length>=3)domknij(e.shiftKey);return;}
+    if(!q)return;
+    if(q.close){domknij(e.shiftKey);return;}
+    if(!last&&g.move&&(q.x!==g.pocz.x||q.y!==g.pocz.y)){
+      setP({...p,points:[g.pocz,q].map(t=>({...t,id:mpPlanId(),h:bazowy??2600,hInherited:true}))});setMeasure(old=>({...old,angle:"90"}));setMessage("");return;
+    }
+    point(q.x,q.y);
   };
   const polar=()=>{
     if(!last)return;
@@ -30883,11 +30972,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const h=wybraneWymiary?mpPlanNum(wysNowej,100,MP_PLAN_LIMIT):null;
     if(wybraneWymiary&&h===null){setMessage("Podaj brakującą wysokość bazową tej ściany. Nie zostanie przyjęta automatycznie.");return;}
     const r=angle*Math.PI/180;
-    point(mpPlanNum(last.x+L*Math.cos(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(last.y+L*Math.sin(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT),
-      wybraneWymiary?{...wybraneWymiary,h}:null);
+    const x=mpPlanNum(last.x+L*Math.cos(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT), y=mpPlanNum(last.y+L*Math.sin(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
+    const start=p.points[0];
+    if(x!==null&&y!==null&&p.points.length>=3&&Math.hypot(x-start.x,y-start.y)<=1){domknij(true);return;}
+    point(x,y,wybraneWymiary?{...wybraneWymiary,h}:null);
   };
   const wallDeps=id=>p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id);
-  const pickWall=id=>{if(editFixture||fixtureDirty){setMessage("Dodaj, zatwierdź lub porzuć element przed zmianą ściany.");return;}setWid(id);setEditOpening("");setEditFixture("");setBand(null);setHeight("");setWallDraft({name:"",len:""});setMessage("");};
+  const pickWall=id=>{if(editFixture||fixtureDirty){setMessage("Dodaj, zatwierdź lub porzuć element przed zmianą ściany.");return;}setWid(id);setEditOpening("");setEditFixture("");setBand(null);setHeight("");setWallDraft({name:"",len:null});setMessage("");};
   const openingDims=(()=>{
     if(!wall)return null;
     const length=Math.round(wall.len), gap=mpPlanNum(opening.at,0,length), far=mpPlanNum(opening.far,0,length);
@@ -31031,8 +31122,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {!p.points.length&&grupyImportu.length>0&&<button type="button" data-el="plan-wczytaj-wymiary" className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             onClick={()=>{setZbiorczy({i:0,h:String(bazowy??"")});setMessage("");}}>Wczytaj wymiary z projektu</button>}
           <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="top"} onClick={()=>setView("top")}>▦ Całe pomieszczenie · rzut 2D</button>
-          <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>
-          {walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
+          {p.closed&&<button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>}
+          {p.closed&&walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
             onClick={()=>{pickWall(w.id);setView("wall");}}>{w.label+" · "+Math.round(w.len)+" mm"}</button>)}
           {!p.points.length&&zProgramu.length>0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{
             point(0,0);setMeasure(old=>({...old,angle:"0"}));wybierzWymiary(zProgramu[0].id);
@@ -31110,10 +31201,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {faces.map((pts,i)=><polygon key={i} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
             <polygon points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
           </g>)}
-        </svg> : <svg ref={svgRef} className="block h-auto w-full rounded border bg-slate-50" viewBox={[minX,minY,W,H].join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
-          onClick={e=>{const s=svgRef.current,m=s?.getScreenCTM();if(p.closed||!m)return;
-            const q=s.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const r=q.matrixTransform(m.inverse());
-            point(mpPlanNum(Math.round(r.x/50)*50,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(Math.round(r.y/50)*50,-MP_PLAN_LIMIT,MP_PLAN_LIMIT));}}>
+        </svg> : <svg ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={[minX,minY,W,H].join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
+          onPointerDown={poczatekGestu} onPointerMove={aktualizujGest} onPointerUp={koniecGestu}
+          onPointerCancel={()=>{gestRysunku.current=null;setCelRysunku(null);}}
+          onPointerLeave={()=>{if(!gestRysunku.current)setCelRysunku(null);}}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
           {[...uk.bryly].sort((a,b)=>(b.co==="blat")-(a.co==="blat")||(a.gorny-b.gorny)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} pointerEvents="none"
             points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.co==="blat"?"none":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity={b.gorny?.5:.9}
@@ -31135,37 +31226,77 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               {f.kind==="partition"&&<text x={(poly[0].x+poly[3].x)/2+80*scale} y={(poly[0].y+poly[3].y)/2} fontSize={100*scale} fill="#292524">{f.depth} mm</text>}
             </g>;
           })}
-          {walls.map(w=><g key={w.id} onClick={e=>{e.stopPropagation();pickWall(w.id);setView("wall");}}>
+          {walls.map(w=><g key={w.id} data-plan-sciana={w.id} className={p.closed?"cursor-pointer":undefined}>
             <line x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={wall?.id===w.id?"#0f766e":"#334155"} strokeWidth={40*scale}/>
-            <text x={(w.a.x+w.b.x)/2} y={(w.a.y+w.b.y)/2-55*scale} textAnchor="middle" fontSize={110*scale} fill="#0f172a">{Math.round(w.len)} mm</text>
+            {(()=>{
+              const vx=sign*w.dy/(w.len||1),vy=-sign*w.dx/(w.len||1), cx=(w.a.x+w.b.x)/2,cy=(w.a.y+w.b.y)/2;
+              const a=Math.atan2(w.dy,w.dx)*180/Math.PI, obr=a>90?a-180:a<=-90?a+180:a;
+              const [mx,my]=[cx+vx*125*scale,cy+vy*125*scale], [lx,ly]=[cx+vx*245*scale,cy+vy*245*scale];
+              const size=Math.max(50,Math.min(105,w.len/Math.max(1,w.label.length*.62)))*scale;
+              return <g data-el="plan-podpis-sciany" data-sciana={w.label} pointerEvents="none" textAnchor="middle"
+                paintOrder="stroke" stroke="#f8fafc" strokeWidth={18*scale} strokeLinejoin="round">
+                <text x={lx} y={ly} dominantBaseline="central" transform={`rotate(${obr} ${lx} ${ly})`} fontSize={size} fontWeight="600" fill="#334155">{w.label}</text>
+                <text x={mx} y={my} dominantBaseline="central" transform={`rotate(${obr} ${mx} ${my})`} fontSize={95*scale} fill="#0f172a">{Math.round(w.len)} mm</text>
+              </g>;
+            })()}
             {p.openings.filter(o=>o.wallId===w.id).map(o=>{const a=xy(w,o.at),b=xy(w,o.at+o.w);
               return <line key={o.id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>;})}
           </g>)}
-          {p.points.map((q,i)=><g key={q.id} onClick={e=>{e.stopPropagation();setVertex(q.id);setVertexXY({x:String(q.x),y:String(q.y)});}}>
-            <circle cx={q.x} cy={q.y} r={42*scale} fill="#0f172a"/><text x={q.x+55*scale} y={q.y+110*scale} fontSize={100*scale}>{i+1}</text></g>)}
+          {celRysunku&&<g data-el="plan-podglad-odcinka" pointerEvents="none">
+            {celRysunku.gid?walls.filter(w=>w.a.id===celRysunku.gid||w.b.id===celRysunku.gid).map(w=>{
+              const a=w.a.id===celRysunku.gid?w.b:w.a;
+              return <line key={w.id} x1={a.x} y1={a.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>;
+            }):celRysunku.od&&<g>
+              <line x1={celRysunku.od.x} y1={celRysunku.od.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>
+              <text x={(celRysunku.od.x+celRysunku.x)/2} y={(celRysunku.od.y+celRysunku.y)/2-75*scale} textAnchor="middle" fontSize={110*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>
+                {celRysunku.close?"Domknięcie · ":""}{Math.round(Math.hypot(celRysunku.x-celRysunku.od.x,celRysunku.y-celRysunku.od.y))} mm
+              </text>
+            </g>}
+            <circle cx={celRysunku.x} cy={celRysunku.y} r={60*scale} fill="none" stroke="#059669" strokeWidth={18*scale}/>
+          </g>}
+          {p.points.map((q,i)=><g key={q.id} data-plan-punkt={q.id} data-el="plan-naroznik-svg" className="cursor-grab">
+            <title>{i===0&&!p.closed?"Początek obrysu — przeciągnij albo kliknij, by domknąć":"Przeciągnij narożnik "+(i+1)}</title>
+            <circle cx={q.x} cy={q.y} r={110*scale} fill="transparent"/>
+            <circle cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
+            <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale}>{i===0&&!p.closed?"Start":i+1}</text></g>)}
         </svg>}
-        <p className="mt-1 text-xs text-stone-600">W rzucie kliknij, by dodać narożnik (co 50 mm), lub wpisz dokładny wymiar. Niebieski: okno, przerwa: otwór drzwiowy. Kropka przy ciągu oznacza jego początek.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Przytrzymaj Shift, aby wyrównać do osi."}</p>
+        {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{
-            if(p.closed&&wallDeps(last.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej.");return;}
-            setP({...p,closed:!p.closed}); setMessage("");
+            if(!p.closed){domknij();return;}
+            if(wallDeps(last.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej.");return;}
+            setP({...p,closed:false});setMessage("");
           }}>{p.closed?"Otwórz obrys":"Zamknij obrys"}</button>
-          <button className={MP_PLAN_BUTTON} type="button" disabled={!last||p.closed} onClick={dropPoint}>Usuń ostatni narożnik</button>
-        </div>
+          {!p.closed&&p.points.length===3&&(()=>{
+            const [a,b,c]=p.points;
+            return (b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y)===0&&
+              <button className={MP_PLAN_BUTTON} type="button" onClick={dopelnijProstokat}>Domknij prostokątem</button>;
+          })()}
+          {!p.closed&&skosZamkniecia&&<button className={MP_PLAN_BUTTON} type="button" onClick={()=>domknij(true)}>Potwierdź zamknięcie po skosie</button>}
+          {!p.closed&&<button className={MP_PLAN_BUTTON} type="button" disabled={!last} onClick={dropPoint}>Usuń ostatni narożnik</button>}
+        </div>}
       </div>
       <div className="space-y-3">
-        <fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Narożniki</legend>
+        {view==="top"&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">1. Obrys pomieszczenia</legend>
+          {!last&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>point(0,0)}>Dodaj punkt startowy</button>}
+          {!p.closed&&walls.length>0&&<ol className="mb-2 flex flex-wrap gap-1" aria-label="Narysowane ściany">
+            {walls.map(w=><li key={w.id} className="rounded border border-stone-200 px-2 py-1 text-xs">{w.label} · {Math.round(w.len)} mm</li>)}
+          </ol>}
+          {p.closed&&<p className="mb-1 text-sm">Obrys gotowy. Kliknij ścianę na rzucie albo jej nazwę nad rysunkiem, aby otworzyć szczegóły.</p>}
+          <details data-el="plan-zaawansowane-xy"><summary className="cursor-pointer text-xs text-stone-600">Dokładne współrzędne X/Y</summary>
           <div className="grid grid-cols-2 gap-2">
             <MpPlanPole name="Nowy X (mm)" value={coord.x} onChange={x=>setCoord({...coord,x})}/>
             <MpPlanPole name="Nowy Y (mm)" value={coord.y} onChange={y=>setCoord({...coord,y})}/>
           </div>
-          <button className={MP_PLAN_BUTTON+" mt-2"} type="button" disabled={p.closed} onClick={()=>point(mpPlanNum(coord.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(coord.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT))}>Dodaj narożnik XY</button>
+          <button className={MP_PLAN_BUTTON+" mt-2"} type="button" disabled={p.closed} onClick={()=>point(mpPlanNum(coord.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(coord.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT))}>Dodaj narożnik XY</button></details>
           {last&&!p.closed&&<div className="mt-2 border-t pt-2">
             {!!zProgramu.length&&<div className="mb-2 rounded border border-sky-200 bg-sky-50 p-2" data-el="plan-wymiary-z-projektu">
-              <label className="block text-xs">Wymiary ściany z projektu <select aria-label="Wymiary ściany z projektu" className={MP_PLAN_INPUT} value={zrodlo} onChange={e=>wybierzWymiary(e.target.value)}><option value="">Wpisz ręcznie</option>{zProgramu.map(r=><option key={r.id} value={r.id}>{r.name} · {r.len==null?"brak długości":r.len+" mm"} · {r.h==null?"brak wysokości":r.h+" mm wys."}</option>)}</select></label>
+              <label className="block text-xs">Wymiary ściany z projektu <select aria-label="Wymiary ściany z projektu" className={MP_PLAN_INPUT} value={zrodlo} onChange={e=>wybierzWymiary(e.target.value)}><option value="">Wpisz ręcznie</option>{zProgramu.map(r=><option key={r.id} value={r.id} disabled={p.points.some(q=>q.sourceRunId===r.id)}>{r.name} · {r.len==null?"brak długości":r.len+" mm"} · {r.h==null?"brak wysokości":r.h+" mm wys."}</option>)}</select></label>
               {wybraneWymiary&&<MpPlanPole name="Wysokość bazowa nowej ściany (mm)" value={wysNowej} onChange={setWysNowej} min={100}/>}
               <p className="text-xs text-stone-700">Wybór uzupełni zapisane wymiary. Ustal kierunek odcinka; program nie dorysuje brakujących ścian.</p>
             </div>}
+            <p className="mb-2 font-semibold text-sm">Dodaj ścianę {walls.length+1} z wymiaru</p>
+            {p.points.length>1&&<div className="mb-2 flex flex-wrap gap-1">{[[90,"W prawo"],[-90,"W lewo"],[0,"Prosto"]].map(([v,n])=><button type="button" key={v} className={MP_PLAN_BUTTON} aria-pressed={Number(measure.angle)===v} onClick={()=>setMeasure({...measure,angle:String(v)})}>{n}</button>)}</div>}
             <div className="grid grid-cols-3 gap-2"><MpPlanPole name="Długość (mm)" value={measure.len} onChange={len=>setMeasure({...measure,len})}/>
             <MpPlanPole name={p.points.length>1?"Skręt względem poprzedniej ściany (°)":"Kierunek pierwszej ściany (°)"} value={measure.angle} onChange={angle=>setMeasure({...measure,angle})}/>
             <MpPlanPole name="Przekątna (mm, opcj.)" value={measure.diagonal} onChange={diagonal=>setMeasure({...measure,diagonal})}/></div>
@@ -31178,11 +31309,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {vertex&&<><div className="mt-1 grid grid-cols-2 gap-2"><MpPlanPole name="Zmień X (mm)" value={vertexXY.x} onChange={x=>setVertexXY({...vertexXY,x})}/><MpPlanPole name="Zmień Y (mm)" value={vertexXY.y} onChange={y=>setVertexXY({...vertexXY,y})}/></div>
           <button className={MP_PLAN_BUTTON+" mt-1"} type="button" onClick={()=>{
             const x=mpPlanNum(vertexXY.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),y=mpPlanNum(vertexXY.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
-            if(x===null||y===null){setMessage("Wpisz poprawne współrzędne.");return;}
-            setP({...p,points:p.points.map(q=>q.id===vertex?{...q,x,y}:q)});setMessage("");
+            przeniesNaroznik(vertex,x,y);
           }}>Zmień położenie</button></>}</div>}
-        </fieldset>
-        {wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ściana i otwory</legend>
+        </fieldset>}
+        {p.closed&&view!=="wall"&&<label className="block text-xs">Przejdź do szczegółów ściany
+          <select aria-label="Wybrana ściana" className={MP_PLAN_INPUT} value="" onChange={e=>{if(e.target.value){pickWall(e.target.value);setView("wall");}}}>
+            {walls.map(w=><option key={w.id} value={w.id}>{w.label} · {Math.round(w.len)} mm</option>)}<option value="" disabled>Wybierz ścianę</option>
+          </select>
+        </label>}
+        {p.closed&&view==="wall"&&wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">2. Ściana i otwory</legend>
           <select aria-label="Wybrana ściana" className={MP_PLAN_INPUT} value={wall.id} onChange={e=>pickWall(e.target.value)}>
             {walls.map(w=><option key={w.id} value={w.id}>{w.label} · {Math.round(w.len)} mm</option>)}
           </select>
@@ -31190,16 +31325,16 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <div className="my-2 grid grid-cols-2 gap-2">
             <label className="text-xs">Nazwa ściany <input className={MP_PLAN_INPUT} maxLength={60} placeholder={wall.label}
               value={wallDraft.name} onChange={e=>setWallDraft({...wallDraft,name:e.target.value})}/></label>
-            <MpPlanPole name="Długość ściany (mm)" value={wallDraft.len} onChange={len=>setWallDraft({...wallDraft,len})}/>
+            <MpPlanPole name="Długość ściany (mm)" value={wallDraft.len??String(Math.round(wall.len))} onChange={len=>setWallDraft({...wallDraft,len})}/>
           </div>
-          <button className={MP_PLAN_BUTTON} type="button" disabled={!wallDraft.name.trim()&&wallDraft.len===""} onClick={()=>{
-            const L=wallDraft.len===""?null:mpPlanNum(wallDraft.len,1,MP_PLAN_LIMIT);
-            if(wallDraft.len!==""&&(L===null||wall.len<=0)){setMessage("Wpisz dodatnią długość ściany.");return;}
+          <button className={MP_PLAN_BUTTON} type="button" disabled={!wallDraft.name.trim()&&wallDraft.len===null} onClick={()=>{
+            const L=wallDraft.len===null?null:mpPlanNum(wallDraft.len,1,MP_PLAN_LIMIT);
+            if(wallDraft.len!==null&&(L===null||wall.len<=0)){setMessage("Wpisz dodatnią długość ściany.");return;}
             const x=L===null?wall.b.x:mpPlanNum(wall.a.x+wall.dx*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             const y=L===null?wall.b.y:mpPlanNum(wall.a.y+wall.dy*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             if(x===null||y===null){setMessage("Nowy koniec ściany wykracza poza zakres planu.");return;}
             setP({...p,points:p.points.map(q=>q.id===wall.a.id&&wallDraft.name.trim()?{...q,name:wallDraft.name.trim()}:q.id===wall.b.id?{...q,x,y}:q)});
-            setWallDraft({name:"",len:""});setMessage("");
+            setWallDraft({name:"",len:null});setMessage("");
           }}>Zastosuj nazwę lub długość</button>
           <p className="my-1 text-xs text-stone-600">Zmiana długości przesuwa koniec ściany i zmienia połączony z nim odcinek.</p>
           {(()=>{const dl=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>((project.runs||[]).find(r=>r.id===c.id)||{}).wallW).filter(v=>v!=null&&v!==Math.round(wall.len)))];
@@ -31258,7 +31393,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{if(editOpening===o.id)setEditOpening("");setP({...p,openings:p.openings.filter(q=>q.id!==o.id)});}}>Usuń</button>
           </li>)}</ul>
         </fieldset>}
-        {wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ścianki i elementy techniczne</legend>
+        {p.closed&&view==="wall"&&wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ścianki i elementy techniczne</legend>
           {p.closed&&<div className="mb-2 rounded border border-amber-200 bg-amber-50 p-2">
             {!band?<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||fixtureDirty)} onClick={()=>{setEditFixture("");setBand({left:"0",right:"0",depth:"600",z:String(Math.max(100,wall.h-300))});}}>Dodaj pas sufitu</button>:
               <div data-el="plan-pas-sufitu">
@@ -31303,7 +31438,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {" "}<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||band||fixtureDirty)} onClick={()=>{setEditFixture("");setBand(null);setP({...p,fixtures:p.fixtures.filter(q=>f.band?q.band!==f.band:q.id!==f.id)});}}>{f.band?"Usuń cały pas":"Usuń element"}</button>
           </li>)}</ul>
         </fieldset>}
-        <fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
+        {p.closed&&view==="wall"&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
           {!runs.length?<p className="text-xs text-stone-600">Po utworzeniu ciągu w pomieszczeniu możesz go tu przypiąć. Szafki wolnostojące nie są jeszcze pozycjonowane na tym planie.</p>:
             <><label className="text-xs">Ciąg z bieżącego pomieszczenia <select className={MP_PLAN_INPUT} value={pickedRun} onChange={e=>{
               setPickedRun(e.target.value); const m=p.mounts.find(q=>q.runId===e.target.value), rr=projektP.runs.find(x=>x.id===e.target.value);
@@ -31321,7 +31456,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               return <li key={m.runId} data-el="plan-przypiety">{runs.find(r=>r.id===m.runId)?.name} · {walls.find(w=>w.id===m.wallId)?.label} · {mpPlanOdsuniecie(projektP.runs.find(x=>x.id===m.runId))}
                 {z.length>0&&<span className="text-xs text-stone-600">{" · razem z: "+z.map(c=>c.nazwa+(c.gorny?" (góra)":"")+(c.wallId?" — "+walls.find(w=>w.id===c.wallId)?.label:" — poza ścianą")).join(", ")}</span>}
                 {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,mounts:p.mounts.filter(q=>q.runId!==m.runId)})}>Odepnij</button></li>;})}</ul></>}
-        </fieldset>
+        </fieldset>}
       </div>
     </div>
     <div className="mt-3" aria-live="polite">

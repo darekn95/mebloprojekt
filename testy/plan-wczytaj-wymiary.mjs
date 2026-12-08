@@ -25,7 +25,7 @@ try{
  await btn('Wstaw ściany na plan').click();
  check('bez potwierdzenia nie przyjmuje wysokości drugiej ściany',await preview.count()===1&&await d.getByText('Podaj wspólną wysokość dla ścian bez wpisanego sufitu.').isVisible());
  await btn('Użyj 2435 mm jako bazy').click();await btn('Wstaw ściany na plan').click();
- const got=await d.getByLabel('Wybrana ściana').locator('option').allInnerTexts();
+ const got=await d.getByRole('list',{name:'Narysowane ściany'}).locator('li').allInnerTexts();
  check('wstawia dwa odcinki, bez zamykania obrysu',JSON.stringify(got)===JSON.stringify(['Ściana 1 · 3006 mm','Ściana 2 · 2595 mm'])&&await btn('Zamknij obrys').isVisible());
  await btn('Zapisz plan').click();
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.points.length===3);

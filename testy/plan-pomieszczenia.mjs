@@ -27,10 +27,11 @@ try {
   const dlg=page.getByRole("dialog",{name:"Plan pomieszczenia"});
   await dlg.getByText("Plan pomieszczenia · Kuchnia",{exact:true}).waitFor();
   page.setDefaultTimeout(7500);
+  await dlg.getByText('Dokładne współrzędne X/Y',{exact:true}).click();
   const add=async(x,y)=>{await dlg.getByLabel("Nowy X (mm)",{exact:true}).fill(String(x));await dlg.getByLabel("Nowy Y (mm)",{exact:true}).fill(String(y));await button("Dodaj narożnik XY").click();};
   await add(0,0);await add(4000,0);await add(4600,1800);await add(2500,1800);await add(2500,3500);await add(0,3500);
   await button("Zamknij obrys").click();
-  ok("zamkniety obrys L ze skosem ma szesc scian",await dlg.getByLabel("Wybrana ściana").locator("option").count()===6);
+  ok("zamkniety obrys L ze skosem ma szesc scian",await dlg.getByLabel("Wybrana ściana").locator("option:not([disabled])").count()===6);
   await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   await dlg.getByLabel("Wysokość ściany (mm)",{exact:true}).fill("2800");
   await button("Ustaw wysokość").click();
@@ -57,16 +58,21 @@ try {
   await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   await dlg.getByLabel("Odstęp elementu od krawędzi (mm)").fill("1950");
   await button("Dodaj element").click();
-  ok("niepelna scianka jest osobnym wymiarowanym odcinkiem",await dlg.locator('[data-el="plan-2d-scianka"]').count()===1&&await dlg.getByLabel("Wybrana ściana").locator("option").count()===6);
+  await button("▦ Całe pomieszczenie · rzut 2D").click();
+  ok("niepelna scianka jest osobnym wymiarowanym odcinkiem",await dlg.locator('[data-el="plan-2d-scianka"]').count()===1&&await dlg.getByLabel("Wybrana ściana").locator("option:not([disabled])").count()===6);
+  await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   await dlg.getByLabel("Rodzaj elementu").selectOption("vent");
   await dlg.getByLabel("Kształt otworu").selectOption("round");
   await button("Dodaj element").click();
+  await button("▦ Całe pomieszczenie · rzut 2D").click();
   ok("okragly otwor kominowy jest znacznikiem",await dlg.locator('[data-el="plan-2d-element"] circle').count()===1);
+  await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   const runSelect=dlg.getByLabel("Ciąg z bieżącego pomieszczenia");
   ok("mozna przypiac tylko ciagi z tego pomieszczenia",await runSelect.locator("option").count()===2);
   await runSelect.selectOption("c1");
   await dlg.getByLabel("Odsunięcie ciągu (mm)").fill("1800");
   await button("Przypnij do wybranej ściany").click();
+  await button("▦ Całe pomieszczenie · rzut 2D").click();
   ok("istniejacy ciag jest na rzucie",await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);
   // uwagi planu sa w polu komunikatow; getByText z wyrazeniem lapie tez caly dialog (tekst sklejony z kilku miejsc)
   const uwagi=dlg.locator('[aria-live="polite"] p');
@@ -75,6 +81,7 @@ try {
     await uwagi.filter({hasText:/Otwór kominowy.*(?:zasłonięty|wchodzi w)/}).count()===0
     && await uwagi.filter({hasText:/nakładają się elementy.*Ścianka działowa.*Otwór kominowy/}).count()===1);
 
+  await dlg.getByLabel("Wybrana ściana").selectOption({index:0});
   await dlg.getByLabel("Nazwa ściany",{exact:true}).fill("Ściana okienna");
   await button("Zastosuj nazwę lub długość").click();
   await button("Ściana okienna · 4000 mm").click();
@@ -96,7 +103,7 @@ try {
   ok("plan nie zmienia szafek ani innych pokoi; wymiary sciany z c1 trafiaja do c1",JSON.stringify(saved.items)===JSON.stringify(old.items)&&JSON.stringify(saved.runs)===JSON.stringify(old.runs.map(r=>r.id==="c1"?{...r,wallW:4100,offset:1800,offsetFrom:"left",ceiling:2800}:r))&&!saved.rooms[1].plan);
   await page.reload({waitUntil:"domcontentloaded"});
   await button("Plan pomieszczenia").click();
-  ok("plan przezywa odswiezenie i odczyt JSON",await dlg.getByLabel("Wybrana ściana").locator("option").count()===6&&await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);
+  ok("plan przezywa odswiezenie i odczyt JSON",await dlg.getByLabel("Wybrana ściana").locator("option:not([disabled])").count()===6&&await dlg.locator('[data-el="plan-2d-ciag"]').count()===1);
   await dlg.getByLabel("Wybrana ściana").selectOption({index:1});
   await dlg.getByText(/otwór drzwiowy · 1000 × 2100 mm/).waitFor();
   await page.keyboard.press("Escape");

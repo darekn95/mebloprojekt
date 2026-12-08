@@ -15,7 +15,7 @@ try {
  const d=p.getByRole('dialog',{name:'Plan pomieszczenia'});
  const l=n=>d.getByLabel(n,{exact:!['Pozycja elementu od'].includes(n)});
  const st=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('szafki:projekt')));
- const outlines=()=>d.getByLabel('Wybrana ściana').locator('option').allInnerTexts();
+ const outlines=()=>d.getByRole('list',{name:'Narysowane ściany'}).locator('li').allInnerTexts();
  await p.goto(process.env.PLAN_URL || 'http://127.0.0.1:5417/mebloprojekt-app.html');
  await btn('Plan pomieszczenia').click();
  await btn('Zacznij z wymiarów projektu').click();
@@ -27,6 +27,7 @@ try {
  check('brak wysokości nie tworzy ani nie zamyka ściany',(await outlines()).length===1 && await d.getByText('Podaj brakującą wysokość bazową tej ściany.',{exact:false}).count()===1);
  await l('Wysokość bazowa nowej ściany (mm)').fill('2500');await l('Skręt względem poprzedniej ściany (°)').fill('90');await btn('Dodaj odcinek').click();
  check('dwa odcinki zachowują długości projektu',JSON.stringify(await outlines())===JSON.stringify(['Ściana 1 · 3006 mm','Ściana 2 · 2595 mm']));
+ await btn('Domknij prostokątem').click();
  const profile=d.locator('[data-el="plan-profil-sufitu"]');
  await l('Wybrana ściana').selectOption({index:0});
  const add=async(from,w,h,depth,gap)=>{
@@ -44,7 +45,7 @@ try {
  check('elewacja rysuje zakreskowane trzy poziomy sufitu',JSON.stringify(await d.locator('[data-el="plan-elewacja"] [data-el="rysunek-sufit"]').evaluateAll(gs=>gs.map(g=>Number(g.dataset.wysokosc))))===JSON.stringify([2250,2435,2140]));
  await btn('Zapisz plan').click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.fixtures.length===2);
  const saved=await st();check('sufit bazowy spójny z programem, obniżenia są odrębne',saved.runs[0].wallW===3006&&saved.runs[1].wallW===2595&&saved.runs[0].ceiling===2435&&saved.runs[1].ceiling===2500);
- await p.reload();await btn('Plan pomieszczenia').click();
+ await p.reload();await btn('Plan pomieszczenia').click();await d.getByRole('button',{name:'Ściana 1 · 3006 mm',exact:true}).click();
  check('oba lokalne obniżenia wracają po przeładowaniu',(await profile.innerText()).includes('2250 mm')&&(await profile.innerText()).includes('2140 mm'));
  check('bez wyjątków przeglądarki',errors.length===0);
 } finally { await b.close(); }

@@ -21,3 +21,10 @@
 - **Przed kolejnym demem HTML:** zmniejsz szerokość rysunkowego pasa ściany za meblami w rzucie z góry o 20% (100 → 80 jednostek rysunku). Lico i faktyczne wymiary projektu bez zmian. Kreskowanie sufitu dwa razy gęstsze, ta sama wysokość i położenie linii.
 
 - Na pustym planie wyraźny zielony przycisk „Wczytaj wymiary z projektu”. Podgląd pokazuje znane ściany razem; zapisane narożniki pozwalają wstawić połączone odcinki z zachowaniem długości. Nie dorysowuj nieznanego obrysu, nie łącz niezależnych ścian z automatu i nie przyjmuj brakującej wysokości bez decyzji. Przy jednej znanej wysokości można jej użyć jako bazy dla ścian bez własnej wysokości.
+
+## Kolejne doprecyzowanie: najpierw obrys, potem szczegóły
+
+- Pierwszy widok to cały rzut z góry 2D. Na otwartym szkicu nie pokazuj otworów, ścianek, punktów ani formularzy przesuwania ciągów. Po domknięciu nadal najpierw widać całe pomieszczenie; kliknięcie konkretnej ściany otwiera jej elewację i ustawienia. Powrót do rzutu chowa szczegóły.
+- W trakcie ruchu myszą, także podczas trzymania przycisku, pokazuj następny odcinek i jego długość. Narożniki można przeciągać również po domknięciu; nie zapisuj ruchu, który nakłada narożniki lub wprowadza nowy błąd geometrii.
+- Można dodać np. ścianę 3 po długości i kierunku, bez znajomości X/Y. Dokładne współrzędne są opcją zaawansowaną. Nie zamykaj automatycznie dwóch prostopadłych boków trzecią ukośną ścianą: użytkownik może dodać bok, jawnie domknąć prostokąt albo osobno potwierdzić skos.
+- Podpisy na rzucie: nazwa ściany nad jej wymiarem, po stronie zewnętrznej (nie między meblami a ścianą). Pole długości pokazuje aktualny wymiar po zmianie i zapisie. Wpisanie odcinka wracającego do startu domyka obrys bez tworzenia zdublowanego narożnika.

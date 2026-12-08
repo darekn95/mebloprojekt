@@ -6,11 +6,11 @@
      woda wchodzaca w szafke, rog poza narożnikiem planu;
    - lewa / prawa sciany tak, jak z pokoju — takze przy obrysie rysowanym w druga strone. */
 import pw from './pw.mjs';
-const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
-  : 'http://127.0.0.1:5205/mebloprojekt-app.html';
+const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
+  : 'http://127.0.0.1:5205/mebloprojekt-app.html');
 let bledy = 0;
 const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
-const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 
 const PL = { on: true, height: 100, mode: 'under', setback: 0 };
 const cab = (o = {}) => ({ name: 'S', W: 600, H: 720, D: 560, plinth: PL, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null }] }], ...o });
@@ -57,6 +57,7 @@ await dlg.getByText('Plan pomieszczenia · Kuchnia', { exact: true }).waitFor();
 page.setDefaultTimeout(7500);
 await btn('Prostokąt 4 × 3 m').click();
 const wybierzSciane = (i) => dlg.getByLabel('Wybrana ściana').selectOption({ index: i });
+await wybierzSciane(0);
 const sel = dlg.getByLabel('Ciąg z bieżącego pomieszczenia');
 ok('do wyboru same ciągi dolne pokoju (górny staje z dolnym)', JSON.stringify(await sel.locator('option').allTextContents()) === JSON.stringify(['Wybierz', 'Ściana A · 1800 mm', 'Ściana B · 1200 mm']),
   JSON.stringify(await sel.locator('option').allTextContents()));
@@ -66,6 +67,7 @@ await btn('Przypnij do wybranej ściany').click();
 const lista = (await dlg.locator('[data-el="plan-przypiety"]').allInnerTexts()).join(' / ');
 ok('puste odsunięcie: ciąg od prawej 0 — róg z programu w narożniku planu', /Ściana A · Ściana 1 · 0 mm od prawej/.test(lista), lista);
 ok('ciąg w rogu i ciąg górny stają same (B na ścianie 2, góra na ścianie 1)', /razem z: .*Ściana B — Ściana 2/.test(lista) && /Ściana A \(góra\) — Ściana 1/.test(lista), lista);
+await btn('▦ Całe pomieszczenie · rzut 2D').click();
 ok('rzut: każda szafka osobno (3 + 2 dolne, 1 górna) i dwa blaty', (await dlg.locator('[data-el="plan-2d-szafka"]').count()) === 6 && (await dlg.locator('[data-el="plan-2d-blat"]').count()) === 2,
   `${await dlg.locator('[data-el="plan-2d-szafka"]').count()} / ${await dlg.locator('[data-el="plan-2d-blat"]').count()}`);
 ok('bez uwag, gdy wszystko pasuje', (await uwagi()).length === 0, (await uwagi()).join(' / '));
@@ -149,6 +151,7 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
   const dlg = page.getByRole('dialog', { name: 'Plan pomieszczenia' });
   await btn('Plan pomieszczenia').click();
   await dlg.getByText('Plan pomieszczenia · Pokój', { exact: true }).waitFor();
+  await dlg.getByText('Dokładne współrzędne X/Y',{exact:true}).click();
   const add = async (x, y) => { await dlg.getByLabel('Nowy X (mm)', { exact: true }).fill(String(x)); await dlg.getByLabel('Nowy Y (mm)', { exact: true }).fill(String(y)); await btn('Dodaj narożnik XY').click(); };
   // przeciwnie: 1 (0,0) -> 2 (0,3000) -> 3 (4000,3000) -> 4 (4000,0); sciana 4 to gorna, z pokoju lewy koniec = narożnik 1
   await add(0, 0); await add(0, 3000); await add(4000, 3000); await add(4000, 0);
@@ -164,6 +167,7 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
   await btn('Dodaj otwór').click();
   const u = (await dlg.locator('[aria-live="polite"] p').allInnerTexts()).join(' / ');
   ok('okno od lewej 1000 nad szafką 300–1500 od lewej — uwaga', /„R1” \(Ściana R, 0–820 mm\) zachodzi na okno \(parapet 700 mm, 1000–1800 mm od lewej\)/.test(u), u);
+  await btn('▦ Całe pomieszczenie · rzut 2D').click();
   const s0 = (await dlg.locator('[data-el="plan-2d-szafka"]').first().getAttribute('points')).split(' ').map((p) => p.split(',').map(Number));
   ok('w rzucie szafka przy górnej ścianie od x = 300 (lewy koniec z pokoju = narożnik 1)', Math.abs(Math.min(...s0.map((q) => q[0])) - 300) <= 1 && Math.abs(Math.min(...s0.map((q) => q[1]))) <= 5,
     JSON.stringify(s0));
@@ -212,6 +216,7 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
     && Math.abs(Number(await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').getAttribute('height')) - 335) <= 1);
   await btn('▦ Całe pomieszczenie · rzut 2D').click();
   ok('rzut: obniżenie jako obszar przy ścianie (przerywana linia)', (await dlg.locator('[data-el="plan-2d-element"] polygon[fill="#a8a29e"]').count()) === 1);
+  await dlg.getByLabel('Wybrana ściana').selectOption({index:0});
   // ściana niższa niż szafki i niż obniżenie — błąd, bez zapisu
   await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2050');
   await btn('Ustaw wysokość').click();
@@ -268,3 +273,5 @@ console.log('\n== szafka górna „od lewej” przesuwa się razem z dolnymi (do
 
 await b.close();
 console.log(bledy ? `\n${bledy} BLAD` : '\nWSZYSTKO OK');
+
+process.exitCode=bledy?1:0;
