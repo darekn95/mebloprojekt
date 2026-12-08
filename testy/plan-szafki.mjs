@@ -86,7 +86,7 @@ ok('okno: dolne szafki (do 820 mm) nie zachodzą — liczy się każda szafka, n
 await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
 ok('ściana od przodu: 3 dolne + 1 górna osobno, blat, okno', (await dlg.locator('[data-el="plan-elewacja-szafka"]').count()) === 4
   && (await dlg.locator('[data-el="plan-elewacja-blat"]').count()) === 1 && (await dlg.locator('[data-el="plan-elewacja-otwor"]').count()) === 1);
-const xA1 = Number(await dlg.locator('[data-el="plan-elewacja-szafka"] rect[fill="#99f6e4"]').first().getAttribute('x'));
+const xA1 = Number(await dlg.locator('[data-el="plan-elewacja-szafka"]:not([data-ciag="G"]) > rect[fill-opacity=".95"]').first().getAttribute('x'));
 ok('ściana od przodu: pierwsza szafka A od 2200 mm od lewej', Math.abs(xA1 - 2200) <= 1, String(xA1));
 
 // wentylacja za B1 (sciana 2: od lewej = od narożnika 2) i woda wystajaca 80 mm za B2
@@ -173,7 +173,7 @@ console.log('\n== obrys rysowany w drugą stronę: lewa / prawa jak z pokoju =='
     JSON.stringify(s0));
   await dlg.getByRole('button', { name: /^Ściana 4 · / }).click();
   const xo = Number(await dlg.locator('[data-el="plan-elewacja-otwor"] rect').getAttribute('x'));
-  const xs = Number(await dlg.locator('[data-el="plan-elewacja-szafka"] rect[fill="#99f6e4"]').first().getAttribute('x'));
+  const xs = Number(await dlg.locator('[data-el="plan-elewacja-szafka"]:not([data-ciag="G"]) > rect[fill-opacity=".95"]').first().getAttribute('x'));
   ok('ściana od przodu: okno od 1000, szafka od 300 (bez odbicia lustrzanego)', Math.abs(xo - 1000) <= 1 && Math.abs(xs - 300) <= 1, `okno ${xo}, szafka ${xs}`);
   ok('podpis: lewa = narożnik 1', /Lewa · narożnik 1/.test(await dlg.locator('[data-el="plan-elewacja"]').textContent()));
   ok('bez błędów JS', !errors.length, errors.join(' / '));
@@ -265,7 +265,7 @@ console.log('\n== szafka górna „od lewej” przesuwa się razem z dolnymi (do
   const zm = (await dlg.locator('[data-el="plan-zmiany"] li').allInnerTexts()).join(' / ');
   ok('A od prawej 0 (dosunięte do rogu), górny „od lewej 0” → „od lewej 2200” (nad A1)', /„Ściana A” \(góra\): odsunięcie 0 mm od lewej → 2200 mm od lewej/.test(zm), zm);
   await dlg.getByRole('button', { name: /^Ściana 1 · / }).click();
-  const xs = await dlg.locator('[data-el="plan-elewacja-szafka"] rect[fill="#ccfbf1"]').evaluateAll((r) => r.map((e) => Number(e.getAttribute('x'))));
+  const xs = await dlg.locator('[data-el="plan-elewacja-szafka"][data-ciag="G"] > rect[fill-opacity=".95"]').evaluateAll((r) => r.map((e) => Number(e.getAttribute('x'))));
   ok('ściana od przodu: G1 od 2200 mm (nad A1)', xs.length === 1 && Math.abs(xs[0] - 2200) <= 1, JSON.stringify(xs));
   ok('bez błędów JS', !errors.length, errors.join(' / '));
   await ctx.close();

@@ -28,3 +28,10 @@
 - W trakcie ruchu myszą, także podczas trzymania przycisku, pokazuj następny odcinek i jego długość. Narożniki można przeciągać również po domknięciu; nie zapisuj ruchu, który nakłada narożniki lub wprowadza nowy błąd geometrii.
 - Można dodać np. ścianę 3 po długości i kierunku, bez znajomości X/Y. Dokładne współrzędne są opcją zaawansowaną. Nie zamykaj automatycznie dwóch prostopadłych boków trzecią ukośną ścianą: użytkownik może dodać bok, jawnie domknąć prostokąt albo osobno potwierdzić skos.
 - Podpisy na rzucie: nazwa ściany nad jej wymiarem, po stronie zewnętrznej (nie między meblami a ścianą). Pole długości pokazuje aktualny wymiar po zmianie i zapisie. Wpisanie odcinka wracającego do startu domyka obrys bez tworzenia zdublowanego narożnika.
+
+### Podpowiedzi kąta i domknięcia w rzucie (2026-12-08)
+
+- W trakcie rysowania mocniejsze przyciąganie liczy kąt 90° względem poprzedniej ściany, także obróconej, a nie od osi ekranu. Podwójne kółko pokazuje złapany kąt, a przerywana prowadnica pojawia się, gdy nowy narożnik jest wyrównany do startu; równa długość sama w sobie nie wystarcza. Daleko od magnesu nadal można rysować skosy.
+- Po kliknięciu narożnika na prowadnicy można kliknąć punkt startowy i dorysować ostatni bok. „Domknij prostokątem” zostaje jako zielony skrót.
+- „Zapisz plan” na górze po prawej od „Zamknij bez zapisu”. Rzut szafek bierze kolory płyt, elewacja kolory frontów, blat kolor materiału używany przez rysunek.
+- Przed wdrożeniem do głównej wersji potwierdzić zakres z użytkownikiem. Nie scalano do main.

@@ -30505,18 +30505,18 @@ const mpPlanUklad = (project, roomId, p) => {
         z0:c.base+fb.y0,z1:c.base+fb.y1
       }:null;
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
       bryla(r.u0, r.u0 + r.len, Math.max(0, k.depth - r.depth), k.depth + tf, c.base || 0, (c.base || 0) + (Number(cab.H) || 0),
-        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0) });
+        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0), kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     if (k.run.tier !== "gorny" && k.run.worktop) {
       let t = null;
       try { t = runTop(project, k.run); } catch (e) { t = null; }
       if (t && t.total > 0 && t.depth > 0)
-        bryla(k.lead + (t.x0 || 0), k.lead + (t.x0 || 0) + t.total, 0, t.depth, t.y, t.y + (t.th || 0), { co: "blat", nazwa: "blat" });
+        bryla(k.lead + (t.x0 || 0), k.lead + (t.x0 || 0) + t.total, 0, t.depth, t.y, t.y + (t.th || 0), { co: "blat", nazwa: "blat", kolorKorpusu:t.mat?.worktop?.color || "#8d7b68" });
     }
     // rog lancucha: tam, gdzie program skreca ciag o 90° — na planie powinien byc narożnik
     if (k.corner && k.parent && wyn.kotwice.get(find(k.parent.id)) === K) {
@@ -30747,6 +30747,7 @@ const mpPlanDopasujCiag = (project, roomId, p, draft, runId) => {
   return best;
 };
 
+const MP_PLAN_PRIMARY = "rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-40";
 const MP_PLAN_BUTTON = "rounded border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-stone-50 disabled:opacity-40";
 const MP_PLAN_INPUT = "w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1 tabular-nums";
 function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
@@ -30909,13 +30910,33 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const r=q.matrixTransform(m.inverse()), low=12/Math.max(.001,Math.hypot(m.a,m.b)), first=p.points[0];
     if(domkniecie&&!p.closed&&p.points.length>=3&&Math.hypot(r.x-first.x,r.y-first.y)<low)
       return {...first,close:true};
-    let x=Math.round(r.x/50)*50,y=Math.round(r.y/50)*50;
+    let x=Math.round(r.x/50)*50,y=Math.round(r.y/50)*50,prosty=false,prowadz=null;
     if(od){
       const dx=r.x-od.x,dy=r.y-od.y, osX=Math.abs(dx)>=Math.abs(dy);
-      if(e.shiftKey||(osX?Math.abs(dy):Math.abs(dx))<low*.65){if(osX)y=od.y;else x=od.x;}
+      const prev=od===last?p.points.at(-2):null;
+      const vx=prev?od.x-prev.x:0,vy=prev?od.y-prev.y:0, len=Math.hypot(vx,vy);
+      if(len){
+        // Tolerancja w pikselach ekranu, niezależna od powiększenia. Kierunek od poprzedniego boku, nie od ekranu.
+        const nx=-vy/len,ny=vx/len, t=dx*nx+dy*ny, odl=Math.abs(dx*ny-dy*nx);
+        const eps=low*(celRysunku?.prosty?2.05:1.55);
+        if(Math.abs(t)>low*.65 && (e.shiftKey||odl<Math.min(eps,Math.abs(t)*.23))){
+          const pod = first && p.points.length>=3 ? (first.x-od.x)*nx+(first.y-od.y)*ny : 0;
+          const cx=od.x+pod*nx,cy=od.y+pod*ny;
+          if(first&&Math.abs(pod)>low*.9&&Math.hypot(cx-first.x,cy-first.y)>low&&
+              Math.hypot(r.x-cx,r.y-cy)<low*2.35){
+            x=cx;y=cy;prowadz=first;
+          }else{
+            const krok=Math.round(t/50)*50 || 50*Math.sign(t);
+            x=od.x+krok*nx;y=od.y+krok*ny;
+          }
+          prosty=true;
+        }
+      } else if(e.shiftKey||(osX?Math.abs(dy):Math.abs(dx))<low*1.35){
+        if(osX)y=od.y;else x=od.x;
+      }
     }
     x=mpPlanNum(x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);y=mpPlanNum(y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
-    return x===null||y===null?null:{x,y};
+    return x===null||y===null?null:{x,y,prosty,prowadz};
   };
   const poczatekGestu=(e)=>{
     if(e.button!==0||zbiorczy)return;
@@ -30945,9 +30966,14 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     gestRysunku.current=null;setCelRysunku(null);
     const od=g.q?null:last||(g.move?g.pocz:null);
     const q=wskazanie(e,od,!g.q);
-    if(g.q){if(g.move&&q)przeniesNaroznik(g.q.id,q.x,q.y);else if(!p.closed&&g.q.id===p.points[0]?.id&&p.points.length>=3)domknij(e.shiftKey);return;}
-    if(!q)return;
-    if(q.close){domknij(e.shiftKey);return;}
+    if(g.q&&g.move){if(q)przeniesNaroznik(g.q.id,q.x,q.y);return;}
+    if(!p.closed&&(q?.close||g.q?.id===p.points[0]?.id)&&p.points.length>=3){
+      const prev=p.points.at(-2), first=p.points[0];
+      const u={x:last.x-prev.x,y:last.y-prev.y}, v={x:first.x-last.x,y:first.y-last.y};
+      const il=Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);
+      domknij(e.shiftKey||!!(p.points.length>=4&&il&&Math.abs(u.x*v.x+u.y*v.y)/il<.004));return;
+    }
+    if(!q||g.q)return;
     if(!last&&g.move&&(q.x!==g.pocz.x||q.y!==g.pocz.y)){
       setP({...p,points:[g.pocz,q].map(t=>({...t,id:mpPlanId(),h:bazowy??2600,hInherited:true}))});setMeasure(old=>({...old,angle:"90"}));setMessage("");return;
     }
@@ -31104,7 +31130,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   return <OknoModalne onClose={onClose} etykieta="Plan pomieszczenia" el="plan-pomieszczenia-okno" szer="max-w-6xl">
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-xl font-semibold">Plan pomieszczenia · {room.name}</h2>
-      <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
+      <div className="flex flex-wrap items-center gap-2" data-el="plan-akcje-gora">
+        <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
+        <button type="button" className={MP_PLAN_PRIMARY}
+        aria-describedby={band||editFixture||editOpening||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
+        disabled={issues.errors.length>0||!!(band||editFixture||editOpening||fixtureDirty)}
+        onClick={()=>onSave({...p,mounts:boundRuns},{...zmiany,ceilingBase:bazowy})}>Zapisz plan</button>
+      </div>
     </div>
     <div className="mb-3 flex flex-wrap items-end gap-2 rounded border border-stone-200 p-2" data-el="plan-sufit-bazowy">
       <MpPlanPole name="Sufit bazowy pomieszczenia (mm)" value={bazowyTekst} onChange={setBazowyTekst} min={100}/>
@@ -31162,7 +31194,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <title>{(b.co==="blat"?"Blat · "+b.ciag:b.nazwa+" · "+b.ciag)+" · "+b.z0+"–"+b.z1+" mm"}</title>
             {b.co!=="blat"&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
             <rect x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
-              fill={b.co==="blat"?"#a8a29e":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity=".85" stroke={b.co==="blat"?"#57534e":"#0f766e"} strokeWidth={b.co==="blat"?8:12}/>
+              fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity=".95" stroke={INK} strokeWidth={b.co==="blat"?8:12}/>
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
@@ -31192,8 +31224,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             const boki=b.pts.map((q,k)=>{const r=b.pts[(k+1)%b.pts.length];let nx=r.y-q.y,ny=q.x-r.x;
               if(nx*((q.x+r.x)/2-cx)+ny*((q.y+r.y)/2-cy)<0){nx=-nx;ny=-ny;} return nx+ny>1e-6?[q,r]:null;}).filter(Boolean);
             return <g key={b.runId+"-"+i} data-el="plan-3d-ciag">
-              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.co==="blat"?"#78716c":k%2?"#115e59":"#0f766e"} stroke="#134e4a" strokeWidth="6" />)}
-              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.co==="blat"?"#a8a29e":b.gorny?"#ccfbf1":"#99f6e4"} stroke="#134e4a" strokeWidth="6"/>
+              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
+              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
             </g>;
           })}
           {soffit3.map(({f,low,faces})=><g key={f.id} data-el="plan-3d-soffit">
@@ -31207,8 +31239,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           onPointerLeave={()=>{if(!gestRysunku.current)setCelRysunku(null);}}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
           {[...uk.bryly].sort((a,b)=>(b.co==="blat")-(a.co==="blat")||(a.gorny-b.gorny)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} pointerEvents="none"
-            points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.co==="blat"?"none":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity={b.gorny?.5:.9}
-            stroke={b.co==="blat"?"#78716c":"#0f766e"} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny||b.co==="blat"?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}
+            points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity={b.co==="blat"?.35:b.gorny?.5:.95}
+            stroke={INK} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny||b.co==="blat"?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}
           {uk.ciagi.filter(c=>!c.gorny).map(c=><circle key={c.id} data-el="plan-2d-ciag" data-ciag={c.id} cx={c.poczatek.x} cy={c.poczatek.y} r={22*scale} fill="#134e4a" pointerEvents="none"/>)}
           {p.fixtures.map(f=>{
             const w=walls.find(q=>q.id===f.wallId);if(!w)return null;
@@ -31252,6 +31284,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
                 {celRysunku.close?"Domknięcie · ":""}{Math.round(Math.hypot(celRysunku.x-celRysunku.od.x,celRysunku.y-celRysunku.od.y))} mm
               </text>
             </g>}
+            {celRysunku.prowadz&&<line data-el="plan-prowadnica-start" x1={celRysunku.prowadz.x} y1={celRysunku.prowadz.y} x2={celRysunku.x} y2={celRysunku.y}
+              stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 5"/>}
+            {celRysunku.prosty&&<g data-el="plan-kat-prosty">
+              <circle cx={celRysunku.x} cy={celRysunku.y} r={96*scale} fill="none" stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>
+              <text x={celRysunku.x+116*scale} y={celRysunku.y-80*scale} fontSize={105*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>{celRysunku.prowadz?"90° · oś startu":"90°"}</text>
+            </g>}
             <circle cx={celRysunku.x} cy={celRysunku.y} r={60*scale} fill="none" stroke="#059669" strokeWidth={18*scale}/>
           </g>}
           {p.points.map((q,i)=><g key={q.id} data-plan-punkt={q.id} data-el="plan-naroznik-svg" className="cursor-grab">
@@ -31260,7 +31298,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <circle cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
             <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale}>{i===0&&!p.closed?"Start":i+1}</text></g>)}
         </svg>}
-        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Przytrzymaj Shift, aby wyrównać do osi."}</p>
+        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Podwójne kółko oznacza 90°, a przerywana prowadnica wskazuje oś punktu startowego. Shift wymusza przyciąganie."}</p>
         {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{
             if(!p.closed){domknij();return;}
@@ -31270,7 +31308,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {!p.closed&&p.points.length===3&&(()=>{
             const [a,b,c]=p.points;
             return (b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y)===0&&
-              <button className={MP_PLAN_BUTTON} type="button" onClick={dopelnijProstokat}>Domknij prostokątem</button>;
+              <button className={MP_PLAN_PRIMARY} type="button" onClick={dopelnijProstokat}>Domknij prostokątem</button>;
           })()}
           {!p.closed&&skosZamkniecia&&<button className={MP_PLAN_BUTTON} type="button" onClick={()=>domknij(true)}>Potwierdź zamknięcie po skosie</button>}
           {!p.closed&&<button className={MP_PLAN_BUTTON} type="button" disabled={!last} onClick={dropPoint}>Usuń ostatni narożnik</button>}
@@ -31472,10 +31510,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       <ul className="list-disc pl-5">{zmiany.opisy.map(v=><li key={v}>{v}</li>)}</ul></div>}
     <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
       {(band||editFixture||editOpening||fixtureDirty)&&<p id="mp-plan-niezatwierdzona-edycja" className="text-sm text-amber-900" role="status">Zatwierdź lub anuluj edycję formularza przed zapisaniem planu.</p>}
-      <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40"
-        aria-describedby={band||editFixture||editOpening||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
-        disabled={issues.errors.length>0||!!(band||editFixture||editOpening||fixtureDirty)}
-        onClick={()=>onSave({...p,mounts:boundRuns},{...zmiany,ceilingBase:bazowy})}>Zapisz plan</button>
+
     </div>
   </OknoModalne>;
 }
