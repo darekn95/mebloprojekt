@@ -2782,6 +2782,8 @@ const PRZEWIN_GORA = 8;
    przewijaniem; odstep od paska i od dolu okna. */
 const SZEROKI_EKRAN = 1024;
 const PRZYPIETY_ODSTEP = 8;
+/* Start strony (2026-12-08): karty zamowienia dochodza po pierwszej klatce; gdy klatki nie ma (karta w tle) — po tylu ms. */
+const SZKIELET_ZAPAS_MS = 400;
 // element w przypietej kolumnie: przewija sie tylko ona, strona stoi; false — nie w niej
 const przewinWKolumnie = (el, odstep = 0) => {
   const kol = el && el.closest('[data-el="prawa-kolumna"]');
@@ -31712,7 +31714,20 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
 export default function App() {
   /* projekt = lista szafek (kazda ma swoj cab i mat) + aktywny indeks; runs to
      ciagi, a szafka wskazuje swoj ciag przez runId (null = wolnostojaca) */
-  const [project, setProjectRaw] = useState(newProject);
+  /* Start od razu z zapisanym projektem (2026-12-08, „najpierw szkielet”): w zwyklej przegladarce (Pages, standalone) zapis lezy
+     w localStorage i da sie go przeczytac od razu — pierwszy rysunek jest juz projektem uzytkownika. Wczesniej najpierw rysowal sie
+     pusty nowy projekt, ktory zaraz znikal (na wolnym sprzecie widac go bylo przez chwile, a strona liczyla sie dwa razy).
+     W artefakcie (`window.storage`, bez `getTeraz`) jak dotad: nowy projekt, potem wczytany. Efekt wczytania nizej poznaje ten sam
+     tekst (`startSurowy`) i nie podmienia projektu; zapis nie do wczytania zostawia jemu (kopia `KLUCZ_USZKODZONEGO`). */
+  const startSurowy = useRef(null);
+  const [project, setProjectRaw] = useState(() => {
+    try {
+      const surowy = projectStore.getTeraz ? projectStore.getTeraz(KLUCZ_PROJEKTU) : null;
+      const proj = surowy ? naprawProjekt(loadProject(JSON.parse(surowy))) : null;
+      if (proj) { startSurowy.current = surowy; return proj; }
+    } catch (e) { /* zapis nie do wczytania — zajmie sie nim efekt wczytania */ }
+    return newProject();
+  });
   const cab = project.items[project.active].cab;
   const mat = project.items[project.active].mat;
   // pomieszczenie, ktore ogladamy — to, w ktorym stoi aktywna szafka
@@ -32669,6 +32684,20 @@ export default function App() {
   const drag = useRef(null);
   const [saved, setSaved] = useState("");
   const [loaded, setLoaded] = useState(false);
+  /* „Najpierw szkielet, potem rysunki” (uzytkownik 2026-12-08: „niektórzy będą pracować na wolnym komputerze, tablecie,
+     telefonie”): przy starcie karty zamowienia (formatki, rozkroj, produkty, wycena — ok. 70% elementow strony, pod rysunkiem)
+     i ukryta w makiecie kolumna kart technicznych dochodza dopiero po pierwszym pokazaniu strony. Klatka (`requestAnimationFrame`)
+     i zegar po niej = przegladarka zdazyla narysowac szkielet; zegar zapasowy — karta w tle nie dostaje klatek. Testy czekaja
+     na zdjecie `data-szkielet` (testy/pw.mjs). Szczegoly: opisy/start.md. */
+  const [szkielet, setSzkielet] = useState(true);
+  useEffect(() => {
+    if (!loaded || !szkielet) return undefined;
+    let zegar = 0;
+    const koniec = () => { cancelAnimationFrame(klatka); clearTimeout(zegar); clearTimeout(zapas); setSzkielet(false); };
+    const klatka = requestAnimationFrame(() => { zegar = setTimeout(koniec, 0); });
+    const zapas = setTimeout(koniec, SZKIELET_ZAPAS_MS);
+    return () => { cancelAnimationFrame(klatka); clearTimeout(zegar); clearTimeout(zapas); };
+  }, [loaded, szkielet]);
   const [confirmNew, setConfirmNew] = useState(false);
   const [startSc, setStartSc] = useState({ w: "", h: "" });   // „Co projektujesz?” — szerokosc i wysokosc sciany
   const [printing, setPrinting] = useState(false);
@@ -32771,9 +32800,10 @@ export default function App() {
         if (r) {
           surowy = r.value;
           const d = JSON.parse(r.value);
-          const proj = naprawProjekt(loadProject(d));
-          if (proj) {
-            setProjectRaw(proj);
+          const juz = r.value === startSurowy.current;   // ten sam zapis wczytany juz przy pierwszym rysunku
+          const proj = juz ? null : naprawProjekt(loadProject(d));
+          if (juz || proj) {
+            if (proj) setProjectRaw(proj);
             wczytany = true;
             const oldV = Array.isArray(d.items) ? d.items[0]?.cab?.version : d.cab?.version;
             setSaved(oldV === defaultCab.version ? "wczytano zapisany projekt" : "wczytano i zaktualizowano starszy projekt");
@@ -36198,7 +36228,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900" data-tryb={makieta ? "makieta" : "techniczny"}>
+    <div className="min-h-screen bg-stone-100 text-stone-900" data-tryb={makieta ? "makieta" : "techniczny"} data-szkielet={szkielet ? "1" : undefined}>
       {/* tryb makiety: paski pomieszczen i ciagow z naglowka zastepuja przyciski z lista nad rysunkiem makiety */}
       {makieta && <style>{'[data-tryb="makieta"] header [data-pasek], [data-tryb="makieta"] header [data-tech] { display: none; }'}</style>}
       {/* okna na srodku ekranu (pytania, kreator rogu, tekst projektu) nie wyzsze niz ekran, z wlasnym przewijaniem — na telefonie
@@ -36655,6 +36685,8 @@ export default function App() {
       <main className={pelneWMak ? "print-hide fixed bottom-0 right-0 top-0 z-50 w-[500px] max-w-full overflow-y-auto border-l border-stone-300 bg-stone-100 px-3 pb-6 pt-12 shadow-2xl" : "print-hide mx-auto max-w-[1700px] gap-4 px-4 py-4 lg:grid lg:grid-cols-[460px_1fr]"}
         data-szuflada={pelneWMak ? "1" : undefined} data-el={pelneWMak ? "mak-pelne" : undefined}
         style={makieta && !pelneWMak ? { display: "none" } : undefined}>
+        {/* w makiecie ta kolumna jest ukryta — przy starcie nie rysujemy jej wcale (szkielet, 2026-12-08) */}
+        {!(makieta && szkielet && !pelneWMak) && <>
         <div className="space-y-4">
           {runsInRoom(project, pokoj).length > 0 && (
             <Card title="Ciąg meblowy" collapsible id="ciag-meblowy">
@@ -39512,10 +39544,15 @@ export default function App() {
           {/* „Kontrola frontów” (polozenia i luzy frontow) zdjeta z ekranu — uzytkownikowi
               niepotrzebna (2026-09-29); te same liczby sprawdzaja testy z `geo.doors`. */}
 
-          {!zamWMak && kartyZamowienia}
+          {!zamWMak && (szkielet ? (
+            <div data-el="karty-zamowienia-czeka" className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-400">
+              Liczę formatki, rozkrój i wycenę…
+            </div>
+          ) : kartyZamowienia)}
 
         </div>
         </div>
+        </>}
       </main>
 
       {(printing || drukKlawisz) && <PrintReport project={project} />}
