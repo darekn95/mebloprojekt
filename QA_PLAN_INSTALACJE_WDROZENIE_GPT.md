@@ -25,3 +25,10 @@ Fizyczne nałożenie ma czerwony komunikat, a zasłonięcie lub ryzyko problemu 
 Czerwony komunikat dla punktu elektrycznego liczymy względem wymodelowanej bryły lodówki bez bocznych i tylnych luzów. W obrębie zarezerwowanego miejsca ostrzeżenie o dostępie i wymaganym luzie zostaje. Pozostałe kontrole pozycji, rysowanie obrysu i dane produkcyjne bez zmian.
 
 `testy/plan-gniazdko-lodowka.mjs`: syntetyczna lodówka o szerokości 600 mm w pozycji 700 mm, 50 mm ustawionego luzu z tyłu plus 3 mm wynikające z odsunięcia pozycji w modelu. Dla 20 mm wysunięcia jest uwaga, 53 mm to sam styk, 54 mm daje kolizję. Punkt w bocznym luzie ma uwagę, punkt poza pozycją nie ma uwagi, a przesunięcie ciągu nie rusza zapisanego punktu. Przykład nie określa wymaganej wentylacji rzeczywistego modelu.
+
+### Do sprawdzenia przez Claude’a: gniazdka za piekarnikiem i mikrofalą w słupku (2026-12-08)
+
+- W słupku sprawdzaj osobno rzeczywistą bryłę każdego urządzenia na jego wysokości. Głębokość i położenie bryły bierz z danych konkretnego modelu (jeśli są dostępne), z opcją wpisania wymiaru i odsunięcia ręcznie. Bez wymiarów nie potwierdzaj braku kolizji.
+- Porównuj łączne wysunięcie gniazdka z podłączoną wtyczką z faktycznym prześwitem od ściany do tyłu urządzenia. Sprawdzaj też plecy szafki, przegrody i inne elementy zabudowy, jeśli występują. Czerwony komunikat przy fizycznym nałożeniu; osobna uwaga o dostępie i wymaganym luzie lub wentylacji. Geometria bez kolizji nie oznacza, że producent dopuszcza przyłącze za urządzeniem.
+- Przykład testowy, nie wartości domyślne: słupek 600 mm, piekarnik 450 mm i mikrofala 400 mm. Przy wspólnej płaszczyźnie frontu oddalonej o 600 mm od ściany ich tyły są odpowiednio 150 i 200 mm od ściany. Na wysokości każdego sprzętu sprawdź gniazdko mieszczące się, sam styk i wejście 1 mm w bryłę. Powtórz z plecami słupka i przestawionym urządzeniem; punkt ma pozostać w miejscu.
+- Tylko kontrola dopasowania mebli i AGD. Bez projektowania instalacji, rysunku instalacji ani automatycznych wycięć.
