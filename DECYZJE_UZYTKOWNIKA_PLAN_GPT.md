@@ -1,0 +1,16 @@
+# MebloProjekt — decyzje użytkownika z rozmowy 8 grudnia 2026
+
+**Dla Claude’a:** użytkownik prosi o przeczytanie tego pliku i potwierdzenie z nim zakresu przed włączeniem poniższych zmian do Twojej gałęzi lub do `main`. To zapis jego decyzji produktowych, nie polecenie scalenia. Nie wysyłano osobnej wiadomości w Claude w sprawie tego przekazania.
+
+## Makieta i plan
+
+1. **Szybkie przełączanie ścian.** W Makiecie szczegółowej poprzednia/następna ściana ma być pod ręką przy „Ciąg”. Jedno kliknięcie zmienia widok i edytowany ciąg w aktualnym pomieszczeniu. Bez przechodzenia przez „Wszystkie ciągi” i ręcznego klikania szafki.
+2. **Rodzaj zabudowy poza nagłówkiem rysunku.** Usuń „Kuchnia”, „Szafa (bez blatu)” i „Wolnostojąca” spod nagłówka ściany/ciągu. Kontrolki zostają w karcie „Szafka” jako osobne ustawienie z jasnym opisem: działa na cały ciąg i może zmienić wspólny blat. Nie zmieniaj znaczenia opcji.
+3. **Wymiary ścian zgodne w planie i widoku zabudowy.** Wykorzystaj wymiary, które już są w starszych projektach przy ciągach. Przykład: Ściana 1 ma 3006 mm i wysokość 2435 mm, Ściana 2 ma 2595 mm i brak wpisanej wysokości. Brakującej geometrii nie zgaduj. Powiązanie z konkretną ścianą, nie dopasowanie po samej nazwie.
+4. **Jeden sufit bazowy dla pomieszczenia.** Puste ściany dziedziczą bazę, ale nie obniżenia z sąsiedniej ściany. Na jednej ścianie może być kilka niezależnych obniżeń (np. lewe i prawe, z pełną wysokością pośrodku). Każde ma położenie, długość, głębokość i wysokość od podłogi. Sprawdzaj najniższą wysokość faktycznie nad szafką; nie przycinaj jej i nie zmieniaj formatek automatycznie.
+5. **Sufit czytelny na rysunku.** Pozioma kreska i krótkie ukośne kreski powyżej. W elewacji planu oznacz też schodki lokalnych obniżeń.
+
+## Ustalenia przekazane wcześniej w trakcie tej rozmowy
+
+- Gdy gniazdko koliduje z pełnymi plecami HDF lub twardymi, pokaż ostrzeżenie i przycisk „Dodaj otwór w plecach”. Dopiero na klik zapisz wymiary i położenie otworu do wycięcia przy montażu. Otwór usuwa wyłącznie kolizję z plecami, jeśli rzeczywiście mieści gniazdko; osobno sprawdź bryłę sprzętu i gniazdko z wtyczką, w tym lodówkę, piekarnik i mikrofalę. Użyj wymiarów modelu lub rzeczywistego pomiaru, nie stałego odstępu. Osobno potraktuj dostęp i wentylację. Bez rysunku instalacji i bez wycięcia w CSV Kornera.
+- W „Wycięciach i kolizjach” (także w Makiecie szczegółowej, nie tylko Technicznym) zachowaj obecne tylne wycięcia narożne i dodaj „Otwór w dowolnym miejscu”. Użytkownik wybiera formatkę, położenie i wymiary. Otwory ręczne oraz dodane przyciskiem z ostrzeżenia są na tej samej liście. Sprawdzaj, czy otwór mieści się w płycie i usuwa kolizję. To odrębny zakres, niezaimplementowany w tej gałęzi przez GPT.

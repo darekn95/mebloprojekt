@@ -663,19 +663,25 @@ const wiszacaDolna = (cab) => !!(cab && (cab.biurkoWiszace || cab.wiszacaRtv));
 /* Sufit sciany (uzytkownik 2026-11-15: „brak opcji przesunięcia szafki do samego sufitu”, „ręcznie nie da się złapać, żeby blenda
    była do sufitu”) — wysokosc pomieszczenia `run.ceiling` ciagu dolnego i gornego tej samej sciany: pole „wys.” nad rysunkiem makiety
    zapisuje ja w ciagu dolnym, karta techniczna — w otwartym ciagu; najwyzsza podana, inaczej null */
-const sufitSciany = (project, run) => {
+const sufitBazowyPokoju = (room) => {
+  const h=Number(room?.ceilingBase);
+  return Number.isFinite(h)&&h>=100&&h<=50000?Math.round(h):null;
+};
+const sufitWpisanySciany = (project, run) => {
   if (!run) return null;
   const sc = run.tier === "gorny" && run.wall ? run.wall : run.id;
-  const m = Math.max(0, ...((project && project.runs) || []).filter((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc)).map((r) => Number(r.ceiling) || 0));
+  const m = Math.max(0, ...((project && project.runs) || []).filter((r) => !r.ceilingInherited && (r.id === sc || (r.tier === "gorny" && r.wall === sc))).map((r) => Number(r.ceiling) || 0));
   return m > 0 ? Math.round(m) : null;
 };
+const sufitSciany = (project, run) => run ? sufitWpisanySciany(project,run)
+  ?? sufitBazowyPokoju(roomsOf(project).find(r=>r.id===roomOfRun(project,run))) : null;
 /* Zmiana sufitu dotyczy jednej fizycznej ściany, niezależnie od otwartego poziomu. */
 const ustawSufitSciany = (runs, id, v) => {
   const run = runs.find((r) => r.id === id);
   if (!run) return runs;
   const sc = run.tier === "gorny" && run.wall ? run.wall : run.id;
   const ceiling = Number(v) > 0 ? Math.round(Number(v)) : null;
-  return runs.map((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc) ? { ...r, ceiling } : r);
+  return runs.map((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc) ? { ...r, ceiling, ...(r.ceilingInherited?{ceilingInherited:false}:{}) } : r);
 };
 /* Najwyzszy punkt zabudowy na scianie (kontrola „ściana niższa niż szafki” w makiecie i „wyrównaj do szafek”): szafki ciagu
    dolnego z nozkami / cokolem, blat roboczy na nich (audyt GPT N222: 720 + 100 nozki + 38 blat = 858, a sciana 840 przechodzila
@@ -3053,6 +3059,7 @@ const migrateRun = (r) => ({
   clearance: r.clearance != null && r.clearance !== "" && Number.isFinite(Number(r.clearance)) && Number(r.clearance) >= 0
     ? Math.round(Number(r.clearance)) : 500,
   ceiling: Number(r.ceiling) > 0 ? Math.round(Number(r.ceiling)) : null,
+  ...(r.ceilingInherited===true?{ceilingInherited:true}:{}),
   /* Odsuniecie ciagu w obrebie sciany: dolne szafki moga zaczynac sie w innym
      miejscu niz gorne. Liczone od tej krawedzi, ktora wskazuje `offsetFrom`. */
   offset: Math.max(0, Math.round(Number(r.offset) || 0)),
@@ -3324,8 +3331,8 @@ const loadProject = (d) => {
   const rooms = [];
   (Array.isArray(d.rooms) ? d.rooms : []).forEach((r) => {
     if (!r || r.id == null || rooms.some((x) => x.id === String(r.id))) return;
-    const plan = mpPlanNormalize(r.plan);
-    rooms.push({ id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}) });
+    const plan = mpPlanNormalize(r.plan), ceilingBase=sufitBazowyPokoju(r);
+    rooms.push({ ...(ceilingBase!==null?{ceilingBase}:{}), id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}) });
   });
   if (!rooms.length) rooms.push({ ...ROOM_FIRST });
   const jest = (id) => rooms.some((r) => r.id === id);
@@ -27383,6 +27390,21 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     ...(wysHint ? [hint("wys-hint", wysHint)] : []),
     <Pole key="pD" k="D" l="Głębokość" />,
     ...pelnaKarta,
+    ...(run&&ciag?.setRun?[<details key={`rodzaj-${run.wall||run.id}`} className="border-b border-stone-100 py-1 text-xs" data-el="mak-rodzaj-opcje">
+      <summary className="cursor-pointer rounded py-1 font-medium text-stone-700">Rodzaj zabudowy całego ciągu</summary>
+      {(()=>{
+        const nadrzedny=run.tier==="gorny"?(project.runs||[]).find(r=>r.id===run.wall):null, docelowy=nadrzedny||run;
+        const biezacy=rodzajCiagu(project,docelowy);
+        return <>
+          <p className="py-1 text-stone-500">Dotyczy całego ciągu „{docelowy.name||"Ciąg"}”. Wybór może włączyć albo wyłączyć wspólny blat.</p>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Rodzaj zabudowy" data-el="mak-rodzaj">
+            {MAK_RODZAJE.map(([v,l])=><button key={v} type="button" data-v={v} aria-pressed={biezacy===v}
+              onClick={()=>{if(biezacy!==v)ciag.setRun(docelowy.id,{zabudowa:v,worktop:v==="kuchnia"&&!(docelowy.mountY>0)});}}
+              className={`rounded border border-stone-300 px-2 py-1 ${biezacy===v?"bg-teal-700 font-semibold text-white":"bg-white text-stone-600 hover:bg-stone-100"}`}>{l}</button>)}
+          </div>
+        </>;
+      })()}
+    </details>]:[]),
     // bez wiersza „Ciąg” (uzytkownik 2026-11-09: „widać to na górze rysunku” — przycisk „Ciąg ▾”)
     /* szafka w ciagu -> wolnostojaca (uzytkownik 2026-11-10: „brak w opcji szafki, żeby wyłączyć ją z ciągu”): zostaje
        w pomieszczeniu ciagu, bez `runId`; ciag (i jego blat) liczy sie juz bez niej */
@@ -27878,7 +27900,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           <Btn key={st} el="mak-ciag-blenda-sc" v={st} on={!!ma(st)} onClick={() => przelacz(st)}>{l}{ma(st) ? ` (${fmt(Math.round(ma(st).it.cab.W))})` : ""}</Btn>), "mak-ciag-blenda-sc-w");
       })(),
       zCiagu,
-      <p key="ch" className="pt-1 text-[11px] text-stone-500" data-el="mak-ciag-info">Rodzaj zabudowy i długość ściany — nad rysunkiem. Cokół i nóżki ciągu — zakładka „Cokół i nóżki”.{tryb === "szczegolowa" ? " Narożnik, podział blatu i cokołu, wieszanie — przycisk „Wszystkie opcje” poniżej." : " Narożnik, podział blatu i cokołu, wieszanie — w trybie Technicznym."}</p>,
+      <p key="ch" className="pt-1 text-[11px] text-stone-500" data-el="mak-ciag-info">Długość ściany — nad rysunkiem. Rodzaj całego ciągu — w zakładce „Szafka”. Cokół i nóżki ciągu — zakładka „Cokół i nóżki”.{tryb === "szczegolowa" ? " Narożnik, podział blatu i cokołu, wieszanie — przycisk „Wszystkie opcje” poniżej." : " Narożnik, podział blatu i cokołu, wieszanie — w trybie Technicznym."}</p>,
     ];
   }
   else if (zakladka === "cokol" && wisi) tresc = [<p key="wisi" className="text-xs text-stone-500">Ciąg „{run.name || "ciąg"}” wisi na ścianie — cokół i nóżki go nie dotyczą.</p>];
@@ -29317,6 +29339,23 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      zabudowy zmienialy sciane A, gdy na rysunku byla B (audyt GPT N221). Paleta „Dodaj” zostaje przy ciagu zaznaczonej szafki. */
   const runWybrany = ["aktywny", "szafka", "wszystkie"].includes(ciagId) ? null : runs.find((r) => r.id === ciagSc) || null;
   const runPokaz = runWybrany || aktR;
+  const kluczScianyMak=r=>r.tier==="gorny"&&r.wall?r.wall:r.id;
+  const scianyMak=[...new Set(runs.map(kluczScianyMak))].flatMap(id=>{
+    const sc=runs.find(r=>r.id===id)||(project.runs||[]).find(r=>r.id===id)||runs.find(r=>kluczScianyMak(r)===id);
+    const ids=runs.filter(r=>kluczScianyMak(r)===id).map(r=>r.id);
+    const dost=itemsInRoom(project,pokoj).filter(({it})=>ids.includes(it.runId));
+    const sz=dost.find(({it})=>it.runId===id)||dost[0];
+    return sc&&sz?[{id,name:sc.name||"Ściana",i:sz.i}]:[];
+  });
+  const scianaMakIndex=scianyMak.findIndex(r=>r.id===(runPokaz?kluczScianyMak(runPokaz):null));
+  const przejdzNaSciane=r=>{if(r){setCiagId(r.id);if(!zaznM||!aktR||kluczScianyMak(aktR)!==r.id)wybierz(r.i);}};
+  const nawigacjaScian=tryb==="szczegolowa"&&scianyMak.length>1&&<span className="inline-flex items-center gap-1" role="group" aria-label="Przełączanie ścian">
+    {[-1,1].map((delta,j)=>{
+      const r=scianyMak[scianaMakIndex<0?(j?0:-1):scianaMakIndex+delta], label=j?"Następna ściana":"Poprzednia ściana";
+      return <button key={delta} type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-30"
+        disabled={!r} aria-label={label} title={r?label+": "+r.name:label} onClick={()=>przejdzNaSciane(r)}>{j?"→":"←"}</button>;
+    })}
+  </span>;
   const rodzajPokaz = runWybrany ? rodzajCiagu(project, runWybrany) : rodzaj;
   /* „Ciąg” (uzytkownik 2026-11-11: „jeśli jesteśmy w szafce w ciągu, powinny być opcje ciągu”) — kafelek tylko przy
      zaznaczonej szafce z ciagu, zaraz za „Szafka” */
@@ -29574,6 +29613,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 {" · "}{zaznM && aktIt ? `szafka „${aktIt.cab.name || "szafka"}”` : "bez zaznaczenia"}
 </span>
             </button>
+            {nawigacjaScian}
             {widokiZw && zwinWidoki}
             {widokiZw && zoomUI}
           </div>
@@ -29594,6 +29634,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               ...runs.filter((r) => r.tier !== "gorny").map((r) => { const g = runs.find((x) => x.tier === "gorny" && x.wall === r.id), nG = g ? runItems(project, g.id).length : 0;
                 return { v: r.id, l: r.name || "Ciąg", opis: `${runItems(project, r.id).length} szafek` + (nG ? ` + ${nG} ${plural(nG, "górna", "górne", "górnych")}` : "") }; })]}
             onWybierz={(v) => { if (v === "szafka" && !zaznM) setZaznM(true); setCiagId(v); }} />
+          {nawigacjaScian}
           <Rozwijana el="mak-szafka" etykieta="Szafka" wartosc={zaznM ? project.active : -1}
             opcje={[{ v: -1, l: "Żadna", opis: "zakładki pokażą, co można dodać" }, ...itemsInRoom(project, pokoj).map(({ it, i }) => ({ v: i, l: it.cab.name || `Szafka ${i + 1}`,
               opis: `${fmt(it.cab.W)} × ${fmt(it.cab.H)} · ${it.runId ? ((project.runs || []).find((r) => r.id === it.runId) || {}).name || "ciąg" : "wolnostojąca"}` }))]}
@@ -29634,14 +29675,6 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-el="mak-naglowek">
               <h2 className="text-[15px] font-semibold text-stone-900">{rodzajPokaz === "szafa" ? "Zabudowa" : "Ciąg"} „{runN.name || "ciąg"}”</h2>
               <span className="text-stone-500">{rodzajPokaz === "wolnostojaca" ? "szerokość" : "ciąg"} {fmt(szafkiDl)} mm{dlug > szafkiDl ? ` + ${fmt(dlug - szafkiDl)} narożnik = ${fmt(dlug)} mm` : ""}</span>
-              {/* rodzaj zabudowy na ciag (uzytkownik 2026-11-09): szafa — bez blatu, kuchnia — z blatem (stojacy ciag) */}
-              <span className="flex overflow-hidden rounded-full border border-stone-300" role="group" aria-label="Rodzaj zabudowy" data-el="mak-rodzaj">
-                {MAK_RODZAJE.map(([v, l]) => (
-                  <button key={v} data-v={v} aria-pressed={rodzajPokaz === v}
-                    onClick={() => { if (rodzajPokaz !== v) ciag.setRun(runN.id, { zabudowa: v, worktop: v === "kuchnia" && !(runN.mountY > 0) }); }}
-                    className={`px-2 py-0.5 text-[11px] ${rodzajPokaz === v ? "bg-teal-700 font-semibold text-white" : "bg-white text-stone-600 hover:bg-stone-100"}`}>{l}</button>
-                ))}
-              </span>
               {rodzajPokaz !== "wolnostojaca" && <span className="flex items-center gap-1.5">
                 <span className="text-stone-500">ściana</span>
                 <button data-el="mak-sciana-minus" className={krok} onClick={() => ustaw(Math.max(dlug, (scW || dlug) - 100))}>−</button>
@@ -29653,7 +29686,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 <span>mm</span>
                 {/* wysokosc sciany (pomieszczenia) — `run.ceiling`; puste = rysunek 300 mm nad szafkami */}
                 <span className="ml-2 text-stone-500">wys.</span>
-                <input type="number" step="50" key={`sh-${sufitSciany(project, runN)}`} defaultValue={sufitSciany(project, runN) ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany (pomieszczenia). Puste — rysunek kończy się 300 mm nad szafkami."
+                <input type="number" step="50" key={`sh-${sufitSciany(project, runN)}`} defaultValue={sufitSciany(project, runN) ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany. Pusta przejmuje sufit bazowy pomieszczenia; bez bazy rysunek kończy się 300 mm nad szafkami."
                   onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                   onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if ((v || null) !== sufitSciany(project, runN)) ciag.setRun(runN.id, { ceiling: v > 0 ? v : null }); }}
                   className="w-20 rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 text-right font-mono text-xs" />
@@ -29661,7 +29694,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 {/* kontrola wysokosci (uzytkownik 2026-11-11): sciana nizsza niz szafki — ostrzezenie i „wyrównaj do szafek” */}
                 {(() => {
                   const { szczyt, zBlatem } = szczytSciany(project, runN);
-                  return runN.ceiling > 0 && runN.ceiling < szczyt ? <span className="flex items-center gap-1.5 font-medium text-amber-700" data-el="mak-sciana-niska">
+                  return (sufitSciany(project,runN)??Infinity) < szczyt ? <span className="flex items-center gap-1.5 font-medium text-amber-700" data-el="mak-sciana-niska">
                     ściana niższa niż szafki{zBlatem ? " z blatem" : ""} ({fmt(szczyt)} mm)
                     <button data-el="mak-sciana-wyrownaj" onClick={() => ciag.setRun(runN.id, { ceiling: szczyt })}
                       className="rounded border border-amber-500 bg-white px-2 py-0.5 text-[11px] text-amber-800 hover:bg-amber-50">wyrównaj do szafek</button></span> : null;
@@ -30171,7 +30204,7 @@ const mpPlanNormalize = (d) => {
   for (const q of d.points.slice(0,80)) {
     const x = mpPlanNum(q?.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT), y = mpPlanNum(q?.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
     if (typeof q?.id !== "string" || !q.id || q.id.length > 100 || seen.has(q.id) || x === null || y === null) continue;
-    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
+    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(q.hInherited===true?{hInherited:true}:{}), ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
   }
   p.closed = d.closed === true && p.points.length >= 3;
   const walls = new Set(mpPlanWalls(p).map(w=>w.id)), seenO = new Set();
@@ -30502,7 +30535,8 @@ const mpPlanOdcinkiSufitu = (p, wall, sign) => {
 const mpPlanSufitZProgramu = (project, roomId, p, pominiete = new Set()) => {
   const uk = mpPlanUklad(project, roomId, p), wys = new Map();
   uk.ciagi.filter((c) => !c.gorny && c.wallId && !pominiete.has(c.wallId)).forEach((c) => {
-    const suf = sufitSciany(project, c.run);
+    const q=p.points.find(q=>q.id===c.wallId);
+    const suf = sufitWpisanySciany(project,c.run) ?? (q?.hInherited?sufitSciany(project,c.run):null);
     if (suf != null) wys.set(c.wallId, Math.max(wys.get(c.wallId) || 0, suf));
   });
   if (!wys.size || !p.points.some((q) => wys.has(q.id) && q.h !== wys.get(q.id))) return p;
@@ -30682,9 +30716,13 @@ function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
 }
 function MpPlanEditor({ project, room, onClose, onSave }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
+  const [bazowy,setBazowy]=useState(()=>sufitBazowyPokoju(room));
+  const [bazowyTekst,setBazowyTekst]=useState(()=>String(sufitBazowyPokoju(room)??""));
+  const zBaza=useMemo(()=>({...project,rooms:roomsOf(project).map(r=>r.id===room.id?{...r,ceilingBase:bazowy}:r)}),[project,room.id,bazowy]);
   // start: plan z zapisu; stare przypiecie z `at` ≠ 0 (wersja przed polaczeniem wymiarow) -> odsuniecie ciagu od lewej
   const [start]=useState(()=>{
-    const p0=mpPlanNormalize(room.plan)||mpPlanEmpty(), d0={};
+    const stary=mpPlanNormalize(room.plan)||mpPlanEmpty(), d0={};
+    const p0=bazowy===null?stary:{...stary,points:stary.points.map(q=>q.hInherited?{...q,h:bazowy}:q)};
     p0.mounts.forEach(m=>{if(m.at){const r=(project.runs||[]).find(x=>x.id===m.runId);d0[m.runId]={offsetFrom:"left",offset:(r&&r.offsetFrom!=="right"?Math.round(Number(r.offset)||0):0)+m.at};}});
     const p1={...p0,mounts:p0.mounts.map(m=>({...m,at:0}))};
     return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,p1,d0),room.id,p1),d:d0};
@@ -30696,7 +30734,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [coord,setCoord]=useState({x:"0",y:"0"});
   const [measure,setMeasure]=useState({len:"3000",angle:"90",diagonal:""});
   const [pickedRun,setPickedRun]=useState("");
-  const zProgramu=useMemo(()=>mpPlanWymiaryCiagow(project,room.id),[project,room.id]);
+  const zProgramu=useMemo(()=>mpPlanWymiaryCiagow(zBaza,room.id),[zBaza,room.id]);
   const [zrodlo,setZrodlo]=useState("");
   const wybraneWymiary=zProgramu.find(r=>r.id===zrodlo);
   const [wysNowej,setWysNowej]=useState("");
@@ -30726,9 +30764,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const svgRef=useRef(null);
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
-  const projektP=useMemo(()=>mpPlanProjektRoboczy(project,room.id,p,draft),[project,room.id,p,draft]);
+  const projektP=useMemo(()=>mpPlanProjektRoboczy(zBaza,room.id,p,draft),[zBaza,room.id,p,draft]);
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
-  const zmiany=useMemo(()=>mpPlanZmiany(project,projektP,uk,p,zmWys),[project,projektP,uk,p,zmWys]);
+  const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys)])]};})();
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
@@ -30741,8 +30779,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(p.closed){setMessage("Otwórz obrys przed dodaniem narożnika.");return;}
     if(x===null||y===null||p.points.length>=80){setMessage("Wpisz poprawne współrzędne w milimetrach.");return;}
     if(p.points.some(q=>q.x===x&&q.y===y)){setMessage("Narożnik już istnieje. Użyj „Zamknij obrys”, aby wrócić do początku.");return;}
-    const nowy={id:mpPlanId(),x,y,h:2600};
-    const points=from&&last?p.points.map(q=>q.id===last.id?{...q,h:from.h,name:from.name}:q):p.points;
+    const nowy={id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true};
+    const points=from&&last?p.points.map(q=>q.id===last.id?{...q,h:from.h,name:from.name,hInherited:from.h===bazowy}:q):p.points;
     const q={...p,points:[...points,nowy]};
     if(from&&last){
       // Róg i górny ciąg mają wspólną kotwicę. Nigdy nie odpinaj istniejącej kotwicy importem drugiej ściany.
@@ -30866,7 +30904,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     // odsuniecie ciagu = pole programu: wpisane albo (puste) to, przy ktorym rog z programu trafia w narożnik planu
     const k=v===null?mpPlanDopasujCiag(project,room.id,q,draft,r.id):{offset:v,offsetFrom:atOd};
     const d2=k?{...draft,[r.id]:{...(draft[r.id]||{}),...k}}:draft;
-    const pr=mpPlanProjektRoboczy(project,room.id,q,d2), rr=pr.runs.find(x=>x.id===r.id);
+    const pr=mpPlanProjektRoboczy(zBaza,room.id,q,d2), rr=pr.runs.find(x=>x.id===r.id);
     setDraft(d2);setP(mpPlanSufitZProgramu(pr,room.id,q,zmWys));
     setAt(String(Math.round(Number(rr&&rr.offset)||0)));setAtOd(rr&&rr.offsetFrom==="right"?"right":"left");setMessage("");
   };
@@ -30905,6 +30943,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-xl font-semibold">Plan pomieszczenia · {room.name}</h2>
       <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
+    </div>
+    <div className="mb-3 flex flex-wrap items-end gap-2 rounded border border-stone-200 p-2" data-el="plan-sufit-bazowy">
+      <MpPlanPole name="Sufit bazowy pomieszczenia (mm)" value={bazowyTekst} onChange={setBazowyTekst} min={100}/>
+      <button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||fixtureDirty||band||editOpening)} onClick={()=>{
+        const h=mpPlanNum(bazowyTekst,100,MP_PLAN_LIMIT);
+        if(h===null){setMessage("Podaj wysokość bazową od 100 mm.");return;}
+        setBazowy(h);setP({...p,points:p.points.map(q=>q.hInherited?{...q,h}:q)});setMessage("");
+      }}>Ustaw sufit bazowy</button>
+      <span className="text-xs text-stone-600">Wspólny dla ścian bez własnej wysokości. Lokalne obniżenia zostają na swoich miejscach.</span>
     </div>
     <p className="mb-3 text-sm text-stone-600">Ściany i meble możesz projektować w dowolnej kolejności. Lokalne obniżenia nie skracają formatek automatycznie. Jeśli zapis zmieni wspólny sufit ciągu, może zmienić wymiary szafek lub blend „do sufitu”.</p>
     <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -31073,7 +31120,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <div className="flex items-end gap-2"><MpPlanPole name="Wysokość ściany (mm)" value={height===""?String(wall.h):height} onChange={setHeight}/>
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{const h=mpPlanNum(height,100,MP_PLAN_LIMIT);
               if(h===null){setMessage("Wpisz wysokość ściany od 100 mm.");return;}
-              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h}:q)});setZmWys(new Set([...zmWys,wall.id]));setMessage("");
+              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h,hInherited:false}:q)});setZmWys(new Set([...zmWys,wall.id]));setMessage("");
             }}>Ustaw wysokość</button></div>
           {(()=>{const przy=uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id);
             return przy.length>0&&<p className="mt-1 text-xs text-stone-600" data-el="plan-sufit-programu">
@@ -31204,7 +31251,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40"
         aria-describedby={band||editFixture||editOpening||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
         disabled={issues.errors.length>0||!!(band||editFixture||editOpening||fixtureDirty)}
-        onClick={()=>onSave({...p,mounts:boundRuns},zmiany)}>Zapisz plan</button>
+        onClick={()=>onSave({...p,mounts:boundRuns},{...zmiany,ceilingBase:bazowy})}>Zapisz plan</button>
     </div>
   </OknoModalne>;
 }
@@ -31743,7 +31790,17 @@ export default function App() {
     const runs = (p.runs || []).map((r) => (r.id !== id && tejSciany(r) ? { ...r, name: patch.name } : r.id === id ? { ...r, ...patch,
       // blat roboczy i wspolny wieniec wykluczaja sie
       ...(patch.worktop ? { wspolnyWieniec: false } : {}), ...(patch.wspolnyWieniec ? { worktop: false } : {}) } : r));
-    if ("ceiling" in patch) return { ...p, runs: ustawSufitSciany(runs, id, patch.ceiling) };
+    if ("ceiling" in patch) {
+      const room=roomsOf(p).find(r=>r.id===roomOfRun(p,r0)), h=sufitBazowyPokoju({ceilingBase:patch.ceiling});
+      if(room&&h!==null&&sufitBazowyPokoju(room)===null&&sufitWpisanySciany(p,r0)===null){
+        // Pierwsze ustawienie da wspólną wysokość pustym ścianom, bez zmiany ich lokalnych obniżeń.
+        const {ceiling,...bezWysokosci}=patch;
+        const ustawione=ustawSufitSciany((p.runs||[]).map(r=>r.id===id?{...r,...bezWysokosci}:r),id,h)
+          .map(r=>r.id===sc||(r.tier==="gorny"&&r.wall===sc)?{...r,ceilingInherited:true}:r);
+        return {...p,runs:ustawione,rooms:roomsOf(p).map(r=>r.id===room.id?{...r,ceilingBase:h}:r)};
+      }
+      return { ...p, runs: ustawSufitSciany(runs, id, patch.ceiling) };
+    }
     /* Wspolny wieniec / dno (i blat roboczy, ktory wylacza wieniec) przestawiaja
        szafki ciagu od razu — jak blat roboczy ich wzmocnienia. */
     if (!("wspolnyWieniec" in patch) && !("wspolneDno" in patch) && !("worktop" in patch && patch.worktop)) return { ...p, runs };
@@ -39177,7 +39234,8 @@ export default function App() {
             onClose={()=>setMpPlanRoom(null)} onSave={(plan,zm={})=>{
               // te same wymiary w planie i w programie: dlugosc sciany, odsuniecie i sufit ciagow — razem z planem, jeden krok Cofnij
               setProject(p=>{const rs0=(p.runs||[]).map(r=>{const z=(zm.ciagi||[]).find(([id])=>id===r.id);return z?{...r,...z[1]}:r;});
-                return {...p,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rs0),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)};});
+                const rus=rs0.map(r=>zm.ceilingBase!=null&&r.ceilingInherited&&roomOfRun(p,r)===mpPlanSelected.id?{...r,ceiling:zm.ceilingBase}:r);
+                return {...p,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rus),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan,...(zm.ceilingBase!=null?{ceilingBase:zm.ceilingBase}:{})}:r)};});
               setMpPlanRoom(null);
             }}/>}
 
