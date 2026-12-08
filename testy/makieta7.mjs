@@ -3,14 +3,14 @@
 // szerokosci (i wysokosci) do klikniecia w karcie „Szafka” jak w makiecie „Dodaj”.
 import pw from './pw.mjs';
 const { chromium } = pw;
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 950 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('[console] ' + m.text()); });
 let bledy = 0;
 const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
-await page.goto('http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
+await page.goto(process.env.PLAN_URL || 'http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
 await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForFunction(() => !!localStorage.getItem('szafki:projekt'), null, { timeout: 10000 });
@@ -33,6 +33,12 @@ const zakl = async (k) => { const b = page.locator(`[data-el="makieta"] nav [dat
 const dodajSek = async (k) => { await zakl('dodaj'); const b = page.locator(`[data-el="mak-dodaj"] [data-dodaj="${k}"]`);
   if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); await page.waitForTimeout(250); };
 const rodzaj = (v) => page.locator(`[data-el="mak-rodzaj"] [data-v="${v}"]`);
+const wybierzRodzaj = async (v) => {
+  await zakl('szafka');
+  const menu=page.locator('[data-el="mak-rodzaj-opcje"]');
+  if(await menu.getAttribute('open')===null)await menu.locator('summary').click();
+  await rodzaj(v).click();
+};
 const pierwszaGrupa = () => page.locator('[data-el="mak-paleta"] [data-el="mak-grupa-nagl"]').first().innerText();
 
 console.log('== kuchnia (domyślnie) ==');
@@ -48,7 +54,7 @@ let p = await czekaj('p.items[1].cab.W === 600');
 ok('klik „600” → szerokość 600', p.items[1].cab.W === 600, String(p.items[1].cab.W));
 
 console.log('== szafa (bez blatu) ==');
-await rodzaj('szafa').click();
+await wybierzRodzaj('szafa');
 p = await czekaj('p.runs[0].zabudowa === "szafa"');
 ok('„Szafa”: run.zabudowa, blat ciągu wyłączony', p.runs[0].zabudowa === 'szafa' && p.runs[0].worktop === false, JSON.stringify({ z: p.runs[0].zabudowa, w: p.runs[0].worktop }));
 ok('nagłówek „Zabudowa …”', /Zabudowa/.test(await page.locator('[data-el="mak-naglowek"] h2').innerText()));
@@ -59,7 +65,7 @@ ok('„Nowe szafki”: najpierw Szafa w zabudowie', /szafa w zabudowie/i.test(aw
 ok('AGD schowane poza kuchnią (z podpowiedzią)', !(await page.locator('[data-el="mak-dodaj"] [data-dodaj="agd"]').count()) && (await page.locator('[data-el="mak-agd-kuchnia"]').count()) === 1);
 
 console.log('== wolnostojąca ==');
-await rodzaj('wolnostojaca').click();
+await wybierzRodzaj('wolnostojaca');
 p = await czekaj('p.runs[0].zabudowa === "wolnostojaca"');
 ok('„Wolnostojąca”: bez ściany (pole, tło)', !(await page.locator('[data-el="mak-sciana"]').count()) && !(await page.locator('[data-el="makieta"] [data-el="tlo-sciany"]').count()));
 await dodajSek('szafki');
@@ -68,11 +74,11 @@ await zakl('szafka');
 ok('wolnostojąca: wysokości do kliknięcia', (await page.locator('[data-el="mak-wys"] [data-v="800"]').count()) === 1);
 
 console.log('== z powrotem kuchnia ==');
-await rodzaj('kuchnia').click();
+await wybierzRodzaj('kuchnia');
 p = await czekaj('p.runs[0].zabudowa === "kuchnia" && p.runs[0].worktop === true');
 ok('„Kuchnia”: blat ciągu wraca', p.runs[0].worktop === true && p.runs[0].zabudowa === 'kuchnia');
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(800);
-await rodzaj('szafa').click(); await czekaj('p.runs[0].zabudowa === "szafa"');
+await wybierzRodzaj('szafa'); await czekaj('p.runs[0].zabudowa === "szafa"');
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(800);
 ok('rodzaj zostaje po wczytaniu projektu', (await rodzaj('szafa').getAttribute('aria-pressed')) === 'true');
 

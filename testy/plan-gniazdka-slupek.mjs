@@ -5,11 +5,11 @@
    - gniazdko z wtyczka a tyl piekarnika / mikrofali: glebokosc z instrukcji (`dUrz`) albo z wneki (z uwaga), bez stalego luzu;
    - otwor w karcie „Wycięcia” (ta sama lista co reczne), poza plyta — blad; notatka montazowa; formatki bez zmian. */
 import pw from './pw.mjs';
-const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
-  : 'http://127.0.0.1:5205/mebloprojekt-app.html';
+const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
+  : 'http://127.0.0.1:5205/mebloprojekt-app.html');
 let bledy = 0;
 const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
-const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 
 const PL = { on: true, height: 100, mode: 'under', setback: 0 };
 const doors = (h) => ({ h, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] });
@@ -97,6 +97,13 @@ console.log('\n== kolizja z plecami → otwór; potem sprzęt za plecami ==');
   await o.page.waitForTimeout(600);
   const uw = await o.page.evaluate(() => [...document.querySelectorAll('section')].find((s) => /^Uwagi/.test(s.querySelector('h2')?.textContent || ''))?.innerText || '');
   ok('otwór poza płytą — błąd', /Otwór 2 \(100 × 100 mm\) w „Plecy HDF” wychodzi poza płytę 598 × 2098 mm/.test(uw), uw.slice(0, 400));
+  await o.btn('Makieta szczegółowa').click();
+  await o.btn('Wycięcia i kolizje').click();
+  const wspolna=o.page.locator('[data-el="makieta-karta"] [data-el="wyciecia-otwory"]');
+  ok('Makieta szczegółowa widzi ten sam otwór z planu i ręczny z Technicznego',await wspolna.locator('[data-el="otwor-wiersz"]').count()===2 && /Dodany z planu pomieszczenia/.test(await wspolna.innerText()));
+  await wspolna.getByRole('button',{name:'+ Otwór w dowolnym miejscu',exact:true}).click();
+  await o.page.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.otwory?.length===3);
+  ok('otwór dodany w Makiecie szczegółowej zapisuje się na tej samej liście',await wspolna.locator('[data-el="otwor-wiersz"]').count()===3);
   ok('bez błędów JS', !o.errors.length, o.errors.join(' / '));
   await o.ctx.close();
 }

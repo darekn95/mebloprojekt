@@ -20,6 +20,7 @@ try {
  const soffits=d.locator('[data-el="plan-2d-element"] polygon[fill="#a8a29e"]');
  await p.goto(process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html'));
  await btn('Plan pomieszczenia').click();
+ await d.getByText('Dokładne współrzędne X/Y',{exact:true}).click();
  for(const [x,y] of [[0,0],[4000,0],[4000,3600],[0,3600]]){await l('Nowy X (mm)').fill(''+x);await l('Nowy Y (mm)').fill(''+y);await btn('Dodaj narożnik XY').click()}
  await btn('Zamknij obrys').click();
  const mount=async(i,id,offset,from)=>{await pick(i);await l('Ciąg z bieżącego pomieszczenia').selectOption(id);
@@ -32,6 +33,7 @@ try {
  await btn('Dodaj pas sufitu').click();
  await l('Nawrót w lewo (mm)').fill('1000');await l('Nawrót w prawo (mm)').fill('1000');
  await btn('Dodaj pas do planu').click();
+ await btn('▦ Całe pomieszczenie · rzut 2D').click();
  check('3 odcinki są na rzucie',await soffits.count()===3);
  
  const w=await warns(), coll=n=>w.some(s=>s.includes(n)&&s.includes('nie zmieści się pod obniżeniem'));
@@ -63,14 +65,16 @@ try {
  await btn('Edytuj obniżenie').click();
  await l('Sufit w tym miejscu — od podłogi (mm)').fill('2250');
  await btn('Zaktualizuj obniżenie').click();
+ await btn('▦ Całe pomieszczenie · rzut 2D').click();
  check('osobne obniżenie da się edytować bez duplikatu',await soffits.count()===4&&(await warns()).some(t=>t.includes('W części wspólnej obowiązuje niższy sufit: 2250 mm')));
- await btn('Usuń element').click();
+ await pick(1);await btn('Usuń element').click();
  await add(2,450,'left',5000);
  check('pas głęboki na 5000 mm w pokoju 3600 blokuje zapis',!(await btn('Zapisz plan').isEnabled())&&(await warns()).some(t=>t.includes('wychodzi poza obrys pokoju')));
  check('błędny pas nie daje fałszywej kolizji poza strefą',!(await warns()).some(t=>t.includes('Poza pasem')&&t.includes('nie zmieści się')));
  await btn('Usuń element').click();
  await pick(3);
  await btn('Usuń cały pas').click();
+ await btn('▦ Całe pomieszczenie · rzut 2D').click();
  check('usunięcie z bocznej ściany usuwa cały pas',await soffits.count()===0);
  await btn('Zamknij bez zapisu').click();
  check('zamknięcie bez zapisu nie usuwa zapisanego pasa', (await st()).rooms[0].plan.fixtures.length===3);
@@ -82,7 +86,7 @@ try {
  const b2=n=>p2.getByRole('button',{name:n,exact:true});
  const d2=p2.getByRole('dialog',{name:'Plan pomieszczenia'});
  const l2=n=>d2.getByLabel(n,{exact:!['Rodzaj elementu','Pozycja elementu od'].includes(n)});
- const points=async(coords)=>{for(const [x,y] of coords){await l2('Nowy X (mm)').fill(''+x);await l2('Nowy Y (mm)').fill(''+y);await b2('Dodaj narożnik XY').click()}await b2('Zamknij obrys').click()};
+ const points=async(coords)=>{await d2.getByText('Dokładne współrzędne X/Y',{exact:true}).click();for(const [x,y] of coords){await l2('Nowy X (mm)').fill(''+x);await l2('Nowy Y (mm)').fill(''+y);await b2('Dodaj narożnik XY').click()}await b2('Zamknij obrys').click()};
  await b2('Plan pomieszczenia').click();
  await points([[0,0],[0,3600],[4000,3600],[4000,0]]);
  await l2('Wybrana ściana').selectOption({index:0});

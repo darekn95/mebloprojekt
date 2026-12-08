@@ -663,19 +663,25 @@ const wiszacaDolna = (cab) => !!(cab && (cab.biurkoWiszace || cab.wiszacaRtv));
 /* Sufit sciany (uzytkownik 2026-11-15: „brak opcji przesunięcia szafki do samego sufitu”, „ręcznie nie da się złapać, żeby blenda
    była do sufitu”) — wysokosc pomieszczenia `run.ceiling` ciagu dolnego i gornego tej samej sciany: pole „wys.” nad rysunkiem makiety
    zapisuje ja w ciagu dolnym, karta techniczna — w otwartym ciagu; najwyzsza podana, inaczej null */
-const sufitSciany = (project, run) => {
+const sufitBazowyPokoju = (room) => {
+  const h=Number(room?.ceilingBase);
+  return Number.isFinite(h)&&h>=100&&h<=50000?Math.round(h):null;
+};
+const sufitWpisanySciany = (project, run) => {
   if (!run) return null;
   const sc = run.tier === "gorny" && run.wall ? run.wall : run.id;
-  const m = Math.max(0, ...((project && project.runs) || []).filter((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc)).map((r) => Number(r.ceiling) || 0));
+  const m = Math.max(0, ...((project && project.runs) || []).filter((r) => !r.ceilingInherited && (r.id === sc || (r.tier === "gorny" && r.wall === sc))).map((r) => Number(r.ceiling) || 0));
   return m > 0 ? Math.round(m) : null;
 };
+const sufitSciany = (project, run) => run ? sufitWpisanySciany(project,run)
+  ?? sufitBazowyPokoju(roomsOf(project).find(r=>r.id===roomOfRun(project,run))) : null;
 /* Zmiana sufitu dotyczy jednej fizycznej ściany, niezależnie od otwartego poziomu. */
 const ustawSufitSciany = (runs, id, v) => {
   const run = runs.find((r) => r.id === id);
   if (!run) return runs;
   const sc = run.tier === "gorny" && run.wall ? run.wall : run.id;
   const ceiling = Number(v) > 0 ? Math.round(Number(v)) : null;
-  return runs.map((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc) ? { ...r, ceiling } : r);
+  return runs.map((r) => r.id === sc || (r.tier === "gorny" && r.wall === sc) ? { ...r, ceiling, ...(r.ceilingInherited?{ceilingInherited:false}:{}) } : r);
 };
 /* Najwyzszy punkt zabudowy na scianie (kontrola „ściana niższa niż szafki” w makiecie i „wyrównaj do szafek”): szafki ciagu
    dolnego z nozkami / cokolem, blat roboczy na nich (audyt GPT N222: 720 + 100 nozki + 38 blat = 858, a sciana 840 przechodzila
@@ -3066,6 +3072,7 @@ const migrateRun = (r) => ({
   clearance: r.clearance != null && r.clearance !== "" && Number.isFinite(Number(r.clearance)) && Number(r.clearance) >= 0
     ? Math.round(Number(r.clearance)) : 500,
   ceiling: Number(r.ceiling) > 0 ? Math.round(Number(r.ceiling)) : null,
+  ...(r.ceilingInherited===true?{ceilingInherited:true}:{}),
   /* Odsuniecie ciagu w obrebie sciany: dolne szafki moga zaczynac sie w innym
      miejscu niz gorne. Liczone od tej krawedzi, ktora wskazuje `offsetFrom`. */
   offset: Math.max(0, Math.round(Number(r.offset) || 0)),
@@ -3337,8 +3344,8 @@ const loadProject = (d) => {
   const rooms = [];
   (Array.isArray(d.rooms) ? d.rooms : []).forEach((r) => {
     if (!r || r.id == null || rooms.some((x) => x.id === String(r.id))) return;
-    const plan = mpPlanNormalize(r.plan);
-    rooms.push({ id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}) });
+    const plan = mpPlanNormalize(r.plan), ceilingBase=sufitBazowyPokoju(r);
+    rooms.push({ ...(ceilingBase!==null?{ceilingBase}:{}), id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}) });
   });
   if (!rooms.length) rooms.push({ ...ROOM_FIRST });
   const jest = (id) => rooms.some((r) => r.id === id);
@@ -3755,8 +3762,9 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     ...(r.wall ? { wall: mapC.get(r.wall) || r.wall } : {}), ...(r.corner && r.corner.of ? { corner: { ...r.corner, of: mapC.get(r.corner.of) || r.corner.of } } : {}) }));
   // Powiazania planu sa w obrebie pokoju; dolaczenie zmienia identyfikatory ciagow.
   rooms.slice(roomsOf(cur).length).forEach((r) => {
-    if (r.plan) r.plan = { ...r.plan, mounts: r.plan.mounts.flatMap((m) =>
-      mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []) };
+    if (r.plan) r.plan = { ...r.plan,
+      points:r.plan.points.map(({sourceRunId,...q})=>mapC.has(sourceRunId)?{...q,sourceRunId:mapC.get(sourceRunId)}:q),
+      mounts: r.plan.mounts.flatMap((m) => mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []) };
   });
   // wlasne plyty z pliku: ta sama — laczy sie z ta w projekcie; inna pod tym samym identyfikatorem — nowy identyfikator i nazwa
   const plyty = (cur.plyty || []).slice(), kCur = cur.korner || {}, kImp = imp.korner || {};
@@ -12301,6 +12309,17 @@ function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeB
 
 /* Elewacja — od przodu (zamknieta i otwarta) oraz od tylu. Wszystkie trzy to ten
    sam rzut, wiec dzieli je tylko to, co rysujemy w srodku obrysu. */
+function KreskaSufitu({ x1,x2,y,h,etykieta=true }) {
+  const d=x2-x1;
+  if(!(d>0))return null;
+  const n=2*Math.max(1,Math.min(18,Math.floor(d/170))), skos=Math.min(35,d/(n*3)), dy=32;
+  return <g data-el="rysunek-sufit" data-wysokosc={h} pointerEvents="none">
+    <title>{`Sufit: ${h} mm nad podłogą`}</title>
+    <line x1={x1} x2={x2} y1={y} y2={y} stroke="#475569" strokeWidth="7" />
+    {Array.from({length:n},(_,i)=>{const x=x1+(i+.5)*d/n;return <line key={i} x1={x-skos/2} x2={x+skos/2} y1={y} y2={y-dy} stroke="#475569" strokeWidth="4"/>;})}
+    {etykieta&&d>=1000&&<text x={x2-15} y={y-42} textAnchor="end" fill="#334155" fontSize="55">{`sufit ${h} mm`}</text>}
+  </g>;
+}
 function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, showLabels, activeCab, onPick, zazn, maxH, nakladka, skala, sciana, wymOpcje }) {
   // makieta: ktore wymiary rysowac (lista „Wymiary”); bez listy — wszystkie, jak w trybie technicznym
   const wymK = (k) => !wymOpcje || wymOpcje[k] !== false;
@@ -12380,6 +12399,12 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
       )}
       <PrzejscieDefs />
       <line x1={-20} y1={fy(0)} x2={total + 20} y2={fy(0)} stroke={LINE} strokeWidth="2" />
+      {scianaMm>0&&L.walls.map(w=>{
+        const h=Math.max(0,...groups.filter(g=>L.info.get(g.run.id).wall===w.wall).map(g=>sufitSciany(project,g.run)||0));
+        if(!h)return null; // tryb auto określa kadr, a nie rzeczywistą wysokość sufitu
+        const d=L.walls.length===1?total:w.len,x=mx(w.ex,d);
+        return <KreskaSufitu key={w.wall} x1={x} x2={x+d} y={fy(h)} h={h} etykieta={!L.corners}/>;
+      })}
 
       {groups.map((g, gi) => {
         const rp = rpOf ? rpOf(g.run) : null;
@@ -13185,6 +13210,7 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
 }
 
 function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, showWall = true, showBlat = true, onPick, zazn, maxH, nakladka, skala, glebWym = false, wycZazn = null, blatKryje = false }) {
+  const scianaGrRzut = SCIANA_GR * 0.8; // tylko pas na rzucie, bez przesuwania lica ściany
   const full = projectLayout(project);
   const groups = assemblyParts(project, runs, full).slice().sort((a, b) => a.mount - b.mount);
   const wzor = wzorcowaSzafka(groups);
@@ -13420,9 +13446,9 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
   // kadr obejmuje takze te ramiona i kawalek ich sciany
   const b = { ...L.box };
   cudzeRamiona.forEach((c) => {
-    const u0 = c.rogNaPoczatku ? -SCIANA_GR : c.a.u0;
-    const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + SCIANA_GR;
-    [[u0, -SCIANA_GR], [u1, -SCIANA_GR], [u0, c.fo.depth], [u1, c.fo.depth]].forEach(([u, v]) => {
+    const u0 = c.rogNaPoczatku ? -scianaGrRzut : c.a.u0;
+    const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + scianaGrRzut;
+    [[u0, -scianaGrRzut], [u1, -scianaGrRzut], [u0, c.fo.depth], [u1, c.fo.depth]].forEach(([u, v]) => {
       const q = c.doL(u, v);
       b.x0 = Math.min(b.x0, q.x); b.x1 = Math.max(b.x1, q.x);
       b.y0 = Math.min(b.y0, q.y); b.y1 = Math.max(b.y1, q.y);
@@ -13430,7 +13456,7 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
   });
   // margines obejmuje tez grubosc sciany; nazwy scian stoja na niej
   // makieta z wymiarami glebokosci (`glebWym`): przy ciagu dwie kolumny wymiarow z napisami w duzym rozmiarze
-  const pad = (showDims ? 190 : glebWym ? 680 : 40) + SCIANA_GR;
+  const pad = (showDims ? 190 : glebWym ? 680 : 40) + scianaGrRzut;
   // makieta: miejsce na „↑ górne / ↓ wolne” za koncem blatu, gdy nad nim wisza szafki gorne
   const padR = pad + (onPick && (project.runs || []).some((r) => r.tier === "gorny" && project.items.some((x) => x.runId === r.id)) ? 230 : 0);
   const vb = [b.x0 - pad, b.y0 - pad,
@@ -13462,10 +13488,10 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
               const cudze = cudzeRamiona.filter((c) => c.n === n);
               const rogS = zs.rogS || cudze.some((c) => !c.rogNaPoczatku);
               const rogE = zs.rogE || cudze.some((c) => c.rogNaPoczatku);
-              const b0 = rogS ? -SCIANA_GR : u0, b1 = rogE ? n.len + SCIANA_GR : u1;
+              const b0 = rogS ? -scianaGrRzut : u0, b1 = rogE ? n.len + scianaGrRzut : u1;
               return (
               <g data-el="sciana">
-                <rect x={b0} y={-SCIANA_GR} width={b1 - b0} height={SCIANA_GR}
+                <rect x={b0} y={-scianaGrRzut} width={b1 - b0} height={scianaGrRzut}
                   fill="url(#sciana-kreski)" />
                 <line x1={u0} y1={0} x2={u1} y2={0} stroke={INK} strokeWidth="3" />
                 {(() => {
@@ -13479,9 +13505,9 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
                   );
                   const gorneOpis = (q) => `${q.run.name === g.run.name ? "ciąg górny" : q.run.name}` + (q.mount > 0 ? ` — ${fmt(q.mount)} nad podłogą` : "");
                   // makieta: napisy sa wieksze (najmniejszy napis na ekranie), wiec jedna linia zamiast dwoch
-                  if (nakladka) return napis([g.run.name, ...gorne.map(gorneOpis)].join(" · "), -SCIANA_GR / 2 + 8, "d");
+                  if (nakladka) return napis([g.run.name, ...gorne.map(gorneOpis)].join(" · "), -scianaGrRzut / 2 + 8, "d");
                   return [
-                    napis(g.run.name, gorne.length ? -62 : -SCIANA_GR / 2 + 8, "d"),
+                    napis(g.run.name, gorne.length ? -62 : -scianaGrRzut / 2 + 8, "d"),
                     ...gorne.map((q, i) => napis(
                       `${q.run.name === g.run.name ? "ciąg górny" : q.run.name}`
                         + (q.mount > 0 ? ` — ${fmt(q.mount)} nad podłogą` : ""), -30 + i * 28, "g" + i)),
@@ -13533,16 +13559,16 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
       <ScianaDefs />
       {groups.map((g, gi) => (blatKryje && lowest.get(L.info.get(g.run.id).wall) !== g.run.id ? null : rysujGrupe(g, gi)))}
       {cudzeRamiona.map((c, i) => {
-        const u0 = c.rogNaPoczatku ? -SCIANA_GR : c.a.u0;
-        const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + SCIANA_GR;
+        const u0 = c.rogNaPoczatku ? -scianaGrRzut : c.a.u0;
+        const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + scianaGrRzut;
         const l0 = c.rogNaPoczatku ? 0 : c.a.u0, l1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len;
         return (
           <g key={"cudze" + i} transform={c.m}>
             {showWall && (
               <g data-el="sciana">
-                <rect x={u0} y={-SCIANA_GR} width={u1 - u0} height={SCIANA_GR} fill="url(#sciana-kreski)" />
+                <rect x={u0} y={-scianaGrRzut} width={u1 - u0} height={scianaGrRzut} fill="url(#sciana-kreski)" />
                 <line x1={l0} y1={0} x2={l1} y2={0} stroke={INK} strokeWidth="3" />
-                <text x={(l0 + l1) / 2} y={-SCIANA_GR / 2 + 8} textAnchor="middle" fontSize="24"
+                <text x={(l0 + l1) / 2} y={-scianaGrRzut / 2 + 8} textAnchor="middle" fontSize="24"
                   fill={INK} stroke="#fafaf9" strokeWidth="6" paintOrder="stroke"
                   fontFamily="ui-monospace, monospace">{c.fo.run.name}</text>
               </g>
@@ -26919,6 +26945,49 @@ const maskownicaWiersze = (project, idx, cab, sp, wiersz, Btn, zmienProjekt, klu
       ? { ...x, cab: { ...x.cab, sprzetCiagu: { ...x.cab.sprzetCiagu, gl: sp.gl, glWyb: true } } } : x)) }))}>tak samo w całym ciągu ({sp.gl === "front" ? "do lica frontów" : "do lica korpusu"})</Btn>], "mak-maskownica-tak-samo-w"));
   return out;
 };
+function OtworyPlytPanel({cab,geo,zapisz}) {
+  /* Otwor w dowolnym miejscu (`cab.otwory`) — ta sama lista co otwory dodane z planu pomieszczenia („Dodaj otwór w plecach”) */
+  const otw = otworyKorpusu(cab), ile = new Map(), razem = new Map();
+  (geo.panels || []).forEach((q) => razem.set(q.name, (razem.get(q.name) || 0) + 1));
+  const elementy = (geo.panels || []).map((q) => { const nr = (ile.get(q.name) || 0) + 1; ile.set(q.name, nr);
+    return { key: `${q.name}#${nr}`, el: q.name, nr, label: `${q.name}${(razem.get(q.name) || 0) > 1 ? " " + nr : ""}${q.note && /poziom|kolumna/.test(q.note) ? ` (${q.note.replace(/ — przybijane$/, "")})` : ""} · ${fmt(q.a)} × ${fmt(q.b)}` }; });
+  const upd = (k, patch) => zapisz(otw.map((o, i) => (i === k ? { ...o, ...patch } : o)));
+  const pierwszy = elementy.find((e) => /^Plecy/.test(e.el)) || elementy[0];
+  return (
+    <div className="space-y-2 border-t border-stone-200 pt-3" data-el="wyciecia-otwory">
+      <p className="text-xs font-semibold text-stone-700">Otwór w dowolnym miejscu</p>
+      <p className="text-xs text-stone-500">Np. na gniazdko w plecach. Wycinasz przy montażu — formatka i CSV Kornera zostają pełne, otwór idzie do notatki montażowej szafki (zestawienie PDF).</p>
+      {otw.map((o, k) => {
+        const el = elementy.find((e) => e.el === o.el && e.nr === o.nr);
+        return (
+          <div key={o.id} className="space-y-2 rounded border border-stone-200 p-2" data-el="otwor-wiersz">
+            <Field label="Element">
+              <select className="w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm" data-el="otwor-element" value={el ? el.key : ""}
+                onChange={(e) => { const w = elementy.find((x) => x.key === e.target.value); if (w) upd(k, { el: w.el, nr: w.nr }); }}>
+                {!el && <option value="">{o.el} — nie ma w szafce</option>}
+                {elementy.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
+              </select>
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Szerokość otworu"><Num value={o.w} onChange={(v) => upd(k, { w: v })} /></Field>
+              <Field label="Wysokość otworu"><Num value={o.h} onChange={(v) => upd(k, { h: v })} /></Field>
+              <Field label="Od lewej krawędzi elementu"><Num value={o.x} onChange={(v) => upd(k, { x: v })} /></Field>
+              <Field label="Od dolnej krawędzi elementu"><Num value={o.y} onChange={(v) => upd(k, { y: v })} /></Field>
+            </div>
+            <Field label="Opis (np. gniazdko)">
+              <input className="w-full rounded border border-stone-300 px-2 py-1 text-sm" maxLength={80} value={o.opis} onChange={(e) => upd(k, { opis: e.target.value })} />
+            </Field>
+            {o.zrodlo === "gniazdko" && <p className="text-xs text-stone-500">Dodany z planu pomieszczenia (gniazdko za szafką).</p>}
+            <MiniBtn onClick={() => zapisz(otw.filter((_, i) => i !== k))}>Usuń otwór</MiniBtn>
+          </div>
+        );
+      })}
+      {pierwszy && <MiniBtn onClick={() => zapisz([...otw, { id: `otw-${Date.now().toString(36)}`, el: pierwszy.el, nr: pierwszy.nr, x: 0, y: 0, w: 100, h: 100, zrodlo: "recznie", opis: "" }])}>
+        + Otwór w dowolnym miejscu</MiniBtn>}
+    </div>
+  );
+}
+
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke }) {
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
@@ -27422,6 +27491,21 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     ...(wysHint ? [hint("wys-hint", wysHint)] : []),
     <Pole key="pD" k="D" l="Głębokość" />,
     ...pelnaKarta,
+    ...(run&&ciag?.setRun?[<details key={`rodzaj-${run.wall||run.id}`} className="border-b border-stone-100 py-1 text-xs" data-el="mak-rodzaj-opcje">
+      <summary className="cursor-pointer rounded py-1 font-medium text-stone-700">Rodzaj zabudowy całego ciągu</summary>
+      {(()=>{
+        const nadrzedny=run.tier==="gorny"?(project.runs||[]).find(r=>r.id===run.wall):null, docelowy=nadrzedny||run;
+        const biezacy=rodzajCiagu(project,docelowy);
+        return <>
+          <p className="py-1 text-stone-500">Dotyczy całego ciągu „{docelowy.name||"Ciąg"}”. Wybór może włączyć albo wyłączyć wspólny blat.</p>
+          <div className="flex flex-wrap gap-1" role="group" aria-label="Rodzaj zabudowy" data-el="mak-rodzaj">
+            {MAK_RODZAJE.map(([v,l])=><button key={v} type="button" data-v={v} aria-pressed={biezacy===v}
+              onClick={()=>{if(biezacy!==v)ciag.setRun(docelowy.id,{zabudowa:v,worktop:v==="kuchnia"&&!(docelowy.mountY>0)});}}
+              className={`rounded border border-stone-300 px-2 py-1 ${biezacy===v?"bg-teal-700 font-semibold text-white":"bg-white text-stone-600 hover:bg-stone-100"}`}>{l}</button>)}
+          </div>
+        </>;
+      })()}
+    </details>]:[]),
     // bez wiersza „Ciąg” (uzytkownik 2026-11-09: „widać to na górze rysunku” — przycisk „Ciąg ▾”)
     /* szafka w ciagu -> wolnostojaca (uzytkownik 2026-11-10: „brak w opcji szafki, żeby wyłączyć ją z ciągu”): zostaje
        w pomieszczeniu ciagu, bez `runId`; ciag (i jego blat) liczy sie juz bez niej */
@@ -27919,7 +28003,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           <Btn key={st} el="mak-ciag-blenda-sc" v={st} on={!!ma(st)} onClick={() => przelacz(st)}>{l}{ma(st) ? ` (${fmt(Math.round(ma(st).it.cab.W))})` : ""}</Btn>), "mak-ciag-blenda-sc-w");
       })(),
       zCiagu,
-      <p key="ch" className="pt-1 text-[11px] text-stone-500" data-el="mak-ciag-info">Rodzaj zabudowy i długość ściany — nad rysunkiem. Cokół i nóżki ciągu — zakładka „Cokół i nóżki”.{tryb === "szczegolowa" ? " Narożnik, podział blatu i cokołu, wieszanie — przycisk „Wszystkie opcje” poniżej." : " Narożnik, podział blatu i cokołu, wieszanie — w trybie Technicznym."}</p>,
+      <p key="ch" className="pt-1 text-[11px] text-stone-500" data-el="mak-ciag-info">Długość ściany — nad rysunkiem. Rodzaj całego ciągu — w zakładce „Szafka”. Cokół i nóżki ciągu — zakładka „Cokół i nóżki”.{tryb === "szczegolowa" ? " Narożnik, podział blatu i cokołu, wieszanie — przycisk „Wszystkie opcje” poniżej." : " Narożnik, podział blatu i cokołu, wieszanie — w trybie Technicznym."}</p>,
     ];
   }
   else if (zakladka === "cokol" && wisi) tresc = [<p key="wisi" className="text-xs text-stone-500">Ciąg „{run.name || "ciąg"}” wisi na ścianie — cokół i nóżki go nie dotyczą.</p>];
@@ -28093,6 +28177,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
             className="w-16 rounded border border-stone-300 px-1 py-0.5 text-right font-mono text-xs" />)}</span></label>] : [])];
     };
     tresc = [...wyc("cutout", "Wycięcie tylnego narożnika z lewej (rura, pion)"), ...wyc("cutoutR", "Wycięcie tylnego narożnika z prawej"),
+      ...(tryb==="szczegolowa"?[<OtworyPlytPanel key={`otwory-${idx}`} cab={cab} geo={geoKarty} zapisz={arr=>zmien(idx,c=>{c.otwory=arr;})} />]:[]),
       <MakPlanKolizji key={`kol-${idx}`} cab={cab} zapisz={(arr) => zmien(idx, (c) => { c.obstacles = arr; c.obstacle = { ...(c.obstacle || {}), on: false }; })} />];
   }
   return (
@@ -29358,6 +29443,24 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      zabudowy zmienialy sciane A, gdy na rysunku byla B (audyt GPT N221). Paleta „Dodaj” zostaje przy ciagu zaznaczonej szafki. */
   const runWybrany = ["aktywny", "szafka", "wszystkie"].includes(ciagId) ? null : runs.find((r) => r.id === ciagSc) || null;
   const runPokaz = runWybrany || aktR;
+  const kluczScianyMak=r=>r.tier==="gorny"&&r.wall?r.wall:r.id;
+  const scianyMak=[...new Set(runs.map(kluczScianyMak))].flatMap(id=>{
+    const sc=runs.find(r=>r.id===id)||(project.runs||[]).find(r=>r.id===id)||runs.find(r=>kluczScianyMak(r)===id);
+    const ids=runs.filter(r=>kluczScianyMak(r)===id).map(r=>r.id);
+    const dost=itemsInRoom(project,pokoj).filter(({it})=>ids.includes(it.runId));
+    const sz=dost.find(({it})=>it.runId===id)||dost[0];
+    return sc&&sz?[{id,name:sc.name||"Ściana",i:sz.i}]:[];
+  });
+  const scianaMakIndex=scianyMak.findIndex(r=>r.id===(runPokaz?kluczScianyMak(runPokaz):null));
+  const przejdzNaSciane=r=>{if(r){setCiagId(r.id);if(!zaznM||!aktR||kluczScianyMak(aktR)!==r.id)wybierz(r.i);}};
+  const nawigacjaScian=tryb==="szczegolowa"&&scianyMak.length>1&&<span className="inline-flex items-center gap-1" role="group" aria-label="Przełączanie ścian">
+    {panelZw&&<span className="mr-0.5 text-[11px] text-stone-500">Ściana</span>}
+    {[-1,1].map((delta,j)=>{
+      const r=scianyMak[scianaMakIndex<0?(j?0:-1):scianaMakIndex+delta], label=j?"Następna ściana":"Poprzednia ściana";
+      return <button key={delta} type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-30"
+        disabled={!r} aria-label={label} title={r?label+": "+r.name:label} onClick={()=>przejdzNaSciane(r)}>{j?"→":"←"}</button>;
+    })}
+  </span>;
   const rodzajPokaz = runWybrany ? rodzajCiagu(project, runWybrany) : rodzaj;
   /* „Ciąg” (uzytkownik 2026-11-11: „jeśli jesteśmy w szafce w ciągu, powinny być opcje ciągu”) — kafelek tylko przy
      zaznaczonej szafce z ciagu, zaraz za „Szafka” */
@@ -29380,6 +29483,19 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const wymiaryRys = tryb === "szczegolowa" && MAK_WYM.some(([k]) => wym[k] !== false);
   // ciag gorny / dolny — ktore pietra rysowac
   const rysowane = wybrane.filter((r) => (r.tier === "gorny" ? przel.gorny : przel.dolny));
+  // Przewijamy wyłącznie szafki z zakresu rysunku; w trybie pojedynczym
+  // strzałki pozwalają obejrzeć po kolei szafki z bieżącego pomieszczenia.
+  const szafkiMak=samaSzafka?itemsInRoom(project,pokoj):
+    [...rysowane.flatMap(r=>runItems(project,r.id)),...(pokazWolne?wolne:[])];
+  const szafkaMakIndex=zaznM?szafkiMak.findIndex(q=>q.i===project.active):-1;
+  const nawigacjaSzafek=tryb==="szczegolowa"&&szafkiMak.length>1&&<span className="inline-flex items-center gap-1" role="group" aria-label="Przełączanie szafek">
+    {panelZw&&<span className="mr-0.5 text-[11px] text-stone-500">Szafka</span>}
+    {[-1,1].map((delta,j)=>{
+      const q=szafkiMak[szafkaMakIndex<0?(j?0:-1):szafkaMakIndex+delta], label=j?"Następna szafka":"Poprzednia szafka";
+      return <button key={delta} type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-30"
+        disabled={!q} aria-label={label} title={q?label+": "+(q.it.cab.name||("Szafka "+(q.i+1))):label} onClick={()=>{if(q)wybierz(q.i);}}>{j?"→":"←"}</button>;
+    })}
+  </span>;
   // 45° to stały widok zabudowy; przy jednej szafce pokaż faktyczne 3D bez kasowania preferencji.
   const maWidok45 = !samaSzafka && rysowane.length > 0;
   const widokAktywny = widokM === "iso" && !maWidok45 ? "3d" : widokM;
@@ -29615,6 +29731,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 {" · "}{zaznM && aktIt ? `szafka „${aktIt.cab.name || "szafka"}”` : "bez zaznaczenia"}
 </span>
             </button>
+            {nawigacjaScian}{nawigacjaSzafek}
             {widokiZw && zwinWidoki}
             {widokiZw && zoomUI}
           </div>
@@ -29635,10 +29752,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               ...runs.filter((r) => r.tier !== "gorny").map((r) => { const g = runs.find((x) => x.tier === "gorny" && x.wall === r.id), nG = g ? runItems(project, g.id).length : 0;
                 return { v: r.id, l: r.name || "Ciąg", opis: `${runItems(project, r.id).length} szafek` + (nG ? ` + ${nG} ${plural(nG, "górna", "górne", "górnych")}` : "") }; })]}
             onWybierz={(v) => { if (v === "szafka" && !zaznM) setZaznM(true); setCiagId(v); }} />
+          {nawigacjaScian}
           <Rozwijana el="mak-szafka" etykieta="Szafka" wartosc={zaznM ? project.active : -1}
             opcje={[{ v: -1, l: "Żadna", opis: "zakładki pokażą, co można dodać" }, ...itemsInRoom(project, pokoj).map(({ it, i }) => ({ v: i, l: it.cab.name || `Szafka ${i + 1}`,
               opis: `${fmt(it.cab.W)} × ${fmt(it.cab.H)} · ${it.runId ? ((project.runs || []).find((r) => r.id === it.runId) || {}).name || "ciąg" : "wolnostojąca"}` }))]}
             onWybierz={(v) => (v === -1 ? setZaznM(false) : wybierz(v))} />
+          {nawigacjaSzafek}
         </div>
         {(() => {
           /* Naglowek jak w makiecie „Dodaj”: nazwa ciagu i jego dlugosc, sciana (− / +) i ile wolnego (`run.wallW`). */
@@ -29675,14 +29794,6 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-el="mak-naglowek">
               <h2 className="text-[15px] font-semibold text-stone-900">{rodzajPokaz === "szafa" ? "Zabudowa" : "Ciąg"} „{runN.name || "ciąg"}”</h2>
               <span className="text-stone-500">{rodzajPokaz === "wolnostojaca" ? "szerokość" : "ciąg"} {fmt(szafkiDl)} mm{dlug > szafkiDl ? ` + ${fmt(dlug - szafkiDl)} narożnik = ${fmt(dlug)} mm` : ""}</span>
-              {/* rodzaj zabudowy na ciag (uzytkownik 2026-11-09): szafa — bez blatu, kuchnia — z blatem (stojacy ciag) */}
-              <span className="flex overflow-hidden rounded-full border border-stone-300" role="group" aria-label="Rodzaj zabudowy" data-el="mak-rodzaj">
-                {MAK_RODZAJE.map(([v, l]) => (
-                  <button key={v} data-v={v} aria-pressed={rodzajPokaz === v}
-                    onClick={() => { if (rodzajPokaz !== v) ciag.setRun(runN.id, { zabudowa: v, worktop: v === "kuchnia" && !(runN.mountY > 0) }); }}
-                    className={`px-2 py-0.5 text-[11px] ${rodzajPokaz === v ? "bg-teal-700 font-semibold text-white" : "bg-white text-stone-600 hover:bg-stone-100"}`}>{l}</button>
-                ))}
-              </span>
               {rodzajPokaz !== "wolnostojaca" && <span className="flex items-center gap-1.5">
                 <span className="text-stone-500">ściana</span>
                 <button data-el="mak-sciana-minus" className={krok} onClick={() => ustaw(Math.max(dlug, (scW || dlug) - 100))}>−</button>
@@ -29694,7 +29805,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 <span>mm</span>
                 {/* wysokosc sciany (pomieszczenia) — `run.ceiling`; puste = rysunek 300 mm nad szafkami */}
                 <span className="ml-2 text-stone-500">wys.</span>
-                <input type="number" step="50" key={`sh-${sufitSciany(project, runN)}`} defaultValue={sufitSciany(project, runN) ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany (pomieszczenia). Puste — rysunek kończy się 300 mm nad szafkami."
+                <input type="number" step="50" key={`sh-${sufitSciany(project, runN)}`} defaultValue={sufitSciany(project, runN) ?? ""} placeholder="—" data-el="mak-sciana-wys" title="Wysokość ściany. Pusta przejmuje sufit bazowy pomieszczenia; bez bazy rysunek kończy się 300 mm nad szafkami."
                   onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
                   onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if ((v || null) !== sufitSciany(project, runN)) ciag.setRun(runN.id, { ceiling: v > 0 ? v : null }); }}
                   className="w-20 rounded border border-stone-300 bg-stone-50 px-1.5 py-0.5 text-right font-mono text-xs" />
@@ -29702,7 +29813,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 {/* kontrola wysokosci (uzytkownik 2026-11-11): sciana nizsza niz szafki — ostrzezenie i „wyrównaj do szafek” */}
                 {(() => {
                   const { szczyt, zBlatem } = szczytSciany(project, runN);
-                  return runN.ceiling > 0 && runN.ceiling < szczyt ? <span className="flex items-center gap-1.5 font-medium text-amber-700" data-el="mak-sciana-niska">
+                  return (sufitSciany(project,runN)??Infinity) < szczyt ? <span className="flex items-center gap-1.5 font-medium text-amber-700" data-el="mak-sciana-niska">
                     ściana niższa niż szafki{zBlatem ? " z blatem" : ""} ({fmt(szczyt)} mm)
                     <button data-el="mak-sciana-wyrownaj" onClick={() => ciag.setRun(runN.id, { ceiling: szczyt })}
                       className="rounded border border-amber-500 bg-white px-2 py-0.5 text-[11px] text-amber-800 hover:bg-amber-50">wyrównaj do szafek</button></span> : null;
@@ -30211,7 +30322,7 @@ const mpPlanNormalize = (d) => {
   for (const q of d.points.slice(0,80)) {
     const x = mpPlanNum(q?.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT), y = mpPlanNum(q?.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
     if (typeof q?.id !== "string" || !q.id || q.id.length > 100 || seen.has(q.id) || x === null || y === null) continue;
-    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
+    seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(q.hInherited===true?{hInherited:true}:{}), ...(typeof q.sourceRunId==="string"&&q.sourceRunId.length<=100?{sourceRunId:q.sourceRunId}:{}), ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
   }
   p.closed = d.closed === true && p.points.length >= 3;
   const walls = new Set(mpPlanWalls(p).map(w=>w.id)), seenO = new Set();
@@ -30511,18 +30622,18 @@ const mpPlanUklad = (project, roomId, p) => {
         }),
       };
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, warstwy });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
       bryla(r.u0, r.u0 + r.len, Math.max(0, k.depth - r.depth), k.depth + tf, c.base || 0, (c.base || 0) + (Number(cab.H) || 0),
-        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0) });
+        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0), kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     if (k.run.tier !== "gorny" && k.run.worktop) {
       let t = null;
       try { t = runTop(project, k.run); } catch (e) { t = null; }
       if (t && t.total > 0 && t.depth > 0)
-        bryla(k.lead + (t.x0 || 0), k.lead + (t.x0 || 0) + t.total, 0, t.depth, t.y, t.y + (t.th || 0), { co: "blat", nazwa: "blat" });
+        bryla(k.lead + (t.x0 || 0), k.lead + (t.x0 || 0) + t.total, 0, t.depth, t.y, t.y + (t.th || 0), { co: "blat", nazwa: "blat", kolorKorpusu:t.mat?.worktop?.color || "#8d7b68" });
     }
     // rog lancucha: tam, gdzie program skreca ciag o 90° — na planie powinien byc narożnik
     if (k.corner && k.parent && wyn.kotwice.get(find(k.parent.id)) === K) {
@@ -30538,10 +30649,52 @@ const mpPlanUklad = (project, roomId, p) => {
    po „Zapisz plan” wysokosc sciany trafia do sufitu ciagow przy niej — gdy w programie sufit jest i jest inny, albo gdy wysokosc
    wpisano tutaj. Domyslne 2600 nowego planu nie nadpisuje „auto” w programie. Obnizenie sufitu na czesci sciany zostaje tylko
    na planie (w programie jeden sufit na sciane) — o roznicy mowia uwagi. */
+// Rozmiary z projektów sprzed planu: zachowaj fakty, nie twórz obrysu ani nie przyjmuj brakującej wysokości.
+const mpPlanWymiaryCiagow = (project, roomId) => runsInRoom(project, roomId)
+  .filter(r => r.tier !== "gorny" && runItems(project,r.id).length)
+  .map(r => ({ id:r.id, name:r.name || "Ciąg",
+    len:mpPlanNum(r.wallW,1,MP_PLAN_LIMIT), h:mpPlanNum(sufitSciany(project,r),100,MP_PLAN_LIMIT) }))
+  .filter(r => r.len !== null || r.h !== null);
+// Z geometrii ciągów znamy tylko jawnie połączone narożniki. Osobnych
+// ciągów nie układamy losowo obok siebie ani nie dorabiamy ściany zamykającej.
+const mpPlanLancuchyWymiarow = (project,roomId,wymiary) => {
+  const sciany=new Map(wymiary.filter(r=>r.len!==null).map(r=>[r.id,r]));
+  const przed=new Map(),po=new Map(),konflikty=new Set();
+  for(const r of runsInRoom(project,roomId)){
+    const c=r.corner;
+    if(!c||!sciany.has(r.id)||!sciany.has(c.of))continue;
+    const [a,b]=c.at==="start"?[r.id,c.of]:[c.of,r.id];
+    if(po.has(a)||przed.has(b)){konflikty.add(a);konflikty.add(b);continue;}
+    po.set(a,b);przed.set(b,a);
+  }
+  const zuzyte=new Set(),grupy=[];
+  for(const r of sciany.values()){
+    if(przed.has(r.id)||konflikty.has(r.id))continue;
+    const grupa=[];
+    for(let id=r.id;id&&!zuzyte.has(id)&&!konflikty.has(id);id=po.get(id)){
+      grupa.push(sciany.get(id));zuzyte.add(id);
+    }
+    if(grupa.length)grupy.push(grupa);
+  }
+  for(const r of sciany.values())if(!zuzyte.has(r.id))grupy.push([r]);
+  return grupy;
+};
+const mpPlanOdcinkiSufitu = (p, wall, sign) => {
+  const end=Math.round(wall.len), strefy=p.fixtures.filter(f=>f.wallId===wall.id&&f.kind==="soffit"
+    && f.z>0&&f.z<wall.h&&f.depth>0&&f.at>=0&&f.at+f.w<=end)
+    .map(f=>({...f,x:mpPlanLewo(wall,sign,f.at,f.w)}));
+  const granice=[...new Set([0,end,...strefy.flatMap(f=>[f.x,f.x+f.w])])].sort((a,b)=>a-b);
+  return granice.slice(0,-1).map((od,i)=>{
+    const doX=granice[i+1], strefyTu=strefy.filter(f=>f.x<doX&&od<f.x+f.w)
+      .sort((a,b)=>a.z-b.z||b.depth-a.depth);
+    return {od,doX,h:strefyTu[0]?.z??wall.h,depth:strefyTu[0]?.depth??null};
+  });
+};
 const mpPlanSufitZProgramu = (project, roomId, p, pominiete = new Set()) => {
   const uk = mpPlanUklad(project, roomId, p), wys = new Map();
   uk.ciagi.filter((c) => !c.gorny && c.wallId && !pominiete.has(c.wallId)).forEach((c) => {
-    const suf = sufitSciany(project, c.run);
+    const q=p.points.find(q=>q.id===c.wallId);
+    const suf = sufitWpisanySciany(project,c.run) ?? (q?.hInherited?sufitSciany(project,c.run):null);
     if (suf != null) wys.set(c.wallId, Math.max(wys.get(c.wallId) || 0, suf));
   });
   if (!wys.size || !p.points.some((q) => wys.has(q.id) && q.h !== wys.get(q.id))) return p;
@@ -30762,6 +30915,7 @@ const mpPlanDopasujCiag = (project, roomId, p, draft, runId) => {
   return best;
 };
 
+const MP_PLAN_PRIMARY = "rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-40";
 const MP_PLAN_BUTTON = "rounded border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-stone-50 disabled:opacity-40";
 const MP_PLAN_INPUT = "w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1 tabular-nums";
 function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
@@ -30772,9 +30926,13 @@ function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
 }
 function MpPlanEditor({ project, room, onClose, onSave }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
+  const [bazowy,setBazowy]=useState(()=>sufitBazowyPokoju(room));
+  const [bazowyTekst,setBazowyTekst]=useState(()=>String(sufitBazowyPokoju(room)??""));
+  const zBaza=useMemo(()=>({...project,rooms:roomsOf(project).map(r=>r.id===room.id?{...r,ceilingBase:bazowy}:r)}),[project,room.id,bazowy]);
   // start: plan z zapisu; stare przypiecie z `at` ≠ 0 (wersja przed polaczeniem wymiarow) -> odsuniecie ciagu od lewej
   const [start]=useState(()=>{
-    const p0=mpPlanNormalize(room.plan)||mpPlanEmpty(), d0={};
+    const stary=mpPlanNormalize(room.plan)||mpPlanEmpty(), d0={};
+    const p0=bazowy===null?stary:{...stary,points:stary.points.map(q=>q.hInherited?{...q,h:bazowy}:q)};
     p0.mounts.forEach(m=>{if(m.at){const r=(project.runs||[]).find(x=>x.id===m.runId);d0[m.runId]={offsetFrom:"left",offset:(r&&r.offsetFrom!=="right"?Math.round(Number(r.offset)||0):0)+m.at};}});
     const p1={...p0,mounts:p0.mounts.map(m=>({...m,at:0}))};
     return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,p1,d0),room.id,p1),d:d0};
@@ -30785,8 +30943,50 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
   const [coord,setCoord]=useState({x:"0",y:"0"});
-  const [measure,setMeasure]=useState({len:"3000",angle:"90",diagonal:""});
+  const [measure,setMeasure]=useState({len:"",angle:"0",diagonal:""});
   const [pickedRun,setPickedRun]=useState("");
+  const zProgramu=useMemo(()=>mpPlanWymiaryCiagow(zBaza,room.id),[zBaza,room.id]);
+  const [zrodlo,setZrodlo]=useState("");
+  const wybraneWymiary=zProgramu.find(r=>r.id===zrodlo);
+  // W tym samym szkicu nie proponujemy ponownie już wykorzystanego wymiaru.
+
+  const [wysNowej,setWysNowej]=useState("");
+  const grupyImportu=useMemo(()=>mpPlanLancuchyWymiarow(project,room.id,zProgramu),[project,room.id,zProgramu]);
+  const [zbiorczy,setZbiorczy]=useState(null);
+  const grupaImportu=zbiorczy?grupyImportu[zbiorczy.i]||[]:[];
+  const brakWysImportu=grupaImportu.some(r=>r.h==null);
+  const znaneWysImportu=[...new Set(grupaImportu.map(r=>r.h).filter(h=>h!=null))];
+  const wczytajWymiary=()=>{
+    if(p.points.length||!grupaImportu.length)return;
+    const baz=mpPlanNum(zbiorczy.h,100,MP_PLAN_LIMIT);
+    if(brakWysImportu&&baz===null){setMessage("Podaj wspólną wysokość dla ścian bez wpisanego sufitu.");return;}
+    let x=0,y=0;
+    const kierunki=[[1,0],[0,1],[-1,0],[0,-1]];
+    const points=grupaImportu.map((r,i)=>{
+      const [dx,dy]=kierunki[i%4], q={id:mpPlanId(),x,y,name:r.name,h:r.h??baz,hInherited:r.h==null,sourceRunId:r.id};
+      x+=dx*r.len;y+=dy*r.len;
+      return q;
+    });
+    points.push({id:mpPlanId(),x,y,h:baz??bazowy??2600,hInherited:true});
+    const znane=new Set(grupaImportu.map(r=>r.id));
+    const korzen=grupaImportu.find(r=>{
+      const c=(project.runs||[]).find(q=>q.id===r.id)?.corner;
+      return !c||!znane.has(c.of);
+    })??grupaImportu[0];
+    const m={runId:korzen.id,wallId:points[grupaImportu.indexOf(korzen)].id,at:0,reverse:false};
+    const q={...mpPlanEmpty(),points,mounts:[m]};
+    if(points.length>80||points.some(t=>Math.abs(t.x)>MP_PLAN_LIMIT||Math.abs(t.y)>MP_PLAN_LIMIT)
+      ||new Set(points.map(t=>t.x+"|"+t.y)).size!==points.length||mpPlanIssues(q).errors.length){
+      setMessage("Tych odcinków nie można bezpiecznie ułożyć jako jednego otwartego szkicu. Dodaj je pojedynczo z wymiarów projektu.");return;
+    }
+    if(baz!==null){setBazowy(baz);setBazowyTekst(String(baz));}
+    setP(q);setWid(points[0].id);setZbiorczy(null);setView("top");setMessage("");
+  };
+  const wybierzWymiary=(id)=>{
+    const r=zProgramu.find(u=>u.id===id);
+    setZrodlo(id);setWysNowej(r?.h==null?"":String(r.h));
+    setMeasure(old=>({...old,len:r?r.len==null?"":String(r.len):old.len}));
+  };
   const [fixture,setFixture]=useState({kind:"partition",from:"left",at:"1500",w:"120",h:"2600",z:"0",depth:"800",angle:"90",shape:"rect"});
 
   const [editFixture,setEditFixture]=useState("");
@@ -30802,15 +31002,20 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [vertex,setVertex]=useState(null);
   const [vertexXY,setVertexXY]=useState({x:"",y:""});
   const [height,setHeight]=useState("");
-  const [wallDraft,setWallDraft]=useState({name:"",len:""});
+  const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
+  const [obrotRzutu,setObrotRzutu]=useState(0);
+  const rzutWarstwa=useRef(null);
   const show3d=view==="3d";
   const svgRef=useRef(null);
+  const gestRysunku=useRef(null);
+  const [celRysunku,setCelRysunku]=useState(null);
+  const [skosZamkniecia,setSkosZamkniecia]=useState(false);
   const walls=mpPlanWalls(p), wall=walls.find(w=>w.id===wid)||walls[0];
   // szafki z programu na planie (Claude 2026-12-07): lancuchy z rogu, kazda szafka, blat, ciag gorny; kontrole per szafka
-  const projektP=useMemo(()=>mpPlanProjektRoboczy(project,room.id,p,draft,draftOtw),[project,room.id,p,draft,draftOtw]);
+  const projektP=useMemo(()=>mpPlanProjektRoboczy(zBaza,room.id,p,draft,draftOtw),[zBaza,room.id,p,draft,draftOtw]);
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
-  const zmiany=useMemo(()=>mpPlanZmiany(project,projektP,uk,p,zmWys),[project,projektP,uk,p,zmWys]);
+  const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
   const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
   const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
@@ -30819,15 +31024,139 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
   const maxX=Math.max(minX+5000,...p.points.map(q=>q.x+500)), maxY=Math.max(minY+4000,...p.points.map(q=>q.y+500));
   const W=maxX-minX,H=maxY-minY, scale=Math.max(W,H)/5000;
+  // Tylko orientacja rysunku: współrzędne pokoju i zapis projektu nie zmieniają się.
+  const katRzutu=obrotRzutu*90, srX=minX+W/2,srY=minY+H/2;
+  const rzutBox=obrotRzutu%2?[srX-H/2,srY-W/2,H,W]:[minX,minY,W,H];
+  const obrocRzut=k=>{setObrotRzutu(v=>(v+k+4)%4);setCelRysunku(null);};
+
   const boundRuns = p.mounts.filter(m=>runs.some(r=>r.id===m.runId));
   const sign=mpPlanArea(p)>=0?1:-1;
   const xy=(w,t,n=0)=>[w.a.x+(w.dx*t-w.dy*n*sign)/(w.len||1),w.a.y+(w.dy*t+w.dx*n*sign)/(w.len||1)];
-  const point= (x,y)=> {
+  const point= (x,y,from=null)=> {
     if(p.closed){setMessage("Otwórz obrys przed dodaniem narożnika.");return;}
     if(x===null||y===null||p.points.length>=80){setMessage("Wpisz poprawne współrzędne w milimetrach.");return;}
     if(p.points.some(q=>q.x===x&&q.y===y)){setMessage("Narożnik już istnieje. Użyj „Zamknij obrys”, aby wrócić do początku.");return;}
-    setP({...p,points:[...p.points,{id:mpPlanId(),x,y,h:2600}]});
-    if(last)setWid(last.id); setMessage("");
+    const nowy={id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true};
+    const uzyteNazwy=new Set(walls.map(w=>w.label));
+    let nazwa=from?.name;
+    if(nazwa&&uzyteNazwy.has(nazwa)) {
+      nazwa="Ściana "+(walls.length+1);
+      while(uzyteNazwy.has(nazwa))nazwa+=" (nowa)";
+    }
+    const points=from&&last?p.points.map(q=>q.id===last.id?{...q,h:from.h,name:nazwa,hInherited:from.h===bazowy,sourceRunId:from.id}:q):p.points;
+    const q={...p,points:[...points,nowy]};
+    if(from&&last){
+      // Róg i górny ciąg mają wspólną kotwicę. Nigdy nie odpinaj istniejącej kotwicy importem drugiej ściany.
+      if(!p.mounts.some(m=>m.runId===from.id||(uk.L&&uk.find(m.runId)===uk.find(from.id)))){
+        q.mounts=[...p.mounts,{runId:from.id,wallId:last.id,at:0,reverse:false}];
+      }
+      setZmWys(old=>new Set([...old,last.id]));
+      setZrodlo("");setWysNowej("");
+    }
+    setP(q);
+    if(last){setWid(last.id);setMeasure(old=>({...old,angle:"90"}));} setSkosZamkniecia(false);setMessage("");
+  };
+  const przeniesNaroznik=(id,x,y)=>{
+    if(x===null||y===null){setMessage("Wpisz poprawne współrzędne.");return;}
+    const points=p.points.map(q=>q.id===id?{...q,x,y}:q), zmiana={...p,points};
+    if(new Set(points.map(q=>q.x+"|"+q.y)).size!==points.length){setMessage("Narożniki nie mogą się pokrywać.");return;}
+    const bledy=mpPlanIssues(zmiana).errors, stare=new Set(mpPlanIssues(p).errors);
+    if(bledy.some(b=>!stare.has(b))){setMessage("Nie przesunięto narożnika: "+bledy.find(b=>!stare.has(b)));return;}
+    setP(zmiana);setVertex(id);setVertexXY({x:String(x),y:String(y)});setMessage("");
+  };
+  const domknij=(wymusSkos=false)=>{
+    if(p.points.length<3)return;
+    const a=p.points[0], b=p.points.at(-1);
+    if(a.x!==b.x&&a.y!==b.y&&!wymusSkos){
+      setSkosZamkniecia(true);setMessage("Nie dodano ukośnej ściany. Dorysuj brakujący bok albo wybierz zamknięcie po skosie.");return;
+    }
+    const q={...p,closed:true}, err=mpPlanIssues(q).errors;
+    if(err.length||Math.abs(mpPlanArea(q))<1){setMessage(err[0]||"Domknięty obrys musi mieć powierzchnię.");return;}
+    setP(q);setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+  };
+  const dopelnijProstokat=()=>{
+    if(p.closed||p.points.length!==3)return;
+    const [a,b,c]=p.points;
+    const u={x:b.x-a.x,y:b.y-a.y}, v={x:c.x-b.x,y:c.y-b.y};
+    if(u.x*v.x+u.y*v.y!==0)return;
+    const q={...p,closed:true,points:[...p.points,{id:mpPlanId(),x:a.x+v.x,y:a.y+v.y,h:bazowy??2600,hInherited:true}]};
+    if(q.points.some(v=>Math.abs(v.x)>MP_PLAN_LIMIT||Math.abs(v.y)>MP_PLAN_LIMIT)||mpPlanIssues(q).errors.length){setMessage("Nie da się bezpiecznie domknąć prostokąta. Dodaj ściany ręcznie.");return;}
+    setP(q);setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+  };
+  const wskazanie=(e,od=null,domkniecie=true)=>{
+    const svg=svgRef.current,m=rzutWarstwa.current?.getScreenCTM();if(!svg||!m)return null;
+    const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;
+    const r=q.matrixTransform(m.inverse()), low=12/Math.max(.001,Math.hypot(m.a,m.b)), first=p.points[0];
+    if(domkniecie&&!p.closed&&p.points.length>=3&&Math.hypot(r.x-first.x,r.y-first.y)<low)
+      return {...first,close:true};
+    let x=Math.round(r.x/50)*50,y=Math.round(r.y/50)*50,prosty=false,prowadz=null;
+    if(od){
+      const dx=r.x-od.x,dy=r.y-od.y, osX=Math.abs(dx)>=Math.abs(dy);
+      const prev=od===last?p.points.at(-2):null;
+      const vx=prev?od.x-prev.x:0,vy=prev?od.y-prev.y:0, len=Math.hypot(vx,vy);
+      if(len){
+        // Tolerancja w pikselach ekranu, niezależna od powiększenia. Kierunek od poprzedniego boku, nie od ekranu.
+        const nx=-vy/len,ny=vx/len, t=dx*nx+dy*ny, odl=Math.abs(dx*ny-dy*nx);
+        const eps=low*(celRysunku?.prosty?2.05:1.55);
+        if(Math.abs(t)>low*.65 && (e.shiftKey||odl<Math.min(eps,Math.abs(t)*.23))){
+          const pod = first && p.points.length>=3 ? (first.x-od.x)*nx+(first.y-od.y)*ny : 0;
+          const cx=od.x+pod*nx,cy=od.y+pod*ny;
+          if(first&&Math.abs(pod)>low*.9&&Math.hypot(cx-first.x,cy-first.y)>low&&
+              Math.hypot(r.x-cx,r.y-cy)<low*2.35){
+            x=cx;y=cy;prowadz=first;
+          }else{
+            const krok=Math.round(t/50)*50 || 50*Math.sign(t);
+            x=od.x+krok*nx;y=od.y+krok*ny;
+          }
+          prosty=true;
+        }
+      } else if(e.shiftKey||(osX?Math.abs(dy):Math.abs(dx))<low*1.35){
+        if(osX)y=od.y;else x=od.x;
+      }
+    }
+    x=mpPlanNum(x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);y=mpPlanNum(y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
+    return x===null||y===null?null:{x,y,prosty,prowadz};
+  };
+  const poczatekGestu=(e)=>{
+    if(e.button!==0||zbiorczy)return;
+    const svg=svgRef.current, marker=e.target.closest?.("[data-plan-punkt]"), w=e.target.closest?.("[data-plan-sciana]");
+    const q=marker?p.points.find(r=>r.id===marker.dataset.planPunkt):null;
+    if(!q&&w&&p.closed){pickWall(w.dataset.planSciana);setView("wall");return;}
+    if(!q&&p.closed)return;
+    const pocz=wskazanie(e,last,false);if(!pocz)return;
+    gestRysunku.current={id:e.pointerId,x:e.clientX,y:e.clientY,q,pocz,move:false};
+    if(q){setVertex(q.id);setVertexXY({x:String(q.x),y:String(q.y)});}
+    svg.setPointerCapture?.(e.pointerId);
+  };
+  const aktualizujGest=(e)=>{
+    const g=gestRysunku.current;
+    if(g&&g.id!==e.pointerId)return;
+    if(g){
+      if(Math.hypot(e.clientX-g.x,e.clientY-g.y)>5)g.move=true;
+      if(g.q&&!g.move)return;
+    }
+    if(p.closed&&!g?.q)return;
+    const od=g?.q?null:last||(g?.move?g.pocz:null);
+    const q=wskazanie(e,od,!g?.q);
+    setCelRysunku(q?{...q,od,gid:g?.q?.id||null}:null);
+  };
+  const koniecGestu=(e)=>{
+    const g=gestRysunku.current;if(!g||g.id!==e.pointerId)return;
+    gestRysunku.current=null;setCelRysunku(null);
+    const od=g.q?null:last||(g.move?g.pocz:null);
+    const q=wskazanie(e,od,!g.q);
+    if(g.q&&g.move){if(q)przeniesNaroznik(g.q.id,q.x,q.y);return;}
+    if(!p.closed&&(q?.close||g.q?.id===p.points[0]?.id)&&p.points.length>=3){
+      const prev=p.points.at(-2), first=p.points[0];
+      const u={x:last.x-prev.x,y:last.y-prev.y}, v={x:first.x-last.x,y:first.y-last.y};
+      const il=Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);
+      domknij(e.shiftKey||!!(p.points.length>=4&&il&&Math.abs(u.x*v.x+u.y*v.y)/il<.004));return;
+    }
+    if(!q||g.q)return;
+    if(!last&&g.move&&(q.x!==g.pocz.x||q.y!==g.pocz.y)){
+      setP({...p,points:[g.pocz,q].map(t=>({...t,id:mpPlanId(),h:bazowy??2600,hInherited:true}))});setMeasure(old=>({...old,angle:"90"}));setMessage("");return;
+    }
+    point(q.x,q.y);
   };
   const polar=()=>{
     if(!last)return;
@@ -30845,11 +31174,16 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       angle=(basis+(Number(measure.angle)<0?-turn:turn))*180/Math.PI;
     }
     if(L===null||angle===null){setMessage("Wpisz dodatnią długość i kąt.");return;}
+    const h=wybraneWymiary?mpPlanNum(wysNowej,100,MP_PLAN_LIMIT):null;
+    if(wybraneWymiary&&h===null){setMessage("Podaj brakującą wysokość bazową tej ściany. Nie zostanie przyjęta automatycznie.");return;}
     const r=angle*Math.PI/180;
-    point(mpPlanNum(last.x+L*Math.cos(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(last.y+L*Math.sin(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT));
+    const x=mpPlanNum(last.x+L*Math.cos(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT), y=mpPlanNum(last.y+L*Math.sin(r),-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
+    const start=p.points[0];
+    if(x!==null&&y!==null&&p.points.length>=3&&Math.hypot(x-start.x,y-start.y)<=1){domknij(true);return;}
+    point(x,y,wybraneWymiary?{...wybraneWymiary,h}:null);
   };
   const wallDeps=id=>p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id);
-  const pickWall=id=>{if(editFixture||fixtureDirty){setMessage("Dodaj, zatwierdź lub porzuć element przed zmianą ściany.");return;}setWid(id);setEditOpening("");setEditFixture("");setBand(null);setHeight("");setWallDraft({name:"",len:""});setMessage("");};
+  const pickWall=id=>{if(editFixture||fixtureDirty){setMessage("Dodaj, zatwierdź lub porzuć element przed zmianą ściany.");return;}setWid(id);setEditOpening("");setEditFixture("");setBand(null);setHeight("");setWallDraft({name:"",len:null});setMessage("");};
   const openingDims=(()=>{
     if(!wall)return null;
     const length=Math.round(wall.len), gap=mpPlanNum(opening.at,0,length), far=mpPlanNum(opening.far,0,length);
@@ -30937,7 +31271,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     // odsuniecie ciagu = pole programu: wpisane albo (puste) to, przy ktorym rog z programu trafia w narożnik planu
     const k=v===null?mpPlanDopasujCiag(project,room.id,q,draft,r.id):{offset:v,offsetFrom:atOd};
     const d2=k?{...draft,[r.id]:{...(draft[r.id]||{}),...k}}:draft;
-    const pr=mpPlanProjektRoboczy(project,room.id,q,d2), rr=pr.runs.find(x=>x.id===r.id);
+    const pr=mpPlanProjektRoboczy(zBaza,room.id,q,d2,draftOtw), rr=pr.runs.find(x=>x.id===r.id);
     setDraft(d2);setP(mpPlanSufitZProgramu(pr,room.id,q,zmWys));
     setAt(String(Math.round(Number(rr&&rr.offset)||0)));setAtOd(rr&&rr.offsetFrom==="right"?"right":"left");setMessage("");
   };
@@ -30975,18 +31309,59 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   return <OknoModalne onClose={onClose} etykieta="Plan pomieszczenia" el="plan-pomieszczenia-okno" szer="max-w-6xl">
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-xl font-semibold">Plan pomieszczenia · {room.name}</h2>
-      <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
+      <div className="flex flex-wrap items-center gap-2" data-el="plan-akcje-gora">
+        <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
+        <button type="button" className={MP_PLAN_PRIMARY}
+        aria-describedby={band||editFixture||editOpening||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
+        disabled={issues.errors.length>0||!!(band||editFixture||editOpening||fixtureDirty)}
+        onClick={()=>onSave({...p,mounts:boundRuns},{...zmiany,ceilingBase:bazowy})}>Zapisz plan</button>
+      </div>
+    </div>
+    <div className="mb-3 flex flex-wrap items-end gap-2 rounded border border-stone-200 p-2" data-el="plan-sufit-bazowy">
+      <MpPlanPole name="Sufit bazowy pomieszczenia (mm)" value={bazowyTekst} onChange={setBazowyTekst} min={100}/>
+      <button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||fixtureDirty||band||editOpening)} onClick={()=>{
+        const h=mpPlanNum(bazowyTekst,100,MP_PLAN_LIMIT);
+        if(h===null){setMessage("Podaj wysokość bazową od 100 mm.");return;}
+        setBazowy(h);setP({...p,points:p.points.map(q=>q.hInherited?{...q,h}:q)});setMessage("");
+      }}>Ustaw sufit bazowy</button>
+      <span className="text-xs text-stone-600">Wspólny dla ścian bez własnej wysokości. Lokalne obniżenia zostają na swoich miejscach.</span>
     </div>
     <p className="mb-3 text-sm text-stone-600">Ściany i meble możesz projektować w dowolnej kolejności. Lokalne obniżenia nie skracają formatek automatycznie. Jeśli zapis zmieni wspólny sufit ciągu, może zmienić wymiary szafek lub blend „do sufitu”.</p>
     <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div>
         <div className="mb-2 flex flex-wrap gap-2">
+          {!p.points.length&&grupyImportu.length>0&&<button type="button" data-el="plan-wczytaj-wymiary" className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            onClick={()=>{setZbiorczy({i:0,h:String(bazowy??"")});setMessage("");}}>Wczytaj wymiary z projektu</button>}
           <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="top"} onClick={()=>setView("top")}>▦ Całe pomieszczenie · rzut 2D</button>
-          <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>
-          {walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
+          {p.closed&&<button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>}
+          {p.closed&&walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
             onClick={()=>{pickWall(w.id);setView("wall");}}>{w.label+" · "+Math.round(w.len)+" mm"}</button>)}
+          {!p.points.length&&zProgramu.length>0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{
+            point(0,0);setMeasure(old=>({...old,angle:"0"}));wybierzWymiary(zProgramu[0].id);
+          }}>Zacznij z wymiarów projektu</button>}
           {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:2600}))})}>Prostokąt 4 × 3 m</button>}
         </div>
+        {view==="top"&&p.points.length>0&&<div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Orientacja rzutu">
+          <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(-1)}>↶ Obróć w lewo o 90°</button>
+          <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(1)}>↷ Obróć w prawo o 90°</button>
+          {obrotRzutu!==0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setObrotRzutu(0);setCelRysunku(null);}}>Resetuj obrót</button>}
+        </div>}
+        {zbiorczy&&!p.points.length&&<section className="mb-3 space-y-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3" aria-label="Podgląd zapisanych wymiarów">
+          <h3 className="font-semibold text-emerald-950">Zapisane wymiary ścian</h3>
+          {grupyImportu.length>1&&<label className="block text-xs">Ściany do wczytania <select aria-label="Ściany do wczytania" className={MP_PLAN_INPUT} value={zbiorczy.i}
+            onChange={e=>{setZbiorczy({...zbiorczy,i:Number(e.target.value)});setMessage("");}}>
+            {grupyImportu.map((g,i)=><option key={i} value={i}>{g.map(r=>r.name).join(" + ")}</option>)}
+          </select></label>}
+          <ul className="text-sm">{grupaImportu.map(r=><li key={r.id}>{r.name} · {r.len} mm · {r.h!=null?r.h+" mm wys.":"brak wysokości"}</li>)}</ul>
+          {zProgramu.some(r=>r.len==null)&&<p className="text-xs">Ściany bez zapisanej długości: {zProgramu.filter(r=>r.len==null).map(r=>r.name).join(", ")}.</p>}
+          {brakWysImportu&&<div className="flex flex-wrap items-end gap-2">
+            <MpPlanPole name="Wspólny sufit dla ścian bez wysokości (mm)" value={zbiorczy.h} onChange={h=>setZbiorczy({...zbiorczy,h})} min={100}/>
+            {znaneWysImportu.length===1&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setZbiorczy({...zbiorczy,h:String(znaneWysImportu[0])})}>Użyj {znaneWysImportu[0]} mm jako bazy</button>}
+          </div>}
+          <p className="text-xs">Rozrysujemy tylko mur o znanej długości i zapisane narożniki. Nieznane połączenia i resztę obrysu uzupełnisz sam.</p>
+          <div className="flex gap-2"><button type="button" onClick={wczytajWymiary} className="rounded bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Wstaw ściany na plan</button>
+            <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setZbiorczy(null);setMessage("");}}>Anuluj wczytywanie</button></div>
+        </section>}
         {view==="wall"&&wall ? <svg className="block h-auto w-full rounded border bg-slate-50"
           viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja">
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
@@ -31003,7 +31378,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <title>{(b.co==="blat"?"Blat · "+b.ciag:b.nazwa+" · "+b.ciag)+" · "+b.z0+"–"+b.z1+" mm"}</title>
             {b.co!=="blat"&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
             <rect x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
-              fill={b.co==="blat"?"#a8a29e":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity=".85" stroke={b.co==="blat"?"#57534e":"#0f766e"} strokeWidth={b.co==="blat"?8:12}/>
+              fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity=".95" stroke={INK} strokeWidth={b.co==="blat"?8:12}/>
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
@@ -31018,6 +31393,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             </g>}
             {f.kind==="soffit"&&f.w>=400&&<text x={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} y={Math.max(0,wall.h-f.z)/2+30} textAnchor="middle" fontSize="70">{"sufit "+f.z}</text>}
           </g>)}
+          {mpPlanOdcinkiSufitu(p,wall,sign).map((o,i,odcinki)=><g key={o.od}>
+            {i>0&&odcinki[i-1].h!==o.h&&<line x1={o.od} x2={o.od} y1={wall.h-odcinki[i-1].h} y2={wall.h-o.h} stroke="#475569" strokeWidth="7"/>}
+            <KreskaSufitu x1={o.od} x2={o.doX} y={wall.h-o.h} h={o.h} etykieta={false}/>
+          </g>)}
           <text x="0" y={wall.h+155} fontSize="92">{"Lewa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.a:wall.b).id)+1)}</text>
           <text x={wall.len} y={wall.h+155} textAnchor="end" fontSize="92">{"Prawa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.b:wall.a).id)+1)}</text>
         </svg> : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d">
@@ -31029,8 +31408,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             const boki=b.pts.map((q,k)=>{const r=b.pts[(k+1)%b.pts.length];let nx=r.y-q.y,ny=q.x-r.x;
               if(nx*((q.x+r.x)/2-cx)+ny*((q.y+r.y)/2-cy)<0){nx=-nx;ny=-ny;} return nx+ny>1e-6?[q,r]:null;}).filter(Boolean);
             return <g key={b.runId+"-"+i} data-el="plan-3d-ciag">
-              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.co==="blat"?"#78716c":k%2?"#115e59":"#0f766e"} stroke="#134e4a" strokeWidth="6" />)}
-              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.co==="blat"?"#a8a29e":b.gorny?"#ccfbf1":"#99f6e4"} stroke="#134e4a" strokeWidth="6"/>
+              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
+              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
             </g>;
           })}
           {soffit3.map(({f,low,faces})=><g key={f.id} data-el="plan-3d-soffit">
@@ -31038,14 +31417,17 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {faces.map((pts,i)=><polygon key={i} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
             <polygon points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
           </g>)}
-        </svg> : <svg ref={svgRef} className="block h-auto w-full rounded border bg-slate-50" viewBox={[minX,minY,W,H].join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
-          onClick={e=>{const s=svgRef.current,m=s?.getScreenCTM();if(p.closed||!m)return;
-            const q=s.createSVGPoint();q.x=e.clientX;q.y=e.clientY;const r=q.matrixTransform(m.inverse());
-            point(mpPlanNum(Math.round(r.x/50)*50,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(Math.round(r.y/50)*50,-MP_PLAN_LIMIT,MP_PLAN_LIMIT));}}>
+        </svg> : <svg ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={rzutBox.join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
+          onPointerDown={poczatekGestu} onPointerMove={aktualizujGest} onPointerUp={koniecGestu}
+          onPointerCancel={()=>{gestRysunku.current=null;setCelRysunku(null);}}
+          onPointerLeave={()=>{if(!gestRysunku.current)setCelRysunku(null);}}>
+          <g ref={rzutWarstwa} data-el="plan-warstwa-rzutu" transform={obrotRzutu?`rotate(${katRzutu} ${srX} ${srY})`:undefined}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
-          {[...uk.bryly].sort((a,b)=>(b.co==="blat")-(a.co==="blat")||(a.gorny-b.gorny)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} pointerEvents="none"
-            points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.co==="blat"?"none":b.gorny?"#ccfbf1":"#99f6e4"} fillOpacity={b.gorny?.5:.9}
-            stroke={b.co==="blat"?"#78716c":"#0f766e"} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny||b.co==="blat"?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}
+          {/* Dolne meble pod półprzezroczystym blatem; górne szafki nad nim. */}
+          {[...uk.bryly].sort((a,b)=>(a.gorny?2:a.co==="blat"?1:0)-(b.gorny?2:b.co==="blat"?1:0)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} data-poziom={b.gorny?"gora":b.co==="blat"?"blat":"dol"} pointerEvents="none"
+            points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity={b.co==="blat"?.56:b.gorny?.5:.95}
+            style={b.co==="blat"?{filter:"brightness(.76)"}:undefined}
+            stroke={INK} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}
           {uk.ciagi.filter(c=>!c.gorny).map(c=><circle key={c.id} data-el="plan-2d-ciag" data-ciag={c.id} cx={c.poczatek.x} cy={c.poczatek.y} r={22*scale} fill="#134e4a" pointerEvents="none"/>)}
           {p.fixtures.map(f=>{
             const w=walls.find(q=>q.id===f.wallId);if(!w)return null;
@@ -31063,32 +31445,88 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               {f.kind==="partition"&&<text x={(poly[0].x+poly[3].x)/2+80*scale} y={(poly[0].y+poly[3].y)/2} fontSize={100*scale} fill="#292524">{f.depth} mm</text>}
             </g>;
           })}
-          {walls.map(w=><g key={w.id} onClick={e=>{e.stopPropagation();pickWall(w.id);setView("wall");}}>
+          {walls.map(w=><g key={w.id} data-plan-sciana={w.id} className={p.closed?"cursor-pointer":undefined}>
             <line x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={wall?.id===w.id?"#0f766e":"#334155"} strokeWidth={40*scale}/>
-            <text x={(w.a.x+w.b.x)/2} y={(w.a.y+w.b.y)/2-55*scale} textAnchor="middle" fontSize={110*scale} fill="#0f172a">{Math.round(w.len)} mm</text>
+            {(()=>{
+              const vx=sign*w.dy/(w.len||1),vy=-sign*w.dx/(w.len||1), cx=(w.a.x+w.b.x)/2,cy=(w.a.y+w.b.y)/2;
+              const a=Math.atan2(w.dy,w.dx)*180/Math.PI, k=(((a+katRzutu+90)%180)+180)%180-90, obr=(k===-90?90:k)-katRzutu;
+              const [mx,my]=[cx+vx*125*scale,cy+vy*125*scale], [lx,ly]=[cx+vx*245*scale,cy+vy*245*scale];
+              const size=Math.max(50,Math.min(105,w.len/Math.max(1,w.label.length*.62)))*scale;
+              return <g data-el="plan-podpis-sciany" data-sciana={w.label} pointerEvents="none" textAnchor="middle"
+                paintOrder="stroke" stroke="#f8fafc" strokeWidth={18*scale} strokeLinejoin="round">
+                <text x={lx} y={ly} dominantBaseline="central" transform={`rotate(${obr} ${lx} ${ly})`} fontSize={size} fontWeight="600" fill="#334155">{w.label}</text>
+                <text x={mx} y={my} dominantBaseline="central" transform={`rotate(${obr} ${mx} ${my})`} fontSize={95*scale} fill="#0f172a">{Math.round(w.len)} mm</text>
+              </g>;
+            })()}
             {p.openings.filter(o=>o.wallId===w.id).map(o=>{const a=xy(w,o.at),b=xy(w,o.at+o.w);
               return <line key={o.id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>;})}
           </g>)}
-          {p.points.map((q,i)=><g key={q.id} onClick={e=>{e.stopPropagation();setVertex(q.id);setVertexXY({x:String(q.x),y:String(q.y)});}}>
-            <circle cx={q.x} cy={q.y} r={42*scale} fill="#0f172a"/><text x={q.x+55*scale} y={q.y+110*scale} fontSize={100*scale}>{i+1}</text></g>)}
+          {celRysunku&&<g data-el="plan-podglad-odcinka" pointerEvents="none">
+            {celRysunku.gid?walls.filter(w=>w.a.id===celRysunku.gid||w.b.id===celRysunku.gid).map(w=>{
+              const a=w.a.id===celRysunku.gid?w.b:w.a;
+              return <line key={w.id} x1={a.x} y1={a.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>;
+            }):celRysunku.od&&<g>
+              <line x1={celRysunku.od.x} y1={celRysunku.od.y} x2={celRysunku.x} y2={celRysunku.y} stroke="#059669" strokeWidth={28*scale} strokeDasharray={`${70*scale} ${40*scale}`}/>
+              <text x={(celRysunku.od.x+celRysunku.x)/2} y={(celRysunku.od.y+celRysunku.y)/2-75*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${(celRysunku.od.x+celRysunku.x)/2} ${(celRysunku.od.y+celRysunku.y)/2-75*scale})`:undefined} textAnchor="middle" fontSize={110*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>
+                {celRysunku.close?"Domknięcie · ":""}{Math.round(Math.hypot(celRysunku.x-celRysunku.od.x,celRysunku.y-celRysunku.od.y))} mm
+              </text>
+            </g>}
+            {celRysunku.prowadz&&<line data-el="plan-prowadnica-start" x1={celRysunku.prowadz.x} y1={celRysunku.prowadz.y} x2={celRysunku.x} y2={celRysunku.y}
+              stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeDasharray="5 5"/>}
+            {celRysunku.prosty&&<g data-el="plan-kat-prosty">
+              <circle cx={celRysunku.x} cy={celRysunku.y} r={96*scale} fill="none" stroke="#047857" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/>
+              <text x={celRysunku.x+116*scale} y={celRysunku.y-80*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${celRysunku.x+116*scale} ${celRysunku.y-80*scale})`:undefined} fontSize={105*scale} fill="#047857" paintOrder="stroke" stroke="#f8fafc" strokeWidth={20*scale}>{celRysunku.prowadz?"90° · oś startu":"90°"}</text>
+            </g>}
+            <circle cx={celRysunku.x} cy={celRysunku.y} r={60*scale} fill="none" stroke="#059669" strokeWidth={18*scale}/>
+          </g>}
+          {p.points.map((q,i)=><g key={q.id} data-plan-punkt={q.id} data-el="plan-naroznik-svg" className="cursor-grab">
+            <title>{i===0&&!p.closed?"Początek obrysu — przeciągnij albo kliknij, by domknąć":"Przeciągnij narożnik "+(i+1)}</title>
+            <circle cx={q.x} cy={q.y} r={110*scale} fill="transparent"/>
+            <circle cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
+            <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${q.x+68*scale} ${q.y+110*scale})`:undefined}>{i===0&&!p.closed?"Start":i+1}</text></g>)}
+          </g>
         </svg>}
-        <p className="mt-1 text-xs text-stone-600">W rzucie kliknij, by dodać narożnik (co 50 mm), lub wpisz dokładny wymiar. Niebieski: okno, przerwa: otwór drzwiowy. Kropka przy ciągu oznacza jego początek.</p>
-        <div className="mt-3 flex flex-wrap gap-2">
+        {view==="top"&&uk.bryly.some(b=>b.gorny)&&<p className="mt-1 flex flex-wrap gap-3 text-xs text-stone-600" aria-label="Legenda szafek">
+          <span><span className="mr-1 inline-block h-2.5 w-4 border border-stone-700" aria-hidden="true"/>Dolne i słupki</span>
+          <span><span className="mr-1 inline-block h-2.5 w-4 border border-dashed border-stone-700" aria-hidden="true"/>Górne</span>
+        </p>}
+        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Podwójne kółko oznacza 90°, a przerywana prowadnica wskazuje oś punktu startowego. Shift wymusza przyciąganie."}</p>
+        {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{
-            if(p.closed&&wallDeps(last.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej.");return;}
-            setP({...p,closed:!p.closed}); setMessage("");
+            if(!p.closed){domknij();return;}
+            if(wallDeps(last.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej.");return;}
+            setP({...p,closed:false});setMessage("");
           }}>{p.closed?"Otwórz obrys":"Zamknij obrys"}</button>
-          <button className={MP_PLAN_BUTTON} type="button" disabled={!last||p.closed} onClick={dropPoint}>Usuń ostatni narożnik</button>
-        </div>
+          {!p.closed&&p.points.length===3&&(()=>{
+            const [a,b,c]=p.points;
+            return (b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y)===0&&
+              <button className={MP_PLAN_PRIMARY} type="button" onClick={dopelnijProstokat}>Domknij prostokątem</button>;
+          })()}
+          {!p.closed&&skosZamkniecia&&<button className={MP_PLAN_BUTTON} type="button" onClick={()=>domknij(true)}>Potwierdź zamknięcie po skosie</button>}
+          {!p.closed&&<button className={MP_PLAN_BUTTON} type="button" disabled={!last} onClick={dropPoint}>Usuń ostatni narożnik</button>}
+        </div>}
       </div>
       <div className="space-y-3">
-        <fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Narożniki</legend>
+        {view==="top"&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">1. Obrys pomieszczenia</legend>
+          {!last&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>point(0,0)}>Dodaj punkt startowy</button>}
+          {!p.closed&&walls.length>0&&<ol className="mb-2 flex flex-wrap gap-1" aria-label="Narysowane ściany">
+            {walls.map(w=><li key={w.id} className="rounded border border-stone-200 px-2 py-1 text-xs">{w.label} · {Math.round(w.len)} mm</li>)}
+          </ol>}
+          {p.closed&&<p className="mb-1 text-sm">Obrys gotowy. Kliknij ścianę na rzucie albo jej nazwę nad rysunkiem, aby otworzyć szczegóły.</p>}
+          <details data-el="plan-zaawansowane-xy"><summary className="cursor-pointer text-xs text-stone-600">Dokładne współrzędne X/Y</summary>
           <div className="grid grid-cols-2 gap-2">
             <MpPlanPole name="Nowy X (mm)" value={coord.x} onChange={x=>setCoord({...coord,x})}/>
             <MpPlanPole name="Nowy Y (mm)" value={coord.y} onChange={y=>setCoord({...coord,y})}/>
           </div>
-          <button className={MP_PLAN_BUTTON+" mt-2"} type="button" disabled={p.closed} onClick={()=>point(mpPlanNum(coord.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(coord.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT))}>Dodaj narożnik XY</button>
+          <button className={MP_PLAN_BUTTON+" mt-2"} type="button" disabled={p.closed} onClick={()=>point(mpPlanNum(coord.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),mpPlanNum(coord.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT))}>Dodaj narożnik XY</button></details>
           {last&&!p.closed&&<div className="mt-2 border-t pt-2">
+            {!!zProgramu.length&&<div className="mb-2 rounded border border-sky-200 bg-sky-50 p-2" data-el="plan-wymiary-z-projektu">
+              <label className="block text-xs">Wymiary ściany z projektu <select aria-label="Wymiary ściany z projektu" className={MP_PLAN_INPUT} value={zrodlo} onChange={e=>wybierzWymiary(e.target.value)}><option value="">Wpisz ręcznie</option>{zProgramu.map(r=><option key={r.id} value={r.id} disabled={p.points.some(q=>q.sourceRunId===r.id)}>{r.name} · {r.len==null?"brak długości":r.len+" mm"} · {r.h==null?"brak wysokości":r.h+" mm wys."}</option>)}</select></label>
+              {wybraneWymiary&&<MpPlanPole name="Wysokość bazowa nowej ściany (mm)" value={wysNowej} onChange={setWysNowej} min={100}/>}
+              <p className="text-xs text-stone-700">Wybór uzupełni zapisane wymiary. Ustal kierunek odcinka; program nie dorysuje brakujących ścian.</p>
+            </div>}
+            <p className="mb-2 font-semibold text-sm">Dodaj ścianę {walls.length+1} z wymiaru</p>
+            {p.points.length>1&&<div className="mb-2 flex flex-wrap gap-1">{[[90,"W prawo"],[-90,"W lewo"],[0,"Prosto"]].map(([v,n])=><button type="button" key={v} className={MP_PLAN_BUTTON} aria-pressed={Number(measure.angle)===v} onClick={()=>setMeasure({...measure,angle:String(v)})}>{n}</button>)}</div>}
             <div className="grid grid-cols-3 gap-2"><MpPlanPole name="Długość (mm)" value={measure.len} onChange={len=>setMeasure({...measure,len})}/>
             <MpPlanPole name={p.points.length>1?"Skręt względem poprzedniej ściany (°)":"Kierunek pierwszej ściany (°)"} value={measure.angle} onChange={angle=>setMeasure({...measure,angle})}/>
             <MpPlanPole name="Przekątna (mm, opcj.)" value={measure.diagonal} onChange={diagonal=>setMeasure({...measure,diagonal})}/></div>
@@ -31101,11 +31539,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {vertex&&<><div className="mt-1 grid grid-cols-2 gap-2"><MpPlanPole name="Zmień X (mm)" value={vertexXY.x} onChange={x=>setVertexXY({...vertexXY,x})}/><MpPlanPole name="Zmień Y (mm)" value={vertexXY.y} onChange={y=>setVertexXY({...vertexXY,y})}/></div>
           <button className={MP_PLAN_BUTTON+" mt-1"} type="button" onClick={()=>{
             const x=mpPlanNum(vertexXY.x,-MP_PLAN_LIMIT,MP_PLAN_LIMIT),y=mpPlanNum(vertexXY.y,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
-            if(x===null||y===null){setMessage("Wpisz poprawne współrzędne.");return;}
-            setP({...p,points:p.points.map(q=>q.id===vertex?{...q,x,y}:q)});setMessage("");
+            przeniesNaroznik(vertex,x,y);
           }}>Zmień położenie</button></>}</div>}
-        </fieldset>
-        {wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ściana i otwory</legend>
+        </fieldset>}
+        {p.closed&&view!=="wall"&&<label className="block text-xs">Przejdź do szczegółów ściany
+          <select aria-label="Wybrana ściana" className={MP_PLAN_INPUT} value="" onChange={e=>{if(e.target.value){pickWall(e.target.value);setView("wall");}}}>
+            {walls.map(w=><option key={w.id} value={w.id}>{w.label} · {Math.round(w.len)} mm</option>)}<option value="" disabled>Wybierz ścianę</option>
+          </select>
+        </label>}
+        {p.closed&&view==="wall"&&wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">2. Ściana i otwory</legend>
           <select aria-label="Wybrana ściana" className={MP_PLAN_INPUT} value={wall.id} onChange={e=>pickWall(e.target.value)}>
             {walls.map(w=><option key={w.id} value={w.id}>{w.label} · {Math.round(w.len)} mm</option>)}
           </select>
@@ -31113,16 +31555,16 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <div className="my-2 grid grid-cols-2 gap-2">
             <label className="text-xs">Nazwa ściany <input className={MP_PLAN_INPUT} maxLength={60} placeholder={wall.label}
               value={wallDraft.name} onChange={e=>setWallDraft({...wallDraft,name:e.target.value})}/></label>
-            <MpPlanPole name="Długość ściany (mm)" value={wallDraft.len} onChange={len=>setWallDraft({...wallDraft,len})}/>
+            <MpPlanPole name="Długość ściany (mm)" value={wallDraft.len??String(Math.round(wall.len))} onChange={len=>setWallDraft({...wallDraft,len})}/>
           </div>
-          <button className={MP_PLAN_BUTTON} type="button" disabled={!wallDraft.name.trim()&&wallDraft.len===""} onClick={()=>{
-            const L=wallDraft.len===""?null:mpPlanNum(wallDraft.len,1,MP_PLAN_LIMIT);
-            if(wallDraft.len!==""&&(L===null||wall.len<=0)){setMessage("Wpisz dodatnią długość ściany.");return;}
+          <button className={MP_PLAN_BUTTON} type="button" disabled={!wallDraft.name.trim()&&wallDraft.len===null} onClick={()=>{
+            const L=wallDraft.len===null?null:mpPlanNum(wallDraft.len,1,MP_PLAN_LIMIT);
+            if(wallDraft.len!==null&&(L===null||wall.len<=0)){setMessage("Wpisz dodatnią długość ściany.");return;}
             const x=L===null?wall.b.x:mpPlanNum(wall.a.x+wall.dx*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             const y=L===null?wall.b.y:mpPlanNum(wall.a.y+wall.dy*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             if(x===null||y===null){setMessage("Nowy koniec ściany wykracza poza zakres planu.");return;}
             setP({...p,points:p.points.map(q=>q.id===wall.a.id&&wallDraft.name.trim()?{...q,name:wallDraft.name.trim()}:q.id===wall.b.id?{...q,x,y}:q)});
-            setWallDraft({name:"",len:""});setMessage("");
+            setWallDraft({name:"",len:null});setMessage("");
           }}>Zastosuj nazwę lub długość</button>
           <p className="my-1 text-xs text-stone-600">Zmiana długości przesuwa koniec ściany i zmienia połączony z nim odcinek.</p>
           {(()=>{const dl=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>((project.runs||[]).find(r=>r.id===c.id)||{}).wallW).filter(v=>v!=null&&v!==Math.round(wall.len)))];
@@ -31132,12 +31574,22 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <div className="flex items-end gap-2"><MpPlanPole name="Wysokość ściany (mm)" value={height===""?String(wall.h):height} onChange={setHeight}/>
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{const h=mpPlanNum(height,100,MP_PLAN_LIMIT);
               if(h===null){setMessage("Wpisz wysokość ściany od 100 mm.");return;}
-              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h}:q)});setZmWys(new Set([...zmWys,wall.id]));setMessage("");
+              setP({...p,points:p.points.map(q=>q.id===wall.id?{...q,h,hInherited:false}:q)});setZmWys(new Set([...zmWys,wall.id]));setMessage("");
             }}>Ustaw wysokość</button></div>
           {(()=>{const przy=uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id);
             return przy.length>0&&<p className="mt-1 text-xs text-stone-600" data-el="plan-sufit-programu">
               {"Wysokość ściany to sufit w programie (ciąg "+przy.map(c=>"„"+c.nazwa+"”").join(", ")+") — zmiana tutaj zmieni go w programie po zapisaniu planu."}</p>;})()}
-          <p className="my-1 text-xs text-stone-600">Sufit obniżony tylko na części ściany: „Ścianki i elementy” → „Obniżenie sufitu”.</p>
+          <div className="my-2 rounded border border-stone-200 p-2" data-el="plan-profil-sufitu">
+            <h4 className="text-sm font-semibold">Wysokość sufitu wzdłuż ściany</h4>
+            <p className="text-xs">Wysokość bazowa: {wall.h} mm. Odcinki liczone od lewej; obniżenie działa tylko na podaną głębokość.</p>
+            <ul className="mt-1 text-xs tabular-nums">{mpPlanOdcinkiSufitu(p,wall,sign).map(o=><li key={o.od}>
+              {o.od}–{o.doX} mm: {o.h} mm{o.depth!==null?" wysokości przy ścianie (w głąb na "+o.depth+" mm)":" wysokości bazowej"}
+            </li>)}</ul>
+            <button type="button" className={MP_PLAN_BUTTON+" mt-1"} disabled={!!(band||editFixture||fixtureDirty)}
+              onClick={()=>{setFixture(old=>({...old,kind:"soffit",from:"left",at:"0",w:"",depth:"",z:"",angle:"90",shape:"rect"}));setFixtureDirty(true);setMessage("");}}>
+              Dodaj odcinek obniżonego sufitu
+            </button>
+          </div>
           <label className="mt-2 block text-xs">Typ otworu <select className={MP_PLAN_INPUT} value={opening.kind} onChange={e=>patchOpening("kind",e.target.value)}>
             <option value="okno">Okno</option><option value="przejście">Otwór drzwiowy</option>
             {opening.kind==="drzwi"&&<option value="drzwi">Otwór drzwiowy (stary zapis)</option>}
@@ -31171,7 +31623,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <button className={MP_PLAN_BUTTON} type="button" onClick={()=>{if(editOpening===o.id)setEditOpening("");setP({...p,openings:p.openings.filter(q=>q.id!==o.id)});}}>Usuń</button>
           </li>)}</ul>
         </fieldset>}
-        {wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ścianki i elementy techniczne</legend>
+        {p.closed&&view==="wall"&&wall&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ścianki i elementy techniczne</legend>
           {p.closed&&<div className="mb-2 rounded border border-amber-200 bg-amber-50 p-2">
             {!band?<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||fixtureDirty)} onClick={()=>{setEditFixture("");setBand({left:"0",right:"0",depth:"600",z:String(Math.max(100,wall.h-300))});}}>Dodaj pas sufitu</button>:
               <div data-el="plan-pas-sufitu">
@@ -31216,7 +31668,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {" "}<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||band||fixtureDirty)} onClick={()=>{setEditFixture("");setBand(null);setP({...p,fixtures:p.fixtures.filter(q=>f.band?q.band!==f.band:q.id!==f.id)});}}>{f.band?"Usuń cały pas":"Usuń element"}</button>
           </li>)}</ul>
         </fieldset>}
-        <fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
+        {p.closed&&view==="wall"&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
           {!runs.length?<p className="text-xs text-stone-600">Po utworzeniu ciągu w pomieszczeniu możesz go tu przypiąć. Szafki wolnostojące nie są jeszcze pozycjonowane na tym planie.</p>:
             <><label className="text-xs">Ciąg z bieżącego pomieszczenia <select className={MP_PLAN_INPUT} value={pickedRun} onChange={e=>{
               setPickedRun(e.target.value); const m=p.mounts.find(q=>q.runId===e.target.value), rr=projektP.runs.find(x=>x.id===e.target.value);
@@ -31234,7 +31686,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               return <li key={m.runId} data-el="plan-przypiety">{runs.find(r=>r.id===m.runId)?.name} · {walls.find(w=>w.id===m.wallId)?.label} · {mpPlanOdsuniecie(projektP.runs.find(x=>x.id===m.runId))}
                 {z.length>0&&<span className="text-xs text-stone-600">{" · razem z: "+z.map(c=>c.nazwa+(c.gorny?" (góra)":"")+(c.wallId?" — "+walls.find(w=>w.id===c.wallId)?.label:" — poza ścianą")).join(", ")}</span>}
                 {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,mounts:p.mounts.filter(q=>q.runId!==m.runId)})}>Odepnij</button></li>;})}</ul></>}
-        </fieldset>
+        </fieldset>}
       </div>
     </div>
     <div className="mt-3" aria-live="polite">
@@ -31252,10 +31704,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       <ul className="list-disc pl-5">{zmiany.opisy.map(v=><li key={v}>{v}</li>)}</ul></div>}
     <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
       {(band||editFixture||editOpening||fixtureDirty)&&<p id="mp-plan-niezatwierdzona-edycja" className="text-sm text-amber-900" role="status">Zatwierdź lub anuluj edycję formularza przed zapisaniem planu.</p>}
-      <button type="button" className="rounded bg-teal-700 px-3 py-2 text-sm text-white disabled:opacity-40"
-        aria-describedby={band||editFixture||editOpening||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
-        disabled={issues.errors.length>0||!!(band||editFixture||editOpening||fixtureDirty)}
-        onClick={()=>onSave({...p,mounts:boundRuns},zmiany)}>Zapisz plan</button>
+
     </div>
   </OknoModalne>;
 }
@@ -31794,7 +32243,17 @@ export default function App() {
     const runs = (p.runs || []).map((r) => (r.id !== id && tejSciany(r) ? { ...r, name: patch.name } : r.id === id ? { ...r, ...patch,
       // blat roboczy i wspolny wieniec wykluczaja sie
       ...(patch.worktop ? { wspolnyWieniec: false } : {}), ...(patch.wspolnyWieniec ? { worktop: false } : {}) } : r));
-    if ("ceiling" in patch) return { ...p, runs: ustawSufitSciany(runs, id, patch.ceiling) };
+    if ("ceiling" in patch) {
+      const room=roomsOf(p).find(r=>r.id===roomOfRun(p,r0)), h=sufitBazowyPokoju({ceilingBase:patch.ceiling});
+      if(room&&h!==null&&sufitBazowyPokoju(room)===null&&sufitWpisanySciany(p,r0)===null){
+        // Pierwsze ustawienie da wspólną wysokość pustym ścianom, bez zmiany ich lokalnych obniżeń.
+        const {ceiling,...bezWysokosci}=patch;
+        const ustawione=ustawSufitSciany((p.runs||[]).map(r=>r.id===id?{...r,...bezWysokosci}:r),id,h)
+          .map(r=>r.id===sc||(r.tier==="gorny"&&r.wall===sc)?{...r,ceilingInherited:true}:r);
+        return {...p,runs:ustawione,rooms:roomsOf(p).map(r=>r.id===room.id?{...r,ceilingBase:h}:r)};
+      }
+      return { ...p, runs: ustawSufitSciany(runs, id, patch.ceiling) };
+    }
     /* Wspolny wieniec / dno (i blat roboczy, ktory wylacza wieniec) przestawiaja
        szafki ciagu od razu — jak blat roboczy ich wzmocnienia. */
     if (!("wspolnyWieniec" in patch) && !("wspolneDno" in patch) && !("worktop" in patch && patch.worktop)) return { ...p, runs };
@@ -38209,49 +38668,7 @@ export default function App() {
               Formatki korpusu do zamówienia zostają pełnymi prostokątami — wycięcie
               robisz sam. Zabudowa jest liczona z płyty półek.
             </p>
-            {(() => {
-              /* Otwor w dowolnym miejscu (`cab.otwory`) — ta sama lista co otwory dodane z planu pomieszczenia („Dodaj otwór w plecach”) */
-              const otw = otworyKorpusu(cab), ile = new Map(), razem = new Map();
-              (geo.panels || []).forEach((q) => razem.set(q.name, (razem.get(q.name) || 0) + 1));
-              const elementy = (geo.panels || []).map((q) => { const nr = (ile.get(q.name) || 0) + 1; ile.set(q.name, nr);
-                return { key: `${q.name}#${nr}`, el: q.name, nr, label: `${q.name}${(razem.get(q.name) || 0) > 1 ? " " + nr : ""}${q.note && /poziom|kolumna/.test(q.note) ? ` (${q.note.replace(/ — przybijane$/, "")})` : ""} · ${fmt(q.a)} × ${fmt(q.b)}` }; });
-              const zapisz = (lista) => set({ otwory: lista });
-              const upd = (k, patch) => zapisz(otw.map((o, i) => (i === k ? { ...o, ...patch } : o)));
-              const pierwszy = elementy.find((e) => /^Plecy/.test(e.el)) || elementy[0];
-              return (
-                <div className="space-y-2 border-t border-stone-200 pt-3" data-el="wyciecia-otwory">
-                  <p className="text-xs font-semibold text-stone-700">Otwór w dowolnym miejscu</p>
-                  <p className="text-xs text-stone-500">Np. na gniazdko w plecach. Wycinasz przy montażu — formatka i CSV Kornera zostają pełne, otwór idzie do notatki montażowej szafki (zestawienie PDF).</p>
-                  {otw.map((o, k) => {
-                    const el = elementy.find((e) => e.el === o.el && e.nr === o.nr);
-                    return (
-                      <div key={o.id} className="space-y-2 rounded border border-stone-200 p-2" data-el="otwor-wiersz">
-                        <Field label="Element">
-                          <select className="w-full rounded border border-stone-300 bg-white px-2 py-1 text-sm" data-el="otwor-element" value={el ? el.key : ""}
-                            onChange={(e) => { const w = elementy.find((x) => x.key === e.target.value); if (w) upd(k, { el: w.el, nr: w.nr }); }}>
-                            {!el && <option value="">{o.el} — nie ma w szafce</option>}
-                            {elementy.map((e) => <option key={e.key} value={e.key}>{e.label}</option>)}
-                          </select>
-                        </Field>
-                        <div className="grid grid-cols-2 gap-3">
-                          <Field label="Szerokość otworu"><Num value={o.w} onChange={(v) => upd(k, { w: v })} /></Field>
-                          <Field label="Wysokość otworu"><Num value={o.h} onChange={(v) => upd(k, { h: v })} /></Field>
-                          <Field label="Od lewej krawędzi elementu"><Num value={o.x} onChange={(v) => upd(k, { x: v })} /></Field>
-                          <Field label="Od dolnej krawędzi elementu"><Num value={o.y} onChange={(v) => upd(k, { y: v })} /></Field>
-                        </div>
-                        <Field label="Opis (np. gniazdko)">
-                          <input className="w-full rounded border border-stone-300 px-2 py-1 text-sm" maxLength={80} value={o.opis} onChange={(e) => upd(k, { opis: e.target.value })} />
-                        </Field>
-                        {o.zrodlo === "gniazdko" && <p className="text-xs text-stone-500">Dodany z planu pomieszczenia (gniazdko za szafką).</p>}
-                        <MiniBtn onClick={() => zapisz(otw.filter((_, i) => i !== k))}>Usuń otwór</MiniBtn>
-                      </div>
-                    );
-                  })}
-                  {pierwszy && <MiniBtn onClick={() => zapisz([...otw, { id: `otw-${Date.now().toString(36)}`, el: pierwszy.el, nr: pierwszy.nr, x: 0, y: 0, w: 100, h: 100, zrodlo: "recznie", opis: "" }])}>
-                    + Otwór w dowolnym miejscu</MiniBtn>}
-                </div>
-              );
-            })()}
+            <OtworyPlytPanel cab={cab} geo={geo} zapisz={otwory=>set({otwory})} />
           </Card>
 
           <Card title="Elementy kolizyjne" collapsible defaultOpen={false}
@@ -39280,9 +39697,9 @@ export default function App() {
             onClose={()=>setMpPlanRoom(null)} onSave={(plan,zm={})=>{
               // te same wymiary w planie i w programie: dlugosc sciany, odsuniecie i sufit ciagow — razem z planem, jeden krok Cofnij
               setProject(p=>{const rs0=(p.runs||[]).map(r=>{const z=(zm.ciagi||[]).find(([id])=>id===r.id);return z?{...r,...z[1]}:r;});
-                // otwory w plecach dodane z planu — do `cab.otwory` szafki (ta sama lista co karta „Wycięcia”)
+                const rus=rs0.map(r=>zm.ceilingBase!=null&&r.ceilingInherited&&roomOfRun(p,r)===mpPlanSelected.id?{...r,ceiling:zm.ceilingBase}:r);
                 const items=(zm.otwory||[]).length?p.items.map((it,i)=>{const z=zm.otwory.find(([k])=>k===i);return z?{...it,cab:{...it.cab,otwory:z[1]}}:it;}):p.items;
-                return {...p,items,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rs0),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan}:r)};});
+                return {...p,items,runs:(zm.sufity||[]).reduce((rs,[id,h])=>ustawSufitSciany(rs,id,h),rus),rooms:roomsOf(p).map(r=>r.id===mpPlanSelected.id?{...r,plan,...(zm.ceilingBase!=null?{ceilingBase:zm.ceilingBase}:{})}:r)};});
               setMpPlanRoom(null);
             }}/>}
 

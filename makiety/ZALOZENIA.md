@@ -92,7 +92,7 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | Ciąg górny wzdłuż ściany: od lewej / od prawej, mm, „przy słupku” | dorobione 14.11 |
 | **Ciąg górny to osobny ciąg** — jego wysokość idzie za jego szafkami (użytkownik 14.11) | poprawione 15.11 (bez „nie zgadza się z ciągiem” przy jednej szafce, bez „To słupek” przy górnej) |
 | Wysokość słupka 1800 / 2000 / 2120 / 2200, „= równo z górnymi” | jest |
-| Rodzaj zabudowy: kuchnia / szafa / wolnostojąca | jest |
+| Rodzaj zabudowy: kuchnia / szafa / wolnostojąca | jest (od 08.12 w karcie „Szafka”, nie w nagłówku — niżej) |
 
 ## 4. Szuflady i półki
 
@@ -178,5 +178,14 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Punkty elektryczne G / W / P jako odniesienie (bez projektu instalacji i bez PDF); czerwona kolizja fizyczna osobno od „sprawdź dostęp” | jest (07–08.12, GPT, `plan-instalacje`, `plan-gniazdko-lodowka`) |
 | Edycja każdego elementu bez kasowania; „Zapisz plan” nieaktywne przy otwartej edycji (nic się nie gubi) | jest (07.12, GPT) |
 | Gniazdka za szafką warstwami: plecy (→ „Dodaj otwór w plecach”), korpus, sprzęt na jego wysokości (głębokość z instrukcji albo z wnęki); otwór w karcie „Wycięcia” | jest (08.12, `plan-gniazdka-slupek`) |
-| Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | do zrobienia (GPT) |
+| Jeden sufit bazowy pomieszczenia: puste ściany go przejmują (bez obniżeń sąsiednich), ściana z własnym sufitem go zachowuje; kilka niezależnych obniżeń na jednej ścianie, kontrola — najniższe nad szafką | jest (08.12, GPT, `plan-sufit-u`, `plan-szafki`, `makieta7`) |
+| Sufit na rysunkach: pozioma kreska z gęstymi ukośnymi kreskami, w elewacji planu schodki obniżeń | jest (08.12, GPT, `makieta7`) |
+| Na pustym planie zielone „Wczytaj wymiary z projektu”: znane ściany razem, połączone tylko przez zapisany róg; bez zgadywania obrysu i brakującej wysokości | jest (08.12, GPT, `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu`) |
+| Najpierw obrys (cały rzut), potem szczegóły ściany po kliknięciu; podgląd następnego odcinka z długością; magnes 90° do poprzedniej ściany, prowadnica do startu; przeciąganie narożników; bez automatycznej ściany zamykającej | jest (08.12, GPT, `plan-rysowanie-etapami`) |
+| „Zapisz plan” u góry po prawej; obrót rzutu o 90° (tylko widok); kolory płyt / frontów; blat półprzezroczysty nad dolnymi, górne z przerywanym obrysem i legendą | jest (08.12, GPT, `plan-szafki`) |
+| Makieta szczegółowa: strzałki poprzednia / następna ściana przy „Ciąg” i poprzednia / następna szafka przy „Szafka” (zakres rysunku, bez zmiany pokoju) | jest (08.12, GPT, `makieta-nawigacja-scian`, `makieta-nawigacja-szafek`) |
+| Rodzaj zabudowy (Kuchnia / Szafa / Wolnostojąca) w karcie „Szafka” jako ustawienie całego ciągu — nie w nagłówku rysunku | jest (08.12, GPT, `makieta7`) |
+| Pas ściany za meblami w rzucie z góry cieńszy o 20% (100 → 80), lico i wymiary bez zmian | jest (08.12, GPT) |
+| „Otwór w dowolnym miejscu” także w Makiecie szczegółowej („Wycięcia i kolizje”), jedna lista z Technicznym i z planem | jest (08.12, GPT, `plan-gniazdka-slupek`) |
+| Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | częściowo (08.12: rysowanie i przeciąganie narożników na rzucie; przeciąganie w widoku ściany — do zrobienia, GPT) |
 | Szafki wolnostojące na planie | do zrobienia |

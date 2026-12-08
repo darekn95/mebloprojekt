@@ -43,6 +43,7 @@ await dlg.getByText('Plan pomieszczenia · Kuchnia', { exact: true }).waitFor();
 page.setDefaultTimeout(7500);
 await btn('Prostokąt 4 × 3 m').click();
 const wybierzSciane = (i) => dlg.getByLabel('Wybrana ściana').selectOption({ index: i });
+await wybierzSciane(0);
 const sel = dlg.getByLabel('Ciąg z bieżącego pomieszczenia');
 ok('do wyboru same ciągi dolne pokoju (górny staje z dolnym)', JSON.stringify(await sel.locator('option').allTextContents()) === JSON.stringify(['Wybierz', 'Ściana A · 1800 mm', 'Ściana B · 1200 mm']),
   JSON.stringify(await sel.locator('option').allTextContents()));
@@ -52,6 +53,7 @@ await btn('Przypnij do wybranej ściany').click();
 const lista = (await dlg.locator('[data-el="plan-przypiety"]').allInnerTexts()).join(' / ');
 ok('puste odsunięcie: ciąg od prawej 0 — róg z programu w narożniku planu', /Ściana A · Ściana 1 · 0 mm od prawej/.test(lista), lista);
 ok('ciąg w rogu i ciąg górny stają same (B na ścianie 2, góra na ścianie 1)', /razem z: .*Ściana B — Ściana 2/.test(lista) && /Ściana A \(góra\) — Ściana 1/.test(lista), lista);
+await btn('▦ Całe pomieszczenie · rzut 2D').click();
 ok('rzut: każda szafka osobno (3 + 2 dolne, 1 górna) i dwa blaty', (await dlg.locator('[data-el="plan-2d-szafka"]').count()) === 6 && (await dlg.locator('[data-el="plan-2d-blat"]').count()) === 2,
   `${await dlg.locator('[data-el="plan-2d-szafka"]').count()} / ${await dlg.locator('[data-el="plan-2d-blat"]').count()}`);
 ok('bez uwag, gdy wszystko pasuje', (await uwagi()).length === 0, (await uwagi()).join(' / '));
@@ -113,10 +115,25 @@ ok('pozycja puszki od prawej przeliczona na oś od lewej',await box().count()===
 ok('puszka przy blacie zgłoszona',await contains(/Puszka przyłączeniowa · Indukcja: na wysokości blatu/));
 await btn('▦ Całe pomieszczenie · rzut 2D').click();
 ok('rzut z góry ma wszystkie symbole punktów',await dlg.locator('[data-el="plan-2d-elektryka"]').count()===3);
+const rzut=dlg.locator('[data-el="plan-warstwa-rzutu"]');
+const sn=()=>rzut.evaluate(g=>{
+  const svg=g.ownerSVGElement, p=(x,y,n)=>{const a=svg.createSVGPoint();a.x=x;a.y=y;const b=a.matrixTransform(n.getCTM());return [b.x,b.y]};
+  const selector='[data-el="plan-2d-elektryka"], [data-el="plan-2d-element"] > :is(rect,polygon), [data-plan-sciana] > line:has(title)';
+  return Array.from(g.querySelectorAll(selector),n=>{const q=n.points?.numberOfItems?n.points.getItem(0):null;const x=+(n.getAttribute('x1')||n.getAttribute('x')||q?.x||0),y=+(n.getAttribute('y1')||n.getAttribute('y')||q?.y||0);return {poz:p(x,y,n),surowe:n.outerHTML};});
+});
+const bezObrotu=await sn(), komunikaty=await uwagi();
+await btn('↶ Obróć w lewo o 90°').click();
+const poObrocie=await sn();
+ok('gniazdko, włącznik, puszka, punkty wody i okno obracają się z rzutem',bezObrotu.length===8&&poObrocie.length===bezObrotu.length&&poObrocie.every((v,i)=>v.surowe===bezObrotu[i].surowe&&Math.hypot(v.poz[0]-bezObrotu[i].poz[0],v.poz[1]-bezObrotu[i].poz[1])>1),JSON.stringify(bezObrotu.map(v=>v.poz)));
+ok('obrót nie zmienia ostrzeżeń o kolizji',JSON.stringify(await uwagi())===JSON.stringify(komunikaty));
+await btn('↷ Obróć w prawo o 90°').click();
+ok('powrót przywraca pozycję wszystkich elementów',JSON.stringify(await sn())===JSON.stringify(bezObrotu));
+await btn('↷ Obróć w prawo o 90°').click();
 await zapisz.click();
 await page.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.fixtures.length===7);
 const po=await zapis(), j=po.rooms[0].plan.fixtures.find(x=>x.kind==='junction');
 ok('zapis zachował pozycję, opis i status, meble bez zmian',j?.at===3210&&j?.z===805&&j?.existing===true&&j?.note==='Indukcja'&&JSON.stringify(po.items)===JSON.stringify(przed.items));
+ok('po zapisie obróconego widoku punkty i otwór zachowały tę samą ścianę',po.rooms[0].plan.fixtures.every(f=>f.wallId===po.rooms[0].plan.points[0].id)&&po.rooms[0].plan.openings[0].wallId===po.rooms[0].plan.points[0].id);
 await page.reload({waitUntil:'networkidle'});
 await btn('Plan pomieszczenia').click();
 ok('po przeładowaniu trzy punkty przechodzą normalizację',await dlg.locator('[data-el="plan-2d-elektryka"]').count()===3);
@@ -169,6 +186,7 @@ const merged=await zapis(), copied=merged.rooms.at(-1), imported=copied.plan.fix
 ok('import jako pomieszczenie zachowuje instalację i przypina nowy ciąg',copied.id!==current.id&&imported?.note==='Indukcja'&&imported?.at===j.at&&copied.plan.mounts[0].runId!=='A'&&merged.runs.some(r=>r.id===copied.plan.mounts[0].runId&&r.roomId===copied.id));
 ok('bez błędów JS' ,!errors.length,errors.join(' / '));
 await btn('Plan pomieszczenia').click();
+await wybierz(0);
 await typ.selectOption('socket');
 await field('Oś punktu od wybranej krawędzi (mm)',2800);
 await field('Oś punktu nad gotową podłogą (mm)',1000);

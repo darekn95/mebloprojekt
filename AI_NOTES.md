@@ -1679,3 +1679,16 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   „Dodaj otwór w plecach” (robocze do „Zapisz plan”, do `cab.otwory`), karta „Wycięcia” (Tylny narożnik + Otwór w dowolnym miejscu), otwory w notatce
   montażowej / PDF (nie w formatkach i CSV), plan pomieszczenia widoczny we wszystkich wersjach. Scalenie do `main` — po obejrzeniu artefaktu przez użytkownika.
 
+[AI-INFO] 2026-12-08 (po południu): scalona gałąź GPT `gpt/plan-wymiary-i-sufit` (`93630e5`, merge `--no-ff`).
+  - Zakres:
+    - sufit bazowy pokoju `rooms[].ceilingBase` + `runs[].ceilingInherited`;
+    - „Wczytaj wymiary z projektu”;
+    - rysowanie obrysu etapami, obrót rzutu;
+    - strzałki ścian i szafek w Makiecie szczegółowej;
+    - rodzaj zabudowy w karcie „Szafka”;
+    - kreski sufitu, pas ściany 80;
+    - wspólny panel otworów `OtworyPlytPanel` (Techniczny + Makieta szczegółowa).
+  - Konflikty: GPT skopiował mój commit `90cec6d` zamiast go scalić (wspólny przodek `0654a71`). Jego strona zawierała moją, więc wzięta w całości;
+    `standalone.html` wygenerowany ze źródła. SLOWNIK / opisy / ZALOZENIA dopisał Claude (GPT ich nie zmieniał).
+  - Uwaga dla następnych: `sufitSciany` = własny sufit ściany ?? baza pokoju. Ciąg z `ceilingInherited` nie liczy się jako „wpisany”
+    (`sufitWpisanySciany`), a `ustawSufitSciany` zdejmuje flagę.

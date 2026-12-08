@@ -62,6 +62,12 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - Od sufitu w programie zależą blendy „do sufitu”, szafki do sufitu i formatki. Zanim zapiszesz, pod planem jest uwaga, co się
     zmieni.
   - Obniżenie na części ściany zostaje tylko na planie, bo program ma jeden sufit na ścianę. O różnicy mówią uwagi.
+- **Sufit bazowy pomieszczenia** (decyzja użytkownika 2026-12-08, GPT): pokój ma jedną wysokość bazową (`rooms[].ceilingBase`,
+  pole „Sufit bazowy” w planie). Ściana bez własnego sufitu ją przejmuje (`sufitSciany` = własny sufit ściany, a gdy go nie ma —
+  baza). Obniżeń z sąsiedniej ściany nie przejmuje. Pierwsze „wys.” wpisane w makiecie w pokoju bez bazy staje się bazą, a ten
+  ciąg dostaje `ceilingInherited` (sufit z bazy, nie własny). Zmiana bazy w planie zmienia sufit tylko u ciągów z
+  `ceilingInherited`. Ściana z własnym sufitem go zachowuje. Na jednej ścianie może być kilka niezależnych obniżeń.
+  Kontrola bierze najniższe obniżenie faktycznie nad szafką. Formatek nie przycina.
 
 ## 3. Kontrole (ostrzeżenia pod planem, `mpPlanKontrole`)
 
@@ -124,6 +130,10 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk we wszystkich wersjach;
   - `plan-gniazdka-slupek` — gniazdko za słupkiem: plecy i otwór, piekarnik / mikrofala (głębokość z instrukcji / z wnęki), bok, bez pleców;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
+  - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
+  - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
+  - `plan-sufit-u`, `plan-sufit-skosy`, `plan-instalacje`, `plan-gniazdko-lodowka` — pas sufitu i punkty elektryczne (GPT);
+  - `makieta-nawigacja-scian`, `makieta-nawigacja-szafek` — strzałki w Makiecie szczegółowej (GPT).
 
 ## 6. Pas obniżonego sufitu
 
@@ -187,4 +197,26 @@ Nie robimy rysunku instalacji.
   i od dolnej krawędzi elementu.
 - Otwór poza płytą to błąd. Brak elementu (np. po zmianie pleców) to ostrzeżenie.
 - Kod: `otworyKorpusu`, `computeGeo` → `otworyMontaz` / `otworyPlecow`.
+- Ten sam panel (`OtworyPlytPanel`) jest też w Makiecie szczegółowej, w zakładce „Wycięcia i kolizje” (GPT 2026-12-08). Lista
+  otworów jest jedna: ręczne z obu trybów i dodane z planu.
+
+## 8. Wymiary z projektu i rysowanie obrysu (GPT, 2026-12-08)
+
+- **„Wczytaj wymiary z projektu”** (zielony, na pustym planie). Bierze tylko to, co projekt naprawdę ma:
+  - długość ściany (`run.wallW`) i sufit (własny albo z bazy) ciągów dolnych z szafkami (`mpPlanWymiaryCiagow`);
+  - kolejność tylko z jawnych rogów `run.corner` (`mpPlanLancuchyWymiarow`).
+  Niepołączonych ścian nie układa obok siebie, nie dorysowuje ściany zamykającej i nie zgaduje brakującej wysokości (pyta
+  o wspólną). Narożnik pamięta swój ciąg (`points[].sourceRunId`) — powiązanie ze ścianą, nie po nazwie.
+- **Rysowanie etapami.**
+  - Najpierw rzut całego pomieszczenia. Szczegóły ściany (otwory, elementy, ciągi) pokazują się po kliknięciu ściany.
+  - W trakcie ruchu myszą widać następny odcinek i jego długość.
+  - Magnes 90° liczy się do poprzedniej ściany. Prowadnica pokazuje wyrównanie do startu.
+  - Ściana zamykająca nie dorysowuje się sama: dodajesz bok, „Domknij prostokątem” albo potwierdzasz skos.
+  - Narożniki da się przeciągać także po domknięciu, ale ruch, który psuje geometrię, się nie zapisuje.
+  - Dokładne X/Y — w „Dokładne współrzędne X/Y”.
+- **Rzut:**
+  - obrót o 90° w lewo / prawo zmienia tylko widok (współrzędne, nazwy ścian i kontrole bez zmian);
+  - kolory szafek z płyty korpusu, na ścianie od przodu — z frontów;
+  - blat półprzezroczysty nad szafkami dolnymi, szafki górne nad nim z przerywanym obrysem (legenda).
+
 

@@ -128,7 +128,8 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
 
 - **Otwory w płycie** (karta „Wycięcia” → „Otwór w dowolnym miejscu”, 2026-12-08). Otwór ma element, wymiary i położenie od lewej i dolnej
   krawędzi; tak samo działa otwór dodany z planu pomieszczenia przy gniazdku za plecami. Wycina się przy montażu: formatka zostaje pełna,
-  otwór idzie do notatki montażowej i do PDF. Szczegóły: `opisy/plan.md`, sekcja 7.
+  otwór idzie do notatki montażowej i do PDF. Ten sam panel jest w Makiecie szczegółowej („Wycięcia i kolizje”), lista jest jedna.
+  Szczegóły: `opisy/plan.md`, sekcja 7.
 
 ## Kontrole i przyciski
 
