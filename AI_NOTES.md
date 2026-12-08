@@ -1695,3 +1695,33 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [AI-INFO] 2026-12-08: decyzje użytkownika po scaleniu planu GPT:
   - zakres z `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` potwierdzony w całości („Tak, całość”);
   - zgoda na scalenie do `main` po zielonym pełnym przebiegu obu buildów i `losowe` („Scalaj po zielonych testach”). Przy błędzie — wstrzymać i napisać.
+[AI-INFO] 2026-12-08: scalenie PR #48 do `main` (`868bb47`; zgoda użytkownika: „Scalaj po zielonych testach”). Zakres:
+  - plan pomieszczenia (GPT + Claude, trzy gałęzie GPT), widoczny we wszystkich wersjach;
+  - otwory w płycie (karta „Wycięcia”, też w Makiecie szczegółowej);
+  - gniazdka warstwami;
+  - sufit bazowy pokoju;
+  - strzałki ścian / szafek;
+  - rodzaj zabudowy w karcie „Szafka”.
+  Przed scaleniem:
+  - `pelny13` (artefakt) — 233 suity / 6953 OK;
+  - `pelny13std` (`STD=1`) — 233 / 6953 OK;
+  - `losowe` — 66 / 0;
+  - audyt projektu v56 — 84 / 0 w obu wersjach.
+  Gałąź robocza od nowa od `main`.
+[AI-INFO] 2026-12-08: wdrożenie Pages po PR #48 — pierwszy przebieg (push) padł po stronie GitHuba („Fetching artifact metadata failed”,
+  plik strony był wgrany). „Re-run failed jobs” NIE pomaga: dokłada drugi artefakt `github-pages` i deploy pada na „Multiple artifacts”.
+  Działa nowy przebieg: `gh api -X POST repos/darekn95/mebloprojekt/actions/workflows/deploy-web-preview.yml/dispatches -f ref=main`
+  (przeszedł). Strona https://darekn95.github.io/mebloprojekt/ = `standalone.html` z `main` (sprawdzone `cmp`).
+[CLAUDE-CHANGE] 2026-12-08: strona Pages / `standalone.html` bez CDN (użytkownik: „żeby ładowała się szybciej”).
+  - `scripts/generate-standalone.mjs`:
+    - style Tailwind 3.4.17 budowane z klas w `szafki.jsx` (postcss + tailwindcss) jako `<style>`;
+    - React 18.3.1 UMD z `scripts/vendor/`;
+    - kod aplikacji zminifikowany esbuildem razem z opakowaniem `(function(React, ReactDOM){…})` (bez opakowania nazwy najwyższego poziomu zostają długie).
+  - Paczki: devDependencies (`npm install`) albo `testy/vendorpkg` (`npm i tailwindcss@3.4.17 esbuild@0.24.2`).
+  - `testy/standalone-local.html` = ten sam plik.
+  - UWAGA: klasy Tailwind muszą być pełnymi napisami w kodzie (`"bg-teal-700"`), nie sklejane (`"bg-" + kolor`) — inaczej nie trafią do stylów.
+  - Artefakt (`build-artifact.mjs`) bez zmian.
+[AI-INFO] 2026-12-08: decyzje użytkownika (przyspieszenie strony):
+  - „Publikuj po zielonych testach” — szybsza strona (`9aed3a4`) do `main` po zielonym pełnym przebiegu `STD=1`;
+  - ładowanie po kolei: „Najpierw zmierz, potem zdecyduję”. Rozbić czas startu na wolnym procesorze (pobranie / kompilacja kodu / pierwszy rysunek), bez zmian w kodzie, i dać liczby oraz propozycję „najpierw szkielet, potem rysunki”.
+[AI-INFO] 2026-12-08: `pelny14std` (`STD=1`, strona bez CDN, `9aed3a4`) — 233 suity / 6953 OK, 0 błędów. Kod aplikacji bez zmian od `pelny13`, więc wersji artefaktu nie powtarzano.

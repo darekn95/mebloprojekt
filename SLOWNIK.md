@@ -878,8 +878,10 @@ pauzy w teście). Nowy test: `import pw from './pw.mjs';`.
 
 ```bash
 node testy/build-artifact.mjs        # szafki.jsx -> testy/mebloprojekt-app.html (0 znaków spoza ASCII)
-node scripts/generate-standalone.mjs # szafki.jsx -> standalone.html (JSX skompilowany przy budowaniu, React produkcyjny)
-#   i testy/standalone-local.html (gdy jest testy/vendorpkg): ta sama strona, biblioteki z dysku (3 adresy, 8 linii różnicy w diff)
+node scripts/generate-standalone.mjs # szafki.jsx -> standalone.html: JSX skompilowany i zminifikowany (esbuild), style Tailwind 3.4.17
+#   zbudowane z klas w szafki.jsx, React 18.3.1 z scripts/vendor — wszystko w pliku, bez CDN (od 2026-12-08, szybsze ładowanie);
+#   paczki: `npm install` w repo albo w testy/vendorpkg (tailwindcss@3.4.17, esbuild@0.24.2, @babel/standalone);
+#   i testy/standalone-local.html (gdy jest testy/vendorpkg) — ten sam plik
 cd testy && python3 -m http.server 5205   # dla mebloprojekt-app.html
 cd testy && python3 -m http.server 5199   # dla standalone-local.html
 cd testy && bash sweep.sh narozn2 okucia3 # wynik: „NN OK, N BLAD"
