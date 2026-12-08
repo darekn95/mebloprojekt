@@ -1721,3 +1721,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - `testy/standalone-local.html` = ten sam plik.
   - UWAGA: klasy Tailwind muszą być pełnymi napisami w kodzie (`"bg-teal-700"`), nie sklejane (`"bg-" + kolor`) — inaczej nie trafią do stylów.
   - Artefakt (`build-artifact.mjs`) bez zmian.
+[AI-INFO] 2026-12-08: decyzje użytkownika (przyspieszenie strony):
+  - „Publikuj po zielonych testach” — szybsza strona (`9aed3a4`) do `main` po zielonym pełnym przebiegu `STD=1`;
+  - ładowanie po kolei: „Najpierw zmierz, potem zdecyduję”. Rozbić czas startu na wolnym procesorze (pobranie / kompilacja kodu / pierwszy rysunek), bez zmian w kodzie, i dać liczby oraz propozycję „najpierw szkielet, potem rysunki”.
+[AI-INFO] 2026-12-08: `pelny14std` (`STD=1`, strona bez CDN, `9aed3a4`) — 233 suity / 6953 OK, 0 błędów. Kod aplikacji bez zmian od `pelny13`, więc wersji artefaktu nie powtarzano.
