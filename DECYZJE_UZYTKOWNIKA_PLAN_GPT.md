@@ -19,3 +19,5 @@
 
 - W Makiecie szczegółowej obok „Szafka” dodaj takie same strzałki jak przy „Ciąg”. Poruszają się po szafkach aktualnego zakresu rysunku; bez zmiany pomieszczenia. Nie dodawaj strzałek przy pomieszczeniach.
 - **Przed kolejnym demem HTML:** zmniejsz szerokość rysunkowego pasa ściany za meblami w rzucie z góry o 20% (100 → 80 jednostek rysunku). Lico i faktyczne wymiary projektu bez zmian. Kreskowanie sufitu dwa razy gęstsze, ta sama wysokość i położenie linii.
+
+- Na pustym planie wyraźny zielony przycisk „Wczytaj wymiary z projektu”. Podgląd pokazuje znane ściany razem; zapisane narożniki pozwalają wstawić połączone odcinki z zachowaniem długości. Nie dorysowuj nieznanego obrysu, nie łącz niezależnych ścian z automatu i nie przyjmuj brakującej wysokości bez decyzji. Przy jednej znanej wysokości można jej użyć jako bazy dla ścian bez własnej wysokości.

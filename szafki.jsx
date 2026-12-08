@@ -30537,6 +30537,30 @@ const mpPlanWymiaryCiagow = (project, roomId) => runsInRoom(project, roomId)
   .map(r => ({ id:r.id, name:r.name || "Ciąg",
     len:mpPlanNum(r.wallW,1,MP_PLAN_LIMIT), h:mpPlanNum(sufitSciany(project,r),100,MP_PLAN_LIMIT) }))
   .filter(r => r.len !== null || r.h !== null);
+// Z geometrii ciągów znamy tylko jawnie połączone narożniki. Osobnych
+// ciągów nie układamy losowo obok siebie ani nie dorabiamy ściany zamykającej.
+const mpPlanLancuchyWymiarow = (project,roomId,wymiary) => {
+  const sciany=new Map(wymiary.filter(r=>r.len!==null).map(r=>[r.id,r]));
+  const przed=new Map(),po=new Map(),konflikty=new Set();
+  for(const r of runsInRoom(project,roomId)){
+    const c=r.corner;
+    if(!c||!sciany.has(r.id)||!sciany.has(c.of))continue;
+    const [a,b]=c.at==="start"?[r.id,c.of]:[c.of,r.id];
+    if(po.has(a)||przed.has(b)){konflikty.add(a);konflikty.add(b);continue;}
+    po.set(a,b);przed.set(b,a);
+  }
+  const zuzyte=new Set(),grupy=[];
+  for(const r of sciany.values()){
+    if(przed.has(r.id)||konflikty.has(r.id))continue;
+    const grupa=[];
+    for(let id=r.id;id&&!zuzyte.has(id)&&!konflikty.has(id);id=po.get(id)){
+      grupa.push(sciany.get(id));zuzyte.add(id);
+    }
+    if(grupa.length)grupy.push(grupa);
+  }
+  for(const r of sciany.values())if(!zuzyte.has(r.id))grupy.push([r]);
+  return grupy;
+};
 const mpPlanOdcinkiSufitu = (p, wall, sign) => {
   const end=Math.round(wall.len), strefy=p.fixtures.filter(f=>f.wallId===wall.id&&f.kind==="soffit"
     && f.z>0&&f.z<wall.h&&f.depth>0&&f.at>=0&&f.at+f.w<=end)
@@ -30754,6 +30778,37 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [zrodlo,setZrodlo]=useState("");
   const wybraneWymiary=zProgramu.find(r=>r.id===zrodlo);
   const [wysNowej,setWysNowej]=useState("");
+  const grupyImportu=useMemo(()=>mpPlanLancuchyWymiarow(project,room.id,zProgramu),[project,room.id,zProgramu]);
+  const [zbiorczy,setZbiorczy]=useState(null);
+  const grupaImportu=zbiorczy?grupyImportu[zbiorczy.i]||[]:[];
+  const brakWysImportu=grupaImportu.some(r=>r.h==null);
+  const znaneWysImportu=[...new Set(grupaImportu.map(r=>r.h).filter(h=>h!=null))];
+  const wczytajWymiary=()=>{
+    if(p.points.length||!grupaImportu.length)return;
+    const baz=mpPlanNum(zbiorczy.h,100,MP_PLAN_LIMIT);
+    if(brakWysImportu&&baz===null){setMessage("Podaj wspólną wysokość dla ścian bez wpisanego sufitu.");return;}
+    let x=0,y=0;
+    const kierunki=[[1,0],[0,1],[-1,0],[0,-1]];
+    const points=grupaImportu.map((r,i)=>{
+      const [dx,dy]=kierunki[i%4], q={id:mpPlanId(),x,y,name:r.name,h:r.h??baz,hInherited:r.h==null};
+      x+=dx*r.len;y+=dy*r.len;
+      return q;
+    });
+    points.push({id:mpPlanId(),x,y,h:baz??bazowy??2600,hInherited:true});
+    const znane=new Set(grupaImportu.map(r=>r.id));
+    const korzen=grupaImportu.find(r=>{
+      const c=(project.runs||[]).find(q=>q.id===r.id)?.corner;
+      return !c||!znane.has(c.of);
+    })??grupaImportu[0];
+    const m={runId:korzen.id,wallId:points[grupaImportu.indexOf(korzen)].id,at:0,reverse:false};
+    const q={...mpPlanEmpty(),points,mounts:[m]};
+    if(points.length>80||points.some(t=>Math.abs(t.x)>MP_PLAN_LIMIT||Math.abs(t.y)>MP_PLAN_LIMIT)
+      ||new Set(points.map(t=>t.x+"|"+t.y)).size!==points.length||mpPlanIssues(q).errors.length){
+      setMessage("Tych odcinków nie można bezpiecznie ułożyć jako jednego otwartego szkicu. Dodaj je pojedynczo z wymiarów projektu.");return;
+    }
+    if(baz!==null){setBazowy(baz);setBazowyTekst(String(baz));}
+    setP(q);setWid(points[0].id);setZbiorczy(null);setView("top");setMessage("");
+  };
   const wybierzWymiary=(id)=>{
     const r=zProgramu.find(u=>u.id===id);
     setZrodlo(id);setWysNowej(r?.h==null?"":String(r.h));
@@ -30973,6 +31028,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <div>
         <div className="mb-2 flex flex-wrap gap-2">
+          {!p.points.length&&grupyImportu.length>0&&<button type="button" data-el="plan-wczytaj-wymiary" className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            onClick={()=>{setZbiorczy({i:0,h:String(bazowy??"")});setMessage("");}}>Wczytaj wymiary z projektu</button>}
           <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="top"} onClick={()=>setView("top")}>▦ Całe pomieszczenie · rzut 2D</button>
           <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>
           {walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
@@ -30982,6 +31039,22 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           }}>Zacznij z wymiarów projektu</button>}
           {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:2600}))})}>Prostokąt 4 × 3 m</button>}
         </div>
+        {zbiorczy&&!p.points.length&&<section className="mb-3 space-y-2 rounded-lg border border-emerald-300 bg-emerald-50 p-3" aria-label="Podgląd zapisanych wymiarów">
+          <h3 className="font-semibold text-emerald-950">Zapisane wymiary ścian</h3>
+          {grupyImportu.length>1&&<label className="block text-xs">Ściany do wczytania <select aria-label="Ściany do wczytania" className={MP_PLAN_INPUT} value={zbiorczy.i}
+            onChange={e=>{setZbiorczy({...zbiorczy,i:Number(e.target.value)});setMessage("");}}>
+            {grupyImportu.map((g,i)=><option key={i} value={i}>{g.map(r=>r.name).join(" + ")}</option>)}
+          </select></label>}
+          <ul className="text-sm">{grupaImportu.map(r=><li key={r.id}>{r.name} · {r.len} mm · {r.h!=null?r.h+" mm wys.":"brak wysokości"}</li>)}</ul>
+          {zProgramu.some(r=>r.len==null)&&<p className="text-xs">Ściany bez zapisanej długości: {zProgramu.filter(r=>r.len==null).map(r=>r.name).join(", ")}.</p>}
+          {brakWysImportu&&<div className="flex flex-wrap items-end gap-2">
+            <MpPlanPole name="Wspólny sufit dla ścian bez wysokości (mm)" value={zbiorczy.h} onChange={h=>setZbiorczy({...zbiorczy,h})} min={100}/>
+            {znaneWysImportu.length===1&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setZbiorczy({...zbiorczy,h:String(znaneWysImportu[0])})}>Użyj {znaneWysImportu[0]} mm jako bazy</button>}
+          </div>}
+          <p className="text-xs">Rozrysujemy tylko mur o znanej długości i zapisane narożniki. Nieznane połączenia i resztę obrysu uzupełnisz sam.</p>
+          <div className="flex gap-2"><button type="button" onClick={wczytajWymiary} className="rounded bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Wstaw ściany na plan</button>
+            <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setZbiorczy(null);setMessage("");}}>Anuluj wczytywanie</button></div>
+        </section>}
         {view==="wall"&&wall ? <svg className="block h-auto w-full rounded border bg-slate-50"
           viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja">
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
