@@ -70,6 +70,14 @@ ok('ciąg w rogu i ciąg górny stają same (B na ścianie 2, góra na ścianie 
 await btn('▦ Całe pomieszczenie · rzut 2D').click();
 ok('rzut: każda szafka osobno (3 + 2 dolne, 1 górna) i dwa blaty', (await dlg.locator('[data-el="plan-2d-szafka"]').count()) === 6 && (await dlg.locator('[data-el="plan-2d-blat"]').count()) === 2,
   `${await dlg.locator('[data-el="plan-2d-szafka"]').count()} / ${await dlg.locator('[data-el="plan-2d-blat"]').count()}`);
+const warstwy = await dlg.locator('[data-el="plan-warstwa-rzutu"] > polygon[data-poziom]').evaluateAll(el=>el.map(e=>({poziom:e.dataset.poziom, alpha:e.getAttribute('fill-opacity'), filter:e.style.filter, punkty:e.getAttribute('points')})));
+ok('półprzezroczysty przyciemniony blat przykrywa dół, a górne są nad blatem',warstwy.map(e=>e.poziom).join()===['dol','dol','dol','dol','dol','blat','blat','gora'].join()&&warstwy.filter(e=>e.poziom==='blat').every(e=>+e.alpha>0&&+e.alpha<1&&/brightness/.test(e.filter)));
+const obrot = dlg.locator('[data-el="plan-warstwa-rzutu"]');
+const sciana = obrot.locator('[data-plan-sciana] > line').first();
+const naprzod = await sciana.getAttribute('x1');
+await btn('↶ Obróć w lewo o 90°').click();
+ok('ten sam obrót dla ścian, szafek i blatów; ściana i bryły zachowane',/^rotate\(270 /.test(await obrot.getAttribute('transform'))&&await obrot.locator('[data-el="plan-2d-blat"]').count()===2&&await obrot.locator('[data-el="plan-2d-szafka"]').count()===6&&await sciana.getAttribute('x1')===naprzod&&JSON.stringify(await obrot.locator('polygon[data-poziom]').evaluateAll(el=>el.map(e=>e.getAttribute('points'))))===JSON.stringify(warstwy.map(e=>e.punkty)));
+await btn('Resetuj obrót').click();
 ok('bez uwag, gdy wszystko pasuje', (await uwagi()).length === 0, (await uwagi()).join(' / '));
 
 // okno nad blatem: parapet 850, blat 100 + 720 + 38 = 858 — wchodzi; szafka gorna 1358–2078 — wchodzi; same szafki (do 820) — nie

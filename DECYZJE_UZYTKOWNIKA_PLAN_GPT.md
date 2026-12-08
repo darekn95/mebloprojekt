@@ -40,3 +40,4 @@
 
 - Na rzucie z góry obrót w lewo i w prawo o 90° oraz powrót do domyślnego ułożenia. To jedynie orientacja widoku: współrzędne, kolejność i nazwy ścian, montaż mebli i kolizje są bez zmian.
 - Szafki górne zachowują własny kolor i przerywany obrys opisany w legendzie, żeby można było odróżnić je od dolnych i słupków, także gdy mają ten sam dekor.
+- W rzucie blat ma przykrywać szafki dolne jak na rysunku: ciemniejsza, półprzezroczysta powierzchnia w kolorze materiału, z widocznymi pod spodem podziałami. Szafki górne pozostają widoczne nad blatem. Razem ze ścianą obraca się jej zabudowa, nie tylko podpis.
