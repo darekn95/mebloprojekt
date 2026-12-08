@@ -1748,3 +1748,5 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
     Wcześniejsza zapowiedź „ok. 0,6 s” była za optymistyczna — większość czasu to liczenie geometrii, nie karty.
   - Nowa suita `szkielet`, opis `opisy/start.md`, wpis dla GPT w WYMIANA (testy bez `pw.mjs` czekają na brak `data-szkielet`).
   - LEKCJA: serwery testowe żyją 2 h (limit zadania w tle) — przed pełnym przebiegiem (~50 min dla obu wersji) sprawdź `ps -o etime`.
+[AI-INFO] 2026-12-08: `pelny15` (artefakt) i `pelny15std` (`STD=1`) po zmianie „najpierw szkielet” — po 234 suity / 6973 OK, 0 błędów;
+  `losowe` 66 / 0 w obu. Artefakt na claude.ai — wersja 309. Do `main` jeszcze nie (czeka na zgodę użytkownika).
