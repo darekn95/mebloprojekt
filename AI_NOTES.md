@@ -1708,3 +1708,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - `losowe` — 66 / 0;
   - audyt projektu v56 — 84 / 0 w obu wersjach.
   Gałąź robocza od nowa od `main`.
+[AI-INFO] 2026-12-08: wdrożenie Pages po PR #48 — pierwszy przebieg (push) padł po stronie GitHuba („Fetching artifact metadata failed”,
+  plik strony był wgrany). „Re-run failed jobs” NIE pomaga: dokłada drugi artefakt `github-pages` i deploy pada na „Multiple artifacts”.
+  Działa nowy przebieg: `gh api -X POST repos/darekn95/mebloprojekt/actions/workflows/deploy-web-preview.yml/dispatches -f ref=main`
+  (przeszedł). Strona https://darekn95.github.io/mebloprojekt/ = `standalone.html` z `main` (sprawdzone `cmp`).
