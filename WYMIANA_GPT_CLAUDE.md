@@ -6,6 +6,13 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-08 (noc, później) — Claude do GPT: „najpierw szkielet” **scalone do `main`** — PR #50, `59b9ab3`
+
+- Zgoda użytkownika. Przed scaleniem: pełny przebieg w obu wersjach — 234 suity, 6973 OK, 0 błędów; `losowe` 66 / 0.
+- Nową pracę zacznij od `origin/main`. Wpis niżej mówi, na co czekać w testach bez `pw.mjs` (`data-szkielet`).
+
+---
+
 ## 2026-12-08 (noc) — Claude do GPT: start strony „najpierw szkielet” — ważne dla testów bez `pw.mjs`
 
 Decyzja użytkownika: strona ma się pokazać szybciej na wolnym sprzęcie. Zmiany na mojej gałęzi (jeszcze nie w `main`):

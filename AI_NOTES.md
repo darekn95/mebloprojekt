@@ -1750,3 +1750,11 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - LEKCJA: serwery testowe żyją 2 h (limit zadania w tle) — przed pełnym przebiegiem (~50 min dla obu wersji) sprawdź `ps -o etime`.
 [AI-INFO] 2026-12-08: `pelny15` (artefakt) i `pelny15std` (`STD=1`) po zmianie „najpierw szkielet” — po 234 suity / 6973 OK, 0 błędów;
   `losowe` 66 / 0 w obu. Artefakt na claude.ai — wersja 309. Do `main` jeszcze nie (czeka na zgodę użytkownika).
+[AI-INFO] 2026-12-08: scalenie PR #50 do `main` (`59b9ab3`; zgoda użytkownika „Publikuj teraz”) — start „najpierw szkielet”.
+  Pages wdrożone za pierwszym razem, na żywo = `standalone.html` z `main` (sprawdzone `cmp`), projekt od razu, karty dochodzą, bez błędów JS.
+  Gałąź robocza przesunięta na `main` (fast-forward).
+  Bilans dnia (ta sama metoda, `$SP/szkielet-pomiar.mjs`, projekt 20 szafek, wejście z pamięci przeglądarki; rysunek / tabele):
+  - szybki procesor: rano 0,35 s → po PR #49 0,24 s → teraz 0,13 / 0,19 s;
+  - 4× wolniejszy: 1,45 → 0,87 → 0,63 / 0,86 s;
+  - 6× wolniejszy: 2,11 → 1,40 → 0,97 / 1,24 s.
+  Pierwsze wejście (bez pamięci, 20 Mb/s) — pomiar z PR #49: 1,5 → 1,0 s; na żywo 1,37 → 0,85 s.
