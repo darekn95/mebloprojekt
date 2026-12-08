@@ -1671,3 +1671,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   (oba w pełnym przebiegu). Do decyzji: czy plan ma ustawiać sufit w programie (`BLEDY.md` „Do decyzji”).
   Później tego dnia (decyzje użytkownika): sufit, długość ściany i odsunięcie ciągu — te same wymiary w planie i w programie
   (robocze w oknie, zapis przy „Zapisz plan”; szafki górne przesuwają się z dolnymi).
+[AI-INFO] 2026-12-08: przejęta gałąź GPT `gpt/qa-plan-sufit-u` (fast-forward z `69190c6`, 12 commitów: pas sufitu w U, edycja elementów, blokada zapisu przy
+  otwartej edycji, punkty G / W / P, kolizja gniazdka za lodówką, test losowych kuchni z AGD). Przegląd Claude: kod OK, testy planu 149 OK w obu buildach,
+  obszar (losowe-zabudowa-agd, sprzety, makieta16/18/19, narozn3, pomieszczenia, funkcje, migr, audytgpt17) 1135 OK. Dopisane SLOWNIK / ZALOZENIA /
+  BLEDY i domyślna ścieżka Chromium w trzech testach GPT. Otwarte (prośba GPT): gniazdka za sprzętem w słupku — rzeczywista bryła sprzętu, plecy.

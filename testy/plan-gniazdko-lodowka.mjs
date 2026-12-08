@@ -2,7 +2,7 @@
 import pw from './pw.mjs';
 import assert from 'node:assert/strict';
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
-const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM,args:['--no-sandbox','--disable-dev-shm-usage']});
+const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||'/opt/pw-browsers/chromium',args:['--no-sandbox','--disable-dev-shm-usage']});
 const page=await b.newPage({viewport:{width:1360,height:1000}});
 page.setDefaultTimeout(7500);
 const projekt={name:'QA: gniazdko za lodówką',active:0,rooms:[{id:'p1',name:'Kuchnia'}],

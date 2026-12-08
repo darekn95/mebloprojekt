@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 const URL=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 let bledy = 0;
 const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
-const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM, args: ['--no-sandbox','--disable-dev-shm-usage'] });
+const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--no-sandbox','--disable-dev-shm-usage'] });
 
 const PL = { on: true, height: 100, mode: 'under', setback: 0 };
 const cab = (o = {}) => ({ name: 'S', W: 600, H: 720, D: 560, plinth: PL, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null }] }], ...o });

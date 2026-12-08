@@ -174,5 +174,9 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Te same wymiary, zmienialne w dwóch miejscach (decyzja 07.12: plan to nakładka na program): sufit ściany na planie = sufit ciągu w programie — plan bierze go przy otwarciu, „Zapisz plan” zapisuje zmianę w programie | jest (07.12, `plan-szafki`) |
 | Długość ściany i odsunięcie ciągu — te same w planie i w programie (decyzja 07.12 „połącz oba”); szafki górne przesuwają się z dolnymi; lista „Po zapisaniu planu w programie zmieni się” | jest (07.12, `plan-szafki`, `plan-pomieszczenia`) |
 | Lewa / prawa ściany jak z pokoju (twarzą do ściany), także przy obrysie rysowanym w drugą stronę | jest (07.12, `plan-szafki`) |
+| Pas obniżonego sufitu w U (ściana główna + nawroty), na rzucie, ścianach i w 3D; niższy sufit wygrywa w części wspólnej; pas poza obrysem blokuje zapis | jest (07.12, GPT, `plan-sufit-u`, `plan-sufit-skosy`) |
+| Punkty elektryczne G / W / P jako odniesienie (bez projektu instalacji i bez PDF); czerwona kolizja fizyczna osobno od „sprawdź dostęp” | jest (07–08.12, GPT, `plan-instalacje`, `plan-gniazdko-lodowka`) |
+| Edycja każdego elementu bez kasowania; „Zapisz plan” nieaktywne przy otwartej edycji (nic się nie gubi) | jest (07.12, GPT) |
+| Gniazdka za piekarnikiem / mikrofalą w słupku — rzeczywista bryła sprzętu na jego wysokości, plecy, dane modelu | do decyzji (prośba GPT 08.12) |
 | Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | do zrobienia (GPT) |
 | Szafki wolnostojące na planie | do zrobienia |

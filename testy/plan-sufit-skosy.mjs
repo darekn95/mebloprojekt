@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const { chromium }=createRequire(new URL('./vendorpkg/package.json',import.meta.url))('playwright');
-const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/tmp/chromium'});
+const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const ok=(name,got,details='')=>{assert.ok(got,name);console.log('  OK   '+name+(details?' | '+details:''));};
 const plinth={on:true,height:100,mode:'under',setback:0};
 const cabinet={name:'Dolna 720 + 100',W:600,H:720,D:560,plinth,levels:[{h:null,cols:[{kind:'doors',doors:1,w:null}]}]};
