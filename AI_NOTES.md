@@ -1736,3 +1736,15 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - Procesor 4× wolniejszy, pusty projekt — 0,71 s: React 127, style 33, układ 32, malowanie 63.
   - Wniosek: przy projekcie większość czasu to pierwsze narysowanie zawartości (karty, rysunki), nie wczytanie kodu.
     „Najpierw szkielet, potem rysunki” przyspieszyłoby pojawienie się strony o ok. 0,6 s na wolnym komputerze i ok. 0,13 s na szybkim. Łączny czas się nie zmienia. Decyzja użytkownika.
+[CLAUDE-CHANGE] 2026-12-08: start strony „najpierw szkielet” (decyzja użytkownika: „niektórzy będą pracować na wolnym komputerze,
+  tablecie, telefonie”), commit `76f2400` + notatki.
+  - Zapis z `localStorage` czytany od razu w `useState` projektu (`projectStore.getTeraz`, `startSurowy`).
+    Wcześniej najpierw rysował się pusty nowy projekt (na wolnym sprzęcie widoczny), potem wczytany — strona liczyła się dwa razy.
+    Artefakt (`window.storage`) jak dotąd.
+  - Karty zamówienia i ukryty w makiecie `<main>` dochodzą po pierwszej klatce (`szkielet`, `SZKIELET_ZAPAS_MS` = 400),
+    zastępnik `karty-zamowienia-czeka`, `data-szkielet` na głównym bloku. `testy/pw.mjs` czeka na jego zdjęcie.
+  - Pomiar (`$SP/szkielet-pomiar.mjs`, rysunek liczony dopiero przy wczytanym projekcie — stary pomiar łapał pusty projekt):
+    rysunek 4× wolniej 1,03 → 0,75 s, 6× 1,57 → 1,25 s, makieta 6× 1,73 → 1,08 s; tabele jak dawniej cała strona.
+    Wcześniejsza zapowiedź „ok. 0,6 s” była za optymistyczna — większość czasu to liczenie geometrii, nie karty.
+  - Nowa suita `szkielet`, opis `opisy/start.md`, wpis dla GPT w WYMIANA (testy bez `pw.mjs` czekają na brak `data-szkielet`).
+  - LEKCJA: serwery testowe żyją 2 h (limit zadania w tle) — przed pełnym przebiegiem (~50 min dla obu wersji) sprawdź `ps -o etime`.

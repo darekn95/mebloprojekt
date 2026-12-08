@@ -39,11 +39,20 @@ Pomiar 2026-12-08, projekt użytkownika (20 szafek), strona z pamięci przegląd
 procesorem. „Rysunek” liczy się dopiero wtedy, gdy na ekranie jest wczytany projekt, a nie pusty startowy.
 Skrypty: `$SP/szkielet-pomiar.mjs` i `$SP/zadania.mjs` w scratchpadzie (poza repozytorium).
 
-| Procesor | Przed: rysunek i tabele | Po: rysunek | Po: tabele |
+Mediana z 9 prób, dwie serie:
+
+| Procesor, widok | Przed: rysunek i tabele razem | Po: rysunek | Po: tabele |
 |---|---|---|---|
-| szybki (1×) | (pomiar) | (pomiar) | (pomiar) |
-| 4× wolniejszy | (pomiar) | (pomiar) | (pomiar) |
-| 6× wolniejszy (jak telefon) | (pomiar) | (pomiar) | (pomiar) |
+| szybki (1×), techniczny | 0,24–0,27 s | 0,15–0,19 s | 0,20–0,26 s |
+| 4× wolniejszy, techniczny | 0,96–1,10 s | 0,73–0,77 s | 1,02–1,05 s |
+| 6× wolniejszy (jak telefon), techniczny | 1,52–1,62 s | 1,05–1,46 s | 1,40–1,76 s |
+| 6× wolniejszy, makieta szczegółowa | 1,73 s | 1,08 s | 1,40 s |
+
+- Rysunek pokazuje się o ok. 25–35% wcześniej.
+- Tabele są gotowe mniej więcej wtedy, kiedy dawniej cała strona.
+
+Pierwszy pomiar przed zmianą (ok. 0,6 s zysku na wolnym komputerze) był za optymistyczny. Zakładał, że większość
+czasu to rysowanie kart zamówienia, a jest nią liczenie geometrii.
 
 Większość pozostałego czasu to:
 - wczytanie i uruchomienie kodu (ok. 1,5 MB w pliku);
