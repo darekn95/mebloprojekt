@@ -61,7 +61,7 @@ console.log('== „Sprzęt” w kolumnie poziomu 2: piekarnik ==');
   ok('kliknięcie „Sprzęt”: kolumna z „sprzet: piekarnik”', c.sprzet && c.sprzet.typ === 'piekarnik', JSON.stringify(c));
   const karta = page.locator('[data-el="sprzet-kolumny"]');
   ok('karta sprzętu: typowe wymiary, wnęka 564 × 590 × 560 mm, pola frontu i wnęki', (await karta.count()) === 1
-    && /Wnęka teraz: 564 × 590 × 560 mm/.test(await karta.innerText()) && (await karta.locator('input').count()) === 8, (await karta.count()) ? (await karta.innerText()).slice(0, 200) : 'brak');
+    && /Wnęka teraz: 564 × 590 × 560 mm/.test(await karta.innerText()) && (await karta.locator('input').count()) === 9 /* + „Urządzenie — głębokość” (2026-12-08) */, (await karta.count()) ? (await karta.innerText()).slice(0, 200) : 'brak');
   ok('bez uwag o sprzęcie', !(await jest(/sprzęt|piekarnik/)), (await notes()).map((x) => x.txt.slice(0, 80)).join(' / '));
   await widok('Zamk.');
   ok('rysunek frontu: front piekarnika (1)', (await ile('[data-el="sprzet-front"]')) === 1);
@@ -160,7 +160,7 @@ console.log('\n== lodówka (użytkownik 2026-11-05): zabudowa ślizgowo / na sta
     && await jest(/prowadnicą ślizgową z kompletu lodówki/) && !(await jest(/wnęka na lodówkę/)), JSON.stringify(c.sprzet));
   ok('karta: mocowanie (ślizgowo / na stałe / bez frontu), fronty, pola wnęki, zawiasy, uchwyt',
     (await karta.getByRole('button', { name: 'bez frontu (wolnostojąca)', exact: true }).count()) === 1 && (await karta.getByRole('button', { name: '2 fronty', exact: true }).count()) === 1
-    && (await karta.locator('input[type=number]').count()) === 5 && (await karta.locator('[data-el="lodowka-uchwyt"] input').count()) === 1);
+    && (await karta.locator('input[type=number]').count()) === 6 && (await karta.locator('[data-el="lodowka-uchwyt"] input').count()) === 1);   // + głębokość urządzenia
   await karta.getByRole('button', { name: '2 fronty', exact: true }).click(); await page.waitForTimeout(700);
   ok('„2 fronty”: ostrzeżenie „wpisz wysokość dolnego frontu z karty lodówki”', await jest(/wpisz wysokość dolnego frontu z karty lodówki/));
   await karta.locator('label').filter({ hasText: 'Dolny front — wysokość' }).locator('input').fill('700'); await page.waitForTimeout(900);

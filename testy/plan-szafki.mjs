@@ -37,10 +37,10 @@ const otworz = async (flaga, projekt) => {
   return { page, ctx, errors };
 };
 
-console.log('\n== przycisk planu tylko w artefakcie ==');
+console.log('\n== przycisk planu we wszystkich wersjach (od 2026-12-08, „Też na Pages”) ==');
 {
   const { page, ctx } = await otworz(false, KUCHNIA);
-  ok('bez artefaktu (Pages / standalone) nie ma przycisku „Plan pomieszczenia”', (await page.locator('[data-el="plan-pomieszczenia-otworz"]').count()) === 0);
+  ok('bez flagi testowej (Pages / standalone) przycisk „Plan pomieszczenia” jest', (await page.locator('[data-el="plan-pomieszczenia-otworz"]').count()) === 1);
   await ctx.close();
 }
 

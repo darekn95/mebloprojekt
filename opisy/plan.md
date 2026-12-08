@@ -4,8 +4,8 @@
 do pomieszczenia. Szafek nie zmienia. Wspólne wymiary (długość ściany, odsunięcie ciągu, sufit) zmienia razem z programem — po „Zapisz plan”.
 
 Stan: prototyp, który budujemy razem z GPT (od 2026-12-07). GPT robi obsługę okna planu (kafelki, przeciąganie, pola),
-Claude — połączenia z programem (ten opis). Przycisk „Plan pomieszczenia” jest **tylko w artefakcie na claude.ai**. Na GitHub Pages
-i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wersjach.
+Claude — połączenia z programem (ten opis). Przycisk „Plan pomieszczenia” jest **we wszystkich wersjach** (od 2026-12-08, decyzja
+użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`rooms[].plan`) zostaje we wszystkich wersjach.
 
 ## 1. Co program liczy sam
 
@@ -121,7 +121,8 @@ i w standalone go nie ma. Zapis planu (`rooms[].plan`) zostaje we wszystkich wer
   - `MpPlanEditor` — okno, GPT;
   - `mpPlanNormalize` — odczyt.
 - **Testy:**
-  - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk tylko w artefakcie;
+  - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk we wszystkich wersjach;
+  - `plan-gniazdka-slupek` — gniazdko za słupkiem: plecy i otwór, piekarnik / mikrofala (głębokość z instrukcji / z wnęki), bok, bez pleców;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
 
 ## 6. Pas obniżonego sufitu
@@ -155,3 +156,35 @@ oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podst
 
 Regresje: `testy/plan-sufit-skosy.mjs` (blat 858 mm pod 850 i 860 mm, zatwierdzenie i anulowanie,
 pas 600 mm w trapezie i kontrola 5000 mm, import oraz trzy tryby aplikacji).
+
+## 7. Gniazdko za szafką — warstwami (2026-12-08)
+
+Decyzja użytkownika: „nie traktuj całego słupka jak litej bryły”. Punkt elektryczny (G / W / P) za szafką z korpusem sprawdzamy
+po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].warstwy`):
+
+1. **Plecy** (`geo.plecyRect`: HDF przybijany, we frezie, płyta na zewnątrz / wewnątrz, plecy w kolumnach). Gdy wysunięcie gniazdka
+   (z wtyczką) sięga dalej niż plecy, pojawia się czerwone „**Kolizja z plecami: potrzebny otwór**” z przyciskiem
+   „**Dodaj otwór w plecach**”. Dopiero kliknięcie dodaje otwór. Ma on obrys gniazdka i trafia do `cab.otwory` szafki, czyli tej
+   samej listy co karta „Wycięcia”. Jest roboczy do „Zapisz plan”, jak inne zmiany. Otwór, który mieści cały obrys gniazdka,
+   usuwa kolizję z plecami. Za mały albo przesunięty — kolizja zostaje, z dopiskiem.
+2. **Korpus przy tyle:** boki, dno i wieniec (grubość płyty) — „Kolizja fizyczna: … wchodzi w bok / dno albo wieniec”.
+3. **Sprzęt w środku na wysokości gniazdka:** piekarnik, mikrofala, ekspres, lodówka. Tył urządzenia od ściany liczy się z jego
+   głębokości. Brana jest głębokość z instrukcji (`dUrz`, pole „Urządzenie — głębokość (z instrukcji)” w karcie sprzętu).
+   Gdy jej nie ma, brana jest głębokość wnęki `dMin`, z osobną uwagą „przyjęta z wnęki — wpisz z instrukcji modelu”.
+   Lodówka wolnostojąca we wnęce liczy się z wymiarów i luzu z karty. Nie ma stałego odstępu.
+   - Wejście w urządzenie daje czerwone „Kolizja fizyczna”.
+   - Gdy gniazdko się mieści, jest osobna uwaga „mieści się … — sprawdź dostęp i wentylację wg instrukcji modelu”.
+4. **Bez sprzętu na tej wysokości:** „wchodzi do wnętrza szafki na N mm — sprawdź półki, szuflady i dostęp”.
+   Półek i szuflad za plecami jeszcze nie liczymy.
+
+Sam styk (wysunięcie równe odległości) to nie kolizja. Otwór wycina się przy montażu: formatki i CSV Kornera zostają pełne, a
+otwór idzie do notatki montażowej szafki (karta „Notatka montażowa”, zestawienie PDF: „Otwory do wycięcia przy montażu”).
+Nie robimy rysunku instalacji.
+
+**Otwór w dowolnym miejscu** (karta „Wycięcia” w trybie Technicznym, dawniej „Wycięcie w narożniku (tylne)”):
+- „Tylny narożnik” działa bez zmian.
+- Nowy jest „Otwór w dowolnym miejscu”: element (formatka szafki po nazwie i numerze), szerokość i wysokość, odległość od lewej
+  i od dolnej krawędzi elementu.
+- Otwór poza płytą to błąd. Brak elementu (np. po zmianie pleców) to ostrzeżenie.
+- Kod: `otworyKorpusu`, `computeGeo` → `otworyMontaz` / `otworyPlecow`.
+

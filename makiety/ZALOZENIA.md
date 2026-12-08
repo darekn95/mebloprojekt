@@ -166,7 +166,7 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 
 | Założenie | Stan w aplikacji |
 |---|---|
-| Plan testujemy w bieżącym artefakcie na claude.ai; na GitHub Pages przycisku jeszcze nie ma | jest (07.12, `plan-szafki`) |
+| Plan testujemy w bieżącym artefakcie na claude.ai; od 08.12 przycisk także na GitHub Pages (po scaleniu) | jest (08.12, `plan-szafki`) |
 | Rogi z programu: przypinasz jeden ciąg, ciąg w rogu i szafki górne stają same; puste odsunięcie dosuwa róg do narożnika planu | jest (07.12, `plan-szafki`) |
 | Szafki zamiast klocka: każda szafka ze swoją wysokością, cokół / nóżki, blat, szafki górne, ramię szafki w L | jest (07.12, `plan-szafki`) |
 | Kontrole per szafka: okno nad blatem, szafka górna na oknie, wentylacja zasłonięta, woda za szafką / w szafce | jest (07.12, `plan-szafki`) |
@@ -177,6 +177,6 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Pas obniżonego sufitu w U (ściana główna + nawroty), na rzucie, ścianach i w 3D; niższy sufit wygrywa w części wspólnej; pas poza obrysem blokuje zapis | jest (07.12, GPT, `plan-sufit-u`, `plan-sufit-skosy`) |
 | Punkty elektryczne G / W / P jako odniesienie (bez projektu instalacji i bez PDF); czerwona kolizja fizyczna osobno od „sprawdź dostęp” | jest (07–08.12, GPT, `plan-instalacje`, `plan-gniazdko-lodowka`) |
 | Edycja każdego elementu bez kasowania; „Zapisz plan” nieaktywne przy otwartej edycji (nic się nie gubi) | jest (07.12, GPT) |
-| Gniazdka za piekarnikiem / mikrofalą w słupku — rzeczywista bryła sprzętu na jego wysokości, plecy, dane modelu | do decyzji (prośba GPT 08.12) |
+| Gniazdka za szafką warstwami: plecy (→ „Dodaj otwór w plecach”), korpus, sprzęt na jego wysokości (głębokość z instrukcji albo z wnęki); otwór w karcie „Wycięcia” | jest (08.12, `plan-gniazdka-slupek`) |
 | Interfejs graficzny jak w makiecie: kafelki, przeciąganie na rzucie i w widoku ściany, mniej pól do wpisania | do zrobienia (GPT) |
 | Szafki wolnostojące na planie | do zrobienia |

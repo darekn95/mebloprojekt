@@ -1675,3 +1675,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   otwartej edycji, punkty G / W / P, kolizja gniazdka za lodówką, test losowych kuchni z AGD). Przegląd Claude: kod OK, testy planu 149 OK w obu buildach,
   obszar (losowe-zabudowa-agd, sprzety, makieta16/18/19, narozn3, pomieszczenia, funkcje, migr, audytgpt17) 1135 OK. Dopisane SLOWNIK / ZALOZENIA /
   BLEDY i domyślna ścieżka Chromium w trzech testach GPT. Otwarte (prośba GPT): gniazdka za sprzętem w słupku — rzeczywista bryła sprzętu, plecy.
+[CLAUDE-CHANGE] 2026-12-08 (decyzje użytkownika po przeglądzie GPT): gniazdko za szafką warstwami (plecy → otwór, korpus, sprzęt z `dUrz` / `dMin`),
+  „Dodaj otwór w plecach” (robocze do „Zapisz plan”, do `cab.otwory`), karta „Wycięcia” (Tylny narożnik + Otwór w dowolnym miejscu), otwory w notatce
+  montażowej / PDF (nie w formatkach i CSV), plan pomieszczenia widoczny we wszystkich wersjach. Scalenie do `main` — po obejrzeniu artefaktu przez użytkownika.
+
