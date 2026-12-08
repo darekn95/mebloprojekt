@@ -14,3 +14,8 @@
 
 - Gdy gniazdko koliduje z pełnymi plecami HDF lub twardymi, pokaż ostrzeżenie i przycisk „Dodaj otwór w plecach”. Dopiero na klik zapisz wymiary i położenie otworu do wycięcia przy montażu. Otwór usuwa wyłącznie kolizję z plecami, jeśli rzeczywiście mieści gniazdko; osobno sprawdź bryłę sprzętu i gniazdko z wtyczką, w tym lodówkę, piekarnik i mikrofalę. Użyj wymiarów modelu lub rzeczywistego pomiaru, nie stałego odstępu. Osobno potraktuj dostęp i wentylację. Bez rysunku instalacji i bez wycięcia w CSV Kornera.
 - W „Wycięciach i kolizjach” (także w Makiecie szczegółowej, nie tylko Technicznym) zachowaj obecne tylne wycięcia narożne i dodaj „Otwór w dowolnym miejscu”. Użytkownik wybiera formatkę, położenie i wymiary. Otwory ręczne oraz dodane przyciskiem z ostrzeżenia są na tej samej liście. Sprawdzaj, czy otwór mieści się w płycie i usuwa kolizję. To odrębny zakres, niezaimplementowany w tej gałęzi przez GPT.
+
+## Kolejne doprecyzowanie
+
+- W Makiecie szczegółowej obok „Szafka” dodaj takie same strzałki jak przy „Ciąg”. Poruszają się po szafkach aktualnego zakresu rysunku; bez zmiany pomieszczenia. Nie dodawaj strzałek przy pomieszczeniach.
+- **Przed kolejnym demem HTML:** zmniejsz szerokość rysunkowego pasa ściany za meblami w rzucie z góry o 20% (100 → 80 jednostek rysunku). Lico i faktyczne wymiary projektu bez zmian. Kreskowanie sufitu dwa razy gęstsze, ta sama wysokość i położenie linii.

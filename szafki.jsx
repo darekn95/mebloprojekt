@@ -12262,7 +12262,7 @@ function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeB
 function KreskaSufitu({ x1,x2,y,h,etykieta=true }) {
   const d=x2-x1;
   if(!(d>0))return null;
-  const n=Math.max(1,Math.min(18,Math.floor(d/170))), skos=Math.min(35,d/(n*3)), dy=32;
+  const n=2*Math.max(1,Math.min(18,Math.floor(d/170))), skos=Math.min(35,d/(n*3)), dy=32;
   return <g data-el="rysunek-sufit" data-wysokosc={h} pointerEvents="none">
     <title>{`Sufit: ${h} mm nad podłogą`}</title>
     <line x1={x1} x2={x2} y1={y} y2={y} stroke="#475569" strokeWidth="7" />
@@ -13160,6 +13160,7 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
 }
 
 function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, showWall = true, showBlat = true, onPick, zazn, maxH, nakladka, skala, glebWym = false, wycZazn = null, blatKryje = false }) {
+  const scianaGrRzut = SCIANA_GR * 0.8; // tylko pas na rzucie, bez przesuwania lica ściany
   const full = projectLayout(project);
   const groups = assemblyParts(project, runs, full).slice().sort((a, b) => a.mount - b.mount);
   const wzor = wzorcowaSzafka(groups);
@@ -13395,9 +13396,9 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
   // kadr obejmuje takze te ramiona i kawalek ich sciany
   const b = { ...L.box };
   cudzeRamiona.forEach((c) => {
-    const u0 = c.rogNaPoczatku ? -SCIANA_GR : c.a.u0;
-    const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + SCIANA_GR;
-    [[u0, -SCIANA_GR], [u1, -SCIANA_GR], [u0, c.fo.depth], [u1, c.fo.depth]].forEach(([u, v]) => {
+    const u0 = c.rogNaPoczatku ? -scianaGrRzut : c.a.u0;
+    const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + scianaGrRzut;
+    [[u0, -scianaGrRzut], [u1, -scianaGrRzut], [u0, c.fo.depth], [u1, c.fo.depth]].forEach(([u, v]) => {
       const q = c.doL(u, v);
       b.x0 = Math.min(b.x0, q.x); b.x1 = Math.max(b.x1, q.x);
       b.y0 = Math.min(b.y0, q.y); b.y1 = Math.max(b.y1, q.y);
@@ -13405,7 +13406,7 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
   });
   // margines obejmuje tez grubosc sciany; nazwy scian stoja na niej
   // makieta z wymiarami glebokosci (`glebWym`): przy ciagu dwie kolumny wymiarow z napisami w duzym rozmiarze
-  const pad = (showDims ? 190 : glebWym ? 680 : 40) + SCIANA_GR;
+  const pad = (showDims ? 190 : glebWym ? 680 : 40) + scianaGrRzut;
   // makieta: miejsce na „↑ górne / ↓ wolne” za koncem blatu, gdy nad nim wisza szafki gorne
   const padR = pad + (onPick && (project.runs || []).some((r) => r.tier === "gorny" && project.items.some((x) => x.runId === r.id)) ? 230 : 0);
   const vb = [b.x0 - pad, b.y0 - pad,
@@ -13437,10 +13438,10 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
               const cudze = cudzeRamiona.filter((c) => c.n === n);
               const rogS = zs.rogS || cudze.some((c) => !c.rogNaPoczatku);
               const rogE = zs.rogE || cudze.some((c) => c.rogNaPoczatku);
-              const b0 = rogS ? -SCIANA_GR : u0, b1 = rogE ? n.len + SCIANA_GR : u1;
+              const b0 = rogS ? -scianaGrRzut : u0, b1 = rogE ? n.len + scianaGrRzut : u1;
               return (
               <g data-el="sciana">
-                <rect x={b0} y={-SCIANA_GR} width={b1 - b0} height={SCIANA_GR}
+                <rect x={b0} y={-scianaGrRzut} width={b1 - b0} height={scianaGrRzut}
                   fill="url(#sciana-kreski)" />
                 <line x1={u0} y1={0} x2={u1} y2={0} stroke={INK} strokeWidth="3" />
                 {(() => {
@@ -13454,9 +13455,9 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
                   );
                   const gorneOpis = (q) => `${q.run.name === g.run.name ? "ciąg górny" : q.run.name}` + (q.mount > 0 ? ` — ${fmt(q.mount)} nad podłogą` : "");
                   // makieta: napisy sa wieksze (najmniejszy napis na ekranie), wiec jedna linia zamiast dwoch
-                  if (nakladka) return napis([g.run.name, ...gorne.map(gorneOpis)].join(" · "), -SCIANA_GR / 2 + 8, "d");
+                  if (nakladka) return napis([g.run.name, ...gorne.map(gorneOpis)].join(" · "), -scianaGrRzut / 2 + 8, "d");
                   return [
-                    napis(g.run.name, gorne.length ? -62 : -SCIANA_GR / 2 + 8, "d"),
+                    napis(g.run.name, gorne.length ? -62 : -scianaGrRzut / 2 + 8, "d"),
                     ...gorne.map((q, i) => napis(
                       `${q.run.name === g.run.name ? "ciąg górny" : q.run.name}`
                         + (q.mount > 0 ? ` — ${fmt(q.mount)} nad podłogą` : ""), -30 + i * 28, "g" + i)),
@@ -13508,16 +13509,16 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
       <ScianaDefs />
       {groups.map((g, gi) => (blatKryje && lowest.get(L.info.get(g.run.id).wall) !== g.run.id ? null : rysujGrupe(g, gi)))}
       {cudzeRamiona.map((c, i) => {
-        const u0 = c.rogNaPoczatku ? -SCIANA_GR : c.a.u0;
-        const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + SCIANA_GR;
+        const u0 = c.rogNaPoczatku ? -scianaGrRzut : c.a.u0;
+        const u1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len + scianaGrRzut;
         const l0 = c.rogNaPoczatku ? 0 : c.a.u0, l1 = c.rogNaPoczatku ? c.a.u0 + c.a.len : c.fo.len;
         return (
           <g key={"cudze" + i} transform={c.m}>
             {showWall && (
               <g data-el="sciana">
-                <rect x={u0} y={-SCIANA_GR} width={u1 - u0} height={SCIANA_GR} fill="url(#sciana-kreski)" />
+                <rect x={u0} y={-scianaGrRzut} width={u1 - u0} height={scianaGrRzut} fill="url(#sciana-kreski)" />
                 <line x1={l0} y1={0} x2={l1} y2={0} stroke={INK} strokeWidth="3" />
-                <text x={(l0 + l1) / 2} y={-SCIANA_GR / 2 + 8} textAnchor="middle" fontSize="24"
+                <text x={(l0 + l1) / 2} y={-scianaGrRzut / 2 + 8} textAnchor="middle" fontSize="24"
                   fill={INK} stroke="#fafaf9" strokeWidth="6" paintOrder="stroke"
                   fontFamily="ui-monospace, monospace">{c.fo.run.name}</text>
               </g>
@@ -29350,6 +29351,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const scianaMakIndex=scianyMak.findIndex(r=>r.id===(runPokaz?kluczScianyMak(runPokaz):null));
   const przejdzNaSciane=r=>{if(r){setCiagId(r.id);if(!zaznM||!aktR||kluczScianyMak(aktR)!==r.id)wybierz(r.i);}};
   const nawigacjaScian=tryb==="szczegolowa"&&scianyMak.length>1&&<span className="inline-flex items-center gap-1" role="group" aria-label="Przełączanie ścian">
+    {panelZw&&<span className="mr-0.5 text-[11px] text-stone-500">Ściana</span>}
     {[-1,1].map((delta,j)=>{
       const r=scianyMak[scianaMakIndex<0?(j?0:-1):scianaMakIndex+delta], label=j?"Następna ściana":"Poprzednia ściana";
       return <button key={delta} type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-30"
@@ -29378,6 +29380,19 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const wymiaryRys = tryb === "szczegolowa" && MAK_WYM.some(([k]) => wym[k] !== false);
   // ciag gorny / dolny — ktore pietra rysowac
   const rysowane = wybrane.filter((r) => (r.tier === "gorny" ? przel.gorny : przel.dolny));
+  // Przewijamy wyłącznie szafki z zakresu rysunku; w trybie pojedynczym
+  // strzałki pozwalają obejrzeć po kolei szafki z bieżącego pomieszczenia.
+  const szafkiMak=samaSzafka?itemsInRoom(project,pokoj):
+    [...rysowane.flatMap(r=>runItems(project,r.id)),...(pokazWolne?wolne:[])];
+  const szafkaMakIndex=zaznM?szafkiMak.findIndex(q=>q.i===project.active):-1;
+  const nawigacjaSzafek=tryb==="szczegolowa"&&szafkiMak.length>1&&<span className="inline-flex items-center gap-1" role="group" aria-label="Przełączanie szafek">
+    {panelZw&&<span className="mr-0.5 text-[11px] text-stone-500">Szafka</span>}
+    {[-1,1].map((delta,j)=>{
+      const q=szafkiMak[szafkaMakIndex<0?(j?0:-1):szafkaMakIndex+delta], label=j?"Następna szafka":"Poprzednia szafka";
+      return <button key={delta} type="button" className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 bg-white font-semibold text-teal-900 hover:bg-teal-50 disabled:opacity-30"
+        disabled={!q} aria-label={label} title={q?label+": "+(q.it.cab.name||("Szafka "+(q.i+1))):label} onClick={()=>{if(q)wybierz(q.i);}}>{j?"→":"←"}</button>;
+    })}
+  </span>;
   // 45° to stały widok zabudowy; przy jednej szafce pokaż faktyczne 3D bez kasowania preferencji.
   const maWidok45 = !samaSzafka && rysowane.length > 0;
   const widokAktywny = widokM === "iso" && !maWidok45 ? "3d" : widokM;
@@ -29613,7 +29628,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 {" · "}{zaznM && aktIt ? `szafka „${aktIt.cab.name || "szafka"}”` : "bez zaznaczenia"}
 </span>
             </button>
-            {nawigacjaScian}
+            {nawigacjaScian}{nawigacjaSzafek}
             {widokiZw && zwinWidoki}
             {widokiZw && zoomUI}
           </div>
@@ -29639,6 +29654,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             opcje={[{ v: -1, l: "Żadna", opis: "zakładki pokażą, co można dodać" }, ...itemsInRoom(project, pokoj).map(({ it, i }) => ({ v: i, l: it.cab.name || `Szafka ${i + 1}`,
               opis: `${fmt(it.cab.W)} × ${fmt(it.cab.H)} · ${it.runId ? ((project.runs || []).find((r) => r.id === it.runId) || {}).name || "ciąg" : "wolnostojąca"}` }))]}
             onWybierz={(v) => (v === -1 ? setZaznM(false) : wybierz(v))} />
+          {nawigacjaSzafek}
         </div>
         {(() => {
           /* Naglowek jak w makiecie „Dodaj”: nazwa ciagu i jego dlugosc, sciana (− / +) i ile wolnego (`run.wallW`). */
