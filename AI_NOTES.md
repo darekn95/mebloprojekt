@@ -1725,3 +1725,28 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - „Publikuj po zielonych testach” — szybsza strona (`9aed3a4`) do `main` po zielonym pełnym przebiegu `STD=1`;
   - ładowanie po kolei: „Najpierw zmierz, potem zdecyduję”. Rozbić czas startu na wolnym procesorze (pobranie / kompilacja kodu / pierwszy rysunek), bez zmian w kodzie, i dać liczby oraz propozycję „najpierw szkielet, potem rysunki”.
 [AI-INFO] 2026-12-08: `pelny14std` (`STD=1`, strona bez CDN, `9aed3a4`) — 233 suity / 6953 OK, 0 błędów. Kod aplikacji bez zmian od `pelny13`, więc wersji artefaktu nie powtarzano.
+[AI-INFO] 2026-12-08: scalenie PR #49 do `main` (`cb9be5d`; zgoda użytkownika „Publikuj po zielonych testach”) — strona bez CDN. Pages wdrożone za pierwszym razem.
+  Na żywo: gotowa w 0,85 s (wcześniej 1,37 s z tego samego serwera), jeden adres (`darekn95.github.io`), plan nie przewija strony.
+  Gałąź robocza od nowa od `main`.
+[AI-INFO] 2026-12-08: pomiar startu („najpierw zmierz, potem zdecyduję”) — strona z pamięci przeglądarki, zapis przebiegu Chromium, `$SP/rozbicie.mjs`.
+  - Szybki procesor: projekt użytkownika (20 szafek) 0,31 s, pusty 0,18 s.
+  - Procesor 4× wolniejszy, projekt użytkownika — 1,30 s:
+    - HTML 112 ms, wykonanie skryptów 114 ms;
+    - React 383 ms, style 118 ms, układ 147 ms, malowanie 192 ms.
+  - Procesor 4× wolniejszy, pusty projekt — 0,71 s: React 127, style 33, układ 32, malowanie 63.
+  - Wniosek: przy projekcie większość czasu to pierwsze narysowanie zawartości (karty, rysunki), nie wczytanie kodu.
+    „Najpierw szkielet, potem rysunki” przyspieszyłoby pojawienie się strony o ok. 0,6 s na wolnym komputerze i ok. 0,13 s na szybkim. Łączny czas się nie zmienia. Decyzja użytkownika.
+[CLAUDE-CHANGE] 2026-12-08: start strony „najpierw szkielet” (decyzja użytkownika: „niektórzy będą pracować na wolnym komputerze,
+  tablecie, telefonie”), commit `76f2400` + notatki.
+  - Zapis z `localStorage` czytany od razu w `useState` projektu (`projectStore.getTeraz`, `startSurowy`).
+    Wcześniej najpierw rysował się pusty nowy projekt (na wolnym sprzęcie widoczny), potem wczytany — strona liczyła się dwa razy.
+    Artefakt (`window.storage`) jak dotąd.
+  - Karty zamówienia i ukryty w makiecie `<main>` dochodzą po pierwszej klatce (`szkielet`, `SZKIELET_ZAPAS_MS` = 400),
+    zastępnik `karty-zamowienia-czeka`, `data-szkielet` na głównym bloku. `testy/pw.mjs` czeka na jego zdjęcie.
+  - Pomiar (`$SP/szkielet-pomiar.mjs`, rysunek liczony dopiero przy wczytanym projekcie — stary pomiar łapał pusty projekt):
+    rysunek 4× wolniej 1,03 → 0,75 s, 6× 1,57 → 1,25 s, makieta 6× 1,73 → 1,08 s; tabele jak dawniej cała strona.
+    Wcześniejsza zapowiedź „ok. 0,6 s” była za optymistyczna — większość czasu to liczenie geometrii, nie karty.
+  - Nowa suita `szkielet`, opis `opisy/start.md`, wpis dla GPT w WYMIANA (testy bez `pw.mjs` czekają na brak `data-szkielet`).
+  - LEKCJA: serwery testowe żyją 2 h (limit zadania w tle) — przed pełnym przebiegiem (~50 min dla obu wersji) sprawdź `ps -o etime`.
+[AI-INFO] 2026-12-08: `pelny15` (artefakt) i `pelny15std` (`STD=1`) po zmianie „najpierw szkielet” — po 234 suity / 6973 OK, 0 błędów;
+  `losowe` 66 / 0 w obu. Artefakt na claude.ai — wersja 309. Do `main` jeszcze nie (czeka na zgodę użytkownika).

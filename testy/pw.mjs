@@ -60,7 +60,7 @@ const zajeta = (page) => page.evaluate(() => new Promise((r) => {
   const y0 = window.scrollY;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const root = document.getElementById('root');
-    const laduje = !!root && /adowanie/.test(root.textContent || '') && !root.querySelector('section');
+    const laduje = (!!root && /adowanie/.test(root.textContent || '') && !root.querySelector('section')) || !!document.querySelector('[data-szkielet]');
     const przewija = Math.abs(window.scrollY - y0) > 0.5;
     r((window.__zegary ? window.__zegary.size : 0) + (window.__wiadomosci || 0) + (laduje ? 1 : 0) + (przewija ? 1 : 0));
   }));
@@ -70,8 +70,11 @@ const zajeta = (page) => page.evaluate(() => new Promise((r) => {
    kompiluje kod w przegladarce (ok. 3,5 s), a przy kilku suitach naraz dluzej niz pauza testu —
    `otwier` czytal zapis w localStorage, zanim aplikacja go wczytala i zapisala (5 z 5 przy pieciu
    naraz). Warunek, nie pauza: koniec, gdy w #root nie ma juz „Ładowanie…”. */
+/* Szkielet (2026-12-08): po pierwszym pokazaniu strony dochodza jeszcze karty zamowienia (i ukryta w makiecie kolumna kart) —
+   aplikacja trzyma do tego `data-szkielet` na swoim glownym bloku. Uruchomiona = bez „Ladowanie…” i bez szkieletu. */
 const URUCHOMIONA = () => {
   const root = document.getElementById('root');
+  if (document.querySelector('[data-szkielet]')) return false;
   return !root || !!root.querySelector('section') || !/adowanie/.test(root.textContent || '');
 };
 const poStarcie = (page) => {
