@@ -6,6 +6,7 @@ const PROJ = new URL("../", import.meta.url).pathname.replace(/\/$/, "");
 // Jesli ich nie ma:
 //   cd testy/vendorpkg && npm init -y
 //   npm i @babel/standalone react@18 react-dom@18 @tailwindcss/browser
+//   npm i tailwindcss@3.4.17 esbuild@0.24.2   (do scripts/generate-standalone.mjs — strona Pages)
 const VENDOR = process.env.VENDOR
   || new URL("./vendorpkg/node_modules", import.meta.url).pathname;
 const OUT = process.env.OUT || new URL("./mebloprojekt-app.html", import.meta.url).pathname;   // OUT — inny plik (np. w trakcie pelnego przebiegu)

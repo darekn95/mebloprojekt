@@ -1712,3 +1712,12 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   plik strony był wgrany). „Re-run failed jobs” NIE pomaga: dokłada drugi artefakt `github-pages` i deploy pada na „Multiple artifacts”.
   Działa nowy przebieg: `gh api -X POST repos/darekn95/mebloprojekt/actions/workflows/deploy-web-preview.yml/dispatches -f ref=main`
   (przeszedł). Strona https://darekn95.github.io/mebloprojekt/ = `standalone.html` z `main` (sprawdzone `cmp`).
+[CLAUDE-CHANGE] 2026-12-08: strona Pages / `standalone.html` bez CDN (użytkownik: „żeby ładowała się szybciej”).
+  - `scripts/generate-standalone.mjs`:
+    - style Tailwind 3.4.17 budowane z klas w `szafki.jsx` (postcss + tailwindcss) jako `<style>`;
+    - React 18.3.1 UMD z `scripts/vendor/`;
+    - kod aplikacji zminifikowany esbuildem razem z opakowaniem `(function(React, ReactDOM){…})` (bez opakowania nazwy najwyższego poziomu zostają długie).
+  - Paczki: devDependencies (`npm install`) albo `testy/vendorpkg` (`npm i tailwindcss@3.4.17 esbuild@0.24.2`).
+  - `testy/standalone-local.html` = ten sam plik.
+  - UWAGA: klasy Tailwind muszą być pełnymi napisami w kodzie (`"bg-teal-700"`), nie sklejane (`"bg-" + kolor`) — inaczej nie trafią do stylów.
+  - Artefakt (`build-artifact.mjs`) bez zmian.
