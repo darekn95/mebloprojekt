@@ -1212,14 +1212,15 @@ const usunGranice = (col, k, zostaw = "dol") => {
   }
 };
 const UCHWYT_OD_KRAWEDZI = 36;   // os uchwytu pionowego od wolnej krawedzi skrzydla
+const pozycjaUchwytuDrzwi = (v) => v === "gora" || v === "dol" ? v : "bok";
 const uchwytObrys = (d) => {
   if (d.type === "drawer" || d.type === "klapa") {
     const cy = d.type === "klapa" ? klapaUchwytY(d) : d.y + d.h - Math.min(50, d.h / 2);
     return { x0: d.x + d.w / 2 - Math.min(120, d.w * 0.3), x1: d.x + d.w / 2 + Math.min(120, d.w * 0.3), y0: cy - 6, y1: cy + 6 };
   }
-  if (d.handlePos === "gora") {
-    const len = Math.min(160, d.w * 0.5);
-    const cy = d.y + d.h - Math.min(40, d.h / 4);
+  if (pozycjaUchwytuDrzwi(d.handlePos) !== "bok") {
+    const len = Math.min(160, d.w * 0.5), od = Math.min(40, d.h / 4);
+    const cy = d.handlePos === "dol" ? d.y + od : d.y + d.h - od;
     return d.hingeSide === "left"
       ? { x0: d.x + d.w - 30 - len, x1: d.x + d.w - 30, y0: cy - 6, y1: cy + 6 }
       : { x0: d.x + 30, x1: d.x + 30 + len, y0: cy - 6, y1: cy + 6 };
@@ -5611,7 +5612,7 @@ function computeGeoLiczy(cab, mat, ctx) {
               hinges: num((rawCol.hinges || [])[i]) ?? autoHinges(cbandH, dw, tf, zawiasSzeroki, (rawCol.mirrors || [])[i] ? wagaLustra(dw, cbandH, mat) : 0, zawiasyBlum(cab)),
               handle: (rawCol.handles || [])[i] !== false,
               handleOut: num((rawCol.handleOuts || [])[i]),
-              handlePos: (rawCol.handlePos || [])[i] === "gora" ? "gora" : "bok",
+              handlePos: pozycjaUchwytuDrzwi(rawCol.handlePos?.[i]),
               hingeSide:
                 cnt === 1
                   ? rawCol.hinge === "left" || rawCol.hinge === "right"
@@ -11475,7 +11476,7 @@ function SymbolOtwierania({ x, w, top, bottom, zawias, tipY, delikatny = false }
     strokeDasharray={delikatny ? "10 8" : undefined} opacity={delikatny ? "0.35" : "0.5"} />;
 }
 function SymbolDrzwi({ d, x = d.x, strona = d.hingeSide, fy }) {
-  const ob = d.handle && d.handlePos === "gora" ? uchwytObrys(d) : null;
+  const ob = d.handle && pozycjaUchwytuDrzwi(d.handlePos) !== "bok" ? uchwytObrys(d) : null;
   return <SymbolOtwierania x={x} w={d.w} top={fy(d.y + d.h)} bottom={fy(d.y)}
     zawias={strona === "right" ? "prawy" : "lewy"} tipY={ob ? fy((ob.y0 + ob.y1) / 2) : undefined} />;
 }
@@ -15208,7 +15209,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
             {showDims && d.w > 90 && d.h > 40 && (() => {
               /* W druku napis wiekszy — w drzwiach z pionowym uchwytem stoi miedzy krawedzia od
                  zawiasu a uchwytem, zeby na niego nie wchodzil (szuflada i klapa maja uchwyt nad napisem). */
-              const ob = kz > 1 && d.type === "door" && d.handle && d.handlePos !== "gora" ? uchwytObrys(d) : null;
+              const ob = kz > 1 && d.type === "door" && d.handle && pozycjaUchwytuDrzwi(d.handlePos) === "bok" ? uchwytObrys(d) : null;
               const [zx0, zx1] = !ob ? [d.x, d.x + d.w] : d.hingeSide === "left" ? [d.x, ob.x0] : [ob.x1, d.x + d.w];
               const txt = `${fmt(d.w)}×${fmt(d.h)}`;
               /* Szuflada: uchwyt przy gornej krawedzi — napis w pasie miedzy dolem frontu a uchwytem
@@ -27841,6 +27842,15 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         <Btn key="t" el="mak-otw" v="tipon" on={tipon(k.c)} onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawTipon(kk, true)) : tiponOdc(k, true))}>tip-on</Btn>,
         grupa("gl", "lustro na froncie"),
         <Btn key="l" el="mak-lustro" on={makLustro(k.c)} onClick={() => zmienKol(k.li, k.jA, (kk) => makUstawLustro(kk, !makLustro(k.c)))}>lustro</Btn>] : []),
+      ...(!przesuwneOn(cab) && (k.c.kind || "doors") === "doors" && k.c.doors > 0 && !k.c.klapa ? (() => {
+        const skrzydla = Array.from({length:k.c.doors}, (_, i) => i).filter(i => k.c.handles?.[i] !== false);
+        if (!skrzydla.length) return [];
+        const pozycje = Array.from({length:k.c.doors}, (_, i) => pozycjaUchwytuDrzwi(k.c.handlePos?.[i]));
+        return [grupa("gu", "ustawienie uchwytu"),
+          ...[["bok","Pionowo"],["gora","Poziomo u góry"],["dol","Poziomo na dole"]].map(([v,l]) =>
+            <Btn key={"u"+v} el="mak-uchwyt-kierunek" v={v} on={skrzydla.every(i => pozycje[i] === v)}
+              onClick={() => zmienKol(k.li, k.jA, kk => { kk.handlePos = pozycje.map((p,i) => skrzydla.includes(i) ? v : p); })}>{l}</Btn>)];
+      })() : []),
       /* pojedyncze drzwi: zawiasy z lewej / z prawej (uzytkownik 2026-11-10: „brak opcji dla pojedynczych drzwi lewe prawe”) —
          `col.hinge` jak „Zawiasy” w trybie technicznym; zaznaczona strona z rysunku (domyslna, gdy nie wybrana) */
       ...((k.c.kind || "doors") === "doors" && k.c.doors === 1 && !k.c.klapa ? (() => { const st = stronaZawiasow(k); return [grupa("gz", "zawiasy"),
@@ -38726,7 +38736,7 @@ export default function App() {
                                   (prosba uzytkownika 2026-09-28). */}
                               {(() => {
                                 const uchw = (rawCol.handles || [])[k] !== false;
-                                const poz = (rawCol.handlePos || [])[k] === "gora" ? "gora" : "bok";
+                                const poz = pozycjaUchwytuDrzwi(rawCol.handlePos?.[k]);
                                 const pole = "rounded border border-stone-300 bg-white px-1 py-1 font-mono text-[11px] focus:border-teal-600 focus:outline-none";
                                 return (
                                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-2 sm:pl-[88px]" data-el="drzwi-okucia">
@@ -38769,7 +38779,7 @@ export default function App() {
                                             </span>
                                           ) : (
                                             <Seg value={poz} onChange={(v) => setDoorFlag(lv.i, c.j, k, "handlePos", v)}
-                                              options={[{ v: "bok", l: "boku" }, { v: "gora", l: "górze" }]} />
+                                              options={[{ v: "bok", l: "boku" }, { v: "gora", l: "górze" }, { v: "dol", l: "dole" }]} />
                                           )}
                                         </>
                                       )}
