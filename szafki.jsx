@@ -11439,16 +11439,32 @@ function TiponElewacja({ d, fy, dx = 0 }) {
   );
 }
 
-/* Klapa na widoku z przodu. Symbol otwierania jak przy drzwiach — trojkat
-   z wierzcholkiem po stronie zawiasow — tylko obrocony: klapa do gory ma
-   zawiasy na gornej krawedzi, opadana na dolnej. Uchwyt poziomy przy wolnej
-   krawedzi. Po otwarciu zostaje pasek frontu przy krawedzi zawiasow. */
+/* Symbol na elewacji: dwa końce strzałki przy zawiasach, wierzchołek
+   po stronie zamkniętego uchwytu (na wolnej krawędzi). Dotyczy też frontów
+   bez uchwytu, np. tip-on. Nie zmienia położenia fizycznych okuć. */
+function SymbolOtwierania({ x, w, top, bottom, zawias, tipY, delikatny = false }) {
+  const pionowy = zawias === "lewy" || zawias === "prawy";
+  const xZ = zawias === "lewy" ? x : x + w, xW = zawias === "lewy" ? x + w : x;
+  const yZ = zawias === "gorny" ? top : bottom, yW = zawias === "gorny" ? bottom : top;
+  const d = pionowy
+    ? `M ${xZ} ${top} L ${xW} ${tipY ?? (top + bottom) / 2} L ${xZ} ${bottom}`
+    : `M ${x} ${yZ} L ${x + w / 2} ${yW} L ${x + w} ${yZ}`;
+  return <path data-el="symbol-otwierania" d={d} fill="none" stroke={INK} strokeWidth={delikatny ? "1.5" : "1.8"}
+    strokeDasharray={delikatny ? "10 8" : undefined} opacity={delikatny ? "0.35" : "0.5"} />;
+}
+function SymbolDrzwi({ d, x = d.x, strona = d.hingeSide, fy }) {
+  const ob = d.handle && d.handlePos === "gora" ? uchwytObrys(d) : null;
+  return <SymbolOtwierania x={x} w={d.w} top={fy(d.y + d.h)} bottom={fy(d.y)}
+    zawias={strona === "right" ? "prawy" : "lewy"} tipY={ob ? fy((ob.y0 + ob.y1) / 2) : undefined} />;
+}
+
+/* Klapa: przy otwarciu widoczny pasek frontu na krawędzi zawiasów. */
 function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0 = 0, uchOut = 20, makieta }) {
   const gora = d.klapa === "gora";
   const X = d.x + x0;
   const yZaw = gora ? d.y + d.h : d.y;        // krawedz zawiasow
-  const yWolna = gora ? d.y : d.y + d.h;      // krawedz wolna
-  const trojkat = `M ${X} ${fy(yWolna)} L ${X + d.w / 2} ${fy(yZaw)} L ${X + d.w} ${fy(yWolna)}`;
+  const symbol = <SymbolOtwierania x={X} w={d.w} top={fy(d.y + d.h)} bottom={fy(d.y)}
+    zawias={gora ? "gorny" : "dolny"} delikatny={!open} />;
   const zawiasy = showHardware && (d.klapaZawiasy || []).map((hx, i) => (
     <rect key={`kz${i}`} x={hx + x0 - HINGE_H / 2} y={fy(yZaw) + (gora ? 4 : -4 - HINGE_W)}
       width={HINGE_H} height={HINGE_W} rx="3" fill="#71717a" stroke={INK} strokeWidth="1.5" />
@@ -11458,7 +11474,7 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
       <g data-el="klapa">
         <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h}
           fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
-        <path d={trojkat} fill="none" stroke={INK} strokeWidth="1.8" opacity="0.5" />
+        {symbol}
         {/* klapa otwarta widziana od czola — pasek przy krawedzi zawiasow, po
             stronie korpusu (jak skrzydlo przed bokiem i jak w bryle 3D) */}
         <rect x={X} y={gora ? fy(yZaw) : fy(yZaw) - tf} width={d.w} height={tf}
@@ -11502,7 +11518,7 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
         <rect x={X + 0.5} y={fy(d.y + d.h) + 0.5} width={d.w - 1} height={d.h - 1}
           fill={lustro} stroke={INK} strokeWidth="1" opacity="0.85" />
       )}
-      <path d={trojkat} fill="none" stroke={INK} strokeWidth="1.5" strokeDasharray="10 8" opacity="0.35" />
+      {symbol}
       {d.handle && d.w > 60 && d.h > 30 && <UchwytElewacja d={d} fy={fy} dx={x0} />}
       {showDims && d.w > 90 && d.h > 40 && (
         <text x={X + d.w / 2} y={fy(d.y + d.h / 2) + fsNapisuFrontu(d, makieta) / 3} textAnchor="middle" data-fs="staly" fontSize={fsNapisuFrontu(d, makieta)}
@@ -11823,10 +11839,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
             <g key={d.key}>
               <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h}
                 fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
-              <path d={`M ${hinge === "left" ? X + d.w : X} ${fy(d.y + d.h)}
-                        L ${hinge === "left" ? X : X + d.w} ${fy(d.y + d.h / 2)}
-                        L ${hinge === "left" ? X + d.w : X} ${fy(d.y)}`}
-                fill="none" stroke={INK} strokeWidth="1.8" opacity="0.5" />
+              <SymbolDrzwi d={d} x={X} strona={hinge} fy={fy} />
               <rect x={hinge === "right" ? X + d.w - geo.tf : X} y={fy(d.y + d.h)}
                 width={geo.tf} height={d.h} fill={ff} stroke={INK} strokeWidth="2" />
               {d.handle && uchwytOut(d, cab) > 0 && (() => {
@@ -12707,11 +12720,7 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                     <g key={"afo" + pk}>
                       <rect x={lx} y={fy(pf.y0 + pf.h)} width={lw} height={pf.h}
                         fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
-                      <path
-                        d={`M ${zl ? lx + lw : lx} ${fy(pf.y0 + pf.h)}
-                            L ${zl ? lx : lx + lw} ${fy(pf.y0 + pf.h / 2)}
-                            L ${zl ? lx + lw : lx} ${fy(pf.y0)}`}
-                        fill="none" stroke={INK} strokeWidth="1.8" opacity="0.5" />
+                      <SymbolOtwierania x={lx} w={lw} top={fy(pf.y0 + pf.h)} bottom={fy(pf.y0)} zawias={zl ? "lewy" : "prawy"} />
                       <rect x={zl ? lx : lx + lw - a.cab.geo.tf}
                         y={fy(pf.y0 + pf.h)} width={a.cab.geo.tf} height={pf.h}
                         fill={frontRamienia(a).kolor} stroke={INK} strokeWidth="2" />
@@ -14876,11 +14885,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
                     <g key={"afo" + pk}>
                       <rect x={fx} y={fy(pas.y + pas.h)} width={fw} height={pas.h}
                         fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
-                      <path
-                        d={`M ${zawiasPrawy ? fx + fw : fx} ${fy(pas.y + pas.h)}
-                            L ${zawiasPrawy ? fx : fx + fw} ${fy(pas.y + pas.h / 2)}
-                            L ${zawiasPrawy ? fx + fw : fx} ${fy(pas.y)}`}
-                        fill="none" stroke={INK} strokeWidth="1.8" opacity="0.5" />
+                      <SymbolOtwierania x={fx} w={fw} top={fy(pas.y + pas.h)} bottom={fy(pas.y)} zawias={zawiasPrawy ? "prawy" : "lewy"} />
                       <rect x={zawiasPrawy ? fx + fw - geo.tf : fx} y={fy(pas.y + pas.h)} width={geo.tf} height={pas.h}
                         fill={ff} stroke={INK} strokeWidth="2" />
                     </g>
@@ -15122,12 +15127,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
                 {/* obrys skrzydla po zamknieciu */}
                 <rect x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
                   fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
-                {/* symbol otwierania: wierzcholek po stronie zawiasu */}
-                <path
-                  d={`M ${d.hingeSide === "left" ? d.x + d.w : d.x} ${fy(d.y + d.h)}
-                      L ${d.hingeSide === "left" ? d.x : d.x + d.w} ${fy(d.y + d.h / 2)}
-                      L ${d.hingeSide === "left" ? d.x + d.w : d.x} ${fy(d.y)}`}
-                  fill="none" stroke={INK} strokeWidth="1.8" opacity="0.5" />
+                <SymbolDrzwi d={d} fy={fy} />
                 {/* skrzydlo otwarte widziane od czola */}
                 <rect x={d.hingeSide === "right" ? d.x + d.w - geo.tf : d.x}
                   y={fy(d.y + d.h)} width={geo.tf} height={d.h}
