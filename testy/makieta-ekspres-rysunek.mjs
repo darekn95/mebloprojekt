@@ -45,8 +45,42 @@ async function run(mode){
      }
    }
  }
- const mw=p.locator('[data-el=mak-plotno] [data-el=na-blacie][data-typ=mikrofala][data-idx="3"]').first();
- assert.match(await mw.textContent(),/mikrofala/);assert.equal(await mw.locator('svg').count(),0);
+ const mw=p.locator('[data-el=mak-plotno] [data-el=na-blacie][data-typ=mikrofala][data-idx="3"]:not([data-el=mak-zgory] *)').first();
+ if(base){
+   assert.match(await mw.textContent(),/mikrofala/);assert.equal(await mw.locator('svg').count(),0);
+ }else{
+   const top=p.locator('[data-el=mak-zgory] [data-el=na-blacie][data-typ=mikrofala][data-idx="3"]');
+   const front=mw.locator('[data-el=mikrofala-z-przod]');
+   const sprawdz=async(host, detail, dims, elements)=>{
+     await detail.waitFor();
+     const hit=host.locator(':scope > rect').first();
+     const f=await numericAttrs(hit,attrs);
+     assert.deepEqual([f.width,f.height],dims);
+     assert.deepEqual(await numericAttrs(detail,attrs),f);
+     assert.equal(await detail.getAttribute('pointer-events'),'none');
+     for(const el of elements)await detail.locator(`[data-el=${el}]`).waitFor({state:"attached"});
+   };
+   await sprawdz(mw,front,[440,258],['mikrofala-szyba','mikrofala-uchwyt','mikrofala-panel']);
+   await sprawdz(top,top.locator('[data-el=mikrofala-z-gory]'),[440,340],['mikrofala-wentylacja']);
+   if(process.env.QA_ZRZUT && mode==='szczegolowa') await front.screenshot({path:process.env.QA_ZRZUT,scale:'css'});
+   await mw.scrollIntoViewIfNeeded();
+   const bb=await front.locator('[data-el=mikrofala-szyba]').boundingBox();
+   await p.mouse.click(bb.x+bb.width/2,bb.y+bb.height/2);
+   const ed=p.locator('[data-el=makieta-karta-agd][data-rodz=nb]');
+   await ed.waitFor();assert.match(await ed.textContent(),/Mikrofala/);assert.match(await ed.textContent(),/Szafka 3/);
+   async function drop(el,v){
+     const root=p.locator(`[data-el=${el}]`);
+     await root.locator('button').first().click();await root.locator(`[role=option][data-v="${v}"]`).click();
+   }
+   await drop('mak-szafka',3);
+   await drop('mak-ciag','szafka');
+   for(const [view,det,dims] of [['przod','przod',[440,258]],['gora','gory',[440,340]],['bok','boku',[340,258]]]){
+     await drop('mak-widoki',view);
+     const single=p.locator(`[data-el=mak-plotno] [data-el=agd-jednej-szafki][data-widok=${view}] [data-typ=mikrofala]`);
+     await sprawdz(single,single.locator(`[data-el=mikrofala-z-${det}]`),dims,det==='przod'?['mikrofala-szyba']:['mikrofala-wentylacja']);
+   }
+   console.log('OK: mikrofala na blacie ma nowy przód, górę i bok, bez zmian obrysu i kliknięć');
+ }
  assert.deepEqual((await read()).slice(0,3),cases.map(c=>[c.cfg]));
  assert.deepEqual(errors,[]);
  console.log(JSON.stringify({mode,snapshot}));await p.close();
