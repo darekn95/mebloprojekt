@@ -14586,7 +14586,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   );
 }
 
-function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false }) {
+function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false, agdSzafki = null }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="przod" />;
   const wsL = wstawkiSzafki(wstawki, geo);
   const matR = matRysunku(cab, matIn);
@@ -14800,7 +14800,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
   const belowDruk = kz > 1
     ? Math.max(belowExtra, (legendyU.length ? legendyU[legendyU.length - 1].dol : dolWierszy + POLE_EM * 22 * kw) + 20 - H - 60)
     : belowExtra;
-  const vb = `${vbX} ${-padTop} ${vbW} ${H + padTop + belowDruk + 60}`;
+  const agdPad = Math.max(padTop, agdRzutGoraFrontu(agdSzafki) + (agdRzutGoraFrontu(agdSzafki) ? 35 : 0));
+  const vb = `${vbX} ${-agdPad} ${vbW} ${H + agdPad + belowDruk + 60}`;
   const fy = (y) => H - y;
   const bf = mat.board.color;
   const ff = frontColor;
@@ -14875,6 +14876,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
   return (
     <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H, "--k": kz, "--kw": kw }}>
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
+      <AgdRzutSzafki agd={agdSzafki} W={W} H={H} D={geo.carcassDepth} widok="przod" />
       <PrzejscieDefs />
       <rect x="0" y="0" width={W} height={H} fill="#fafaf9" stroke="#e7e5e4" strokeWidth="1" />
       {/* plecy przez otwarte wnetrze — tylko z „Kolorami płyt” w makiecie (2026-12-01) */}
@@ -15818,7 +15820,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
   );
 }
 
-function RearView({ cab, geo, mat: matIn, showDims, wstawki, blat, druk }) {
+function RearView({ cab, geo, mat: matIn, showDims, wstawki, blat, druk, agdSzafki = null }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="przod" />;
   const matR = matRysunku(cab, matIn);
   const mat = texMat(matR, cab.texture, cab.textureDir);
@@ -15880,7 +15882,8 @@ function RearView({ cab, geo, mat: matIn, showDims, wstawki, blat, druk }) {
   const { k: kz, kw } = drukSkale((k, kw) => W + 40 - lewoDruk(kw), druk);
   const vbX = kz > 1 ? lewoDruk(kw) : -pad;
   const vbW = kz > 1 ? W + 40 - vbX : W + 2 * pad;
-  const vbY = kz > 1 ? Math.min(-40, wymDim ? -55 - 3 - POLE_EM * 22 * kw - 16 : -40) : -pad;
+  const vbY = kz > 1 ? Math.min(-40, wymDim ? -55 - 3 - POLE_EM * 22 * kw - 16 : -40)
+    : -Math.max(pad, agdRzutGoraFrontu(agdSzafki) + 35);
   const opisy = [{ key: "plecy", fs: 22, txt: label }, { key: "kier", fs: 20, txt: "widok od tyłu — lewy bok szafki po prawej" }];
   const opisyU = kz > 1
     ? ulozLegendy(opisy, Math.max(H + rBelow + 20, wymDim && geo.grooved ? H + rBelow + 60 + 14 + POLE_EM * 22 * kw : 0), kz, vbW - 40)
@@ -15918,6 +15921,7 @@ function RearView({ cab, geo, mat: matIn, showDims, wstawki, blat, druk }) {
           y={fy(geo.interior.y1)} width={q.x1 - q.x0} height={geo.interior.y1 - geo.interior.y0}
           fill={shc} stroke={INK} strokeWidth="2" />
       ))}
+      <AgdRzutSzafki agd={agdSzafki} W={W} H={H} D={cab.D} widok="tyl" />
       {/* wieniec */}
       {blat && blat.roboczy && blat.th > 0 && blat.korpus.map((b, k) => (
         <rect key={"blat" + k} data-el="blat" x={mx(b.x, b.w)} y={-blat.th} width={b.w} height={blat.th}
@@ -16140,7 +16144,75 @@ const blatNadSzafka = (project, full, index, arm) => {
   return out.kolor ? out : null;
 };
 
-function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, arm, blat, wstawki, druk, wnetrze = null }) {
+/* Widok jednej szafki: współrzędne wyposażenia z rzeczywistego blatu ciągu,
+   przeliczone na układ wybranej szafki. Nie wciągamy sprzętu sąsiadów. */
+const agdRzutSzafki = (project, full, index) => {
+  const it = project.items[index];
+  if (!it || it.cab.sprzetCiagu) return null;
+  const run = (project.runs || []).find((r) => r.id === it.runId);
+  const n = run && full.info.get(run.id), c = n?.g.cabs.find((q) => q.index === index);
+  const rt = c && runTop(project, run);
+  const cut = [], nb = [];
+  if (rt?.pokryte.includes(index)) {
+    const gs = wallGapOf(run, null), rear = gs.bottom - gs.top - (n.depth - c.geo.carcassDepth + c.offset);
+    (rt.wyciecia || []).filter((q) => q.idx === index).forEach((q) => cut.push({
+      ...q, x: q.x0 - c.x, z: rear + rt.depth - q.odPrzodu - q.d,
+    }));
+    (rt.naBlacie || []).filter((q) => q.idx === index).forEach((q) => nb.push({ ...q, x: q.x0 - c.x, z: rear }));
+  }
+  const ok = okapSzafki(it.cab), hood = ok?.typ === "podszafkowy" ? ok : null;
+  return { cut, nb, hood, th: rt?.th || 0, index };
+};
+const agdRzutGoraFrontu = (agd) => agd ? Math.max(...agd.nb.map((q) => agd.th + q.h), ...agd.cut.map((q) => agd.th + (q.typ === "zlew" ? 300 : 15)), 0) : 0;
+function AgdRzutSzafki({ agd, W, H, D, widok, indeks = false, okapPrzod = true }) {
+  if (!agd) return null;
+  const { cut, nb, hood, th, index } = agd;
+  const tyl = widok === "tyl", front = widok === "przod" || tyl, top = widok === "gora";
+  const xx = (x, w) => tyl ? W - x - w : x;
+  const pos = (q, w = q.w, d = q.d) => ({ x: q.x - (w - q.w) / 2, z: q.z - (d - q.d) / 2, w, d });
+  return (
+    <g data-el="agd-jednej-szafki" data-widok={widok}>
+      {cut.map((q) => {
+        const { x, z, w, d } = pos(q, q.sw || q.w, q.sd || q.d);
+        const sprzet = q.typ === "plyta";
+        return <g key={"c" + q.k} data-el={front ? "wyciecie-front" : top ? "wyciecie-blatu" : "agd-z-boku"}
+          data-rodz="wyc" data-typ={q.typ} data-idx={indeks ? index : undefined} data-k={q.k}>
+          <title>{q.pelna}</title>
+          {top ? <>
+            <rect x={x} y={z} width={w} height={d} rx="6" fill={sprzet ? "#292524" : "#d6d3d1"} stroke={INK} strokeWidth="2" />
+            {sprzet ? <g data-el="pola-grzewcze">{[0.29, 0.71].flatMap((a) => [0.29, 0.71].map((b) =>
+              <circle key={a + ":" + b} cx={x + w * a} cy={z + d * b} r={Math.min(w,d) * 0.16} fill="none" stroke="#a8a29e" strokeWidth="3" />))}</g>
+              : <g data-el="komory">{(q.rozm === "2" ? [0.26, 0.74] : [q.ociekacz === "L" ? 0.75 : q.ociekacz === "P" ? 0.25 : 0.5]).map((a) => {
+                const dw = (q.rozm === "2" || q.ociekacz ? 0.38 : 0.84) * w;
+                return <g key={a}><rect x={x + w * a - dw/2} y={z + d * 0.13} width={dw} height={d * 0.74} rx="16" fill="#a8a29e" stroke="#57534e" strokeWidth="3" />
+                  <circle cx={x + w * a} cy={z + d * 0.55} r={Math.min(16,d/10)} fill="#57534e" /></g>;
+              })}</g>}
+          </> : <>
+            {sprzet ? <rect x={front ? xx(x, w) : z} y={-th - 10} width={front ? w : d} height="10" fill="#292524" />
+              : <path d={`M${front ? (tyl ? W - x - w*0.57 : x+w*0.57) : z+d*0.22} ${-th} v-210 q0 -48 -45 -48 h-70`} fill="none" stroke="#57534e" strokeWidth="17" strokeLinecap="round" />}
+            {!tyl && q.podBlatem > th && <rect x={front ? q.x : q.z} y="0" width={front ? q.w : q.d} height={q.podBlatem - th}
+              fill="#a8a29e" fillOpacity="0.16" stroke="#57534e" strokeWidth="2" strokeDasharray="9 6" />}
+          </>}
+        </g>;
+      })}
+      {nb.map((q) => <g key={"n" + q.k} data-el={widok === "bok" ? "agd-z-boku" : "na-blacie"}
+        data-rodz="nb" data-typ={q.typ} data-idx={indeks ? index : undefined} data-k={q.k}>
+        <title>{q.nazwa}</title>
+        <rect x={front || top ? xx(q.x, q.w) : q.z} y={top ? q.z : -th - q.h}
+          width={front || top ? q.w : q.d} height={top ? q.d : q.h} rx="12" fill={SPRZET_KOLOR} fillOpacity={top ? "0.35" : "0.75"} stroke={INK} strokeWidth="2" />
+        {q.typ === "ekspres" && !tyl && (front || top) && <EkspresNaBlacieRysunek x={q.x} y={top ? q.z : -th - q.h} w={q.w} h={top ? q.d : q.h} gora={top} />}
+      </g>)}
+      {hood && (!front || okapPrzod) && <g data-el="okap" data-typ="podszafkowy" pointerEvents="none">
+        <title>{hood.nazwa}</title>
+        <rect x={front || top ? (W - hood.w) / 2 : D - hood.gl} y={top ? D - hood.gl : H}
+          width={front || top ? hood.w : hood.gl} height={top ? hood.gl : hood.h}
+          rx="8" fill="#d6d3d1" fillOpacity={top ? "0.35" : "1"} stroke={INK} strokeWidth="2" strokeDasharray={top ? "8 5" : undefined} />
+      </g>}
+    </g>
+  );
+}
+
+function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, arm, blat, wstawki, druk, wnetrze = null, agdSzafki = null, indeksAgd = false }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="gora" />;
   const matR = matRysunku(cab, matIn);
   const mat = texMat(matR, cab.texture, cab.textureDir);
@@ -16765,12 +16837,13 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
       {/* podpis pod calym rysunkiem — przy szafce w L pod ramieniem */}
       <text x={podpisU.x} y={podpisU.y} textAnchor="middle" fontSize="22" fill={LINE}
         style={podpisU.k !== kz ? { "--k": podpisU.k } : undefined} fontFamily="ui-monospace, monospace">{podpisU.txt}</text>
+      <AgdRzutSzafki agd={agdSzafki} W={W} H={cab.H} D={cd} widok="gora" indeks={indeksAgd} />
     </svg>
   );
 }
 
 const PODLOGA_RYS = 220;   // widok z boku: najwiekszy rysowany odstep szafki wiszacej od podlogi (dalej — przerwa)
-function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap, wstawki, blat, odPodlogi }) {
+function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap, wstawki, blat, odPodlogi, agdSzafki = null, indeksAgd = false }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="bok" />;
   const matR = matRysunku(cab, matIn);
   const mat = texMat(matR, cab.texture, cab.textureDir);
@@ -16820,7 +16893,8 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
   // wymiar wysokosci idzie wtedy za sciane, zeby na nia nie wchodzil
   const xWysokosc = sciana ? Math.min(sciana.xD, sciana.xN) - SCIANA_GR - 60 : -50 - (dz ? dz.gr : 0);
   const lewo = Math.min(-pad - sOvB, xWysokosc - 110);
-  const vb = `${lewo} ${-pad - 70} ${D + sOvF + pad + rightExtra - lewo + (pokazPod ? 240 : 0)} ${H + 2 * pad + 70 + below + pokazPod}`;
+  const gornaRezerwa = Math.max(pad + 70, agdRzutGoraFrontu(agdSzafki) + 35);
+  const vb = `${lewo} ${-gornaRezerwa} ${D + sOvF + pad + rightExtra - lewo + (pokazPod ? 240 : 0)} ${H + pad + gornaRezerwa + below + pokazPod + (agdSzafki?.hood?.h || 0)}`;
   const hasFront = geo.levels.some((lv) => lv.cols.some((c) => c.count > 0));
   // przod korpusu jest przy x=D; front nakladany wystaje o tf, wpuszczany jest w licu
   const frontFace = D + rightExtra;
@@ -16898,6 +16972,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
       {geo.hasBot && (
         <rect x={xC} y={fy(geo.bottomY + geo.t)} width={cd - (geo.dnoCof || 0)} height={geo.t} fill={bf} stroke={INK} strokeWidth="2" />
       )}
+      <g transform={`translate(${xC},0)`}><AgdRzutSzafki agd={agdSzafki} W={geo.W} H={H} D={cd} widok="bok" indeks={indeksAgd} /></g>
       {/* blat ciagu nad szafka — od sciany po wysiegniecie przed front (jak w rzucie z gory) */}
       {blat && blat.roboczy && blat.th > 0 && blat.korpus.map((b, k) => (
         <rect key={"blat" + k} data-el="blat" x={xC + b.y} y={-blat.th} width={b.h} height={blat.th}
@@ -17651,7 +17726,7 @@ const nazwaWzmocnienia = (r) => (r.orient === "front"
   ? (r.przyTyle ? "Wzmocnienie tylne" : "Wzmocnienie czołowe")
   : r.orient === "shelf" ? (r.czescA || r.wCzesci ? "Wzmocnienie poziome nad przegrodą" : "Wzmocnienie poziome") : "Wzmocnienie pionowe");
 
-function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat, podswietl = null, szuflady = true, arm = null, agd = true }) {
+function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat, podswietl = null, szuflady = true, arm = null, agd = true, agdSzafki = null }) {
   useAudytWidoku();
   if (geo.bezKorpusu) return <SprzetCiagu3D cab={cab} geo={geo} mat={matIn} yaw={yaw} pitch={pitch} blat={blat} />;
   const mat = matRysunku(cab, matIn);
@@ -17694,7 +17769,30 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
      z gory: y tam liczony od tylu korpusu w strone frontu, tu z = cd - y. */
   fk = "Blat ciągu";
   if (blat && blat.roboczy && blat.th > 0)
-    blat.korpus.forEach((b) => box(b.x, H, cd - b.y - b.h, b.x + b.w, H + blat.th, cd - b.y, blat.kolor, null, 1, true, "blat"));
+    blat.korpus.forEach((b) => {
+      const otw = (agdSzafki?.cut || []).map((q) => [Math.max(b.x, q.x), Math.max(cd - b.y - b.h, cd - q.z - q.d),
+        Math.min(b.x + b.w, q.x + q.w), Math.min(cd - b.y, cd - q.z)])
+        .filter(([a,z,c,e]) => c > a && e > z);
+      if (otw.length) boxOtw(b.x, H, cd - b.y - b.h, b.x + b.w, H + blat.th, cd - b.y, blat.kolor, otw);
+      else box(b.x, H, cd - b.y - b.h, b.x + b.w, H + blat.th, cd - b.y, blat.kolor, null, 1, true, "blat");
+    });
+  if (agd && agdSzafki) {
+    fk = null;
+    const y = H + agdSzafki.th;
+    agdSzafki.nb.forEach((q) => box(q.x, y, cd - q.z - q.d, q.x + q.w, y + q.h, cd - q.z, SPRZET_KOLOR, null, 1, true, "na-blacie"));
+    agdSzafki.cut.forEach((q) => {
+      const w = q.sw || q.w, d = q.sd || q.d, x = q.x - (w - q.w) / 2, z = q.z - (d - q.d) / 2;
+      if (q.typ === "plyta") box(x, y, cd - z - d, x + w, y + 10, cd - z, "#292524", null, 1, true, "plyta");
+      else {
+        const obwod = Math.min(20, w / 4, d / 4);
+        [[x,z,x+w,z+obwod],[x,z+d-obwod,x+w,z+d],[x,z+obwod,x+obwod,z+d-obwod],[x+w-obwod,z+obwod,x+w,z+d-obwod]].forEach(([a,b,c,e]) =>
+          box(a, y, cd-e, c, y+5, cd-b, "#a8a29e", null, 1, true, "zlew-rant"));
+        box(x+w/2-12, y, cd-z-38, x+w/2+12, y+220, cd-z-14, "#78716c", null, 1, false, "bateria");
+      }
+    });
+    const ok = agdSzafki.hood;
+    if (ok) box((W-ok.w)/2, -ok.h, 0, (W+ok.w)/2, 0, ok.gl, "#d6d3d1", null, 1, true, "okap");
+  }
   // i nad ramieniem szafki w L — jak w rzucie z gory (`blat.ramie`: u od lica korpusu w strone ramienia, v od boku przy ramieniu)
   if (arm && arm.len > 0 && blat && blat.roboczy && blat.th > 0)
     (blat.ramie || []).forEach((r) => box(arm.side === "left" ? r.v0 : W - r.v1, H, -r.u1, arm.side === "left" ? r.v1 : W - r.v0, H + blat.th, -r.u0,
@@ -19446,6 +19544,16 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
           if (typeof prawa.w === "number" && prawa.w > tt) prawa.w -= tt;
         }),
       };
+    }
+    if (action.startsWith("szufblat:")) {
+      const [, idx, li, j, k, h, zTylem] = action.split(":");
+      return { label: `Obniż skrzynkę: bok ${fmt(Number(h))} mm${zTylem === "1" ? " (także tył)" : ""}`,
+        run: () => editItemCab && editItemCab(Number(idx), (c) => {
+          const d = kolumnaW(c.levels || [], li, j)?.drawers?.[+k];
+          if (!d) return;
+          d.h = Number(h);
+          if (zTylem === "1") { d.tallBack = false; d.backHeight = null; }
+        }) };
     }
     if (action.startsWith("wzmstoj:") || action.startsWith("wzmblat:") || action.startsWith("wzmblatusun:")) {
       const cz = action.split(":");
@@ -21895,6 +22003,49 @@ const glebszeWLicu = (lvl, run = null) => {
   return lvl.poza.filter((c) => !c.it.cab.sprzetCiagu && !(offC(c) > 0))
     .map((c) => ({ c, o: Math.round(odSc(c) - gP) })).filter((q) => q.o > 0).sort((x, y) => y.o - x.o);
 };
+const nachodziZakres = (a, b, x, y) => Math.min(b, y) - Math.max(a, x) > 0.5;
+const zakresSzufladyPodBlatem = (c, dr, cd) => {
+  const z = dr.rail.setback || 0;
+  return { x0: dr.bx0 ?? c.x0, x1: dr.bx1 ?? c.x1, z0: z, z1: z + (dr.rail.d || cd) };
+};
+const odczytSzufladyPodBlatem = (cab, li, c, dr) => {
+  const raw = cab.levels?.[li]?.cols?.[c.j];
+  return (dr.seg ? raw?.segmenty?.[dr.seg.nr] : raw)?.drawers?.[dr.i];
+};
+/* Geometria samej szafki nie zna blatu ciągu. To samo ograniczenie co w
+   kontroli kolizji musi obowiązywać również przy proponowaniu innego boku. */
+const uwagiSzufladZBlatem = (msgs, project, idx, run) => {
+  if (!run || !msgs.some((m) => m.text.includes("|fixh:"))) return msgs;
+  const rt = runTop(project, run);
+  const cut = (rt?.worktop ? rt.wyciecia || [] : []).filter((q) => q.idx === idx && q.podBlatem > rt.th);
+  if (!cut.length) return msgs;
+  const pod = worktopLevel(project, run)?.pod.find((c) => c.idx === idx);
+  if (!pod) return msgs;
+  const { geo, it, x0 } = pod, cab = it.cab;
+  const przed = (cab.frontMode === "inset" ? 0 : HINGE_PLAY + geo.tf) + WORKTOP_OVERHANG;
+  const pasuje = (a) => {
+    const [, li, j, k, v] = a.split(":");
+    const lv = geo.levels.find((q) => q.i === +li);
+    const c = lv?.cols.find((q) => (q.drawers || []).some((dr) => dr.i === +k && String(jSzuflady(q, dr)) === j));
+    const dr = c?.drawers.find((q) => q.i === +k && String(jSzuflady(c, q)) === j);
+    const d = dr && odczytSzufladyPodBlatem(cab, +li, c, dr);
+    if (!d) return true;
+    const h = Number(v), ds = dr.system === "dxs" ? dxsParam(d) : boxSystemu(d);
+    const gora = dr.rail.y0 + (dr.system === "dxs" ? ds.bokOd + h : ds.gora(h)) + ds.zapas;
+    const s = zakresSzufladyPodBlatem(c, dr, geo.carcassDepth);
+    return !cut.some((q) => nachodziZakres(s.x0, s.x1, q.x0 - x0, q.x1 - x0)
+      && nachodziZakres(s.z0, s.z1, q.odPrzodu - przed, q.odPrzodu - przed + q.d)
+      && gora > cab.H - (q.podBlatem - rt.th) + 0.01);
+  };
+  return msgs.flatMap((m) => {
+    if (!m.text.includes("|fixh:")) return [m];
+    const [txt, akcje] = podzielUwage(m.text);
+    const zostaja = akcje.filter((a) => !a.startsWith("fixh:") || pasuje(a));
+    if (zostaja.length === akcje.length) return [m];
+    if (txt.includes("front uniesie wyższy bok")) return [];
+    return [{ ...m, text: [txt, ...zostaja].join("|") }];
+  });
+};
 const worktopMsgs = (project, run) => {
   const out = [];
   if (!run) return out;
@@ -22008,8 +22159,8 @@ const worktopMsgs = (project, run) => {
         const przed = (pod.it.cab.frontMode === "inset" ? 0 : HINGE_PLAY + gPod.tf) + WORKTOP_OVERHANG;
         const z0 = q.odPrzodu - przed, z1 = z0 + q.d;   // od lica korpusu w glab
         const xs0 = q.x0 - pod.x0, xs1 = q.x1 - pod.x0, yB = Hc - podBlat;
-        const nach = (x0, x1, y0, y1, za, zb) => Math.min(x1, xs1) - Math.max(x0, xs0) > 0.5
-          && y1 > yB + 0.5 && y0 < Hc + 0.5 && Math.min(zb, z1) - Math.max(za, z0) > 0.5;
+        const nach = (x0, x1, y0, y1, za, zb) => nachodziZakres(x0, x1, xs0, xs1)
+          && y1 > yB + 0.5 && y0 < Hc + 0.5 && nachodziZakres(za, zb, z0, z1);
         const co = q.typ === "plyta" ? "korpus płyty" : "komora zlewu";
         const opis = `${co} sięga ${fmt(q.podBlatem)} mm od wierzchu blatu (${fmt(podBlat)} mm pod blat)`;
         const odPrz = (nowe) => (nowe >= 0 && rt.depth - nowe - q.d >= WYCIECIE_ZAPAS && nowe !== q.odPrzodu ? `|wycblatu:${q.idx}:${q.k}:odPrzodu:${Math.round(nowe)}` : "");
@@ -22036,11 +22187,37 @@ const worktopMsgs = (project, run) => {
                 + odPrz(g2.przyTyle ? przed + g2.z0 - q.d - 2 : przed + g2.z0 + g2.zLen + 2) + usun);
             else blad(`${opis} i wchodzi w pionowe wzmocnienie przy ${g2.x0 < gPod.W / 2 ? "lewym" : "prawym"} boku.`);
           });
-          (c.drawers || []).forEach((dr, i) => {
-            const gora = dr.rail.y0 + (dr.gora ?? vboxGora(dr.rail.h));
-            const sb = dr.rail.setback || 0;
-            if (nach(dr.bx0 ?? c.x0, dr.bx1 ?? c.x1, dr.rail.y0, gora, sb, sb + (dr.rail.d || cd)))
-              blad(`${opis} i wchodzi w szufladę ${i + 1} (skrzynka sięga ${fmt(Math.max(0, Math.round(Hc - gora)))} mm pod blat) — pod ${q.nazwa} daj drzwi albo niższą szufladę.`);
+          (c.drawers || []).forEach((dr) => {
+            const goraBoku = dr.rail.y0 + (dr.gora ?? vboxGora(dr.rail.h));
+            const { x0: xL, x1: xR, z0: sb, z1: za } = zakresSzufladyPodBlatem(c, dr, cd);
+            const sk = dr.skrzynka, grubTyl = sk?.bokT ?? sk?.grub ?? gPod.ts;
+            const tylZ = Math.max(sb, sb + (sk?.bokDl ?? sk?.nl ?? dr.rail.d) - grubTyl);
+            const tylY = dr.rail.y0 + (sk?.tylOd ?? 0);
+            const goraTylu = sk?.tyl ? tylY + sk.tyl[1] : goraBoku;
+            const bokWchodzi = nach(xL, xR, dr.rail.y0, goraBoku, sb, za);
+            const tylWchodzi = goraTylu > goraBoku && nach(xL, xR, tylY, goraTylu, tylZ, za);
+            if (!bokWchodzi && !tylWchodzi) return;
+            const j = jSzuflady(c, dr), d = odczytSzufladyPodBlatem(pod.it.cab, lv.i, c, dr);
+            let fix = "";
+            if (d && dr.nl > 0) {
+              const drewniana = dr.system === "dxs", ds = drewniana ? dxsParam(d) : boxSystemu(d);
+              const maxOdSzyny = Math.floor(yB - ds.zapas - dr.rail.y0);
+              const minDxs = drewniana ? DXS.minTyl + ds.bokPodDnem : 0;
+              const front = (gPod.doors || []).find((a) => a.dr === dr);
+              const h = drewniana ? Math.min(dr.hClass, maxOdSzyny - ds.bokOd)
+                : [...ds.heights].reverse().find((hh) => hh <= dr.hClass && ds.gora(hh) <= maxOdSzyny
+                  && (ds.minFront[front?.inset ? "inset" : "overlay"][hh] ?? Infinity) <= dr.h);
+              const jestTyl = !!d.tallBack || (drewniana && num(d.backHeight) !== null);
+              // Nie zmieniaj systemu ani frontu. Niższy bok ma sens tylko wtedy,
+              // gdy standardowy tył i cała skrzynka też zostaną pod sprzętem.
+              if (Number.isFinite(h) && h >= minDxs && h > 0 && (h < dr.hClass || (tylWchodzi && jestTyl))) {
+                const resetTyl = jestTyl && (h < dr.hClass || tylWchodzi);
+                fix = `|szufblat:${q.idx}:${lv.i}:${j}:${dr.i}:${h}:${Number(resetTyl)}`;
+              }
+            }
+            const gora = tylWchodzi ? Math.max(goraBoku, goraTylu) : goraBoku;
+            blad(`${opis} i wchodzi w szufladę ${dr.i + 1} (${tylWchodzi ? "tył skrzynki" : "skrzynka"} sięga ${fmt(Math.max(0, Math.round(Hc - gora)))} mm pod blat). `
+              + (fix ? "Możesz obniżyć skrzynkę bez zmiany frontu." : `Pod ${q.nazwa} daj drzwi albo niższą szufladę. Brak niższego pasującego boku w tym systemie.`) + fix);
           });
           (c.shelves || []).forEach((sh) => {
             if (nach(c.x0, c.x1, sh.y, sh.y + gPod.ts, 0, cd))
@@ -28586,7 +28763,7 @@ function MakListaCiagu({ project, idx, wybierz, usun, rodzaj }) {
 }
 
 /* szafki wolnostojace pomieszczenia — obok siebie, z odstepem (nie stoja w ciagu) */
-function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladka, skala, zGory, wymiary, wymOpcje, tylkoZGory = false, wnetrze = null }) {
+function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladka, skala, zGory, wymiary, wymOpcje, tylkoZGory = false, wnetrze = null, agdSzafki = null, blatSzafki = null }) {
   const wymK = (k) => !wymOpcje || wymOpcje[k] !== false;
   // z wymiarami (makieta szczegolowa) — wiecej miejsca miedzy szafkami i wokol na linie wymiarowe
   const ODST = wymiary ? 420 : 200, M = wymiary ? 200 : 40;
@@ -28631,11 +28808,12 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
   if (!czesci.length) return null;
   const top = Math.max(...czesci.map((c) => c.base + c.it.cab.H));
   const total = Math.max(1, x - ODST);
+  const zapasAgd = agdRzutGoraFrontu(agdSzafki);
   const fy = (v) => top - v;
   // ta sama skala co widok z przodu — z gory nad nim, szafki w tych samych miejscach (makieta „Dodaj”)
   const rozmiar = (w, h) => (skala ? { width: Math.round(w * skala), height: Math.round(h * skala), maxWidth: "none" } : { maxHeight: maxH || DRAW_MAX_H });
   const tylMax = Math.max(0, ...czesci.map((c) => c.exB));
-  const glMax = Math.max(...czesci.map((c) => Math.max(c.geo.carcassDepth + (c.geo.tf || 0) + 40, c.geo.carcassDepth + c.exF)));
+  const glMax = Math.max(...czesci.map((c) => Math.max(c.geo.carcassDepth + (c.geo.tf || 0) + 40, c.geo.carcassDepth + c.exF)), ...(blatSzafki?.korpus || []).map((r) => r.y + r.h));
   // sam rzut z gory (widok „Z góry” makiety obok rzutu ciagow — audyt GPT N223: wolnostojace znikaly z tego widoku)
   if (tylkoZGory) zGory = true;
   return (
@@ -28646,6 +28824,8 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
           <g key={c.i} transform={`translate(${c.x}, 0)`} onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
             {/* „Wieniec” / „Blat” nad rysunkiem: wlaczony — kryje wnetrze, wylaczony — widac je (audyt GPT N271) */}
             <CabTop cab={c.it.cab} geo={c.geo} mat={c.mat} showShelves wnetrze={wnetrze} />
+            {(blatSzafki?.korpus || []).map((r, i) => <rect key={i} x={r.x} y={r.y} width={r.w} height={r.h} fill={blatSzafki.kolor} opacity={wnetrze === "kryje" ? 0.9 : 0.35} />)}
+            <AgdRzutSzafki agd={agdSzafki} W={c.geo.W} H={c.it.cab.H} D={c.geo.carcassDepth} widok="gora" indeks />
             {/* nazwa szafki na rzucie (jak „Ściana A” przy ciagach) — bez niej nie bylo wiadomo, czyj to obrys (N223) */}
             {tylkoZGory && <text x={c.geo.W / 2} y={c.geo.carcassDepth / 2} textAnchor="middle" dominantBaseline="middle" fontSize="40" fill="#44403c"
               stroke="#fff" strokeWidth="6" paintOrder="stroke" fontFamily="ui-monospace, monospace" pointerEvents="none" data-el="nazwa-z-gory">{c.it.cab.name}</text>}
@@ -28655,7 +28835,7 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
       </svg>
     )}
     {!tylkoZGory && (
-    <svg viewBox={`${-M - (wymiary ? 260 : 0)} ${-M} ${total + 2 * M + (wymiary ? 260 : 0)} ${top + 110 + M}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 2 * M + (wymiary ? 260 : 0), top + 110 + M)} data-el="makieta-wolnostojace">
+    <svg viewBox={`${-M - (wymiary ? 260 : 0)} ${-M - zapasAgd} ${total + 2 * M + (wymiary ? 260 : 0)} ${top + 110 + M + zapasAgd}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 2 * M + (wymiary ? 260 : 0), top + 110 + M + zapasAgd)} data-el="makieta-wolnostojace">
       <GrainDefsProjektu project={project} />
       <PrzejscieDefs />
       <line x1={-30} y1={fy(0)} x2={total + 30} y2={fy(0)} stroke={LINE} strokeWidth="2" />
@@ -28664,6 +28844,8 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
           onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
           <CabElevation cab={c.it.cab} geo={c.geo} mat={c.mat} open={open} showDims={!!wymiary && wymK("fronty")} showHardware={false} makieta
             showLabels frontColor={c.frontColor} />
+          {(blatSzafki?.roboczy ? blatSzafki.korpus : []).map((r, i) => <rect key={i} x={r.x} y={-blatSzafki.th} width={r.w} height={blatSzafki.th} fill={blatSzafki.kolor} stroke={INK} strokeWidth="2" />)}
+          <AgdRzutSzafki agd={agdSzafki} W={c.geo.W} H={c.it.cab.H} D={c.geo.carcassDepth} widok="przod" indeks okapPrzod={false} />
           {/* cokol pod korpusem (zgloszenie 2026-11-09: „nie wyświetla cokołu”) — jak w widoku szafki: zaslania nozki za nim */}
           {c.plinthH > 0 && <rect data-el="cokol-szafki" x={0} y={c.it.cab.H} width={c.geo.W} height={c.plinthH} fill={kolorCokolu(c.it.cab, c.mat)} stroke={INK} strokeWidth="2" opacity="0.9" />}
           {c.i === zazn && <rect pointerEvents="none" data-el="makieta-zaznaczona" x={0} y={0} width={c.geo.W} height={c.it.cab.H} fill="none" stroke={MAK_AKCENT} strokeWidth="12" />}
@@ -29856,6 +30038,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const pokazWolne = ciagId === "wszystkie" || (ciagId === "aktywny" && aktIt && !aktIt.runId);
   // „Tylko zaznaczona szafka” (uzytkownik 2026-11-09: „można by zwiększyć rysunek”) — jedna szafka na cały rysunek
   const samaSzafka = ciagId === "szafka" && !!aktIt;
+  const samBlat = useMemo(() => samaSzafka ? blatNadSzafka(projRys, projectLayout(projRys), project.active, null) : null, [samaSzafka, projRys, project.active]);
+  const samoAgd = useMemo(() => samaSzafka && przel.agd !== false ? agdRzutSzafki(projRys, projectLayout(projRys), project.active) : null, [samaSzafka, projRys, project.active, przel.agd]);
   const runAkt = aktIt && aktIt.runId ? (project.runs || []).find((r) => r.id === aktIt.runId) || null : null;
   const rodzaj = rodzajCiagu(project, runAkt);
   /* Ciag wybrany w menu „Ciąg” (sciana), a nie ciag zaznaczonej szafki: naglowek z polem sciany, „− / +”, wysokosc i rodzaj
@@ -30330,7 +30514,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             if (inny && (!g || inny.getAttribute("data-widok") === "3d")) { ostatniKlik.current = null; return; }
             if (inny) { wybierz(Number(g.getAttribute("data-idx"))); ostatniKlik.current = null; return; }
             if (g && e.target.closest?.('[data-u="okapDol"]')) { pokazAgd({i:Number(g.getAttribute("data-idx")),rodz:"okap"}); return; }
-            if (!g) { setZaznM(false); ostatniKlik.current = null; return; }
+            if (!g) { if (!samaSzafka) setZaznM(false); ostatniKlik.current = null; return; }
             // wlasny dwuklik: pierwszy klik zaznacza i przerysowuje, wiec przegladarka nie zawsze laczy klikniecia
             const idx = Number(g.getAttribute("data-idx")), h0 = e.target.closest("[data-u]");
             /* wzmocnienie u gory lezy pod uchwytem wysokosci szafki (karta „Szafka”) — klik (bez przeciagania) szuka go pod spodem */
@@ -30415,13 +30599,13 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               {w === "bok" && zoomuj(zCiagow ? <AssemblySideView project={projRys} runs={rysowane} showDims={wymBok} onPick={wybierz} zazn={zaznM ? project.active : null} agd={przel.agd !== false} />
                 : g0 && <div data-el="mak-bok-szafka" className="cursor-pointer" onClick={() => wybierz(project.active)} title="Kliknij, żeby zaznaczyć szafkę">
                   {/* klik zaznacza te szafke — podpowiedz pod rysunkiem to obiecuje (audyt GPT N292) */}
-                  <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymBok} showHardware={false} odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} /></div>)}
+                  <SideView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymBok} showHardware={false} blat={samBlat} agdSzafki={samoAgd} indeksAgd odPodlogi={(() => { try { return (makOdPodlogi(projRys, project.active) || {}).dol; } catch (er) { return null; } })()} /></div>)}
               {/* rzut z gory jako glowny widok (uzytkownik 2026-11-13: „w widoku z góry nie działa przesuwanie elementów np. płyty do
                   szafki obok”) — jak rzut nad widokiem z przodu (`mak-zgory`): przeciaganie plyty / zlewu / sprzetu na blacie, ramki,
                   znaczki szerokosci i glebokosci zaznaczonej szafki, wymiary zaznaczonego wyciecia */}
               {w === "gora" && zoomuj(zCiagow ? <div data-el="mak-zgory"><AssemblyTopView project={projRys} runs={rysowane} showDims={wymGora} showShelves showHardware={false} onPick={wybierz} zazn={zaznM ? project.active : null} blatKryje={przel.blat !== false}
                 nakladka={nakladkaGora} wycZazn={akt === "dodaj" && dodajCo === "agd" && selAgd && selAgd.rodz === "wyc" ? selAgd : null} /></div>
-                : wolneTu.length ? null : g0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymGora} showShelves showHardware={false} wnetrze={przel.blat !== false ? "kryje" : "widac"} />)}
+                : wolneTu.length ? null : g0 && <TopView cab={it0.cab} geo={geo0} mat={it0.mat} showDims={wymGora} showShelves showHardware={false} blat={samBlat} agdSzafki={samoAgd} indeksAgd wnetrze={przel.blat !== false ? "kryje" : "widac"} />)}
               {w === "gora" && wolneZGory}
               {wolnePoza}
               {bezZastepczej && !(w === "gora" && wolneTu.length) && <p className="py-6 text-center text-sm text-stone-500" data-el="mak-widok-pusty">
@@ -30440,7 +30624,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                   <span className="w-10 font-mono text-xs text-stone-500">{kat3d}°</span></label>}
               </div>}
               {w === "3d" && zoomuj(obracany(zCiagow ? <Assembly3D project={projRys} runs={rysowane} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d} rpOf={rpOf} agd={przel.agd !== false} />
-                : g0 && <Scene3D cab={it0.cab} geo={geo0} mat={it0.mat} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d} agd={przel.agd !== false}
+                : g0 && <Scene3D cab={it0.cab} geo={geo0} mat={it0.mat} open={widokRys === "open"} szuflady={widok === "open"} yaw={obrot.yaw} pitch={obrot.pitch} angle={kat3d} agd={przel.agd !== false} blat={samBlat} agdSzafki={samoAgd}
                   arm={(it0.cab.corner || {}).on ? (() => { try { return ramieSzafki(projRys, project.active); } catch (er) { return null; } })() : null} />))}
               {/* 45° — klik zaznacza szafke (uzytkownik 2026-11-12); 3D — obracanie, bez zaznaczania */}
               {w === "iso" && zoomuj(<Assembly3D project={projRys} runs={rysowane} open={widokRys === "open"} szuflady={widok === "open"} yaw={-Math.PI / 4} pitch={-0.45} angle={kat3d} rpOf={rpOf}
@@ -30464,7 +30648,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         {samaSzafka && (
           <MakietaWolnostojace project={projRys} items={[{ it: projRys.items[project.active], i: project.active }]} open={widokRys === "open"} onPick={wybierz}
             zazn={zaznM ? project.active : null} maxH={maxH} nakladka={nakladkaPrzod} skala={skala} wymiary={wymiaryRys} wymOpcje={wym}
-            zGory={!!przel.zgory} wnetrze={przel.blat !== false ? "kryje" : "widac"} />
+            zGory={!!przel.zgory} agdSzafki={samoAgd} blatSzafki={samBlat} wnetrze={przel.blat !== false ? "kryje" : "widac"} />
         )}
         {!samaSzafka && rysowane.length > 0 && (
           <AssemblyView project={projRys} runs={rysowane} rpOf={rpOf} variant={widokRys} showDims={wymiaryRys}
@@ -33781,7 +33965,7 @@ export default function App() {
       const ramie = [...projLayoutGeo.info.values()].map((n) => n.arm)
         .find((a) => a && a.len > 0 && a.cab && a.cab.index === i);
       const inne = c ? runItems(project, c.run.id).filter((x) => x.i !== i).map((x) => x.it.cab) : [];
-      const msgs = [...runCabMsgs(c && c.run, it.cab, inne, { idx: i, offset: it.offset, rt: c && c.rt, wallGap: it.wallGap }), ...odScianyMsgs(project, i), ...sprzetWysokoMsgs(project, i), ...sufitSzafyMsgs(project, i), ...biurkoWiszaceMsgs(project, i), ...bezWspolnychFormatek(geos[i].msgs, !!(c && c.rp), !!(c && c.rt)),
+      const msgs = [...runCabMsgs(c && c.run, it.cab, inne, { idx: i, offset: it.offset, rt: c && c.rt, wallGap: it.wallGap }), ...odScianyMsgs(project, i), ...sprzetWysokoMsgs(project, i), ...sufitSzafyMsgs(project, i), ...biurkoWiszaceMsgs(project, i), ...bezWspolnychFormatek(uwagiSzufladZBlatem(geos[i].msgs, project, i, c?.run), !!(c && c.rp), !!(c && c.rt)),
         ...wstawkaMsgs(projLayoutGeo, i),
         ...(ramie ? maleFormatkiMsgs(cornerArmParts(ramie).panels, it.cab.dociac, "@") : [])];
       return {
@@ -33838,6 +34022,7 @@ export default function App() {
   const blatSzafki0 = useMemo(() => blatNadSzafka(project, projLayout, project.active, cornerNode && cornerNode.arm),
     [project, projLayout, cornerNode]);
   const blatSzafki = showBlat ? blatSzafki0 : null;
+  const agdSzafki = useMemo(() => agdRzutSzafki(project, projLayout, project.active), [project, projLayout]);
 
   /* Do narożnika mozna wskazac kazdy inny ciag oprocz tych, ktore same wisza
      na naszym — inaczej powstalby pierscien scian bez poczatku. */
@@ -36069,7 +36254,7 @@ export default function App() {
   }, [pokazPlan, project, pokoj, zamTylkoPokoj, ambig]);
 
   // uwagi ciagu ida przed uwagami szafki — dotycza calej sciany, wiec sa nadrzedne
-  const allMsgs = useMemo(() => [...runMsgs, ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(geo.msgs), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),
+  const allMsgs = useMemo(() => [...runMsgs, ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(uwagiSzufladZBlatem(geo.msgs, project, project.active, runInfo?.run)), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),
     ...biurkoMsgs(cab, geo),
     // ramie szafki w L: jego formatki naleza do tej szafki
     ...(cornerNode && cornerNode.arm && cornerNode.arm.len > 0
@@ -36078,7 +36263,7 @@ export default function App() {
        „Cały projekt — rozkrój płyt” (`rozkrojTu`, ponizej) — nie jako ostrzezenie kazdej szafki (2026-11-24: „uwaga o odpadzie
        powtarza się przy każdej szafce — wystarczy raz, w projekcie”). */
     ],
-    [runMsgs, geo, projLayout, project.active, cornerNode, cab, mat, projLayoutGeo, runPl, runTp]);
+    [runMsgs, geo, projLayout, project, runInfo, cornerNode, cab, mat, projLayoutGeo, runPl, runTp]);
   const errors = allMsgs.filter((m) => m.level === "error");
   const warns = allMsgs.filter((m) => m.level === "warn");
   const infos = allMsgs.filter((m) => m.level === "info");
@@ -40042,7 +40227,7 @@ export default function App() {
                     onPointerCancel={() => (drag.current = null)}
                   >
                     <Scene3D cab={cab} geo={geo} mat={mat} open={open3d} yaw={yaw} pitch={pitch} angle={angle3d} wstawki={wstawkiAktywnej}
-                      blat={blatSzafki} podswietl={podswietl} arm={cornerNode && cornerNode.arm} />
+                      blat={blatSzafki} agdSzafki={agdSzafki} podswietl={podswietl} arm={cornerNode && cornerNode.arm} />
                     {podswietl && (
                       <div className="mt-1 flex items-center gap-2 text-xs" data-el="podswietlona">
                         <span className="inline-block h-3 w-3 rounded-sm" style={{ background: PODSWIETL }} />
@@ -40074,19 +40259,19 @@ export default function App() {
                 </div>
               ) : view === "side" ? (
                 <SideView cab={cab} geo={geo} mat={mat} showDims={showDims} which={sideWhich}
-                  showHardware={showHardware} wstawki={wstawkiAktywnej} blat={blatSzafki}
+                  showHardware={showHardware} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki}
                   wallGap={runInfo && showWall ? wallGapOf(runInfo.run, project.items[project.active]) : null}
                   odPodlogi={(() => { try { return (makOdPodlogi(project, project.active) || {}).dol; } catch (er) { return null; } })()} />
               ) : view === "top" ? (
                 <TopView cab={cab} geo={geo} mat={mat} showDims={showDims} showShelves={showShelves}
                   showHardware={showHardware} arm={cornerNode && cornerNode.arm} wstawki={wstawkiAktywnej}
-                  blat={blatSzafki} />
+                  blat={blatSzafki} agdSzafki={agdSzafki} />
               ) : view === "rear" ? (
-                <RearView cab={cab} geo={geo} mat={mat} showDims={showDims} wstawki={wstawkiAktywnej} blat={blatSzafki} />
+                <RearView cab={cab} geo={geo} mat={mat} showDims={showDims} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki} />
               ) : (
                 <FrontView cab={cab} geo={geo} mat={mat} open={view === "open"} showDims={showDims}
                   showGaps={showGaps} showLabels={showLabels} showHardware={showHardware}
-                  arm={cornerNode && cornerNode.arm} wstawki={wstawkiAktywnej} blat={blatSzafki} />
+                  arm={cornerNode && cornerNode.arm} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki} />
               )}
             </ZoomBox>
             {/* Podpis pod rysunkiem: co za blat na nim widac. W rogu to nigdy
