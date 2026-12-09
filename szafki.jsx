@@ -2593,6 +2593,7 @@ const newLevel = (doors = 2, shelves = 3) => ({
   cols: [newColumn(doors, shelves)],
 });
 
+const POLKA_DOM_COF = 3;
 const defaultCab = {
   version: 6,   // 5: wczytanie nie prostuje juz wzmocnien (audyt GPT N35); 6: kolki 50 / 50 zamiast 37 / 37
   name: "Szafka 1",
@@ -3748,7 +3749,7 @@ const TEMPLATES = [
 
 const makeFromTemplate = (id) => {
   const tpl = TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
-  return migrateCab({ ...JSON.parse(JSON.stringify(defaultCab)), ...tpl.make() });
+  return migrateCab({ ...JSON.parse(JSON.stringify(defaultCab)), shelfExtraSetback: "auto", ...tpl.make() });
 };
 
 /* Nowy projekt startuje z szablonu „Szafka stojąca", a nie z golego defaultCab:
@@ -4279,8 +4280,12 @@ function computeGeoLiczy(cab, mat, ctx) {
   /* ujemne cofniecie polki wysuwalo ja przed korpus, pod zamkniety front (audyt GPT N248) — liczone jako 0, blad z przyciskiem */
   if ((num(cab.shelfExtraSetback) || 0) < 0)
     add("error", `Dodatkowe cofnięcie półek ${fmt(num(cab.shelfExtraSetback))} mm — półka wyszłaby przed korpus, pod front. Liczone jako 0.|polkicof:0`);
-  const frontCut =
-    Math.max(0, num(cab.shelfExtraSetback) || 0) + (cab.frontMode === "inset" ? tf + 5 : 0);
+  // Stare szafki i ręczne wartości zachowują geometrię. Tryb auto jest zapisany tylko przy nowych szafkach.
+  const polkiAuto = cab.shelfExtraSetback === "auto";
+  const cofReczne = Math.max(0, num(cab.shelfExtraSetback) || 0);
+  const wpuszczenie = cab.frontMode === "inset" ? tf + 5 : 0;
+  const cofZaFrontem = Math.max(wpuszczenie, POLKA_DOM_COF);
+  const frontCut = polkiAuto ? 0 : cofReczne + wpuszczenie;
   /* Szafka w L: polka korpusu konczy sie przed katownikiem w tylnym rogu
      (plecy + plyta katownika) i zaczyna za katownikiem naroznika, ktory stoi
      w licu przy ramieniu — plytsza o nie na calej szerokosci (ustalone
@@ -4302,7 +4307,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   /* przyciski (audyt GPT N179): cofniecie, przy ktorym polka ma POLKA_MIN_GL mm, i bez dodatkowego
      cofniecia — tylko te, ktore daja dodatnia glebokosc */
   if (shelfDepth <= 0) {
-    const cof = Math.max(0, Math.round(cab.shelfExtraSetback || 0));
+    const cof = cofReczne;
     const doMin = cof + shelfDepth - POLKA_MIN_GL;
     add("error", "Głębokość półki wychodzi zero lub mniej — zmniejsz cofnięcie półki."
       + (doMin > 0 && doMin < cof ? `|polkicof:${doMin}` : "") + (cof > 0 && shelfDepth + cof > 0 ? "|polkicof:0" : ""));
@@ -4859,6 +4864,18 @@ function computeGeoLiczy(cab, mat, ctx) {
       const kind =
         rawCol.kind === "drawers" || rawCol.kind === "blenda" ? rawCol.kind : "doors";
       c.kind = kind;
+      if (polkiAuto) {
+        const granice = [...new Set((rawCol.podzial || []).map(Number))].filter((k) => c.shelves[k]).sort((a, b) => a - b);
+        const frontW = (nr) => {
+          const ps = { ...rawCol, ...(granice.length ? rawCol.segmenty?.[nr] : {}) };
+          return ps.kind === "blenda" || (ps.kind === "drawers" ? (ps.drawers || []).length > 0 : (ps.doors ?? 1) > 0);
+        };
+        c.shelves.forEach((sh, k) => {
+          const nr = granice.filter((b) => b < k).length;
+          sh.cof = sh.granica == null && frontW(nr) ? cofZaFrontem : 0;
+          sh.d = Math.max(0, shelfDepth - sh.cof);
+        });
+      }
       const where = `Poziom ${lv.i + 1}, kolumna ${j + 1}`;
       const whereKol = where;
       /* Szuflady w kolumnie przy ramieniu szafki w L (audyt GPT N139): od strony ramienia nie ma
@@ -5179,7 +5196,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         if (r.orient === "vertical" && g2.y1 > g2.y0) {
           const zs0 = frontCut + shelfFrontL, zs1 = zs0 + shelfDepth;
           const tnie = (c.shelves || []).map((sh, i) => ({ ...sh, i }))
-            .filter((sh) => sh.y < g2.y1 - 0.5 && sh.y + ts > g2.y0 + 0.5 && g2.z0 < zs1 && g2.z0 + g2.zLen > zs0);
+            .filter((sh) => sh.y < g2.y1 - 0.5 && sh.y + ts > g2.y0 + 0.5 && g2.z0 < zs1 && g2.z0 + g2.zLen > zs0 + (sh.cof || 0));
           if (tnie.length) {
             const gorna = tnie.reduce((a2, b2) => (b2.y > a2.y ? b2 : a2));
             const maxH = Math.floor(g2.y1 - (gorna.y + ts));
@@ -5371,6 +5388,10 @@ function computeGeoLiczy(cab, mat, ctx) {
                przycisk: zawias na druga strone i wspornik niepotrzebny. */
             c.shFront = Math.max(0, c.support.z0 + sd - frontCut - shelfFrontL);
             c.shD = Math.max(0, shelfDepth - c.shFront);
+            if (polkiAuto) c.shelves.forEach((sh) => {
+              sh.cof = Math.max(sh.cof, c.shFront);
+              sh.d = Math.max(0, shelfDepth - sh.cof);
+            });
             if ((c.shelves || []).length) {
               const zawiasPrzyFixie = (rawCol.hinge === "left" || rawCol.hinge === "right"
                 ? rawCol.hinge : cab.hinge === "left" || cab.hinge === "right" ? cab.hinge
@@ -5689,7 +5710,7 @@ function computeGeoLiczy(cab, mat, ctx) {
             const zawiasDPolki = HINGE_D + (cab.frontMode === "inset" ? tf : 0);
             const polkaWStrefie = frontCut + (c.shFront || 0) < zawiasDPolki;
             const hObs = [
-              ...(polkaWStrefie ? c.shelves : []).map((s) => ({ y0: s.y, y1: s.y + ts, what: "półką" })),
+              ...(polkaWStrefie ? c.shelves.filter((sh) => sh.cof == null || frontCut + sh.cof < zawiasDPolki) : []).map((s) => ({ y0: s.y, y1: s.y + ts, what: "półką" })),
               /* Tylko wzmocnienia przy licu — zawias siedzi z przodu, a stojace
                  przy plecach (szafka pod blatem) jest 500 mm dalej. Liczone wszystkie
                  przesuwaly gorny zawias z 614 na 560 w kazdej szafce pod blatem
@@ -6668,7 +6689,7 @@ function computeGeoLiczy(cab, mat, ctx) {
       const zCzola = d.inset ? tf + (d.cof || 0) : 0;
       const polkaSiega = frontCut + (c.shFront || 0) <= zCzola + TIPON_L / 3;
       const plyty = [{ y: d.colY0, wierzch: true, jest: !bezDna },
-        ...(c.shelves || []).filter((sh) => sh.y > d.colY0 + 1 && sh.y + ts < sufit - 1).map((sh) => ({ y: sh.y + ts, wierzch: true, jest: polkaSiega })),
+        ...(c.shelves || []).filter((sh) => sh.y > d.colY0 + 1 && sh.y + ts < sufit - 1).map((sh) => ({ y: sh.y + ts, wierzch: true, jest: sh.cof == null ? polkaSiega : frontCut + sh.cof <= zCzola + TIPON_L / 3 })),
         { y: sufit, wierzch: false, jest: !bezGory }];
       const sa = plyty.filter((q) => q.jest);
       const gdzieT = `${d.seg ? gdziePoziomKol(li, d.colJ ?? j, d.seg.nr) : `Poziom ${li + 1}, kolumna ${j + 1}`}, ${d.type === "klapa" ? "klapa" : "drzwi"}: tip-on`;
@@ -6873,7 +6894,7 @@ function computeGeoLiczy(cab, mat, ctx) {
 
   if (cab.frontMode === "inset" && doors.length > 0) {
     const need = carcassDepth - (tf + 5);
-    if (shelfDepth > need)
+    if (!polkiAuto && shelfDepth > need)
       add("warn", `Półka jest głębsza niż ${fmt(need)} mm — drzwi wpuszczane się nie domkną.`);
   }
 
@@ -7285,11 +7306,11 @@ function computeGeoLiczy(cab, mat, ctx) {
     lv.cols.forEach((c) => {
       c.shelves.forEach((sh) => {
         const z1 = shelfBack + shelfDepth;
-        const o = otworyW(sh.y, sh.y + ts, c.shX0 ?? c.x0, c.shX1 ?? c.x1, z1 - (c.shD ?? shelfDepth), z1, true);
+        const o = otworyW(sh.y, sh.y + ts, c.shX0 ?? c.x0, c.shX1 ?? c.x1, z1 - (sh.d ?? c.shD ?? shelfDepth), z1, true);
         // dolna polka graniczna z wlasna nazwa (dno kontenera biurka) — osobna formatka z ta nazwa
         const nazwa = c.nazwaDna && sh.granica === 0 ? c.nazwaDna : "";
-        const k = `${c.shW}|${c.shD ?? shelfDepth}|${c.shNotch ? `${c.shNotch.w}|${c.shNotch.d}` : "|"}|${o.map(opisOtworu).join(" + ")}|${nazwa}`;
-        sh.otwory = otwAbs(o, c.shX0 ?? c.x0, z1 - (c.shD ?? shelfDepth));
+        const k = `${c.shW}|${sh.d ?? c.shD ?? shelfDepth}|${c.shNotch ? `${c.shNotch.w}|${c.shNotch.d}` : "|"}|${o.map(opisOtworu).join(" + ")}|${nazwa}`;
+        sh.otwory = otwAbs(o, c.shX0 ?? c.x0, z1 - (sh.d ?? c.shD ?? shelfDepth));
         // wyciety rog pod wzmocnienie tylne B (szafka w L) tez na rysunku formatki
         const n = c.shNotch;
         if (!otwNazwy.has("sh" + k)) otwNazwy.set("sh" + k, [...(n ? [{ u: Math.round(n.x0 - (c.shX0 ?? c.x0)), v: 0, du: n.w, dv: n.d }] : []), ...otwFormatki(o)]);
@@ -7826,7 +7847,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           // wyciety rog idzie w nazwe formatki (N180) — tu tylko informacja z wymiarem
           const zP1 = shelfBack + shelfDepth;
           const e = obrysyWyciec.find((q) => q.lewy === onLeft);
-          const o = e && przeciecie(e, c.shX0 ?? c.x0, c.shX1 ?? c.x1, zP1 - (c.shD ?? shelfDepth), zP1, sh.y, sh.y + ts);
+          const o = e && przeciecie(e, c.shX0 ?? c.x0, c.shX1 ?? c.x1, zP1 - (sh.d ?? c.shD ?? shelfDepth), zP1, sh.y, sh.y + ts);
           if (o) add("info", `Poziom ${lv.i + 1}: półka na wysokości ${fmt(sh.y)} mm wchodzi w wycięcie narożnika — ma ${opisOtworu(o)} (w nazwie formatki „Półka — …”).`);
         });
         if (c.drawers && c.drawers.length) {
@@ -7974,7 +7995,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         c.shelves.forEach((sh) => {
           // polka koliduje, gdy bryla wchodzi w nia we wszystkich osiach (N174)
           const z1 = shelfBack + shelfDepth;
-          const o = przeciecie(eObr, c.shX0 ?? c.x0, c.shX1 ?? c.x1, z1 - (c.shD ?? shelfDepth), z1, sh.y, sh.y + ts);
+          const o = przeciecie(eObr, c.shX0 ?? c.x0, c.shX1 ?? c.x1, z1 - (sh.d ?? c.shD ?? shelfDepth), z1, sh.y, sh.y + ts);
           if (!o) return;
           if (ob.otwory) add("info", `Poziom ${lv.i + 1}: półka na ${fmt(sh.y)} mm — ${opisOtworu(o)} (w nazwie formatki „Półka — …”).`);
           else add("warn", `Poziom ${lv.i + 1}: półka na ${fmt(sh.y)} mm koliduje z elementem — potrzebne w niej ${opisOtworu(o)} albo przytnij ją.${otwory}`);
@@ -8217,7 +8238,7 @@ function computeGeoLiczy(cab, mat, ctx) {
        (audyt GPT N16). Sprawdzamy na najplytszej polce na kolkach. */
     const naKolkach = (c) => (c.shelves || []).some((s2) => mocPolki(c, s2) === "pins");
     if (levels.some((lv) => lv.cols.some(naKolkach))) {
-      const glPolek = levels.flatMap((lv) => lv.cols.filter(naKolkach).map((c) => c.shD ?? shelfDepth));
+      const glPolek = levels.flatMap((lv) => lv.cols.filter(naKolkach).flatMap((c) => c.shelves.filter((sh) => mocPolki(c, sh) === "pins").map((sh) => sh.d ?? c.shD ?? shelfDepth)));
       const gl = glPolek.length ? Math.min(...glPolek) : null;
       // przycisk: 50 / 50, a na plytkiej polce tyle, ile sie zmiesci (otwory min. KOLEK_PRZESUN od siebie)
       const zal = Math.min(50, Math.floor((gl - KOLEK_PRZESUN) / 2));
@@ -8228,7 +8249,15 @@ function computeGeoLiczy(cab, mat, ctx) {
           + (zal >= KOLEK_R ? `|kolki:${zal}:${zal}` : ""));
     }
     levels.forEach((lv) =>
-      lv.cols.forEach((c) => {
+      lv.cols.flatMap((c) => {
+        if (!polkiAuto) return [c];
+        const wg = new Map();
+        c.shelves.forEach((sh) => {
+          if (!wg.has(sh.cof)) wg.set(sh.cof, { ...c, shelves: [], shFront: sh.cof, shD: sh.d });
+          wg.get(sh.cof).shelves.push(sh);
+        });
+        return [...wg.values()];
+      }).forEach((c) => {
         const p = panelsOfCol(lv, c);
         /* Kolki od przedniej krawedzi boku, nie od przodu polki: polka bywa
            cofnieta (fronty wpuszczane) albo plytsza (wspornik fixu, katowniki
@@ -8262,7 +8291,7 @@ function computeGeoLiczy(cab, mat, ctx) {
            oba w tyl / w przod, potem o 20 mm; nic nie pasuje — blad. Inne niz zwykle
            przesuniecie — podpowiedz: przesuniete albo trojkaty / konfirmaty. */
         const otworySasiada = (k, y) => (k ? (k.shelves || []).flatMap((q) => {
-          const pk = frontCut + (k.shFront || 0), gk = k.shD ?? shelfDepth;
+          const pk = frontCut + (q.cof ?? k.shFront ?? 0), gk = q.d ?? k.shD ?? shelfDepth;
           const mq = mocPolki(k, q);
           if (mq === "confirmat") return konfirmatyPoz(gk, pk).map((z) => ({ z, y: q.y + ts / 2, r: KONF_R }));
           const odT = odKrawedziPolki(gk, KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI) || [KONF_OD_KRAWEDZI, KONF_OD_KRAWEDZI];
@@ -8391,7 +8420,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                 + `i ${fmt(blizej[1])} mm od tylnej (zwykle ${fmt(a)} i ${fmt(b)}; plan wierceń).`);
               return;
             }
-            const cof = Math.max(0, Math.round(cab.shelfExtraSetback || 0)), naCof = cof - (potrzeba - Math.round(gl));
+            const cof = polkiAuto ? Math.max(0, przod - wpuszczenie) : cofReczne, naCof = cof - (potrzeba - Math.round(gl));
             const przyciski = (c.shD == null && naCof >= 0 ? `|polkicof:${naCof}` : "") + (konfObok ? "" : `|polkimont:${lv.i}:${c.j}:confirmat`);
             add("error", `Poziom ${lv.i + 1}, kolumna ${c.j + 1}: ${lista.length > 1 ? "półki na wysokości" : "półka na wysokości"} ${listPl([...new Set(lista.map((s) => fmt(Math.round(s.y - lv.y0))))])} mm ${lista.length > 1 ? "mają" : "ma"} tylko ${fmt(Math.round(gl))} mm głębokości — `
               + `${co} z każdej strony (${fmt(a)} mm od przedniej i ${fmt(b)} mm od tylnej krawędzi) `
@@ -8601,14 +8630,14 @@ function computeGeoLiczy(cab, mat, ctx) {
         {
           const [lo, hi] = gora ? [plytkaY - KLAPA_PLYTKA_R, mocY[0] + KLAPA_MOC_ZAPAS]
             : [mocY[0] - KLAPA_MOC_ZAPAS, plytkaY + KLAPA_PLYTKA_R];
-          const zaFrontem = frontCut + (c.shFront || 0) - (d.inset ? tf : 0);
           const naDrodze = (c.shelves || []).map((s, i) => ({ ...s, i })).filter((s) => s.y < hi && s.y + ts > lo);
+          const zaFrontem = frontCut + Math.min(...naDrodze.map((sh) => sh.cof ?? c.shFront ?? 0)) - (d.inset ? tf : 0);
           if (naDrodze.length && zaFrontem < KLAPA_POLKA_ZA_FRONTEM) {
             const brak = Math.ceil(KLAPA_POLKA_ZA_FRONTEM - zaFrontem);
             add("warn", `Poziom ${lv.i + 1}, kolumna ${d.colJ + 1}: ${naDrodze.length > 1 ? `półki ${naDrodze.map((s) => s.i + 1).join(" i ")}` : `półka ${naDrodze[0].i + 1}`} (od dołu) `
               + `${naDrodze.length > 1 ? "stoją" : "stoi"} na drodze ${gora ? "podnośnika" : "amortyzatora"} klapy — przy boku zajmuje on wysokość ${fmt(Math.round(lo - lv.y0))}–${fmt(Math.round(hi - lv.y0))} mm od dołu poziomu, `
               + `a półka jest ${fmt(Math.round(zaFrontem))} mm za frontem; instrukcja GTV: co najmniej ${KLAPA_POLKA_ZA_FRONTEM} mm. `
-              + `Cofnij półki o ${fmt(brak)} mm albo przestaw półkę nad lub pod ten zakres.|polkicof:${(cab.shelfExtraSetback || 0) + brak}`);
+              + `Cofnij półki o ${fmt(brak)} mm albo przestaw półkę nad lub pod ten zakres.|polkicof:${(polkiAuto ? Math.max(0, zaFrontem - (d.inset ? 5 : 0)) : cofReczne) + brak}`);
           }
         }
         const p = panelsOfCol(lv, c);
@@ -8934,11 +8963,11 @@ function computeGeoLiczy(cab, mat, ctx) {
     levels.forEach((lv) => lv.cols.forEach((c) => {
         if (!(c.shelves || []).some((s2) => mocPolki(c, s2) === "confirmat")) return;
         const p = panelsOfCol(lv, c);
-        const gl = c.shD ?? shelfDepth, od = frontCut + (c.shFront || 0);
-        const note = `⌀7 w płycie, ${listaPoz(konfirmatyPoz(gl, od))} mm od przedniej krawędzi; w czole półki ⌀5 × 50`;
         const przyKatL = postSide === "left" && c.j === 0;
         const przyKatP = postSide === "right" && c.j === lv.cols.length - 1;
         (c.shelves || []).filter((s2) => mocPolki(c, s2) === "confirmat").forEach((s2) => {
+          const gl = s2.d ?? c.shD ?? shelfDepth, od = frontCut + (s2.cof ?? c.shFront ?? 0);
+          const note = `⌀7 w płycie, ${listaPoz(konfirmatyPoz(gl, od))} mm od przedniej krawędzi; w czole półki ⌀5 × 50`;
           if (przyKatL) drillAdd(lv.i, "Kątownik przy ramieniu — bok", interior.y0, "konfirmat — półka", s2.y + ts / 2, katNote);
           else drillAdd(lv.i, p.left.name, p.left.base, "konfirmat — półka", s2.y + ts / 2, note + p.left.strona);
           if (przyKatP) drillAdd(lv.i, "Kątownik przy ramieniu — bok", interior.y0, "konfirmat — półka", s2.y + ts / 2, katNote);
@@ -9512,7 +9541,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     if (!n) return;
     // po stronie ramienia szafki w L koniec polki idzie w plyte katownika (styk na jej szerokosc)
     const przyKat = (postSide === "left" && c.j === 0) || (postSide === "right" && c.j === lv.cols.length - 1);
-    dodajKonce(c.shD ?? shelfDepth, przyKat ? n : 2 * n);
+    c.shelves.filter((sh) => mocPolki(c, sh) === "confirmat").forEach((sh) => dodajKonce(sh.d ?? c.shD ?? shelfDepth, przyKat ? 1 : 2));
     if (przyKat) doKatownika += n;
   }));
   polkiWgGl.forEach((n, gl) => joint(n, gl, "półki"));
@@ -12199,7 +12228,7 @@ function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeB
         return (
           <g key={"sh" + c.j}>
             {/* przy wzmocnieniu tylnym B polka ma wyciety tylny rog — dwa prostokaty */}
-            {polkaCzesci(c, cd - geo.shelfBack - (c.shD ?? geo.shelfDepth), cd - geo.shelfBack, cd).map(([x0, z0, x1, z1], k) => (
+            {polkaCzesci(c, cd - geo.shelfBack - Math.max(...c.shelves.map((sh) => sh.d ?? c.shD ?? geo.shelfDepth)), cd - geo.shelfBack, cd).map(([x0, z0, x1, z1], k) => (
               <rect key={k} x={x0} y={cd - z1} width={x1 - x0} height={z1 - z0}
                 fill={shc} fillOpacity="0.35" stroke={INK} strokeWidth="1.5" strokeDasharray="9 6" />
             ))}
@@ -14362,7 +14391,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       (c.geo.doors || []).forEach((d) => d.tipon && box(c.x + d.tipon.x0, c.base + d.tipon.y0, d.tipon.z0,
         c.x + d.tipon.x1, c.base + d.tipon.y1, d.tipon.z1, "#8b8b93", null, 1, false, wGlab, "tipon"));
       c.geo.levels.forEach((lv) => lv.cols.forEach((col) => (col.shelves || []).forEach((sh) => {
-        polkaCzesci(col, zPolki[0] + (col.shFront || 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
+        polkaCzesci(col, zPolki[0] + (sh.cof ?? col.shFront ?? 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
           boxOtw(c.x + x0, c.base + sh.y, z0, c.x + x1, c.base + sh.y + c.geo.ts, z1, shc3, otwXZ(sh.otwory), "xz", wGlab));
       })));
       // sprzet w zabudowie (2026-11-04) — jak w 3D szafki
@@ -16278,8 +16307,9 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
   /* Druk (PDF-1): kolumny wymiarow z prawej (glebokosc, polka) i przy ramieniu
      szersze o powiekszony opis, obrys z ich zasiegu, podpis pod wymiarami
      szerokosci kolumn. Na ekranie kz = 1 i wszystko jak bylo. */
-  const polkaDim = showDims && geo.shelfDepth < cd - geo.backIntrusion;
-  const opisGl = fmt(cd - geo.backIntrusion), opisPolki = `półka ${fmt(geo.shelfDepth)}`;
+  const glebPolki = cab.shelfExtraSetback === "auto" ? Math.min(...geo.levels.flatMap((lv) => lv.cols.flatMap((c) => c.shelves.map((sh) => sh.d ?? geo.shelfDepth)))) : geo.shelfDepth;
+  const polkaDim = showDims && glebPolki < cd - geo.backIntrusion;
+  const opisGl = fmt(cd - geo.backIntrusion), opisPolki = `półka ${fmt(glebPolki)}`;
   const opisRam1 = arm ? `ramię ${fmt(arm.len)}` : "", opisRam2 = arm ? `${fmt(cd + arm.len)} z ramieniem` : "";
   const ukladT = (k) => {   // k — skala wymiarow (`kw`)
     const xPolki = W + 55 + kolumnaDruk(60, opisGl.length, k);
@@ -16439,18 +16469,19 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
           if (c.kind === "drawers" || c.kind === "blenda") return null;
           const n = (c.shelves || []).length;
           if (!n) return null;
+          const glebokosci = [...new Set(c.shelves.map((sh) => fmt(sh.d ?? c.shD ?? geo.shelfDepth)))].join(" / ");
           return (
             <g key={"sh" + c.j}>
-              {polkaCzesci(c, cd - geo.shelfBack - (c.shD ?? geo.shelfDepth), cd - geo.shelfBack, cd).map(([x0, z0, x1, z1], k) => (
+              {polkaCzesci(c, cd - geo.shelfBack - Math.max(...c.shelves.map((sh) => sh.d ?? c.shD ?? geo.shelfDepth)), cd - geo.shelfBack, cd).map(([x0, z0, x1, z1], k) => (
                 <rect key={k} x={x0} y={cd - z1} width={x1 - x0} height={z1 - z0}
                   fill={shc} fillOpacity="0.35"
                   stroke={INK} strokeWidth="1.5" strokeDasharray="9 6" />
               ))}
               <text x={(c.x0 + c.x1) / 2} y={geo.shelfBack + geo.shelfDepth - 14}
                 textAnchor="middle" fontSize="17" fill={INK} opacity="0.75"
-                style={kz > 1 ? { "--k": kMaly(kw, 17, `${n} półki ${fmt(c.shW ?? c.w)}×${fmt(c.shD ?? geo.shelfDepth)}`, c.w - 10) } : undefined}
+                style={kz > 1 ? { "--k": kMaly(kw, 17, `${n} półki ${fmt(c.shW ?? c.w)}×${glebokosci}`, c.w - 10) } : undefined}
                 fontFamily="ui-monospace, monospace">
-                {n} {n === 1 ? "półka" : "półki"} {fmt(c.shW ?? c.w)}×{fmt(c.shD ?? geo.shelfDepth)}
+                {n} {n === 1 ? "półka" : "półki"} {fmt(c.shW ?? c.w)}×{glebokosci}
               </text>
             </g>
           );
@@ -16833,7 +16864,7 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
             label={`${fmt(cd - geo.backIntrusion)}`} left={false} c={DIMC} />
           {/* glebokosc polki, jesli krotsza niz swiatlo */}
           {polkaDim && (
-            <DimV y1={geo.shelfBack} y2={geo.shelfBack + geo.shelfDepth} x={xPolki}
+            <DimV y1={geo.shelfBack} y2={geo.shelfBack + glebPolki} x={xPolki}
               label={opisPolki} left={false} c={LINE} />
           )}
         </>
@@ -16943,7 +16974,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
   // byc z cienszej plyty — rysujemy je wiec osobno, kazda swoja gruboscia
   const allShelves = [
     ...geo.sepShelves.map((s) => ({ y: s.y, th: geo.t, d: geo.shelfDepth })),
-    ...geo.levels.flatMap((lv) => lv.cols.flatMap((c) => c.shelves.map((s) => ({ y: s.y, th: geo.ts, d: c.shD ?? geo.shelfDepth })))),
+    ...geo.levels.flatMap((lv) => lv.cols.flatMap((c) => c.shelves.map((s) => ({ y: s.y, th: geo.ts, d: s.d ?? c.shD ?? geo.shelfDepth })))),
   ];
 
   return (
@@ -17275,7 +17306,10 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
               return typy.has("door") ? "z drzwiami" : typy.has("klapa") ? "z klapą" : "z frontem";
             })()} ${fmt(frontFace)}`} />
           )}
-          <DimH x1={xC} x2={xC + geo.shelfDepth} y={H + 70} label={`półka ${fmt(geo.shelfDepth)}`} above={false} />
+          {cab.shelfExtraSetback !== "auto" || allShelves.length > 0 ? (() => {
+            const dP = cab.shelfExtraSetback === "auto" ? Math.min(...allShelves.map((s) => s.d)) : geo.shelfDepth;
+            return <DimH x1={xC} x2={xC + dP} y={H + 70} label={`półka ${fmt(dP)}`} above={false} />;
+          })() : null}
           <DimV y1={0} y2={H} x={xWysokosc} label={`${fmt(H)}`} />
           {/* glebokosc blatu i wysuniecie przed front — blat roboczy ciagu albo blat
               z plyty na bokach (uzytkownik 2026-10-24: „z boku nie ma wymiaru blatu”) */}
@@ -17913,7 +17947,7 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
       fk = "Półka";
       c.shelves.forEach((sh) =>
         // zwykla polka z plyty polek (`shelfColorOf`), nie korpusu (audyt GPT N60)
-        polkaCzesci(c, zPolki[0] + (c.shFront || 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
+        polkaCzesci(c, zPolki[0] + (sh.cof ?? c.shFront ?? 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
           boxOtw(x0, sh.y, z0, x1, sh.y + geo.ts, z1, shc, otwXZ(sh.otwory)))
       );
       // rura na wieszaki (okucie, w kolorze metalu — nie formatka)
@@ -32863,7 +32897,7 @@ export default function App() {
       return m ? Number(m[1]) : 0;
     });
     const next = Math.max(0, ...nums) + 1;
-    const base = tplId ? makeFromTemplate(tplId) : { ...defaultCab };
+    const base = tplId ? makeFromTemplate(tplId) : { ...defaultCab, shelfExtraSetback: "auto" };
     if (tplId && opcje.zmien) opcje.zmien(base);
     const run = (p.runs || []).find((r) => r.id === runId);
     /* Szafka zakladana w ciagu bierze jego sposob wieszania, a stojac na podlodze
@@ -38471,10 +38505,12 @@ export default function App() {
               {/* pole „Kąt otwarcia — do widoku 3D” usuniete: nic go nie czytalo, kat
                   ustawia suwak w 3D (audyt GPT N39, decyzja uzytkownika 2026-10-17) */}
               <Field label="Dodatkowe cofnięcie półki"
-                hint={cab.frontMode === "inset"
-                  ? `Drzwi wewnątrz — półka jest już krótsza o ${fmt(geo.tf + 5)} mm.`
-                  : "Drzwi na korpusie — półka na pełną głębokość."}>
-                <Num value={cab.shelfExtraSetback || 0} onChange={(v) => set({ shelfExtraSetback: Math.max(0, Number(v) || 0) })} />
+                hint={cab.shelfExtraSetback === "auto"
+                  ? "Auto: 3 mm za frontem nakładanym, 0 mm bez frontu i dla przegród poziomych. Przy frontach wpuszczanych zostaje miejsce na front i luz."
+                  : "Ręczna wartość dla półek w tej szafce. Wybierz Auto, aby stosować domyślne cofnięcie zależnie od frontu."}>
+                <Num value={cab.shelfExtraSetback === "auto" ? "" : cab.shelfExtraSetback || 0}
+                  onChange={(v) => set({ shelfExtraSetback: v === "" ? "auto" : Math.max(0, Number(v) || 0) })} />
+                <MiniBtn onClick={() => set({ shelfExtraSetback: "auto" })}>Auto</MiniBtn>
               </Field>
               {/* cofniecie przegrod pionowych (uzytkownik 2026-11-22) — glebokosc przegrod; o grubosc frontu: fronty szuflad przed przegroda */}
               <Field label="Cofnięcie przegród pionowych od frontu"
