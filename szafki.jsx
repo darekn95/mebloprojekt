@@ -14139,6 +14139,86 @@ function brylyRamienia3D(a, box, { x0, base, open, angle, frontColor, obrotSkrec
   }
 }
 
+/* Detale są częścią widocznej ściany AGD, nie osobnymi bryłami w sorterze 3D.
+   Nie przebijają się przez szkło, blat ani szafkę i obracają się z urządzeniem. */
+function DetaleAgd3D({ f }) {
+  const d = f.dekor;
+  if (!d) return null;
+  const typ = d.typ, g = f.strona;
+  const front = g === 0;
+  if (!((typ === "plyta" && g === 4) || (typ === "okap" && (front || g === 5))
+    || (front && ["piekarnik", "mikrofala", "ekspres"].includes(typ)))) return null;
+  const [o, x, y] = g === 5 ? [f.pts[0], f.pts[1], f.pts[3]] : [f.pts[3], f.pts[2], f.pts[0]];
+  const mat = `matrix(${(x.X-o.X)/100} ${(x.Y-o.Y)/100} ${(y.X-o.X)/100} ${(y.Y-o.Y)/100} ${o.X} ${o.Y})`;
+  return <g transform={mat} pointerEvents="none" aria-hidden="true" data-el={`agd-3d-${typ}`} data-strona={g}>
+    {typ === "plyta" ? (() => {
+      const pkt = d.rozm === "30" ? [[50,28,21],[50,68,16]]
+        : d.rozm === "90" ? [[20,27,13],[20,70,12],[50,47,17],[80,27,12],[80,70,13]]
+        : [[27,28,18],[73,28,14],[27,67,14],[73,67,18]];
+      const m = Math.min(d.w, d.gl);
+      return <>
+        <rect x="3" y="3" width="94" height="94" rx="3" fill="#171c24" stroke="#64748b" strokeWidth=".7" />
+        <path d="M5 5H74L5 49Z" fill="#94a3b8" fillOpacity=".095" />
+        {pkt.map(([x,y,r],i)=><g key={i} data-el="pole-grzewcze">
+          <ellipse cx={x} cy={y} rx={r*m/d.w} ry={r*m/d.gl} fill="none" stroke="#94a3b8" strokeWidth="1.15"/>
+          <path d={`M${x-1.6} ${y}h3.2m-1.6 -1.6v3.2`} stroke="#64748b" strokeWidth=".75" />
+        </g>)}
+        <path d="M39 92h22" stroke="#94a3b8" strokeWidth="1.4" strokeDasharray="2 2" />
+        <circle cx="66" cy="92" r="1" fill="#fb7185" />
+      </>;
+    })() : typ === "okap" ? g === 5 ? <>
+      <rect x="12" y="10" width="76" height="66" rx="3" fill="#64748b" stroke="#e2e8f0" strokeWidth="2"/>
+      <path d="M18 18H82M18 26H82M18 34H82M18 42H82M18 50H82M18 58H82M18 66H82" stroke="#cbd5e1" strokeWidth="2"/>
+      <rect x="17" y="85" width="19" height="8" rx="2" fill="#fff3c4"/><rect x="64" y="85" width="19" height="8" rx="2" fill="#fff3c4"/>
+    </> : <>
+      <rect x="3" y="13" width="94" height="74" rx="3" fill="#cbd5e1" />
+      <path d="M5 73H95" stroke="#475569" strokeWidth="5"/>
+      <path d="M74 47H90" stroke="#334155" strokeWidth="11" strokeDasharray="2 2"/>
+    </> : typ === "ekspres" ? <>
+      <rect x="10" y="7" width="80" height="23" rx="4" fill="#27272a"/>
+      <rect x="33" y="13" width="34" height="10" rx="2" fill="#99f6e4"/>
+      <circle cx="22" cy="18" r="3" fill="#e2e8f0"/><circle cx="78" cy="18" r="3" fill="#e2e8f0"/>
+      <rect x="16" y="35" width="68" height="50" rx="4" fill="#111827"/>
+      <path d="M35 37H65V45H57V51H53V45H47V51H43V45H35Z" fill="#cbd5e1"/>
+      <path d="M66 61H72Q78 61 74 71Q72 74 65 73" fill="none" stroke="#f8fafc" strokeWidth="2.5"/>
+      <path d="M33 59H67L64 73Q62 81 56 81H44Q38 81 36 73Z" fill="#f8fafc"/>
+      <rect x="10" y="84" width="80" height="9" rx="2" fill="#cbd5e1"/>
+      <path d="M20 88H80" stroke="#475569" strokeWidth="1.4" />
+    </> : typ === "mikrofala" ? <>
+      <rect x="4" y="8" width="71" height="84" rx="4" fill="#111827"/>
+      <rect x="10" y="17" width="54" height="66" rx="4" fill="#334155" stroke="#64748b" strokeWidth="1.5"/>
+      <path d="M12 19H51L12 53Z" fill="#94a3b8" fillOpacity=".24"/>
+      <path d="M16 70H58M16 76H58" stroke="#94a3b8" strokeWidth="1.2" strokeDasharray="1 2"/>
+      <path d="M70 25V75" stroke="#e2e8f0" strokeWidth="2.8" strokeLinecap="round"/>
+      <rect x="78" y="8" width="18" height="84" rx="3" fill="#1e293b"/>
+      <rect x="81" y="17" width="12" height="13" rx="1" fill="#0f172a"/>
+      <path d="M83 23H90" stroke="#99f6e4" strokeWidth="2"/>
+      <ellipse cx="87" cy="54" rx="5" ry="8" fill="#cbd5e1"/>
+      <path d="M83 72H91M83 78H91" stroke="#94a3b8" strokeWidth="2"/>
+    </> : <>
+      <rect x="4" y="7" width="92" height="18" rx="3" fill="#1e293b"/>
+      <rect x="41" y="11" width="18" height="10" rx="1" fill="#0f172a"/>
+      <path d="M44 16H56" stroke="#99f6e4" strokeWidth="2"/>
+      <ellipse cx="19" cy="16" rx="5" ry="5" fill="#cbd5e1"/><ellipse cx="81" cy="16" rx="5" ry="5" fill="#cbd5e1"/>
+      <rect x="5" y="29" width="90" height="64" rx="3" fill="#111827"/>
+      <rect x="12" y="44" width="76" height="41" rx="3" fill="#334155" stroke="#64748b" strokeWidth="1.5"/>
+      <path d="M14 46H66L14 74Z" fill="#94a3b8" fillOpacity=".22"/>
+      <path d="M16 36H84" stroke="#e2e8f0" strokeWidth="3.6" strokeLinecap="round"/>
+    </>}
+  </g>;
+}
+const detalFrontu3D = (typ) => ["piekarnik", "mikrofala", "ekspres"].includes(typ) ? { typ } : null;
+const kolorFrontu3D = (typ) => detalFrontu3D(typ) ? "#cbd5e1" : SPRZET_KOLOR;
+const typNaBlacie3D = (q) => ({ typ: q.typ });
+/* Wkład jest schowany w szafce; od spodu widać filtr. Podszafkowy ma pełny korpus,
+   a teleskopowy ma dodatkowo czoło pod dolną krawędzią. */
+const rysujOkap3D = (emit, ok, x, y, w, t, cd) => {
+  const a = x + (w - ok.w) / 2, b = a + ok.w, gl = ok.gl;
+  if (ok.typ === "podszafkowy") emit(a, y - ok.h, 0, b, y, gl, "#94a3b8", "okap", { typ: "okap" });
+  else if (ok.typ === "teleskopowy") emit(a, y - 18, -12, b, y + 3, gl, "#94a3b8", "okap", { typ: "okap" });
+  else emit(a, y - 2, 0, b, y, Math.min(gl, cd), "#94a3b8", "okap", { typ: "okap" });
+};
+
 function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn, agd = true, szuflady = true }) {
   useAudytWidoku();
   /* `kto` — szafka, do ktorej nalezy biezaca bryla (klik w widoku 45° zaznacza szafke; uzytkownik 2026-11-12: „na widoku
@@ -14166,20 +14246,20 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   /* Obrot juz w ukladzie calej zabudowy — dla frontu ramienia skreconego na
      stale z frontem korpusu: obraca sie wokol zawiasu tamtego (audyt GPT N54). */
   let poPlace = null;
-  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, bias, tag) => {
+  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, bias, tag, dekor) => {
     let v = VERTS(x0, y0, z0, x1, y1, z1);
     if (transform) v = v.map(transform);
     if (place) v = v.map(place);
     if (poPlace) v = v.map(poPlace);
     audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
-    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, bias: bias || 0, tag, idx: kto });
+    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, bias: bias || 0, tag, idx: kto, dekor });
   };
   /* Wyposazenie na blacie (plyta, zlew, sprzet wolnostojacy) — tylko obraz, bez audytu bryl (to nie formatki); z otworami
      jak `boxOtw` (rant zlewu wokol komory). Uzytkownik 2026-11-12: „miało być wyposażenie, a nie ma płyty” w 45° i 3D. */
-  const boxAgd = (x0, y0, z0, x1, y1, z1, color, tag, otw = null, bias = 0) => {
+  const boxAgd = (x0, y0, z0, x1, y1, z1, color, tag, otw = null, bias = 0, dekor) => {
     const tr = (v) => { let w = v; if (place) w = w.map(place); return w; };
     (otw && otw.length ? prostokatyBez([x0, z0, x1, z1], otw) : [[x0, z0, x1, z1]]).forEach(([a0, b0, a1, b1]) =>
-      solids.push({ v: tr(VERTS(a0, y0, b0, a1, y1, b1)), color, alpha: 1, bold: false, bias, tag, idx: kto }));
+      solids.push({ v: tr(VERTS(a0, y0, b0, a1, y1, b1)), color, alpha: 1, bold: false, bias, tag, idx: kto, dekor }));
   };
   /* Plyta z wycieciem / otworem — jak w 3D szafki (`boxOtw` w `Scene3D`): kawalki wokol
      otworow, do audytu jedna bryla w calosci z otworami (po ustawieniu w zabudowie). */
@@ -14371,8 +14451,11 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         if (!sp || !agd) return;
         const z = sprzetZ(sp);
         box(c.x + sp.bryla.x0, c.base + sp.bryla.y0, z.bz0, c.x + sp.bryla.x1, c.base + sp.bryla.y1, z.bz1, SPRZET_KOLOR, null, 1, false, wGlab, "sprzet");
-        if (z.front) box(c.x + sp.x0, c.base + sp.y0, z.fz0, c.x + sp.x1, c.base + sp.y1, z.fz1, SPRZET_KOLOR, null, 1, true, 0, "sprzet-front");
+        if (z.front) box(c.x + sp.x0, c.base + sp.y0, z.fz0, c.x + sp.x1, c.base + sp.y1, z.fz1, kolorFrontu3D(sp.typ), null, 1, true, 0, "sprzet-front", detalFrontu3D(sp.typ));
       }));
+      const ok = agd && okapSzafki(c.cab);
+      if (ok) rysujOkap3D((a,b,d,e,f,g,k,tag,dk) => box(a,b,d,e,f,g,k,null,1,false,0,tag,dk),
+        ok, c.x, c.base, c.geo.W, c.geo.t, c.geo.carcassDepth);
       const tf = c.geo.tf;
       /* Uchwyt wystaje przed lico i w bryle calej zabudowy widac go tak samo jak
          przy pojedynczej szafce — bez niego fronty wygladaja jak gladkie plyty. */
@@ -14527,8 +14610,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         }
       });
       /* Wyposazenie na blacie — jak na rysunku z gory i z przodu (makieta „Dodaj”): plyta to ciemne szklo z polami grzewczymi
-         i kaseta pod nim, zlew — rant z komora (komorami) i bateria, sprzet wolnostojacy przy scianie. Rzut 3D rysuje tylko
-         prostopadlosciany, wiec pola grzewcze sa kwadratami. */
+         i kaseta pod nim, zlew — rant z komora (komorami) i bateria, sprzet wolnostojacy przy scianie. */
       if (agd) {
         const wierzch = g.mount + rt.y + rt.th, zP = przyScianie - rt.depth;
         (rt.wyciecia || []).forEach((q) => {
@@ -14537,12 +14619,8 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
           const sw = q.sw > 0 ? q.sw : w, sd = q.sd > 0 ? q.sd : q.d;
           if (q.typ === "plyta") {
             if (q.podBlatem > 0) boxAgd(cx - (q.kw || w) / 2, wierzch - q.podBlatem, zc - (q.kd || q.d) / 2, cx + (q.kw || w) / 2, wierzch, zc + (q.kd || q.d) / 2, "#44403c", "plyta-kaseta");
-            boxAgd(cx - sw / 2, wierzch, zc - sd / 2, cx + sw / 2, wierzch + 5, zc + sd / 2, "#292524", "plyta-szklo", null, 2);
-            const n2 = q.rozm === "30" ? 2 : q.rozm === "90" ? 5 : 4, m = Math.min(sw, sd);
-            const pkt = n2 === 2 ? [[0.5, 0.28, 0.2], [0.5, 0.72, 0.16]] : n2 === 5 ? [[0.2, 0.3, 0.13], [0.2, 0.72, 0.11], [0.5, 0.5, 0.17], [0.8, 0.3, 0.11], [0.8, 0.72, 0.13]]
-              : [[0.3, 0.3, 0.16], [0.7, 0.3, 0.125], [0.3, 0.72, 0.125], [0.7, 0.72, 0.16]];
-            pkt.forEach(([fx, fz, fr]) => { const r = m * fr * 0.8, px = cx - sw / 2 + fx * sw, pz = zc + sd / 2 - fz * sd;
-              boxAgd(px - r, wierzch + 5, pz - r, px + r, wierzch + 6, pz + r, "#78716c", "pole-grzewcze", null, 3); });
+            boxAgd(cx - sw / 2, wierzch, zc - sd / 2, cx + sw / 2, wierzch + 5, zc + sd / 2,
+              "#292524", "plyta-szklo", null, 2, { typ: "plyta", rozm: q.rozm, w: sw, gl: sd });
             return;
           }
           // zlew: komory jak na rysunku z gory
@@ -14562,7 +14640,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         });
         (rt.naBlacie || []).forEach((q) => {
           kto = q.idx;
-          boxAgd(q.x0, wierzch, przyScianie - q.d, q.x0 + q.w, wierzch + q.h, przyScianie, SPRZET_KOLOR, "na-blacie");
+          boxAgd(q.x0, wierzch, przyScianie - q.d, q.x0 + q.w, wierzch + q.h, przyScianie, kolorFrontu3D(q.typ), "na-blacie", null, 0, typNaBlacie3D(q));
         });
         kto = null;
       }
@@ -14611,11 +14689,11 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       {faces.map((f, i) => {
         const ci = czyja(f), zaz = onPick && ci != null && ci === zazn;
         return (
-          <polygon key={i} points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
+          <React.Fragment key={i}><polygon points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
             fill={tint(f.color, f.shade)} fillOpacity={f.alpha}
             stroke={zaz ? "#0f766e" : INK} strokeWidth={zaz ? 4 : f.bold ? 2 : 1} strokeOpacity={zaz ? 1 : 0.55}
             data-el={f.tag || undefined} data-b={f.bryla} data-idx={onPick && ci != null ? ci : undefined}
-            data-zazn={zaz ? "1" : undefined} style={onPick && ci != null ? { cursor: "pointer" } : undefined} />
+            data-zazn={zaz ? "1" : undefined} style={onPick && ci != null ? { cursor: "pointer" } : undefined} /><DetaleAgd3D f={f} /></React.Fragment>
         );
       })}
     </svg>
@@ -17724,7 +17802,7 @@ const ulozSciany = (solids, proj) => {
   kolej.forEach((i) => {
     const { sol, pv, dS } = bryly[i];
     const sB = srodek(sol.v);
-    QUADS.forEach((q) => {
+    QUADS.forEach((q, strona) => {
       const pts = q.map((k) => pv[k]);
       const dF = pts.reduce((s, p) => s + p.D, 0) / 4;
       if ((sol.alpha ?? 1) >= 0.5 && dF >= dS - 1e-6) return;
@@ -17734,7 +17812,7 @@ const ulozSciany = (solids, proj) => {
       const nl = Math.hypot(nx, ny, nz) || 1;
       const jasno = Math.max(0, (nx * sw.x + ny * sw.y + nz * sw.z) / (nl * sl));
       faces.push({ pts, color: sol.color, alpha: sol.alpha ?? 1, bold: !!sol.bold,
-        shade: Math.min(1, 0.75 + 0.3 * jasno), tag: sol.tag || null, bryla: i });
+        shade: Math.min(1, 0.75 + 0.3 * jasno), tag: sol.tag || null, bryla: i, dekor: sol.dekor, strona });
     });
   });
   // ile razy kolejnosc trzeba bylo wymusic — rysunek pokazuje to testom
@@ -17782,12 +17860,12 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   const solids = [];
   const wybrane = kluczeFormatki(podswietl);
   let fk = null;   // formatka, do ktorej nalezy rysowana plyta (do podswietlenia)
-  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, tag = null) => {
+  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, tag = null, dekor) => {
     let v = VERTS(x0, y0, z0, x1, y1, z1);
     if (transform) v = v.map(transform);
     const kol = wybrane && fk && wybrane.has(fk) ? PODSWIETL : color;
     audytBryly(x0, y0, z0, x1, y1, z1, kol, tag, v, alpha);
-    solids.push({ v, color: kol, alpha: alpha ?? 1, bold: !!bold });
+    solids.push({ v, color: kol, alpha: alpha ?? 1, bold: !!bold, tag, dekor });
   };
   /* Plyta z wycieciem / otworem (uzytkownik 2026-11-04): kawalki wokol otworow; do audytu jedna
      bryla w calosci (jak formatka) z lista otworow. `otw` w plaszczyznie plyty: [a0, b0, a1, b1],
@@ -17819,10 +17897,17 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   if (agd && agdSzafki) {
     fk = null;
     const y = H + agdSzafki.th;
-    agdSzafki.nb.forEach((q) => box(q.x, y, cd - q.z - q.d, q.x + q.w, y + q.h, cd - q.z, SPRZET_KOLOR, null, 1, true, "na-blacie"));
+    agdSzafki.nb.forEach((q) => box(q.x, y, cd - q.z - q.d, q.x + q.w, y + q.h, cd - q.z, kolorFrontu3D(q.typ), null, 1, true, "na-blacie", typNaBlacie3D(q)));
     agdSzafki.cut.forEach((q) => {
       const w = q.sw || q.w, d = q.sd || q.d, x = q.x - (w - q.w) / 2, z = q.z - (d - q.d) / 2;
-      if (q.typ === "plyta") box(x, y, cd - z - d, x + w, y + 10, cd - z, "#292524", null, 1, true, "plyta");
+      if (q.typ === "plyta") {
+        if (q.podBlatem > 0) {
+          const kw = q.kw || q.w, kd = q.kd || q.d, cx = q.x + q.w/2, cz = cd - q.z - q.d/2;
+          box(cx-kw/2, y-q.podBlatem, cz-kd/2, cx+kw/2, y, cz+kd/2, "#44403c", null, 1, false, "plyta-kaseta");
+        }
+        box(x, y, cd - z - d, x + w, y + 5, cd - z, "#292524", null, 1, true, "plyta",
+          { typ: "plyta", rozm: q.rozm, w, gl: d });
+      }
       else {
         const obwod = Math.min(20, w / 4, d / 4);
         [[x,z,x+w,z+obwod],[x,z+d-obwod,x+w,z+d],[x,z+obwod,x+obwod,z+d-obwod],[x+w-obwod,z+obwod,x+w,z+d-obwod]].forEach(([a,b,c,e]) =>
@@ -17830,8 +17915,11 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
         box(x+w/2-12, y, cd-z-38, x+w/2+12, y+220, cd-z-14, "#78716c", null, 1, false, "bateria");
       }
     });
-    const ok = agdSzafki.hood;
-    if (ok) box((W-ok.w)/2, -ok.h, 0, (W+ok.w)/2, 0, ok.gl, "#d6d3d1", null, 1, true, "okap");
+  }
+  const ok = agd && okapSzafki(cab);
+  if (ok) {
+    fk = null;
+    rysujOkap3D((a,b,d,e,f,g,k,tag,dk) => box(a,b,d,e,f,g,k,null,1,false,tag,dk), ok, 0, 0, W, t, cd);
   }
   // i nad ramieniem szafki w L — jak w rzucie z gory (`blat.ramie`: u od lica korpusu w strone ramienia, v od boku przy ramieniu)
   if (arm && arm.len > 0 && blat && blat.roboczy && blat.th > 0)
@@ -17930,7 +18018,7 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
       if (c.sprzet && agd) {
         const sp = c.sprzet, z = sprzetZ(sp);
         box(sp.bryla.x0, sp.bryla.y0, z.bz0, sp.bryla.x1, sp.bryla.y1, z.bz1, SPRZET_KOLOR, null, 1, false, "sprzet");
-        if (z.front) box(sp.x0, sp.y0, z.fz0, sp.x1, sp.y1, z.fz1, SPRZET_KOLOR, null, 1, true, "sprzet-front");
+        if (z.front) box(sp.x0, sp.y0, z.fz0, sp.x1, sp.y1, z.fz1, kolorFrontu3D(sp.typ), null, 1, true, "sprzet-front", detalFrontu3D(sp.typ));
       }
     })
   );
@@ -18166,9 +18254,9 @@ const rzut3D = (solids, W, H, cd, yaw, pitch) => {
     <svg viewBox={vb} className="w-full h-auto select-none" style={{ maxHeight: DRAW_MAX_H }}
       data-cykle={faces.cykle}>
       {faces.map((f, i) => (
-        <polygon key={i} points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
+        <React.Fragment key={i}><polygon points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
           fill={tint(f.color, f.shade)} stroke={INK} strokeWidth={f.bold ? 3 : 1.2}
-          strokeLinejoin="round" opacity={f.alpha} />
+          strokeLinejoin="round" opacity={f.alpha} data-el={f.tag || undefined} /><DetaleAgd3D f={f} /></React.Fragment>
       ))}
     </svg>
   );
