@@ -1164,6 +1164,28 @@ const polkiWPoziomie = (col, nr, n, wys) => {
   col.shelfTargets = wym;
   if (rury.length) col.drazki = [...new Set(rury)].sort((a, b) => a - b);
 };
+/* Wyrównanie nie przesuwa półki, na której dzielą się fronty. W modelu
+   światła są zapisane wspólnie dla całej kolumny, więc odtwarzamy długość
+   każdego poziomu z bieżącej geometrii przed ustawieniem któregokolwiek auto. */
+const wyrownajSwiatlaPolek = (col, otwory, wybrany = null) => {
+  if (!col) return false;
+  const st = col.shelfTargets || [null];
+  const gr = [...new Set((col.podzial || []).map(Number))]
+    .filter(k => Number.isInteger(k) && k >= 0 && k < st.length - 1).sort((a,b) => a-b);
+  if (!gr.length) { col.shelfTargets = st.map(() => null); return true; }
+  if (otwory?.length !== st.length || otwory.some(o => !Number.isFinite(o.h) || o.h <= 0)) return false;
+  const przed = otwory.map(o => Math.round(o.h)), po = [...przed], konce = [...gr, st.length - 1];
+  konce.forEach((koniec, nr) => {
+    if ((wybrany != null && wybrany !== nr) || wnetrzePoziomu(col, nr) !== "doors") return;
+    const od = nr === 0 ? 0 : konce[nr-1] + 1, ile = koniec - od + 1;
+    const suma = przed.slice(od, koniec + 1).reduce((a,b) => a+b, 0), baza = Math.floor(suma / ile), reszta = suma % ile;
+    for (let k = od; k <= koniec; k++) po[k] = nr === gr.length ? null : baza + (k - od < reszta ? 1 : 0);
+  });
+  // Zostaw górne światło auto, żeby późniejsza zmiana wysokości korpusu miała gdzie się zmieścić.
+  po[po.length - 1] = null;
+  col.shelfTargets = po;
+  return true;
+};
 // adres szuflady w przyciskach: kolumna albo jej poziom („<kolumna>s<nr>”)
 const jSzuflady = (c, dr) => (dr && dr.seg ? `${c.j}s${dr.seg.nr}` : c.j);
 /* `zostaw` — „dol” (domyslnie) albo „gora”: ktory z dwoch laczonych poziomow zostaje
@@ -25209,6 +25231,14 @@ const MAK_MIN = 60, MAK_MIN_KOL = 100;
 const r10 = (v) => Math.round(v / 10) * 10;
 const makKolumnaProsta = (raw) => raw && !(raw.podzial || []).length && !(raw.segmenty || []).some(Boolean);
 const makLv = (geo, li) => (geo.levels || []).find((l) => l.i === li);
+// To samo odniesienie dla przycisku i markera: spód półki od spodu korpusu.
+const makPolkaPodzialu = (geo, li, j, k) => {
+  const col = geo && makLv(geo, li)?.cols.find(q => q.j === j);
+  const polka = col?.shelves?.[k];
+  if (!polka) return null;
+  const x = col.shX0 ?? col.x0;
+  return {x, x1:x+(col.shW ?? col.w), y:polka.y, mm:Math.round(polka.y)};
+};
 /* Ciagi dolne polaczone w narozniku (szafka narozna albo dwie szafki w rogu — wspolny blat):
    ten ciag i wszystkie, z ktorymi laczy go `corner.of` (takze dalej, np. U), w tym samym pomieszczeniu. */
 function makGrupaNaroznika(project, run) {
@@ -27081,7 +27111,7 @@ function OtworyPlytPanel({cab,geo,zapisz}) {
   );
 }
 
-function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke }) {
+function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke }) {
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
   const cab = it.cab;
@@ -27700,12 +27730,22 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     const lo = k.nr == null ? -1 : k.lo, hi = k.nr == null ? nSw - 1 : k.hi;
     const drzwiWew = (k.c.kind || "doors") === "doors";
     const wewn = drzwiWew ? Array.from({ length: Math.max(0, hi - lo - 1) }, (_, x) => lo + 1 + x) : [];
-    const g = geoOf ? geoOf(idx) : null, lv = g && makLv(g, k.li), gc = lv && lv.cols.find((q) => q.j === k.j);
-    const naWys = (x) => (gc && (gc.shelves || [])[x] ? `${fmt(Math.round(gc.shelves[x].y))}` : `${x + 1}.`);
+    const pokaz = (x) => wskazPolke?.({idx, li:k.li, j:k.j, k:x});
     const naCol = (fn) => zmien(idx, (c) => { const cc = c.levels[k.li].cols[k.j]; if (cc) fn(cc); });
     const przyciski = [
-      ...(wewn.length ? [<span key="pl" className="text-[11px] text-stone-500">podziel na półce (mm od dołu):</span>,
-        ...wewn.map((x) => <Btn key={`p${x}`} el="mak-podziel" v={x} onClick={() => naCol((cc) => makPodzielKolumne(cc, x))}>{naWys(x)}</Btn>)] : []),
+      ...(wewn.length ? [<span key="pl" className="basis-full text-[11px] text-stone-500" data-el="mak-podziel-opis">
+        Wybierz półkę od dołu kolumny. Spód półki: mm od spodu korpusu (bez nóżek). Na rysunku „światło” to odstęp między półkami.
+      </span>, ...wewn.map((x) => {
+        const p = makPolkaPodzialu(geoKarty, k.li, k.j, x), nazwa = `Półka ${x+1}`;
+        return <button key={`p${x}`} type="button" data-el="mak-podziel" data-v={x} data-wysokosc={p?.mm}
+          className="rounded border border-stone-300 bg-white px-2 py-0.5 text-[11px] font-medium text-stone-700 hover:bg-stone-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700"
+          aria-label={`Podziel na półce ${x+1}${p ? `, spód ${p.mm} mm od spodu korpusu` : ""}`}
+          onPointerEnter={() => pokaz(x)} onPointerLeave={e => { if (!e.currentTarget.matches(":focus-visible")) wskazPolke?.(null); }}
+          onFocus={() => pokaz(x)} onBlur={() => wskazPolke?.(null)}
+          onClick={() => { wskazPolke?.(null); naCol((cc) => makPodzielKolumne(cc, x)); }}>
+          {nazwa}{p ? ` · ${fmt(p.mm)} mm` : ""}
+        </button>;
+      })] : []),
       ...(k.nr != null && k.nr < gr.length ? [<Btn key="sg" el="mak-scal" v="gora" onClick={() => naCol((cc) => makScalPoziomy(cc, gr[k.nr], "dol", wysKol(k)))}>scal z wyższym</Btn>] : []),
       ...(k.nr != null && k.nr > 0 ? [<Btn key="sd" el="mak-scal" v="dol" onClick={() => naCol((cc) => makScalPoziomy(cc, gr[k.nr - 1], "gora", wysKol(k)))}>scal z niższym</Btn>] : []),
     ];
@@ -27856,6 +27896,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           <Btn key="m" el="mak-polki" v="-1" onClick={() => n > 0 && polkiOdc(k, n - 1)}>−</Btn>,
           <b key="n" className="w-5 text-center font-mono text-xs" data-el="mak-polki-n">{n}</b>,
           <Btn key="p" el="mak-polki" v="1" onClick={() => polkiOdc(k, n + 1)}>+</Btn>,
+          n > 0 && <Btn key="r" el="mak-polki-po-rowno-poziom" v={k.nr} onClick={() => zmien(idx, (c) =>
+            wyrownajSwiatlaPolek(kolumnaRaw(c, k), wysKol(k)?.map(h => ({h})), k.nr))}>Półki po równo w poziomie {k.nr+1}</Btn>,
           dr && <Btn key="d" el="mak-drazek-usun" onClick={() => drazekOdc(k)}>usuń drążek</Btn>,
         ], "mak-kolumna");
       }
@@ -28574,6 +28616,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const [menuCo, setMenuCo] = useState(null);
   // kliknieta kolumna / poziom kolumny: { idx, li, j, nr } — karta Drzwi / Szuflady / Polki pokazuje tylko ja
   const [kolZ, setKolZ] = useState(null);
+  const [polkaPodzialu, setPolkaPodzialu] = useState(null);
+  useEffect(() => { setPolkaPodzialu(null); }, [project.active, zakladka, kolZ]);
   // wybrany sprzet (karta AGD w „Dodaj → AGD”): { i, rodz: "wyc" | "nb" | "kol" | "ciag", k, li, j }
   const [selAgd, setSelAgd] = useState(null);
   const pokazAgd = (sel) => { setSelAgd(sel); setZaznM(true); if (sel.i !== project.active) switchCabinet(sel.i); setZakladka("dodaj"); setDodajCo("agd"); setKarta(true); };
@@ -29724,13 +29768,24 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const r = el.getBoundingClientRect(), c = box.getBoundingClientRect();
     if (r.left < c.left || r.right > c.right) box.scrollLeft += Math.round(r.left - c.left - Math.max(20, (c.width - r.width) / 2));
   }, [project.active, skala, ciagId]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const nakladkaPrzod = (cab, geo, idx) => (geoRysunku.current[idx] = geo) && <MakietaUchwyty cab={cab} geo={geo} zakladka={akt} widok="front" podglad={podglad && podglad.idx === idx && podglad.widok !== "top" ? podglad : null}
+  const nakladkaPrzod = (cab, geo, idx) => (geoRysunku.current[idx] = geo) && <><MakietaUchwyty cab={cab} geo={geo} zakladka={akt} widok="front" podglad={podglad && podglad.idx === idx && podglad.widok !== "top" ? podglad : null}
     gorna={(() => { const it = project.items[idx], r = it && it.runId ? (project.runs || []).find((q) => q.id === it.runId) : null; return !!r && r.tier === "gorny" && !cab.sprzetCiagu; })()}
     szcz={tryb === "szczegolowa" && widokRys === "open" && (akt === "wzmocnienia" || (wymiaryRys && wym.wzm !== false && !["szuflady", "polki", "drzwi", "przegroda"].includes(akt)))}
     blatSzcz={tryb === "szczegolowa"} bezWn={tryb === "szczegolowa"} bezFr={wymiaryRys && wym.fronty !== false} bezSw={wymiaryRys && wym.swiatla !== false}
     blat={geo.isWorktop && wymiaryRys && wym.blat !== false ? (() => { const it = project.items[idx], t = ((it && it.mat && it.mat.worktop) || {}).thickness || 38;
       return { t, wierzch: cabTopY(cab, geo) + t }; })() : null}
-    kolZ={kolZ && kolZ.idx === idx && ["drzwi", "szuflady", "polki"].includes(akt) ? (akt === "polki" ? { ...kolZ, nr: null } : kolZ) : null} />;
+    kolZ={kolZ && kolZ.idx === idx && ["drzwi", "szuflady", "polki"].includes(akt) ? (akt === "polki" ? { ...kolZ, nr: null } : kolZ) : null} />
+    {akt === "drzwi" && karta && polkaPodzialu?.idx === idx && (() => {
+      const {li,j,k} = polkaPodzialu, p = makPolkaPodzialu(geo,li,j,k);
+      if (!p) return null;
+      const y = cab.H-p.y, l = `Półka ${k+1} · ${fmt(p.mm)} mm`;
+      return <g data-el="mak-podzial-marker" data-polka={k+1} data-wysokosc={p.mm} pointerEvents="none">
+        <line x1={p.x} x2={p.x1} y1={y} y2={y} stroke="#fff" strokeWidth="14" />
+        <line x1={p.x} x2={p.x1} y1={y} y2={y} stroke="#047857" strokeWidth="7" />
+        <text x={(p.x+p.x1)/2} y={y-25} textAnchor="middle" fill="#065f46" stroke="#fff" strokeWidth="13" paintOrder="stroke"
+          strokeLinejoin="round" fontSize="48" fontWeight="700">{l}</text>
+      </g>;
+    })()}</>;
   const nakladkaGora = (cab, geo, idx) => (geoRysunku.current[idx] = geo) && <MakietaUchwyty cab={cab} geo={geo} zakladka={akt} widok="top" podglad={podglad && podglad.idx === idx && podglad.widok === "top" ? podglad : null} />;
   return (
     <div data-el="makieta" data-tryb={tryb}
@@ -29816,7 +29871,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               </div>}
             </div>}
             <MakietaKarta project={project} idx={project.active} tryb={tryb} zakladka={akt} zmien={zmien} zmienWys={zmienWys} zmienProjekt={zmienProjekt} ciag={ciag} pelneOpcje={pelneOpcje} przesunSzafke={przesunSzafke}
-              geoOf={(i) => geoRysunku.current[i]} onOdznacz={() => setZaznM(false)}
+              geoOf={(i) => geoRysunku.current[i]} onOdznacz={() => setZaznM(false)} wskazPolke={setPolkaPodzialu}
               kolZ={kolZ && kolZ.idx === project.active ? kolZ : null} wybierzKol={(k) => setKolZ(k ? { idx: project.active, ...k } : null)}
               kopiuj={kopiuj} usun={usunPozycje ? (i) => { usunPozycje(i); setZaznM(false); } : null} />
             {akt === "szafka" && <MakListaCiagu project={project} idx={project.active} rodzaj={rodzaj} wybierz={wybierz}
@@ -30295,6 +30350,17 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         const { idx, li, j, k } = swiatloPolki;
         const it = project.items[idx], geo = geoRysunku.current[idx], lv = geo && makLv(geo, li);
         const o = lv?.cols.find((q) => q.j === j)?.openings || [];
+        const rawPolki = it && kolumnaW(it.cab.levels, li, j);
+        const granicePolek = (rawPolki?.podzial || []).map(Number).sort((a,b) => a-b);
+        const nrPolki = granicePolek.filter(q => q < k).length, granicznaPolka = granicePolek.includes(k);
+        const maPolkiWPoziomie = nr => {
+          const lo = nr === 0 ? -1 : granicePolek[nr-1], hi = nr === granicePolek.length ? o.length - 1 : granicePolek[nr];
+          return rawPolki && hi - lo > 1 && wnetrzePoziomu(rawPolki, nr) === "doors";
+        };
+        const rownoWPoziomie = nr => {
+          zmien(idx, (c) => wyrownajSwiatlaPolek(kolumnaW(c.levels, li, j), o, nr));
+          setSwiatloPolki(null);
+        };
         const suma = o[k] && o[k + 1] ? o[k].h + o[k + 1].h : 0;
         const max = Math.floor(suma - MAK_MIN);
         const zakres = max >= MAK_MIN ? `${MAK_MIN}–${max} mm` : null;
@@ -30343,12 +30409,17 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             </div>
             {zakres && <p className="mt-1 text-[11px] text-stone-600">Dopuszczalne światło: {zakres}.</p>}
             {swiatloPolki.blad && <p role="alert" className="mt-1 text-[11px] text-red-800">{swiatloPolki.blad}</p>}
+            {granicznaPolka && <div className="mt-1.5 flex flex-wrap gap-1">
+              <span className="basis-full text-[11px] font-medium text-teal-800">Ta półka wyznacza podział frontów.</span>
+              {[[nrPolki, "pod"], [nrPolki+1, "nad"]].map(([nr, gdzie]) => maPolkiWPoziomie(nr) &&
+                <button key={gdzie} data-el="mak-polki-rowno" data-v={gdzie} onClick={() => rownoWPoziomie(nr)}
+                  className="rounded border border-stone-300 px-2 py-0.5 text-[11px] text-stone-700 hover:border-teal-600">Po równo {gdzie} przegrodą</button>)}
+            </div>}
             <div className="mt-1.5 flex items-center gap-1.5">
               <button data-el="mak-polka-usun" onClick={usunPolke}
                 className="rounded border border-stone-300 px-2 py-0.5 text-[11px] text-stone-700 hover:border-red-400 hover:text-red-700">Usuń tę półkę</button>
-              {/* makieta „Dodaj”: w okienku polki „Półki po równo” — cala kolumna wraca do rownych swiatel */}
-              <button data-el="mak-polki-rowno" onClick={() => { zmien(idx, (c) => { const raw = kolumnaW(c.levels, li, j); if (raw) raw.shelfTargets = (raw.shelfTargets || [null]).map(() => null); }); setSwiatloPolki(null); }}
-                className="rounded border border-stone-300 px-2 py-0.5 text-[11px] text-stone-700 hover:border-teal-600">Półki po równo</button>
+              {!granicznaPolka && <button data-el="mak-polki-rowno" onClick={() => rownoWPoziomie(granicePolek.length ? nrPolki : null)}
+                className="rounded border border-stone-300 px-2 py-0.5 text-[11px] text-stone-700 hover:border-teal-600">{granicePolek.length ? "Półki po równo w tym poziomie" : "Półki po równo"}</button>}
               <button data-el="mak-swiatlo-ok" onClick={ok}
                 className="ml-auto rounded bg-teal-700 px-2 py-0.5 text-[11px] font-medium text-white hover:bg-teal-800">OK</button>
             </div>
@@ -34221,8 +34292,10 @@ export default function App() {
     editLevels((L) => kolumnaW(L, i, j).drawers.forEach((d, k) => (d.front = sizes[k])));
   };
 
-  const clearColOpenings = (i, j) =>
-    editLevels((L) => (kolumnaW(L, i, j).shelfTargets = kolumnaW(L, i, j).shelfTargets.map(() => null)));
+  const clearColOpenings = (i, j) => {
+    const o = geo.levels.find(l => l.i === i)?.cols.find(c => c.j === j)?.openings;
+    editLevels((L) => wyrownajSwiatlaPolek(kolumnaW(L, i, j), o));
+  };
   /* Przelicza liczbe polek tak, jakby kolumna powstawala od nowa: tyle, ile
      zmiesci sie przy swietle co najmniej MIN_OPENING. Wysokosc kolumny bierzemy
      z policzonej geometrii, wiec cokol, wieniec i poziomy sa juz odliczone. */
@@ -38719,7 +38792,7 @@ export default function App() {
                             <div className="flex items-center gap-2 pt-1">
                               <MiniBtn onClick={() => addShelf(lv.i, c.j)} tone="accent">+ półka</MiniBtn>
                               <button onClick={() => clearColOpenings(lv.i, c.j)}
-                                className="text-[11px] text-teal-700 hover:underline">wszystkie równo</button>
+                                className="text-[11px] text-teal-700 hover:underline">{rawCol.podzial?.length ? "równo w każdym poziomie" : "wszystkie równo"}</button>
                               <button onClick={() => fitShelves(lv.i, c.j)}
                                 title={`Tyle półek, ile się mieści przy świetle co najmniej ${MIN_OPENING} mm`}
                                 className="text-[11px] text-teal-700 hover:underline">dopasuj do wysokości</button>
