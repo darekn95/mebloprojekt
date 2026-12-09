@@ -26395,6 +26395,28 @@ const makWysSzuflNaDole = (cab, n) => {
   }
   return hS;
 };
+/* Wspólne dla liczby w karcie i klocka z palety: wysoka kolumna/poziom
+   dostaje niskie szuflady u dołu, zamiast frontu przez całą wysokość. */
+const makTworzDolneSzufladySlupka = (cab, g, li, j, n, sys) => {
+  const lv = cab.levels?.[li], lvG = g?.levels?.[li], col = lv?.cols?.[j];
+  if (!(cab.slupek || cab.H > 1500) || !col || col.kind === "drawers" || col.sprzet
+    || (col.podzial || []).length || g?.levels?.length !== cab.levels.length || !(lvG?.h > 900)) return null;
+  if (lv.cols.length > 1) {
+    const hS = makWysSzuflNaDole(cab, n);
+    return c => makSzufladyNaDoleKolumny(c.levels[li].cols[j], hS, n, sys);
+  }
+  const hS = n * MAK_SZUFL_SLUPEK;
+  return c => {
+    const L = c.levels;
+    L.forEach((v, i) => { v.h = Math.round(g.levels[i].h); });
+    const nowy = { ...newLevel(1, 0), h: hS };
+    makUstawSzuflady(nowy.cols[0], n, sys);
+    L[li].h = Math.max(MAK_MIN, Math.round(lvG.h) - hS - g.t);
+    L.splice(li, 0, nowy);
+    let auto = -1; L.forEach((v, i) => { if (!makPoziomZeSprzetem(v)) auto = i; });
+    if (auto >= 0) L[auto].h = null;
+  };
+};
 /* Polka z klocka upuszczona na rysunek (uzytkownik 2026-11-10: „klocek do przeciągnięcia w wybrane miejsce”): dzieli
    swiatlo pod kursorem — srodek nowej polki na wysokosci upuszczenia (co 10 mm, swiatla co najmniej MAK_MIN); pozostale
    swiatla zostaja. Polki i granice poziomow wyzej przesuwaja numer o jeden, drazek z podzielonego swiatla zostaje
@@ -27695,26 +27717,10 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
      (220 jak w makiecie „Dodaj”, uzytkownik 2026-11-15: „220 wszędzie”; bylo 180); reszta zostaje nad nimi. Poziomy dostaja obecne
      wysokosci, najwyzszy bez sprzetu zostaje auto. */
   const slupekSzuflady = (k, n) => {
-    const g = geoKarty, lvG = g && (g.levels || [])[k.li];
-    if (!(cab.slupek || cab.H > 1500) || k.nr != null || k.c.kind === "drawers" || !lvG || (g.levels || []).length !== (cab.levels || []).length || !(lvG.h > 900)) return false;
-    const hS = k.n !== 1 ? makWysSzuflNaDole(cab, n) : n * MAK_SZUFL_SLUPEK;
-    // szafa z przegroda (kilka kolumn w poziomie): szuflady na dol tej kolumny — jej poziom kolumny (`makSzufladyNaDoleKolumny`)
-    if (k.n !== 1) {
-      const raw = (cab.levels[k.li] || {}).cols?.[k.j];
-      if (!raw || raw.sprzet || (raw.podzial || []).length) return false;
-      zmien(idx, (c) => { makSzufladyNaDoleKolumny(c.levels[k.li].cols[k.j], hS, n, systemKontekstu(project, idx)); });
-      return true;
-    }
-    zmien(idx, (c) => {
-      const L = c.levels;
-      L.forEach((lv, x) => { lv.h = Math.round(g.levels[x].h); });
-      const nowy = { ...newLevel(1, 0), h: hS };
-      makUstawSzuflady(nowy.cols[0], n, systemKontekstu(project, idx));
-      L[k.li].h = Math.max(MAK_MIN, Math.round(lvG.h) - hS - g.t);
-      L.splice(k.li, 0, nowy);
-      let auto = -1; L.forEach((lv, x) => { if (!makPoziomZeSprzetem(lv)) auto = x; });
-      if (auto >= 0) L[auto].h = null;
-    });
+    if (k.nr != null) return false;
+    const apply = makTworzDolneSzufladySlupka(cab, geoKarty, k.li, k.j, n, systemKontekstu(project, idx));
+    if (!apply) return false;
+    zmien(idx, apply);
     return true;
   };
   if (zakladka === "drzwi") {
@@ -29126,12 +29132,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       li = pierwsza.a; j = pierwsza.b;
     }
     const sys = systemKontekstu(project, c.idx);
-    /* szuflady na wysoka kolumne szafy z przegroda — na dol kolumny, nie na cala jej wysokosc (jak przyciski karty Szuflady) */
-    const nSz = /^szu-(\d)$/.exec(kl.id), gK = geoRysunku.current[c.idx], lvK = gK && (gK.levels || [])[li];
-    const naDol = !!nSz && (it.cab.slupek || it.cab.H > 1500) && lvK && lvK.h > 900 && ((it.cab.levels[li] || {}).cols || []).length > 1 && /^\d+$/.test(String(j));
+    const nSz = /^szu-(\d)$/.exec(kl.id);
+    const naDol = nSz && /^\d+$/.test(String(j))
+      ? makTworzDolneSzufladySlupka(it.cab, geoSzafki(c.idx), li, Number(j), Number(nSz[1]), sys) : null;
     zmien(c.idx, (cab) => {
       if (kl.przegroda) { makDodajPrzegrode(cab.levels[li].cols, j); return; }
-      if (naDol && makSzufladyNaDoleKolumny(cab.levels[li].cols[j], makWysSzuflNaDole(cab, Number(nSz[1])), Number(nSz[1]), sys)) return;
+      if (naDol) { naDol(cab); return; }
       const k = kolumnaW(cab.levels, li, j); if (k) kl.fn(k, sys);
     });
   };
