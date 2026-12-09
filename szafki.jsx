@@ -26879,7 +26879,29 @@ const MAK_KLOCKI = [
   { id: "wzm-pionowe", nazwa: "Pionowe", fn: (k) => makDodajWzm(k, "pionowe") },
 ];
 
-function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, komunikat, project, pokoj, wybierz, zmien, rodzaj = "kuchnia", selAgd, setSelAgd, usunPozycje, geoOf, lodRodzaj, zamienSprzet, przesun, ustawCiag, szcz = false, wybierzKafel = null, wybranyKafel = null }) {
+// Jedno zrodlo pozycji sprzetu dla karty, selekcji i listy pomieszczenia.
+const makAgdLista = (project, pokoj, zmien) => {
+    // sprzet w ogladanym pomieszczeniu — klik zaznacza szafke, × usuwa (pozycje w ciagu usuwa sie w trybie Technicznym)
+    const wPokoju = itemsInRoom(project, pokoj);
+    return wPokoju.flatMap(({ it, i }) => {
+      const n = it.cab.name || "szafka";
+      const usun = (fn) => () => zmien(i, fn);
+      return [
+        ...(it.cab.sprzetCiagu && !wolneCiagu(it.cab) && !blendaScianyCab(it.cab) ? [{ k: `c${i}`, i, sel: { i, rodz: "ciag" }, l: sprzetCiagu(it.cab).pelna, g: `w ciągu, „${n}”` }] : []),
+        ...(okapSzafki(it.cab) ? [{ k: `o${i}`, i, sel: { i, rodz: "okap" }, l: okapSzafki(it.cab).nazwa, g: `w „${n}” · ${okapSzafki(it.cab).rozmL}`,
+          usun: usun((c) => { delete c.okap; }) }] : []),
+        ...wycieciaSzafki(it.cab).map((q) => ({ k: `w${i}-${q.k}`, i, sel: { i, rodz: "wyc", k: q.k }, l: q.pelna, g: `nad szafką „${n}”${q.rozmL ? ` · ${q.rozmL}` : ""}`,
+          usun: usun((c) => { c.blatWyciecia = (c.blatWyciecia || []).filter((_, x) => x !== q.k); }) })),
+        ...naBlacieSzafki(it.cab).map((q) => ({ k: `b${i}-${q.k}`, i, sel: { i, rodz: "nb", k: q.k }, l: `${q.typ === "mikrofala" ? "Mikrofala" : "Ekspres"} wolnostojąc${q.typ === "mikrofala" ? "a" : "y"}`, g: `na blacie nad „${n}” · ${q.rozmL}`,
+          usun: usun((c) => { c.naBlacie = (c.naBlacie || []).filter((_, x) => x !== q.k); }) })),
+        ...(it.cab.levels || []).flatMap((lv, li) => (lv.cols || []).map((col, j) => ({ col, li, j }))).filter(({ col }) => col.sprzet)
+          .map(({ col, li, j }) => ({ k: `s${i}-${li}-${j}`, i, sel: { i, rodz: "kol", li, j }, l: (SPRZETY[col.sprzet.typ] || SPRZETY.piekarnik).pelna, g: `w „${n}”`,
+            usun: usun((c) => { const kk = kolumnaW(c.levels, li, j); if (kk) { delete kk.sprzet; if (!kk.doors) kk.doors = 1; } }) })),
+      ];
+    });
+};
+const makAgdKlucz = (s) => s && [s.i, s.rodz, s.k, s.li, s.j].join(":");
+function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, komunikat, project, pokoj, wybierz, zmien, rodzaj = "kuchnia", selAgd, setSelAgd, listaAgd = [], agdSzafka = null, agdZamknij, usunPozycje, geoOf, lodRodzaj, zamienSprzet, przesun, ustawCiag, szcz = false, wybierzKafel = null, wybranyKafel = null }) {
   // zwiniete / rozwiniete grupy „Nowe szafki” na ciag: { [id ciagu | "wolne"]: { [grupa]: true / false } }
   const [grupyOtw, setGrupyOtw] = useState(() => { try { return JSON.parse(localStorage.getItem("mp-mak-grupy") || "{}") || {}; } catch (e) { return {}; } });
   /* klik / dotkniecie kafla (decyzja uzytkownika 2026-11-13, jak makieta „Dodaj”): wybiera go — zielone ramki na rysunku, dotkniecie
@@ -26901,41 +26923,35 @@ function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, kom
   const naglowek = (t) => <p className="mb-1 text-[11px] font-medium uppercase tracking-wider text-stone-500">{t}</p>;
   const kom = komunikat && <p className="rounded bg-amber-50 px-2 py-1 text-[11px] text-amber-800" data-el="mak-komunikat">{komunikat}</p>;
   if (zakladka === "agd") {
-    // sprzet w ogladanym pomieszczeniu — klik zaznacza szafke, × usuwa (pozycje w ciagu usuwa sie w trybie Technicznym)
-    const wPokoju = itemsInRoom(project, pokoj);
-    const lista = wPokoju.flatMap(({ it, i }) => {
-      const n = it.cab.name || "szafka";
-      const usun = (fn) => () => zmien(i, fn);
-      return [
-        ...(it.cab.sprzetCiagu && !wolneCiagu(it.cab) && !blendaScianyCab(it.cab) ? [{ k: `c${i}`, i, sel: { i, rodz: "ciag" }, l: sprzetCiagu(it.cab).pelna, g: `w ciągu, „${n}”` }] : []),
-        ...(okapSzafki(it.cab) ? [{ k: `o${i}`, i, sel: { i, rodz: "okap" }, l: okapSzafki(it.cab).nazwa, g: `w „${n}” · ${okapSzafki(it.cab).rozmL}`,
-          usun: usun((c) => { delete c.okap; }) }] : []),
-        ...wycieciaSzafki(it.cab).map((q) => ({ k: `w${i}-${q.k}`, i, sel: { i, rodz: "wyc", k: q.k }, l: q.pelna, g: `nad szafką „${n}”${q.rozmL ? ` · ${q.rozmL}` : ""}`,
-          usun: usun((c) => { c.blatWyciecia = (c.blatWyciecia || []).filter((_, x) => x !== q.k); }) })),
-        ...naBlacieSzafki(it.cab).map((q) => ({ k: `b${i}-${q.k}`, i, sel: { i, rodz: "nb", k: q.k }, l: `${q.typ === "mikrofala" ? "Mikrofala" : "Ekspres"} wolnostojąc${q.typ === "mikrofala" ? "a" : "y"}`, g: `na blacie nad „${n}” · ${q.rozmL}`,
-          usun: usun((c) => { c.naBlacie = (c.naBlacie || []).filter((_, x) => x !== q.k); }) })),
-        ...(it.cab.levels || []).flatMap((lv, li) => (lv.cols || []).map((col, j) => ({ col, li, j }))).filter(({ col }) => col.sprzet)
-          .map(({ col, li, j }) => ({ k: `s${i}-${li}-${j}`, i, sel: { i, rodz: "kol", li, j }, l: (SPRZETY[col.sprzet.typ] || SPRZETY.piekarnik).pelna, g: `w „${n}”`,
-            usun: usun((c) => { const kk = kolumnaW(c.levels, li, j); if (kk) { delete kk.sprzet; if (!kk.doors) kk.doors = 1; } }) })),
-      ];
-    });
+    const lista = listaAgd, lokalne = agdSzafka ? lista.filter((q) => q.i === project.active) : [];
+    const klucz = makAgdKlucz(selAgd);
     return (
       <div className="space-y-2" data-el="mak-paleta">
         <p className="text-[12px] text-stone-500">Przeciągnij sprzęt na rysunek — na szafkę, kolumnę albo w ciąg; albo dotknij go, a potem zieloną ramkę na rysunku (w pasku na dole: do zaznaczonej szafki / na koniec ciągu).</p>
         {kom}
         {naglowek("Sprzęt")}
         <div className="grid grid-cols-2 gap-1">{MAK_AGD.map((a) => kafel("mak-agd", a.id, a.nazwa, a.opis, () => onAgd(a, null), ikonaAgd(a.id)))}</div>
-        {selAgd && <MakietaKartaAgd project={project} sel={selAgd} zmien={zmien} usunPozycje={usunPozycje} zamknij={() => setSelAgd && setSelAgd(null)} geoOf={geoOf} ustawSel={setSelAgd} lodRodzaj={lodRodzaj} zamienSprzet={zamienSprzet} przesun={przesun} ustawCiag={ustawCiag} />}
+        {agdSzafka && <div data-el="mak-agd-szafka" className="space-y-1">
+          {naglowek(`W zaznaczonej szafce „${agdSzafka.name || "Szafka"}” (${lokalne.length})`)}
+          {!lokalne.length && <p data-el="mak-agd-szafka-pusta" className="text-[11px] text-stone-500">Ta szafka nie ma jeszcze sprzętu.</p>}
+          {!!lokalne.length && (!selAgd || lokalne.length > 1) && <div className="flex flex-wrap gap-1">
+            {lokalne.map((q) => <MakBtn key={q.k} el="mak-agd-szafka-wybierz" on={klucz === makAgdKlucz(q.sel)} onClick={() => setSelAgd(q.sel)}>{q.l}</MakBtn>)}
+          </div>}
+        </div>}
+        {selAgd && <MakietaKartaAgd key={klucz} project={project} sel={selAgd} zmien={zmien} usunPozycje={usunPozycje} zamknij={agdZamknij} geoOf={geoOf} ustawSel={setSelAgd} lodRodzaj={lodRodzaj} zamienSprzet={zamienSprzet} przesun={przesun} ustawCiag={ustawCiag} />}
         {naglowek(`W projekcie (${lista.length})`)}
         {lista.length ? (
           <ul className="space-y-1" data-el="mak-agd-lista">
             {lista.map((q) => (
-              <li key={q.k} aria-current={!!selAgd && JSON.stringify(selAgd) === JSON.stringify(q.sel)}
-                className={`flex items-center gap-2 rounded-md border px-2 py-1 text-[12px] ${selAgd && JSON.stringify(selAgd) === JSON.stringify(q.sel) ? "border-teal-600 bg-teal-50" : "border-stone-200"}`}>
+              <li key={q.k} aria-current={!!selAgd && klucz === makAgdKlucz(q.sel)}
+                className={`flex items-center gap-2 rounded-md border px-2 py-1 text-[12px] ${selAgd && klucz === makAgdKlucz(q.sel) ? "border-teal-600 bg-teal-50" : "border-stone-200"}`}>
                 <button className="min-w-0 flex-1 text-left" data-el="mak-agd-wybierz" onClick={() => { wybierz(q.i); if (setSelAgd) setSelAgd(q.sel); }}>
                   <b className="block font-medium text-stone-800">{q.l}</b><span className="block text-[11px] text-stone-500">{q.g}</span>
                 </button>
-                {q.usun && <button className="rounded px-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="Usuń" onClick={() => { q.usun(); if (setSelAgd && selAgd && JSON.stringify(selAgd) === JSON.stringify(q.sel)) setSelAgd(null); }} data-el="mak-agd-usun">×</button>}
+                {q.usun && <button className="rounded px-1.5 text-stone-400 hover:bg-stone-100 hover:text-stone-700" title="Usuń" onClick={() => { q.usun(); if (selAgd && selAgd.i === q.i && selAgd.rodz === q.sel.rodz) {
+                  if (klucz === makAgdKlucz(q.sel)) setSelAgd(null);
+                  else if (selAgd.k != null && q.sel.k < selAgd.k) setSelAgd({ ...selAgd, k: selAgd.k - 1 });
+                } }} data-el="mak-agd-usun">×</button>}
               </li>
             ))}
           </ul>
@@ -28691,7 +28707,15 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   const [polkaPodzialu, setPolkaPodzialu] = useState(null);
   useEffect(() => { setPolkaPodzialu(null); }, [project.active, zakladka, kolZ]);
   // wybrany sprzet (karta AGD w „Dodaj → AGD”): { i, rodz: "wyc" | "nb" | "kol" | "ciag", k, li, j }
-  const [selAgd, setSelAgd] = useState(null);
+  const [agdWybrany, setSelAgd] = useState(null);
+  const listaAgd = useMemo(() => makAgdLista(project, pokoj, zmien), [project, pokoj, zmien]);
+  const agdSzafka = zaznM ? project.items[project.active]?.cab : null;
+  const agdWTej = agdSzafka ? listaAgd.filter((q) => q.i === project.active) : [];
+  const agdWybranyTu = agdWybrany && agdWybrany.i === project.active ? agdWybrany : null;
+  // Nigdy nie pokazuj edytora innej szafki ani nie wybieraj w ciemno z kilku jej urzadzen.
+  const selAgd = agdWybranyTu?.zamknieta ? null
+    : agdWTej.find((q) => makAgdKlucz(q.sel) === makAgdKlucz(agdWybranyTu))?.sel || (agdWTej.length === 1 ? agdWTej[0].sel : null);
+  const agdZamknij = () => setSelAgd({ i: project.active, zamknieta: true });
   const pokazAgd = (sel) => { setSelAgd(sel); setZaznM(true); if (sel.i !== project.active) switchCabinet(sel.i); setZakladka("dodaj"); setDodajCo("agd"); setKarta(true); };
   const [swiatloPolki, setSwiatloPolki] = useState(null);
   const ostatniKlik = useRef(null);
@@ -28735,7 +28759,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     window.addEventListener("keydown", esc); document.addEventListener("pointerdown", poza, true);
     return () => { window.removeEventListener("keydown", esc); document.removeEventListener("pointerdown", poza, true); };
   }, [menuCo, swiatloPolki, szuflWys, przegOkno]);
-  const wybierz = (i) => { setZaznM(true); switchCabinet(i); };
+  const wybierz = (i) => {
+    if (i !== project.active || !zaznM) setSelAgd(null);
+    setZaznM(true); switchCabinet(i);
+  };
   const dodaj = (...a) => { dodaj0(...a); setZaznM(true); };
   // „Dodaj” — rozwiniety wybor (pamieta przegladarka)
   // „Wzory szafek” nad karta Szafka (zwiniete / rozwiniete; pamieta przegladarka)
@@ -29387,7 +29414,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         if (a.rodz === "blat") cab.blatWyciecia = [...(cab.blatWyciecia || []), { typ: a.typ, rozm: ROZM_WYCIEC_DOM[a.typ] }];
         else cab.naBlacie = [...(cab.naBlacie || []), { typ: a.typ }];
       });
-      return { i: c.idx, rodz: a.rodz === "blat" ? "wyc" : "nb", k: ((a.rodz === "blat" ? it.cab.blatWyciecia : it.cab.naBlacie) || []).length };
+      const sel = { i: c.idx, rodz: a.rodz === "blat" ? "wyc" : "nb", k: ((a.rodz === "blat" ? it.cab.blatWyciecia : it.cab.naBlacie) || []).length };
+      if (zmienCel === zmien) pokazAgd(sel);
+      return sel;
     }
     // sprzet w kolumnie: wskazana kolumna albo pierwsza prosta kolumna zaznaczonej szafki (jak „Sprzęt” w trybie Technicznym)
     if (it.cab.sprzetCiagu) { setKomunikat(`„${a.nazwa}” upuść na szafkę (słupek albo szafkę z wnęką), nie na sprzęt w ciągu.`); return; }
@@ -29940,7 +29969,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                   </button>
                   {dodajCo === k && (
                     <div className="border-t border-stone-200 p-2">
-                      <MakietaPaleta wybierzKafel={wybierzKafel} wybranyKafel={wybranyK} zakladka={zak} rodzaj={rodzaj} szcz={tryb === "szczegolowa"} ustawCiag={ciag && ciag.setRun} selAgd={selAgd} setSelAgd={setSelAgd} usunPozycje={usunPozycje} geoOf={(i) => geoRysunku.current[i]} lodRodzaj={zamienLodowke} zamienSprzet={zamienSprzet} przesun={przesunSel} onWzor={wstawWzor} onKlocek={wstawKlocek} onAgd={wstawAgd} komunikat={komunikat}
+                      <MakietaPaleta wybierzKafel={wybierzKafel} wybranyKafel={wybranyK} zakladka={zak} rodzaj={rodzaj} szcz={tryb === "szczegolowa"} ustawCiag={ciag && ciag.setRun} selAgd={selAgd} setSelAgd={setSelAgd} listaAgd={listaAgd} agdSzafka={agdSzafka} agdZamknij={agdZamknij} usunPozycje={usunPozycje} geoOf={(i) => geoRysunku.current[i]} lodRodzaj={zamienLodowke} zamienSprzet={zamienSprzet} przesun={przesunSel} onWzor={wstawWzor} onKlocek={wstawKlocek} onAgd={wstawAgd} komunikat={komunikat}
                         project={project} pokoj={pokoj} wybierz={wybierz} zmien={zmien}
                         zacznij={(w) => { wlecze.current = w; setKomunikat(null); }} skoncz={() => { wlecze.current = null; setCel(null); setZnacznik(null); }} />
                     </div>
