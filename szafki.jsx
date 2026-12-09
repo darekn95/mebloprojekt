@@ -25021,7 +25021,7 @@ const MAK_GRUPY_KOLEJNOSC = {
 const MAK_GRUPY_OTWARTE = { kuchnia: ["Kuchnia — dół", "Kuchnia — góra"], wolnostojaca: ["Wolnostojące", "Szafa w zabudowie"], szafa: ["Szafa w zabudowie", "Wolnostojące"] };
 /* Szerokosci i wysokosci do klikniecia w karcie „Szafka” — jak w makiecie „Dodaj” (SZER_D / SZER_S / SZER_SZAFA /
    SZER_WOLNA / WYS_WOLNA); pole liczby zostaje. */
-const MAK_SZER = { dolna: [300, 400, 450, 500, 600, 800, 900], slupek: [400, 450, 500, 600], szafa: [400, 500, 600, 800, 1000, 1200],
+const MAK_SZER = { dolna: [300, 400, 450, 500, 600, 800, 900], slupek: [400, 450, 500, 600, 800], szafa: [400, 500, 600, 800, 1000, 1200],
   wolnostojaca: [400, 450, 600, 800, 1000, 1200, 1600] };
 const MAK_WYS_WOLNA = [450, 500, 720, 750, 800, 900, 1200, 1700, 2000];
 const MAK_DODAJ = [["agd", "AGD", "sprzęt do zabudowy, w ciąg i na blat", "agd", "agd"], ["szafki", "Nowe szafki", "kuchnia, szafa w zabudowie, wolnostojące", "szafka", "szafka"],
@@ -30177,11 +30177,20 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           ...wycieciaSzafki(c).map((q) => ({ l: q.pelna, sel: { i: menuCo.idx, rodz: "wyc", k: q.k } })),
           ...naBlacieSzafki(c).map((q) => ({ l: q.typ === "mikrofala" ? "Mikrofala wolnostojąca" : "Ekspres wolnostojący", sel: { i: menuCo.idx, rodz: "nb", k: q.k } })),
           ...(c.levels || []).flatMap((lv, li) => (lv.cols || []).map((k, j) => ({ k, li, j })).filter(({ k }) => k.sprzet).map(({ k, li, j }) => ({ l: (SPRZETY[k.sprzet.typ] || SPRZETY.piekarnik).pelna, sel: { i: menuCo.idx, rodz: "kol", li, j } })))];
+        // Skrót ogólny otwiera tę samą paletę co „Dodaj”, także przed
+        // zamontowaniem pierwszego sprzętu. Osobne skróty edycji zostają.
+        const maPaleteAgd = rodzajCiagu(project, runOf(it)) === "kuchnia";
+        const otworzAgd = (sel = null) => {
+          wybierzKafel(null); setCelScianyPlan(null);
+          if (sel) pokazAgd(sel);
+          else { setSelAgd(null); wybierz(menuCo.idx); setZakladka("dodaj"); setDodajCo("agd"); setKarta(true); }
+          setMenuCo(null);
+        };
         const x = Math.max(8, Math.min(menuCo.x + 10, (typeof window !== "undefined" ? window.innerWidth : 1200) - 230));
-        const y = Math.max(8, Math.min(menuCo.y + 10, oknoH - 60 - (opcje.length + agd.length + 1) * 34));
+        const y = Math.max(8, Math.min(menuCo.y + 10, oknoH - 60 - (opcje.length + agd.length + Number(maPaleteAgd) + 1) * 34));
         const idz = (z) => { setZaznM(true); if (menuCo.idx !== project.active) switchCabinet(menuCo.idx); setZakladka(z); setKarta(true); setMenuCo(null); };
         return (
-          <div role="dialog" aria-label="Co zmienić?" data-el="mak-menu-co" className="fixed z-50 w-56 rounded-lg border border-stone-200 bg-white p-1.5 shadow-xl" style={{ left: x, top: y }}>
+          <div role="dialog" aria-label="Co zmienić?" data-el="mak-menu-co" className="fixed z-50 w-56 overflow-y-auto rounded-lg border border-stone-200 bg-white p-1.5 shadow-xl" style={{ left: x, top: y, maxHeight: oknoH - y - 8 }}>
             <div className="flex items-start gap-2 px-1.5 pb-1">
               <div className="min-w-0 flex-1"><b className="block text-[13px] text-stone-900">Co zmienić?</b><span className="block truncate text-[11px] text-stone-500">„{c.name || "szafka"}”</span></div>
               <button aria-label="Zamknij" onClick={() => setMenuCo(null)} className="rounded px-1 text-stone-400 hover:bg-stone-100">×</button>
@@ -30197,8 +30206,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                 className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[12px] text-stone-800 hover:bg-teal-50">
                 <MakIkona d={MAK_IKONY.dodaj} size={18} />Elementy szafki</button>
             )}
+            {maPaleteAgd && <button data-mz="agd-panel" onClick={() => otworzAgd()}
+              className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[12px] text-stone-800 hover:bg-teal-50">
+              <MakIkona d={MAK_IKONY.agd} size={18} />AGD</button>}
             {agd.map((a, i) => (
-              <button key={`a${i}`} data-mz="agd" onClick={() => { pokazAgd(a.sel); setMenuCo(null); }} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[12px] text-stone-800 hover:bg-teal-50">
+              <button key={`a${i}`} data-mz="agd" onClick={() => otworzAgd(a.sel)} className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[12px] text-stone-800 hover:bg-teal-50">
                 <MakIkona d={MAK_IKONY.agd} size={18} />{a.l}</button>
             ))}
           </div>
