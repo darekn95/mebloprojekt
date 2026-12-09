@@ -230,7 +230,7 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
   await btn('Ustaw wysokość').click();
   u = await uw();
   ok('ściana 2050: G1 z blendą (2178) wyższa niż ściana', /Ściana 1: „G1” \(Ściana A\) sięga 2178 mm z blendą, a ściana ma 2050 mm/.test(u), u);
-  ok('ściana 2050: obniżenie 2100 wyżej niż sufit ściany — błąd, bez zapisu', /Obniżenie sufitu: obniżenie musi być niżej niż sufit ściany/.test(u) && !(await btn('Zapisz plan').isEnabled()), u);
+  ok('ściana 2050: obniżenie 2100 wyżej niż sufit ściany — błąd, bez zapisu', /Ściana 1: obniżenie musi być niżej niż sufit ściany/.test(u) && !(await btn('Zapisz plan').isEnabled()), u);
   // ściana 2500: po zapisie sufit w programie 2500 (ciąg A i górny nad nim); ściana 2 (B bez sufitu) 2400 — B dostaje sufit
   await dlg.getByLabel('Wysokość ściany (mm)', { exact: true }).fill('2500');
   await btn('Ustaw wysokość').click();

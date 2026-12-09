@@ -40,7 +40,7 @@ try {
 
  check('2400 pod bocznym/chodzącym w pas i pod głównym koliduje',coll('Pod pasem za wysoka')&&coll('Na granicy prawa'));
  check('2400 poza pasem oraz 2290 pod pasem nie kolidują',!coll('Poza pasem')&&!coll('Na granicy lewa ale dobra'));
- for(const [i,n] of [[0,4000],[1,1000],[2,0],[3,1000]]){await d.getByRole('button',{name:new RegExp('^Ściana '+(i+1)+' · ')}).click();const cuts=d.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]');check('elewacja ściany '+(i+1),n?await cuts.count()===1&&await cuts.getAttribute('width')===''+n&&await cuts.getAttribute('height')==='300':await cuts.count()===0);}
+ for(const [i,n] of [[0,4000],[1,1000],[2,0],[3,1000]]){await d.getByRole('button',{name:new RegExp('^Ściana '+(i+1)+' · ')}).click();const cuts=d.locator('[data-el="plan-elewacja-obnizenie"] rect');const odl=await cuts.evaluateAll(ns=>ns.map(e=>[Number(e.getAttribute('x')),Number(e.getAttribute('width')),Number(e.getAttribute('height'))]));check('elewacja ściany '+(i+1)+': '+JSON.stringify(odl),odl.reduce((s,[,w])=>s+w,0)===n&&odl.every(([,w,h])=>w>0&&h===300));}
  await btn('Zapisz plan').click();
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.fixtures.length===3);
  const saved=await st();check('zapis 3 stref bez zmiany wspólnego sufitu 2600',saved.rooms[0].plan.fixtures.every(f=>f.z===2300&&f.depth===600)&&saved.runs.every(r=>r.ceiling===2600));
@@ -69,9 +69,9 @@ try {
  check('osobne obniżenie da się edytować bez duplikatu',await soffits.count()===4&&(await warns()).some(t=>t.includes('W części wspólnej obowiązuje niższy sufit: 2250 mm')));
  await pick(1);await btn('Usuń element').click();
  await add(2,450,'left',5000);
- check('pas głęboki na 5000 mm w pokoju 3600 blokuje zapis',!(await btn('Zapisz plan').isEnabled())&&(await warns()).some(t=>t.includes('wychodzi poza obrys pokoju')));
+ check('pas głęboki na 5000 mm w pokoju 3600 zostaje w formularzu z limitem',!(await btn('Zapisz plan').isEnabled())&&(await d.getByRole('alert').allTextContents()).some(t=>t.includes('wychodzi poza obrys pokoju')));
  check('błędny pas nie daje fałszywej kolizji poza strefą',!(await warns()).some(t=>t.includes('Poza pasem')&&t.includes('nie zmieści się')));
- await btn('Usuń element').click();
+ await btn('Porzuć nowy element').click();
  await pick(3);
  await btn('Usuń cały pas').click();
  await btn('▦ Całe pomieszczenie · rzut 2D').click();
@@ -104,6 +104,6 @@ try {
  await l2('Wybrana ściana').selectOption({index:0});
  await b2('Dodaj pas sufitu').click();
  await l2('Głębokość pasa (mm)').fill('1200');await b2('Dodaj pas do planu').click();
- check('wklęsły pokój: krawędź pasa przez wnękę blokuje zapis mimo czterech poprawnych narożników',!(await b2('Zapisz plan').isEnabled())&&(await d2.locator('[aria-live="polite"] p').allInnerTexts()).some(t=>t.includes('wychodzi poza obrys pokoju')));
+ check('wklęsły pokój: krawędź pasa przez wnękę blokuje zapis mimo czterech poprawnych narożników',!(await b2('Zapisz plan').isEnabled())&&(await d2.getByRole('alert').allTextContents()).some(t=>t.includes('wychodzi poza obrys pokoju')));
  check('brak błędów JS',errors.length===0);
 } finally {await b.close()}

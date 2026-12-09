@@ -31111,6 +31111,19 @@ const mpPlanSoffitPoly = (p, walls, wall, f, sign) => {
   const xy=(t,d)=>({x:wall.a.x+ux*t+nx*d,y:wall.a.y+uy*t+ny*d});
   return [xy(a,0),xy(b,0),xy(right,f.depth),xy(left,f.depth)];
 };
+const mpPlanSoffitFits = (p,walls,wall,f,sign,poly=mpPlanSoffitPoly(p,walls,wall,f,sign)) =>
+  poly.length>0&&(!p.closed||mpPlanPolyWObrysie(p,poly));
+// Dla tego samego odcinka obszar rośnie wraz z głębokością. Szukamy pełnych mm,
+// nie zmieniamy podanych wymiarów i nie przycinamy obniżenia bez wiedzy użytkownika.
+const mpPlanSoffitDepthLimit = (p,walls,wall,f,sign) => {
+  let lo=0, hi=Math.min(Math.ceil(f.depth),MP_PLAN_LIMIT);
+  while(lo<hi){
+    const mid=Math.ceil((lo+hi)/2);
+    if(mpPlanSoffitFits(p,walls,wall,{...f,depth:mid},sign))lo=mid;
+    else hi=mid-1;
+  }
+  return lo;
+};
 const mpPlanIssues = (p, runs = []) => {
   const walls = mpPlanWalls(p), errors=[], warnings=[];
   for (let i=0;i<walls.length;i++) {
@@ -31136,17 +31149,19 @@ const mpPlanIssues = (p, runs = []) => {
     }
   }
   const inward=mpPlanArea(p)>=0?1:-1;
-  const soffits=[];
+  const soffits=[], soffitProblems=[];
   for(const [fi,f] of p.fixtures.entries()){
     const wall=walls.find(w=>w.id===f.wallId);if(!wall)continue;
     const label=MP_PLAN_FIX_LABELS[f.kind], poly=f.kind==="soffit"?mpPlanSoffitPoly(p,walls,wall,f,inward):mpPlanPoly(wall,f.at,f.w,f.depth,inward,f.angle);
-    if(f.at+f.w>Math.round(wall.len)||(f.kind==="soffit"?f.z>=wall.h:f.z+f.h>wall.h))errors.push(label+(f.kind==="soffit"?": obniżenie musi być niżej niż sufit ściany i mieścić się na jej długości.":": położenie lub wymiary wykraczają poza ścianę bazową."));
+    if(f.kind!=="soffit"&&(f.at+f.w>Math.round(wall.len)||f.z+f.h>wall.h))errors.push(label+": położenie lub wymiary wykraczają poza ścianę bazową.");
     if(f.kind==="soffit"){
-      if(f.depth<=0||f.z<=0)errors.push(wall.label+": podaj dodatnią wysokość i głębokość obniżenia sufitu.");
-      if(!poly.length||(p.closed&&!mpPlanPolyWObrysie(p,poly))) {
-        errors.push(wall.label+": obniżenie sufitu wychodzi poza obrys pokoju. Zmniejsz głębokość lub długość pasa.");
-        continue;
-      }
+      const msg=f.at+f.w>Math.round(wall.len)||f.z>=wall.h
+        ? wall.label+": obniżenie musi być niżej niż sufit ściany i mieścić się na jej długości."
+        : f.depth<=0||f.z<=0
+          ? wall.label+": podaj dodatnią wysokość i głębokość obniżenia sufitu."
+          : !mpPlanSoffitFits(p,walls,wall,f,inward,poly)
+            ? wall.label+": obniżenie sufitu wychodzi poza obrys pokoju. Zmniejsz głębokość lub długość pasa." : "";
+      if(msg){errors.push(msg);soffitProblems.push({f,msg});continue;}
       for(const q of soffits)if(q.z!==f.z&&mpPlanZachodzi(q.poly,poly,0.01)){
         const labels=[q.label,wall.label].sort().join(" / ");
         warnings.push("Nakładają się obniżenia sufitu ("+labels+", "+Math.min(q.z,f.z)+" i "+Math.max(q.z,f.z)+" mm). W części wspólnej obowiązuje niższy sufit: "+Math.min(q.z,f.z)+" mm.");
@@ -31185,7 +31200,7 @@ const mpPlanIssues = (p, runs = []) => {
     if(!p.closed||invalid)errors.push(base.label+": obrys zmienił położenie pasa sufitu. Edytuj pas i zatwierdź jego wymiary ponownie.");
   }
   if (p.closed && Math.abs(mpPlanArea(p))<1) errors.push("Zamknięty obrys nie ma powierzchni.");
-  return {errors:[...new Set(errors)],warnings:[...new Set(warnings)]};
+  return {errors:[...new Set(errors)],warnings:[...new Set(warnings)],soffitProblems};
 };
 const mpPlanRunList = (project, roomId) => runsInRoom(project,roomId).filter(r=>r.tier!=="gorny").map(r=>{
   const items=runItems(project,r.id);
@@ -31665,9 +31680,9 @@ const mpPlanDopasujCiag = (project, roomId, p, draft, runId) => {
 const MP_PLAN_PRIMARY = "rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-40";
 const MP_PLAN_BUTTON = "rounded border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-stone-50 disabled:opacity-40";
 const MP_PLAN_INPUT = "w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1 tabular-nums";
-function MpPlanPole({ name,value,onChange,min,max,step=1 }) {
+function MpPlanPole({ name,value,onChange,min,max,step=1,inputRef }) {
   return <label className="block text-xs font-medium text-stone-700">{name}
-    <input className={MP_PLAN_INPUT} type="number" step={step} min={min} max={max} value={value}
+    <input ref={inputRef} className={MP_PLAN_INPUT} type="number" step={step} min={min} max={max} value={value}
       onChange={e=>onChange(e.target.value)} />
   </label>;
 }
@@ -31738,8 +31753,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
 
   const [editFixture,setEditFixture]=useState("");
   const [fixtureDirty,setFixtureDirty]=useState(false);
-  const patchFixture=(values)=>{setFixture(old=>({...old,...values}));if(!editFixture)setFixtureDirty(true);};
-  const discardFixture=()=>{setFixture({kind:"partition",from:"left",at:"1500",w:"120",h:String(wall?.h||2600),z:"0",depth:"800",angle:"90",shape:"rect"});setFixtureDirty(false);setMessage("");};
+  const [soffitError,setSoffitError]=useState("");
+  const [focusSoffit,setFocusSoffit]=useState(null);
+  const soffitDepthRef=useRef(null), bandDepthRef=useRef(null);
+  useEffect(()=>{if(focusSoffit)(focusSoffit.band?bandDepthRef:soffitDepthRef).current?.focus();},[focusSoffit]);
+  const patchFixture=(values)=>{setSoffitError("");setFixture(old=>({...old,...values}));if(!editFixture)setFixtureDirty(true);};
+  const discardFixture=()=>{setFixture({kind:"partition",from:"left",at:"1500",w:"120",h:String(wall?.h||2600),z:"0",depth:"800",angle:"90",shape:"rect"});setFixtureDirty(false);setSoffitError("");setMessage("");};
   const [band,setBand]=useState(null);
   const [message,setMessage]=useState("");
   const [opening,setOpening]=useState({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:""});
@@ -31764,7 +31783,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
   const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
-  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
+  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
   const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
     setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),{id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis}]});setMessage("");};
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
@@ -31955,6 +31974,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     }
     setP({...p,openings:[...p.openings.filter(o=>o.id!==d.id),d]});setEditOpening("");setMessage("");
   };
+  const soffitLimitMessage=(depth,max)=>max>0
+    ? "Obniżenie wychodzi poza obrys pokoju: wpisano "+depth+" mm. Maksymalna głębokość dla tego odcinka to "+max+" mm."
+    : "Obniżenie wychodzi poza obrys pokoju. Zmień położenie lub szerokość odcinka.";
   const addFixture=()=>{
     if(!wall || (!editFixture&&p.fixtures.length>=120))return;
     const kind=fixture.kind, round=kind==="vent"&&fixture.shape==="round";
@@ -31964,6 +31986,14 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     // obnizenie: od sufitu sciany w dol do `z` (wysokosc sufitu w tym miejscu)
     const w=mpPlanNum(fixture.w,1,MP_PLAN_LIMIT), h=round?w:soffit?(z===null||z>=wall.h?null:wall.h-z):mpPlanNum(fixture.h,1,MP_PLAN_LIMIT);
     const electr=mpPlanElectric(kind);
+    if(soffit){
+      const size=Math.round(wall.len);
+      const err=gap===null||gap>=size?"Odstęp od krawędzi musi wynosić od 0 do "+(size-1)+" mm."
+        : w===null||gap+w>size?"Szerokość obniżenia musi wynosić od 1 do "+(size-gap)+" mm."
+        : z===null||z>=wall.h?"Wysokość pod obniżeniem musi wynosić od 1 do "+(wall.h-1)+" mm."
+        : depth===null?"Podaj dodatnią głębokość obniżenia.":"";
+      if(err){setMessage("");setSoffitError(err);return;}
+    }
     if(kind==="socket"&&depth===null){setMessage("Podaj całkowite wysunięcie gniazdka od ściany (0 tylko gdy nic nie wystaje).");return;}
     // Dokładność pełnego milimetra. Dla nieparzystego wymiaru oś zaokrąglamy w dół od lewej/dolnej krawędzi.
     const inset=electr?Math.floor(w/2):0;
@@ -31975,9 +32005,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     }
     const f={id:editFixture||mpPlanId(),wallId:wall.id,kind,w,h,at,z:bottom,depth,angle,shape:round?"round":"rect",
       ...(electr?{existing:fixture.existing===true,note:(fixture.note||"").trim().slice(0,120)}:{})};
+    if(soffit&&!mpPlanSoffitFits(p,walls,wall,f,sign)){
+      setMessage("");setSoffitError(soffitLimitMessage(depth,mpPlanSoffitDepthLimit(p,walls,wall,f,sign)));
+      setFocusSoffit({band:false});return;
+    }
+    setSoffitError("");
     setP({...p,fixtures:editFixture?p.fixtures.map(q=>q.id===editFixture?f:q):[...p.fixtures,f]});setEditFixture("");setFixtureDirty(false);setMessage("");
   };
   const editPlanFixture=(f)=>{
+    setSoffitError("");
     if(!f.band){
       const electr=mpPlanElectric(f.kind);
       setFixture({kind:f.kind,from:"left",at:String(mpPlanLewo(wall,sign,f.at,f.w)+(electr?Math.floor(f.w/2):0)),w:String(f.w),h:String(f.h),z:String(f.z+(electr?Math.floor(f.h/2):0)),depth:String(f.depth),angle:String(f.angle),shape:f.shape,existing:f.existing===true,note:f.note||""});
@@ -31997,9 +32033,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const left=sign>0?before:after, right=sign>0?after:before;
     const l=mpPlanNum(band.left,0,Math.round(left.len)), r=mpPlanNum(band.right,0,Math.round(right.len));
     const depth=mpPlanNum(band.depth,1,MP_PLAN_LIMIT), z=mpPlanNum(band.z,1,MP_PLAN_LIMIT);
-    if([l,r,depth,z].some(x=>x===null)||z>=wall.h||(l&&z>=left.h)||(r&&z>=right.h)){
-      setMessage("Nawroty muszą mieścić się na sąsiednich ścianach, a wysokość pasa musi być niższa od ich sufitu.");return;
-    }
+    const maxZ=Math.min(wall.h,l?left.h:wall.h,r?right.h:wall.h)-1;
+    const err=l===null?"Nawrót w lewo musi wynosić od 0 do "+Math.round(left.len)+" mm."
+      : r===null?"Nawrót w prawo musi wynosić od 0 do "+Math.round(right.len)+" mm."
+      : depth===null?"Podaj dodatnią głębokość pasa."
+      : z===null||z>maxZ?"Wysokość pod pasem musi wynosić od 1 do "+maxZ+" mm.":"";
+    if(err){setMessage("");setSoffitError(err);return;}
     const others=p.fixtures.filter(f=>!band.id||f.band!==band.id);
     if(others.length+1+Number(!!l)+Number(!!r)>120){setMessage("Projekt osiągnął limit elementów na planie.");return;}
     const id=band.id||mpPlanId(), old=p.fixtures.filter(f=>f.band===id);
@@ -32007,7 +32046,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const parts=[make(wall,"main",Math.round(wall.len),0)];
     if(l)parts.push(make(left,"left",l,sign>0?Math.round(left.len)-l:0));
     if(r)parts.push(make(right,"right",r,sign>0?0:Math.round(right.len)-r));
-    setP({...p,fixtures:[...others,...parts]});setBand(null);setMessage("");
+    const outside=parts.filter(f=>!mpPlanSoffitFits(p,walls,walls.find(w=>w.id===f.wallId),f,sign));
+    if(outside.length){
+      const max=Math.min(...outside.map(f=>mpPlanSoffitDepthLimit(p,walls,walls.find(w=>w.id===f.wallId),f,sign)));
+      setMessage("");setSoffitError(soffitLimitMessage(depth,max));setFocusSoffit({band:true});return;
+    }
+    setSoffitError("");setP({...p,fixtures:[...others,...parts]});setBand(null);setMessage("");
   };
   const addMount=(naroznik=null)=>{
     const r=runs.find(q=>q.id===pickedRun), v=naroznik?0:at.trim()===""?null:mpPlanNum(at,0,MP_PLAN_LIMIT);
@@ -32338,7 +32382,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               {o.od}–{o.doX} mm: {o.h} mm{o.depth!==null?" wysokości przy ścianie (w głąb na "+o.depth+" mm)":" wysokości bazowej"}
             </li>)}</ul>
             <button type="button" className={MP_PLAN_BUTTON+" mt-1"} disabled={!!(band||editFixture||fixtureDirty)}
-              onClick={()=>{setFixture(old=>({...old,kind:"soffit",from:"left",at:"0",w:"",depth:"",z:"",angle:"90",shape:"rect"}));setFixtureDirty(true);setMessage("");}}>
+              onClick={()=>{setFixture(old=>({...old,kind:"soffit",from:"left",at:"0",w:"",depth:"",z:"",angle:"90",shape:"rect"}));setFixtureDirty(true);setSoffitError("");setMessage("");}}>
               Dodaj odcinek obniżonego sufitu
             </button>
           </div>
@@ -32381,17 +32425,18 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               <div data-el="plan-pas-sufitu">
                 <p className="text-sm">Ściana główna: <strong>{wall.label}</strong>. Wpisz 0, jeśli pas nie ma nawrotu z danej strony.</p>
                 <div className="grid grid-cols-2 gap-2">
-                  <MpPlanPole name="Nawrót w lewo (mm)" value={band.left} onChange={left=>setBand({...band,left})}/>
-                  <MpPlanPole name="Nawrót w prawo (mm)" value={band.right} onChange={right=>setBand({...band,right})}/>
-                  <MpPlanPole name="Głębokość pasa (mm)" value={band.depth} onChange={depth=>setBand({...band,depth})}/>
-                  <MpPlanPole name="Wysokość pod pasem (mm od podłogi)" value={band.z} onChange={z=>setBand({...band,z})}/>
+                  <MpPlanPole name="Nawrót w lewo (mm)" value={band.left} onChange={left=>{setSoffitError("");setBand({...band,left});}}/>
+                  <MpPlanPole name="Nawrót w prawo (mm)" value={band.right} onChange={right=>{setSoffitError("");setBand({...band,right});}}/>
+                  <MpPlanPole name="Głębokość pasa (mm)" value={band.depth} inputRef={bandDepthRef} onChange={depth=>{setSoffitError("");setBand({...band,depth});}}/>
+                  <MpPlanPole name="Wysokość pod pasem (mm od podłogi)" value={band.z} onChange={z=>{setSoffitError("");setBand({...band,z});}}/>
                 </div>
+                {soffitError&&<p role="alert" className="text-sm text-red-800">{soffitError}</p>}
                 <button type="button" className={MP_PLAN_BUTTON} onClick={saveBand}>{band.id?"Zaktualizuj pas":"Dodaj pas do planu"}</button>{" "}
-                <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setBand(null)}>Anuluj pas</button>
+                <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setBand(null);setSoffitError("");}}>Anuluj pas</button>
               </div>}
           </div>}
           <label className="text-xs">Rodzaj elementu <select className={MP_PLAN_INPUT} value={fixture.kind} disabled={!!editFixture} onChange={e=>{
-            const kind=e.target.value;setEditFixture("");
+            const kind=e.target.value;setEditFixture("");setSoffitError("");
             const electr=mpPlanElectric(kind);
             setFixture({...fixture,kind,shape:"rect",existing:false,note:"",h:kind==="partition"?String(wall.h):kind==="vent"?"180":electr?"80":"50",w:kind==="partition"?"120":kind==="vent"?"180":kind==="soffit"?"1200":electr?"80":"50",
               depth:kind==="partition"?"800":kind==="socket"?"":kind==="vent"||electr?"0":kind==="soffit"?"600":"50",z:kind==="vent"?"2000":kind==="partition"?"0":kind==="soffit"?String(Math.max(100,wall.h-300)):electr?"":"500"});
@@ -32403,7 +32448,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <MpPlanPole name={fixture.kind==="partition"?"Grubość ścianki (mm)":fixture.kind==="vent"&&fixture.shape==="round"?"Średnica otworu (mm)":fixture.kind==="soffit"?"Szerokość obniżenia (mm)":"Szerokość elementu (mm)"} value={fixture.w} onChange={w=>patchFixture({w})}/>
             {!(fixture.kind==="vent"&&fixture.shape==="round")&&fixture.kind!=="soffit"&&<MpPlanPole name={fixture.kind==="partition"?"Wysokość ścianki (mm)":"Wysokość elementu (mm)"} value={fixture.h} onChange={h=>patchFixture({h})}/>}
             {fixture.kind!=="partition"&&<MpPlanPole name={fixture.kind==="soffit"?"Sufit w tym miejscu — od podłogi (mm)":mpPlanElectric(fixture.kind)?"Oś punktu nad gotową podłogą (mm)":"Element nad podłogą (mm)"} value={fixture.z} onChange={z=>patchFixture({z})}/>}
-            {fixture.kind!=="vent"&&<MpPlanPole name={fixture.kind==="partition"?"Długość ścianki (mm)":fixture.kind==="soffit"?"Obniżenie od ściany w głąb pokoju (mm)":"Wysunięcie ze ściany (mm)"} value={fixture.depth} onChange={depth=>patchFixture({depth})}/>}
+            {fixture.kind!=="vent"&&<MpPlanPole name={fixture.kind==="partition"?"Długość ścianki (mm)":fixture.kind==="soffit"?"Obniżenie od ściany w głąb pokoju (mm)":"Wysunięcie ze ściany (mm)"} value={fixture.depth} inputRef={fixture.kind==="soffit"?soffitDepthRef:undefined} onChange={depth=>patchFixture({depth})}/>}
             {fixture.kind==="partition"&&<MpPlanPole name="Kąt ścianki (°)" value={fixture.angle} onChange={angle=>patchFixture({angle})}/>}
           </div>
           {mpPlanElectric(fixture.kind)&&<div className="mt-1 grid grid-cols-2 gap-2">
@@ -32411,8 +32456,9 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <label className="text-xs">Opis punktu <input className={MP_PLAN_INPUT} value={fixture.note||""} maxLength={120} placeholder="np. zasilanie indukcji" onChange={e=>patchFixture({note:e.target.value})}/></label>
             <p className="col-span-2 text-xs text-stone-600">G = gniazdko, W = wyłącznik, P = puszka. Obrys przerywany oznacza punkt planowany. Użyj wymiarów z pomiaru. Jeśli wtyczka ma pozostać podłączona, wpisz łączne wysunięcie gniazdka z wtyczką.</p>
           </div>}
+          {fixture.kind==="soffit"&&!band&&soffitError&&<p role="alert" className="text-sm text-red-800">{soffitError}</p>}
           <button type="button" className={MP_PLAN_BUTTON+" mt-2"} onClick={addFixture}>{editFixture?(fixture.kind==="soffit"?"Zaktualizuj obniżenie":"Zaktualizuj element"):"Dodaj element"}</button>
-          {editFixture&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setEditFixture("");setMessage("");}}>{fixture.kind==="soffit"?"Anuluj edycję obniżenia":"Anuluj edycję elementu"}</button>}
+          {editFixture&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setEditFixture("");setSoffitError("");setMessage("");}}>{fixture.kind==="soffit"?"Anuluj edycję obniżenia":"Anuluj edycję elementu"}</button>}
           {fixtureDirty&&!editFixture&&<button type="button" className={MP_PLAN_BUTTON} onClick={discardFixture}>Porzuć nowy element</button>}
           <ul className="mt-2 space-y-1 text-xs">{p.fixtures.filter(f=>f.wallId===wall.id).map(f=><li key={f.id}>
             {mpPlanFixName(f)} · {mpPlanElectric(f.kind)?"oś ":""}od lewej {mpPlanLewo(wall,sign,f.at,f.w)+(mpPlanElectric(f.kind)?Math.floor(f.w/2):0)} mm · {mpPlanElectric(f.kind)?(f.z+Math.floor(f.h/2))+" mm nad podłogą · "+(f.existing?"istniejący":"planowany")+" · ":""}{f.kind==="partition"?f.depth+" mm długości":f.kind==="soffit"?"sufit "+f.z+" mm · szer. "+f.w+" mm · "+f.depth+" mm od ściany":(f.shape==="round"?"⌀ "+f.w:f.w+" × "+f.h)+" mm"}
@@ -32453,7 +32499,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     </div>
     <div className="mt-3" aria-live="polite">
       {message&&<p className="text-sm text-red-800" role="alert">{message}</p>}
-      {issues.errors.map(v=><p className="text-sm text-red-800" key={v}>{v}</p>)}
+      {issues.errors.filter(v=>!issues.soffitProblems.some(q=>q.msg===v)).map((v,i)=><p className="text-sm text-red-800" key={i}>{v}</p>)}
+      {issues.soffitProblems.map(({f,msg})=><p className="text-sm text-red-800" key={f.id}>{msg}{" "}
+        {p.closed&&<button type="button" className={MP_PLAN_BUTTON} disabled={!!(band||editOpening||editFixture||fixtureDirty)} onClick={()=>{
+          if(!f.band)pickWall(f.wallId);
+          editPlanFixture(f);setView("wall");setFocusSoffit({band:!!f.band});
+        }}>{f.band?"Popraw pas sufitu":"Popraw obniżenie"}</button>}</p>)}
       {issues.warnings.map(v=>{
         const physical=v.startsWith("Kolizja fizyczna:")||v.startsWith("Kolizja z plecami:");
         const a=akcjeOtw.find(q=>q.tekst===v);
