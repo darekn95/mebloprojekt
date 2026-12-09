@@ -24407,6 +24407,9 @@ const PRINT_CSS = `
 @media screen { .print-only { display: none !important; } }
 @media print {
   .print-hide { display: none !important; }
+  /* Pierwsza strona to raport, nie edytor makiety ani otwarty panel AGD. */
+  [data-mp-app] > :not(.print-only) { display: none !important; }
+  [data-mp-app] { min-height: 0 !important; background: #fff !important; }
   .print-only { display: block !important; }
   @page { size: A4 portrait; margin: 10mm; }
   html, body { background: #fff !important; }
@@ -37115,7 +37118,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-900" data-tryb={makieta ? "makieta" : "techniczny"} data-szkielet={szkielet ? "1" : undefined}>
+    <div className="min-h-screen bg-stone-100 text-stone-900" data-mp-app="" data-tryb={makieta ? "makieta" : "techniczny"} data-szkielet={szkielet ? "1" : undefined}>
       {/* tryb makiety: paski pomieszczen i ciagow z naglowka zastepuja przyciski z lista nad rysunkiem makiety */}
       {makieta && <style>{'[data-tryb="makieta"] header [data-pasek], [data-tryb="makieta"] header [data-tech] { display: none; }'}</style>}
       {/* okna na srodku ekranu (pytania, kreator rogu, tekst projektu) nie wyzsze niz ekran, z wlasnym przewijaniem — na telefonie
