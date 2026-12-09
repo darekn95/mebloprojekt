@@ -219,4 +219,6 @@ Nie robimy rysunku instalacji.
   - kolory szafek z płyty korpusu, na ścianie od przodu — z frontów;
   - blat półprzezroczysty nad szafkami dolnymi, szafki górne nad nim z przerywanym obrysem (legenda).
 
+### Walidacja wymiarów obniżenia
 
+Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
