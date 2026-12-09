@@ -14147,7 +14147,7 @@ function DetaleAgd3D({ f }) {
   const typ = d.typ, g = f.strona;
   const front = g === 0;
   if (!((typ === "plyta" && g === 4) || (typ === "okap" && (front || g === 5))
-    || (front && ["piekarnik", "mikrofala", "ekspres"].includes(typ)))) return null;
+    || (front && ["piekarnik", "mikrofala", "ekspres", "zmywarka"].includes(typ)))) return null;
   const [o, x, y] = g === 5 ? [f.pts[0], f.pts[1], f.pts[3]] : [f.pts[3], f.pts[2], f.pts[0]];
   const mat = `matrix(${(x.X-o.X)/100} ${(x.Y-o.Y)/100} ${(y.X-o.X)/100} ${(y.Y-o.Y)/100} ${o.X} ${o.Y})`;
   return <g transform={mat} pointerEvents="none" aria-hidden="true" data-el={`agd-3d-${typ}`} data-strona={g}>
@@ -14166,7 +14166,18 @@ function DetaleAgd3D({ f }) {
         <path d="M39 92h22" stroke="#94a3b8" strokeWidth="1.4" strokeDasharray="2 2" />
         <circle cx="66" cy="92" r="1" fill="#fb7185" />
       </>;
-    })() : typ === "okap" ? g === 5 ? <>
+    })() : typ === "zmywarka" ? <>
+      {d.pokrywa && <rect x="1" y="1" width="98" height="4" rx="1" fill="#e2e8f0" />}
+      <rect x="3" y="6" width="94" height="15" rx="2" fill="#303844"/>
+      <rect x="68" y="10" width="15" height="5" rx="1" fill="#111827"/>
+      <path d="M71 12.5h7" stroke="#99f6e4" strokeWidth="1.2"/>
+      <circle cx="89" cy="12.5" r="1.7" fill="#cbd5e1"/>
+      <rect x="3" y="21" width="94" height="67" rx="2" fill="#aeb9c4" stroke="#667583" strokeWidth="1"/>
+      <path d="M7 25H76L7 55Z" fill="#e2e8f0" opacity=".22"/>
+      <rect x="30" y="24" width="40" height="6" rx="2" fill="#303844"/>
+      <path d="M33 25.5H67" stroke="#e2e8f0" strokeWidth="1.2"/>
+      <rect x="6" y="90" width="88" height="9" rx="1" fill="#383f48"/>
+    </> : typ === "okap" ? g === 5 ? <>
       <rect x="12" y="10" width="76" height="66" rx="3" fill="#64748b" stroke="#e2e8f0" strokeWidth="2"/>
       <path d="M18 18H82M18 26H82M18 34H82M18 42H82M18 50H82M18 58H82M18 66H82" stroke="#cbd5e1" strokeWidth="2"/>
       <rect x="17" y="85" width="19" height="8" rx="2" fill="#fff3c4"/><rect x="64" y="85" width="19" height="8" rx="2" fill="#fff3c4"/>
@@ -14339,7 +14350,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         box(c.x + b.x0, c.base + b.y0, z.bz0, c.x + b.x1, c.base + b.y1, z.bz1, SPRZET_KOLOR, null, 1, false, 0, "sprzet");
         if (s.stopa) box(c.x + s.stopa.x0, c.base + s.stopa.y0, s.stopa.z0, c.x + s.stopa.x1, c.base + s.stopa.y1, s.stopa.d, SPRZET_KOLOR, null, 1, false, 0, "sprzet-stopa");
         if (s.komin) box(c.x + s.komin.x0, c.base + s.komin.y0, s.komin.z0, c.x + s.komin.x1, c.base + s.komin.y1, s.komin.d, SPRZET_KOLOR, null, 1, false, 0, "komin-okapu");
-        if (s.lodowka) box(c.x + s.x0, c.base + s.y0, z.fz0, c.x + s.x1, c.base + s.y1, z.fz1, SPRZET_KOLOR, null, 1, true, 0, "sprzet-front");
+        if (s.lodowka) box(c.x + s.x0, c.base + s.y0, z.fz0, c.x + s.x1, c.base + s.y1, z.fz1, s.zmywW ? "#aeb9c4" : SPRZET_KOLOR, null, 1, true, 0, "sprzet-front", s.zmywW ? { typ: "zmywarka", pokrywa: s.pokrywa } : undefined);
         else if (s.front) {
           /* front meblowy zmywarki / lodowki podblatowej: po otwarciu klapa w dol / skrzydlo, z uchwytem (2026-11-14) */
           const f = s.front, d = f.ruch || { type: "klapa", klapa: "dol", ...f }, zf = -c.geo.tf;
@@ -14474,16 +14485,16 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         /* front wpuszczany siedzi w swietle korpusu (z od 0 do tf), nakladany przed
            nim — wczesniej zabudowa rysowala kazdy front jak nakladany (2026-10-04) */
         const zf = (d.inset ? 0 : -tf) + (d.cof || 0);
-        if (!open || (d.type === "drawer" && !szuflady)) {
-          box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true);
+        if (!open || (d.type === "drawer" && (!szuflady || angle <= 0))) {
+          box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true, 0, d.type === "drawer" ? "front-szuflady-3d" : undefined);
           if (d.type !== "fix" && d.type !== "blenda") handleBar(d, zf, null);
           return;
         }
         if (d.type === "drawer") {
           // szuflada wyjezdza do przodu, front zostaje rownolegly do korpusu
-          const out = wysuwSzuflady(d);
+          const out = wysuwSzuflady3D(d, angle);
           box(c.x + d.x, c.base + d.y, zf - out, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf - out,
-            col, null, 0.9, true);
+            col, null, 1, true, 0, "front-szuflady-3d");
           handleBar(d, zf - out, null);
           skrzynkaBryly(d, t, zf + tf - out).forEach(([a0, b0, c0, a1, b1, c1, r]) =>
             box(c.x + a0, c.base + b0, c0, c.x + a1, c.base + b1, c1,
@@ -17489,6 +17500,9 @@ const wysuwSzuflady = (d) => {
   return d.dr && d.dr.system === "dxs" ? (DXS.wysuw[nl] ?? nl - 30) : nl;
 };
 
+// 0° zamyka, 90° zachowuje pełny wysuw; wyższy kąt dotyczy tylko drzwi.
+const wysuwSzuflady3D = (d, angle) => Math.max(0, wysuwSzuflady(d)) * Math.min(1, Math.max(0, angle / 90));
+
 const skrzynkaBryly = (d, t, zFront) => {
   const sk = d.dr && d.dr.skrzynka;
   if (!sk) return [];
@@ -18083,9 +18097,9 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
     const z0 = (d.inset ? 0 : -tf) + (d.cof || 0);
     const z1 = z0 + tf;
     if (d.type === "drawer") {
-      const pull = open && szuflady ? wysuwSzuflady(d) : 0;
+      const pull = open && szuflady ? wysuwSzuflady3D(d, angle) : 0;
       fk = "Front szuflady";
-      box(d.x, d.y, z0 - pull, d.x + d.w, d.y + d.h, z1 - pull, ff, null, 1, true);
+      box(d.x, d.y, z0 - pull, d.x + d.w, d.y + d.h, z1 - pull, ff, null, 1, true, "front-szuflady-3d");
       handleBar(d, z0 - pull, null);
       // skrzynka jest w szafce i przy zamknietej — rysunki z gory i z boku ja pokazuja
       skrzynkaBryly(d, t, z1 - pull).forEach(([a0, b0, c0, a1, b1, c1, r]) => {
@@ -18180,10 +18194,10 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat }) {
   const W = geo.W, H = cab.H, cd = geo.carcassDepth, t = geo.t, tf = geo.tf;
   const ff = cab.realColors && cab.frontSameAsBoard !== false ? mat.board.color : mat.front.color;
   const solids = [];
-  const box = (x0, y0, z0, x1, y1, z1, color, alpha, bold, tag = null) => {
+  const box = (x0, y0, z0, x1, y1, z1, color, alpha, bold, tag = null, dekor) => {
     const v = VERTS(x0, y0, z0, x1, y1, z1);
     audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
-    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold });
+    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, tag, dekor });
   };
   if (s.wolne) return null;
   const b = s.bryla, z = sprzetZ(s);
@@ -18201,7 +18215,7 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat }) {
   }
   if (s.lodowka) {
     box(b.x0, b.y0, z.bz0, b.x1, b.y1, z.bz1, SPRZET_KOLOR, 1, false, "sprzet");
-    box(s.x0, s.y0, z.fz0, s.x1, s.y1, z.fz1, SPRZET_KOLOR, 1, true, "sprzet-front");
+    box(s.x0, s.y0, z.fz0, s.x1, s.y1, z.fz1, s.zmywW ? "#aeb9c4" : SPRZET_KOLOR, 1, true, "sprzet-front", s.zmywW ? { typ: "zmywarka", pokrywa: s.pokrywa } : undefined);
     if (s.komin) box(s.komin.x0, s.komin.y0, s.komin.z0, s.komin.x1, s.komin.y1, s.komin.d, SPRZET_KOLOR, 1, false, "komin-okapu");
   } else {
     box(b.x0, b.y0, b.z0, b.x1, b.y1, b.z0 + b.d, SPRZET_KOLOR, 1, false, "sprzet");
