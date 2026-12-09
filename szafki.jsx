@@ -2904,6 +2904,14 @@ const gornyZaSlupkami = (project, dolny, mount) => {
    "plaska" | "szeroka", top: null | "of" | "self" } */
 const KREATOR_DOMYSLNY = { at: "end", owner: "self", szafka: "slepa", W: 1000, arm: CORNER_L_ARM,
   wstawka: "plaska", top: null };
+// Domyślna konstrukcja nowej szafki, nie migracja ani zmiana istniejącego ciągu.
+const noweDnoDolnejKuchennej = (cab, run, tplId = null) => {
+  const j = cab.joints || {};
+  if (!run || run.tier === "gorny" || (run.zabudowa && run.zabudowa !== "kuchnia")
+      || cab.sprzetCiagu || naPodlodzeCiagu(cab) || cab.slupek || cab.H > 1500
+      || tplId === "wiszaca" || tplId === "naroznikLgorny" || j.botL === "none" || j.botR === "none") return cab;
+  return { ...cab, bottomMode: "outside", joints: { ...j, botL: "over", botR: "over" } };
+};
 const utworzCiagZRogiem = (p, o) => {
   const runs = p.runs || [];
   const rodzic = runs.find((r) => r.id === o.of);
@@ -2950,6 +2958,7 @@ const utworzCiagZRogiem = (p, o) => {
     if (wzor.plinth) cab.plinth = { ...wzor.plinth };
     cab.legs = { ...(cab.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: true };
     cab.hangerMode = cel.hangerMode || "listwa";
+    cab = noweDnoDolnejKuchennej(cab, cel);
     if (cel.worktop) Object.assign(cab, bezWienca(cab, defaultMaterials.front.thickness));
     const nums = items.map((it) => { const m = /^Szafka (\d+)$/.exec((it.cab.name || "").trim()); return m ? Number(m[1]) : 0; });
     cab.name = `Szafka ${Math.max(0, ...nums) + 1}`;
@@ -28703,7 +28712,7 @@ const projektStartowy = (rodzaj, o = {}) => {
   let cab = makeFromTemplate(w.tpl); if (w.mod) w.mod(cab, systemKontekstu(p, 0));
   const mat = defaultMaterials;
   if (rodzaj === "szafa" && wallW) cab.W = wallW;
-  if (rodzaj === "kuchnia") cab = { ...cab, ...bezWienca(cab, mat.front.thickness), legs: { ...(cab.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: true } };
+  if (rodzaj === "kuchnia") cab = { ...noweDnoDolnejKuchennej(cab, run), ...bezWienca(cab, mat.front.thickness), legs: { ...(cab.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: true } };
   cab = { ...cab, name: w.szafka || "Szafka 1", hangerMode: run.hangerMode || "listwa" };
   try { wzorBezUwag(cab, mat); } catch (e) { /* zostaje jak ze wzoru */ }   // jak wzor z palety: polki poza zawiasami
   return { ...p, runs: [run], items: [{ cab, mat, runId: run.id, roomId: ROOM_FIRST.id, offset: 0 }], active: 0 };
@@ -32525,6 +32534,7 @@ export default function App() {
       // szafa do zabudowy (wzor `bezNozek`): boki do podlogi, cokol miedzy nimi — bez nozek
       ...(stoi && !opcje.bezNozek && !(spC && (spC.typ === "lodowka" || spC.typ === "zmywarkaW")) ? { legs: { ...(base.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: true } } : {}) },
       mat: matNowej, runId, roomId };
+    fresh.cab = noweDnoDolnejKuchennej(fresh.cab, run, tplId);
     if(!run&&opcje.planWolna?.roomId===roomId){
       const room=roomsOf(p).find(r=>r.id===roomId), plan=room?.plan;
       if(plan?.closed&&mpPlanWalls(plan).some(w=>w.id===opcje.planWolna.wallId))fresh.planWolna=opcje.planWolna;
@@ -32600,7 +32610,7 @@ export default function App() {
       /* Ciag powstaje dopiero teraz, wiec szafka nie przeszla przez zwykla
          sciezke „nowa szafka w ciagu" — blat trzeba jej uwzglednic tutaj,
          inaczej narożnik jako jedyny zostawalby z wiencem. */
-      const wRogu = { ...items[at].cab, hangerMode: pierwszy.hangerMode || "listwa",
+      const wRogu = { ...noweDnoDolnejKuchennej(items[at].cab, pierwszy, tplId), hangerMode: pierwszy.hangerMode || "listwa",
         legs: { ...(base.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: true } };
       items[at] = { ...items[at], runId: bazowy,
         cab: pierwszy.worktop
