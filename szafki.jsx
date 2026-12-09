@@ -12353,6 +12353,38 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
     const n = L.info.get(g.run.id);
     return armsIn(full, n, rysowane).filter((a) => a.dostawione).map((a) => n.ex + a.u0 + a.len);
   });
+  // Pozycja lokalnej obniżki we współrzędnych pasa elewacji: rzeczywisty początek
+  // mebli w Planie może wypaść poza początkiem pasa (róg albo od prawej).
+  // Nie używamy nazwy ściany ani numeru pasa jako identyfikatora Planu.
+  const sufityPlanu = new Map(), ukladySufitow = new Map();
+  if (!rear) L.walls.forEach((pas) => {
+    const naPasie = groups.filter(g => L.info.get(g.run.id).wall === pas.wall);
+    for (const g of naPasie) {
+      const roomId = roomOfRun(project, g.run);
+      if (!ukladySufitow.has(roomId)) {
+        const p = roomsOf(project).find(r => r.id === roomId)?.plan;
+        ukladySufitow.set(roomId, p?.closed && p.mounts?.length && p.fixtures?.some(f=>f.kind==="soffit")
+          ? {p, uk:mpPlanUklad(project, roomId, p), walls:mpPlanWalls(p), sign:mpPlanStrona(p)} : null);
+      }
+      const a = ukladySufitow.get(roomId);
+      if (!a) continue;
+      const ciag = a.uk.ciagi.find(c => c.id === g.run.id);
+      const wall = ciag?.wallId && a.walls.find(w => w.id === ciag.wallId);
+      if (!wall) continue;
+      const odcinki = mpPlanRzutSufitu(a.p, wall, a.sign);
+      if (!odcinki.length) continue;
+      const wPlan = mpPlanNaOs(mpPlanOs(wall, a.sign), ciag.poczatek).t;
+      const n = L.info.get(g.run.id);
+      const left = n.ex + n.lead - wPlan;
+      // Jeden ciąg: pokaż całą ścianę. Rozwinięcie wielu ścian: nie wchodź
+      // obniżką do następnego pasa; współrzędna względem mebli się nie zmienia.
+      const min = Math.max(left, L.walls.length === 1 ? -Infinity : pas.ex);
+      const max = Math.min(left + wall.len, L.walls.length === 1 ? Infinity : pas.ex + pas.len);
+      if (max <= min) continue;
+      sufityPlanu.set(pas.wall, {wall, left, min, max, odcinki});
+      break;
+    }
+  });
   const total0 = Math.max(L.elevTotal, ...dostawione);
   /* Makieta: jedna sciana — rysunek do konca sciany (`run.wallW`), wolne miejsce przerywane z napisem „wolne N” */
   /* wysokosc tla sciany: podana (wysokosc pomieszczenia) albo "auto" — 300 mm nad najwyzsza szafka (uzytkownik 2026-11-11:
@@ -12360,9 +12392,10 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
   const szczytSzafek = Math.max(0, ...groups.flatMap((g) => g.cabs.map((c) => c.base + c.cab.H)));
   const scianaMm = sciana === "auto" ? szczytSzafek + 300 : sciana;
   const scianaDo = scianaMm > 0 && L.walls.length === 1 ? Math.max(0, ...groups.map((g) => runWallW(project, g.run) || 0)) : 0;
-  const total = Math.max(total0, scianaDo);
+  const total = Math.max(total0, scianaDo, ...[...sufityPlanu.values()].map(s => s.max));
+  const lewyKadr = Math.min(0, ...[...sufityPlanu.values()].map(s => s.min));
   // makieta (uzytkownik 2026-11-09: „jak w artefakcie makieta”): sciana do `sciana` mm nad podloga, tlo sciany
-  const top = Math.max(scianaMm || 0, szczytSzafek);
+  const top = Math.max(scianaMm || 0, szczytSzafek, ...[...sufityPlanu.values()].map(s => s.wall.h));
   const fy = (v) => top - v;
   // patrzac od tylu widzimy ciag w lustrzanym odbiciu
   const mx = (x, w) => (rear ? total - x - w : x);
@@ -12377,9 +12410,9 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
   const padT = showDims ? (anyGap ? 210 : 130) + (L.corners ? 44 : 0) : nakladka ? 80 : 40;
   // kazdy ciag dokłada wlasny wiersz szerokosci, a pod nimi idzie jeszcze suma
   const padB = showDims ? 150 + groups.length * 74 : 40;
-  const vb = [-padL, -padT, total + padL + padR, top + padT + padB].join(" ");
+  const vb = [lewyKadr - padL, -padT, total - lewyKadr + padL + padR, top + padT + padB].join(" ");
   // makieta (uzytkownik 2026-11-09): stala skala zamiast „na szerokosc okna” — rysunek wyzszy, okno przewija sie w bok
-  const rozmiar = skala ? { width: Math.round((total + padL + padR) * skala), height: Math.round((top + padT + padB) * skala), maxWidth: "none" } : null;
+  const rozmiar = skala ? { width: Math.round((total - lewyKadr + padL + padR) * skala), height: Math.round((top + padT + padB) * skala), maxWidth: "none" } : null;
 
   /* Linie frontow ciagniete przez cala szerokosc — front, ktory wypada inaczej
      niz sasiedzi, zostaje przeciety w poprzek i widac to od razu. */
@@ -12394,7 +12427,7 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
       {/* jeden zestaw wzorow slojow na cala elewacje — id wzoru bierze sie
           z koloru, wiec powtarzanie ich przy kazdej szafce dalo by duplikaty */}
       <GrainDefsProjektu project={project} />
-      {scianaMm > 0 && <rect data-el="tlo-sciany" x={0} y={fy(top)} width={total} height={top} fill="#ece7e1" opacity="0.55" pointerEvents="none" />}
+      {scianaMm > 0 && <rect data-el="tlo-sciany" x={lewyKadr} y={fy(top)} width={total - lewyKadr} height={top} fill="#ece7e1" opacity="0.55" pointerEvents="none" />}
       {scianaDo > total0 + 1 && (
         <g data-el="wolna-sciana" pointerEvents="none">
           <rect x={mx(total0, scianaDo - total0)} y={fy(top)} width={scianaDo - total0} height={top} fill="none" stroke="#a8a29e" strokeWidth="3" strokeDasharray="18 12" />
@@ -12403,12 +12436,38 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
         </g>
       )}
       <PrzejscieDefs />
-      <line x1={-20} y1={fy(0)} x2={total + 20} y2={fy(0)} stroke={LINE} strokeWidth="2" />
-      {scianaMm>0&&L.walls.map(w=>{
-        const h=Math.max(0,...groups.filter(g=>L.info.get(g.run.id).wall===w.wall).map(g=>sufitSciany(project,g.run)||0));
-        if(!h)return null; // tryb auto określa kadr, a nie rzeczywistą wysokość sufitu
-        const d=L.walls.length===1?total:w.len,x=mx(w.ex,d);
-        return <KreskaSufitu key={w.wall} x1={x} x2={x+d} y={fy(h)} h={h} etykieta={!L.corners}/>;
+      <line x1={lewyKadr - 20} y1={fy(0)} x2={total + 20} y2={fy(0)} stroke={LINE} strokeWidth="2" />
+      {L.walls.map(w => {
+        const s = sufityPlanu.get(w.wall);
+        if (!s) {
+          if (!(scianaMm > 0)) return null;
+          const h = Math.max(0, ...groups.filter(g => L.info.get(g.run.id).wall === w.wall).map(g => sufitSciany(project, g.run) || 0));
+          if (!h) return null; // tryb auto określa kadr, a nie rzeczywistą wysokość sufitu
+          const d = L.walls.length === 1 ? total : w.len, x = mx(w.ex, d);
+          return <KreskaSufitu key={w.wall} x1={x} x2={x+d} y={fy(h)} h={h} etykieta={!L.corners}/>;
+        }
+        const {wall, left, min, max} = s;
+        const odcinki = s.odcinki.map(o => ({...o, x0:Math.max(min, left + o.od), x1:Math.min(max, left + o.doX)}))
+          .filter(o => o.x1 > o.x0 && o.h < wall.h);
+        const naScianie = odcinki.filter(o => o.touch);
+        const granice = [...new Set([min, max, ...naScianie.flatMap(o => [o.x0, o.x1])])].sort((a,b) => a-b);
+        const profil = [];
+        granice.slice(1).forEach((x1, i) => {
+          const x0 = granice[i], h = Math.min(wall.h, ...naScianie.filter(o => o.x0 < x1 && o.x1 > x0).map(o => o.h));
+          const ostatni = profil.at(-1);
+          if (ostatni?.h === h) ostatni.x1 = x1;
+          else profil.push({x0, x1, h});
+        });
+        return <g key={w.wall} data-el="rysunek-profil-sufitu" data-plan-sciana={wall.id} pointerEvents="none">
+          {profil.map(({x0,x1,h}, i) => <g key={i} data-el={h < wall.h ? "rysunek-sufit-obnizenie" : "rysunek-sufit-baza"} data-wysokosc={h}>
+            <KreskaSufitu x1={x0} x2={x1} y={fy(h)} h={h} etykieta={!L.corners}/>
+            {i>0&&<line x1={x0} x2={x0} y1={fy(profil[i-1].h)} y2={fy(h)} stroke="#475569" strokeWidth="7" />}
+          </g>)}
+          {odcinki.filter(o => !o.touch).map(({x0,x1,h},i) => <g key={"p"+i} data-el="rysunek-sufit-obnizenie-w-glebi" data-wysokosc={h}>
+            <title>{`Obniżenie w głębi: ${h} mm nad podłogą`}</title>
+            <line x1={x0} x2={x1} y1={fy(h)} y2={fy(h)} stroke="#475569" strokeWidth="5" strokeDasharray="22 13" />
+          </g>)}
+        </g>;
       })}
 
       {groups.map((g, gi) => {
@@ -30742,16 +30801,50 @@ const mpPlanLancuchyWymiarow = (project,roomId,wymiary) => {
   for(const r of sciany.values())if(!zuzyte.has(r.id))grupy.push([r]);
   return grupy;
 };
+// Rzut sufitu na lico wybranej ściany. Pas przypisany do sąsiedniej ściany
+// może dojść do narożnika i obniżyć tylko fragment widoczny na tej elewacji.
+const mpPlanRzutSufitu = (p, wall, sign) => {
+  if(!wall?.len)return [];
+  const walls=mpPlanWalls(p), os=mpPlanOs(wall,sign), end=Math.round(wall.len), tol=.51;
+  const wynik=[];
+  for(const f of p.fixtures){
+    if(f.kind!=="soffit"||f.z<=0||f.z>=wall.h||f.depth<=0)continue;
+    const source=walls.find(w=>w.id===f.wallId);
+    if(!source||f.at<0||f.at+f.w>Math.round(source.len)||f.z>=source.h)continue;
+    const poly=mpPlanSoffitPoly(p,walls,source,f,sign);
+    if(!poly.length||(p.closed&&!mpPlanPolyWObrysie(p,poly)))continue;
+    if(f.wallId===wall.id){
+      const od=mpPlanLewo(wall,sign,f.at,f.w);
+      wynik.push({od,doX:od+f.w,h:f.z,depth:f.depth,touch:true});
+      continue;
+    }
+    const punkty=poly.map(q=>mpPlanNaOs(os,q)), styki=[];
+    punkty.forEach((q,i)=>{
+      const r=punkty[(i+1)%punkty.length];
+      if(Math.abs(q.v)<=tol)styki.push(q.t);
+      if(q.v*r.v<0&&Math.abs(q.v-r.v)>tol)styki.push(q.t+(r.t-q.t)*q.v/(q.v-r.v));
+    });
+    if(styki.length<2)continue;
+    const a=Math.max(0,Math.round(Math.min(...styki))), b=Math.min(end,Math.round(Math.max(...styki)));
+    if(b<=a)continue; // sam punkt styku w narożniku nie tworzy odcinka
+    const od=a; // mpPlanOs mierzy już od lewej krawędzi.
+    const depth=Math.round(Math.max(...punkty.map(q=>q.v)));
+    if(depth>0)wynik.push({od,doX:od+b-a,h:f.z,depth,touch:true});
+  }
+  return wynik;
+};
 const mpPlanOdcinkiSufitu = (p, wall, sign) => {
-  const end=Math.round(wall.len), strefy=p.fixtures.filter(f=>f.wallId===wall.id&&f.kind==="soffit"
-    && f.z>0&&f.z<wall.h&&f.depth>0&&f.at>=0&&f.at+f.w<=end)
-    .map(f=>({...f,x:mpPlanLewo(wall,sign,f.at,f.w)}));
-  const granice=[...new Set([0,end,...strefy.flatMap(f=>[f.x,f.x+f.w])])].sort((a,b)=>a-b);
-  return granice.slice(0,-1).map((od,i)=>{
-    const doX=granice[i+1], strefyTu=strefy.filter(f=>f.x<doX&&od<f.x+f.w)
-      .sort((a,b)=>a.z-b.z||b.depth-a.depth);
-    return {od,doX,h:strefyTu[0]?.z??wall.h,depth:strefyTu[0]?.depth??null};
+  const end=Math.round(wall.len), strefy=mpPlanRzutSufitu(p,wall,sign);
+  const granice=[...new Set([0,end,...strefy.flatMap(f=>[f.od,f.doX])])].sort((a,b)=>a-b);
+  const wyn=[];
+  granice.slice(0,-1).forEach((od,i)=>{
+    const doX=granice[i+1], strefyTu=strefy.filter(f=>f.od<doX&&od<f.doX)
+      .sort((a,b)=>a.h-b.h||b.depth-a.depth);
+    const w={od,doX,h:strefyTu[0]?.h??wall.h,depth:strefyTu[0]?.depth??null}, prev=wyn.at(-1);
+    if(prev&&prev.h===w.h&&prev.depth===w.depth)prev.doX=doX;
+    else wyn.push(w);
   });
+  return wyn;
 };
 const mpPlanSufitZProgramu = (project, roomId, p, pominiete = new Set()) => {
   const uk = mpPlanUklad(project, roomId, p), wys = new Map();
@@ -31432,9 +31525,6 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja">
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
           <rect x="0" y="0" width={wall.len} height={wall.h} fill="#e2e8f0" stroke="#334155" strokeWidth="18"/>
-          {[...new Set(brylyScianyX(wall).map(b=>sufitSciany(project,b.run)).filter(v=>v!=null&&v!==wall.h))].map(v=><g key={"suf"+v} data-el="plan-elewacja-sufit-programu">
-            <line x1="0" x2={wall.len} y1={wall.h-v} y2={wall.h-v} stroke="#b45309" strokeWidth="10" strokeDasharray="60 40"/>
-            <text x={wall.len-20} y={wall.h-v-25} textAnchor="end" fontSize="70" fill="#b45309">{"sufit w programie "+v+" mm"}</text></g>)}
           {p.openings.filter(o=>o.wallId===wall.id).map(o=><g key={o.id} data-el="plan-elewacja-otwor">
             <rect x={mpPlanLewo(wall,sign,o.at,o.w)} y={wall.h-o.z-o.h} width={o.w} height={o.h} fill={o.kind==="okno"?"#bae6fd":"white"} stroke="#0369a1" strokeWidth="13"/>
             <text x={mpPlanLewo(wall,sign,o.at,o.w)+o.w/2} y={wall.h-o.z-o.h/2} textAnchor="middle" fontSize="95">{o.w+" × "+o.h}</text>
@@ -31448,18 +31538,21 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
-          {p.fixtures.filter(f=>f.wallId===wall.id).map(f=><g key={f.id} data-el="plan-elewacja-element">
+          {p.fixtures.filter(f=>f.wallId===wall.id&&f.kind!=="soffit").map(f=><g key={f.id} data-el="plan-elewacja-element">
             <title>{mpPlanFixName(f)+" · "+(mpPlanElectric(f.kind)?"oś "+(f.z+Math.floor(f.h/2)):f.z)+" mm nad podłogą"}</title>
             {f.shape==="round" ? <circle cx={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} cy={wall.h-f.z-f.h/2} r={f.w/2} fill="#6366f1" stroke="#3730a3" strokeWidth="10"/>:
-              f.kind==="soffit" ? <rect x={mpPlanLewo(wall,sign,f.at,f.w)} y={0} width={f.w} height={Math.max(0,wall.h-f.z)} fill="#d6d3d1" fillOpacity=".8" stroke="#57534e" strokeWidth="10" strokeDasharray="40 25"/> :
               <rect x={mpPlanLewo(wall,sign,f.at,f.w)} y={wall.h-f.z-f.h} width={f.w} height={f.h} fill={f.kind==="partition"?"#78716c":f.kind==="water"?"#0284c7":"#fbbf24"} stroke="#44403c" strokeWidth="12"/>}
             {mpPlanElectric(f.kind)&&<g data-el="plan-elewacja-elektryka" transform={`translate(${mpPlanLewo(wall,sign,f.at,f.w)+Math.floor(f.w/2)} ${wall.h-f.z-Math.floor(f.h/2)})`}>
               <circle r="35" fill="#f3e8ff" stroke="#6b21a8" strokeWidth="8" strokeDasharray={f.existing?undefined:"14 8"}/>
               <text y="17" textAnchor="middle" fontSize="48" fill="#581c87">{MP_PLAN_ELECTRIC[f.kind]}</text>
             </g>}
-            {f.kind==="soffit"&&f.w>=400&&<text x={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} y={Math.max(0,wall.h-f.z)/2+30} textAnchor="middle" fontSize="70">{"sufit "+f.z}</text>}
           </g>)}
-          {mpPlanOdcinkiSufitu(p,wall,sign).map((o,i,odcinki)=><g key={o.od}>
+          {mpPlanOdcinkiSufitu(p,wall,sign).map((o,i,odcinki)=><g key={o.od} data-el="plan-elewacja-odcinek-sufitu" data-od={o.od} data-do={o.doX} data-wysokosc={o.h}>
+            {o.h<wall.h&&<g data-el="plan-elewacja-obnizenie">
+              <title>{o.od+"–"+o.doX+" mm od lewej · sufit "+o.h+" mm · zasięg przy ścianie do "+o.depth+" mm"}</title>
+              <rect x={o.od} y={0} width={o.doX-o.od} height={wall.h-o.h} fill="#f3da9f" fillOpacity=".65"/>
+              {o.doX-o.od>=400&&wall.h-o.h>=90&&<text x={(o.od+o.doX)/2} y={(wall.h-o.h)/2+20} textAnchor="middle" fill="#78350f" fontSize={Math.min(70,(o.doX-o.od)/7)}>{"sufit "+o.h}</text>}
+            </g>}
             {i>0&&odcinki[i-1].h!==o.h&&<line x1={o.od} x2={o.od} y1={wall.h-odcinki[i-1].h} y2={wall.h-o.h} stroke="#475569" strokeWidth="7"/>}
             <KreskaSufitu x1={o.od} x2={o.doX} y={wall.h-o.h} h={o.h} etykieta={false}/>
           </g>)}
@@ -31644,7 +31737,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             }}>Ustaw wysokość</button></div>
           {(()=>{const przy=uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id);
             return przy.length>0&&<p className="mt-1 text-xs text-stone-600" data-el="plan-sufit-programu">
-              {"Wysokość ściany to sufit w programie (ciąg "+przy.map(c=>"„"+c.nazwa+"”").join(", ")+") — zmiana tutaj zmieni go w programie po zapisaniu planu."}</p>;})()}
+              {"Wysokość ściany to sufit w programie (ciąg "+przy.map(c=>"„"+c.nazwa+"”").join(", ")+") — zmiana tutaj zmieni go w programie po zapisaniu planu."}
+              {(()=>{const rozne=[...new Set(przy.map(c=>sufitSciany(project,c.run)).filter(h=>h!=null&&h!==wall.h))];
+                return rozne.length>0&&<strong data-el="plan-sufit-roznica">{" Wysokość wpisana w ciągu: "+rozne.join(", ")+" mm. To nie jest obniżenie sufitu."}</strong>;})()}
+            </p>;})()}
           <div className="my-2 rounded border border-stone-200 p-2" data-el="plan-profil-sufitu">
             <h4 className="text-sm font-semibold">Wysokość sufitu wzdłuż ściany</h4>
             <p className="text-xs">Wysokość bazowa: {wall.h} mm. Odcinki liczone od lewej; obniżenie działa tylko na podaną głębokość.</p>
