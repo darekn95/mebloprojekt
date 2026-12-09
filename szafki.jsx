@@ -12391,6 +12391,38 @@ function KreskaSufitu({ x1,x2,y,h,etykieta=true }) {
     {etykieta&&d>=1000&&<text x={x2-15} y={y-42} textAnchor="end" fill="#334155" fontSize="55">{`sufit ${h} mm`}</text>}
   </g>;
 }
+/* Detal wolnostojącego ekspresu mieści się w jego rzeczywistym obrysie.
+   Bez przechwytywania kliknięć: wybór i przeciąganie pozostają na obrysie AGD. */
+function EkspresNaBlacieRysunek({ x, y, w, h, gora = false }) {
+  return (
+    <svg x={x} y={y} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"
+      pointerEvents="none" aria-hidden="true" data-el={gora ? "ekspres-z-gory" : "ekspres-z-przodu"}>
+      {gora ? <>
+        <rect x="14" y="8" width="72" height="58" rx="8" fill="#52525b" stroke="#a8a29e" strokeWidth="1.5" />
+        <path d="M22 30H78M22 36H66M22 42H55" fill="none" stroke="#d6d3d1" strokeWidth="2" strokeLinecap="round" />
+        <rect x="17" y="65" width="66" height="9" rx="3" fill="#27272a" stroke="#a8a29e" />
+        <path d="M28 69.5H33M43 69.5H57M67 69.5H72" stroke="#f5f5f4" strokeWidth="2" strokeLinecap="round" />
+        <rect data-el="ekspres-tacka" x="14" y="77" width="72" height="17" rx="4" fill="#d6d3d1" stroke="#1c1917" strokeWidth="1.5" />
+        <path d="M23 82H77M23 86H77M23 90H77" fill="none" stroke="#52525b" strokeWidth="1.3" strokeLinecap="round" />
+      </> : <>
+        <rect x="11" y="9" width="78" height="19" rx="4" fill="#27272a" stroke="#a8a29e" strokeWidth="1.3" />
+        <rect x="34" y="14" width="32" height="8" rx="2" fill="#99f6e4" />
+        <circle cx="23" cy="18" r="3" fill="#f5f5f4" /><circle cx="77" cy="18" r="3" fill="#f5f5f4" />
+        <rect x="16" y="34" width="68" height="53" rx="5" fill="#1c1917" stroke="#a8a29e" strokeWidth="1.3" />
+        <path data-el="ekspres-dysze" d="M36 35H64V45H57V51H53V45H47V51H43V45H36Z"
+          fill="#d6d3d1" stroke="#57534e" strokeWidth="1.3" strokeLinejoin="round" />
+        <g data-el="ekspres-filizanka">
+          <path d="M63 64H69C78 64 77 75 66 75H63" fill="none" stroke="#fafaf9" strokeWidth="3" />
+          <path d="M34 61H66L63 76Q62 82 56 82H45Q39 82 37 76Z" fill="#fafaf9" stroke="#a8a29e" strokeWidth="1.3" />
+          <path d="M36 62H64" stroke="#8d7b68" strokeWidth="2" strokeLinecap="round" />
+        </g>
+        <rect data-el="ekspres-tacka" x="10" y="86" width="80" height="8" rx="3" fill="#d6d3d1" stroke="#1c1917" strokeWidth="1.5" />
+        <path d="M17 89H83" stroke="#52525b" strokeWidth="1.3" strokeLinecap="round" />
+      </>}
+    </svg>
+  );
+}
+
 function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, showLabels, activeCab, onPick, zazn, maxH, nakladka, skala, sciana, wymOpcje }) {
   // makieta: ktore wymiary rysowac (lista „Wymiary”); bez listy — wszystkie, jak w trybie technicznym
   const wymK = (k) => !wymOpcje || wymOpcje[k] !== false;
@@ -12601,8 +12633,10 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                 <g key={"nb" + i} data-el="na-blacie" data-typ={q.typ} data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
                   <rect x={mx(ox + q.x0, q.w)} y={fy(wierzch + q.h)} width={q.w} height={q.h} rx="12"
                     fill={SPRZET_KOLOR} fillOpacity="0.75" stroke={INK} strokeWidth="2" />
-                  <text x={mx(ox + q.x0, q.w) + q.w / 2} y={fy(wierzch + q.h / 2) + 8} textAnchor="middle" fontSize="20" fill="#fafaf9"
-                    fontFamily="ui-monospace, monospace">{q.nazwa}</text>
+                  {q.typ === "ekspres" ? <><title>Ekspres do kawy</title>
+                    <EkspresNaBlacieRysunek x={mx(ox + q.x0, q.w)} y={fy(wierzch + q.h)} w={q.w} h={q.h} />
+                  </> : <text x={mx(ox + q.x0, q.w) + q.w / 2} y={fy(wierzch + q.h / 2) + 8} textAnchor="middle" fontSize="20" fill="#fafaf9"
+                    fontFamily="ui-monospace, monospace">{q.nazwa}</text>}
                 </g>
               )),
               /* makieta (jak „Dodaj”): z przodu plyta to cienkie szklo na blacie, zlew — bateria; pod blatem przerywana kaseta
@@ -13483,8 +13517,16 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
         <text x={lead + rt.x0 + (k.u + k.v) / 2} y={yS + rt.depth - 22} textAnchor="middle" fontSize="22" fill={INK} stroke="#fafaf9" strokeWidth="5" paintOrder="stroke"
           fontFamily="ui-monospace, monospace">{kaw.length > 1 ? `blat ${i + 1}: ${fmt(k.len)}` : `blat ${fmt(k.len)}`}</text>
       </g>)}</g>] : []), ...(rt.naBlacie || []).map((q, i) => (
-      <rect key={"nb" + i} data-el="na-blacie" data-idx={q.idx} data-k={q.k} x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10"
+      q.typ === "ekspres" ? (
+        <g key={"nb" + i} data-el="na-blacie" data-typ={q.typ} data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
+          <title>Ekspres do kawy</title>
+          <rect x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10" fill={SPRZET_KOLOR} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
+          <EkspresNaBlacieRysunek x={lead + q.x0} y={yS} w={q.w} h={q.d} gora />
+        </g>
+      ) : (
+        <rect key={"nb" + i} data-el="na-blacie" data-idx={q.idx} data-k={q.k} x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10"
         fill={SPRZET_KOLOR} fillOpacity="0.35" stroke={INK} strokeWidth="2" style={onPick ? { cursor: "pointer" } : undefined} />
+      )
     )), ...(rt.wyciecia || []).map((q, i) => (
       <g key={"wyc" + i} data-el="wyciecie-blatu" data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
         {/* plyta: wyciecie najpierw (pod szklem; widac je przy wylaczonym „AGD”), potem szklo */}
@@ -26820,6 +26862,31 @@ const MAK_AGD = [
 const MAK_LOD_ZAB = { id: "lodowka", nazwa: "Lodówka do zabudowy", rodz: "kol", typ: "lodowka" };
 const MAK_LOD_WOLNA = { id: "lodowka-wolno", nazwa: "Lodówka wolnostojąca", rodz: "wzor", tpl: "lodowka-wolno", gdzie: "dol" };
 const MAK_AGD_ID = Object.fromEntries(MAK_AGD.map((a) => [a.id, a]));
+const MAK_AGD_MONTAZ = {
+  mikrofala: [["blat", "Na blacie", { rodz: "naBlat" }], ["zab", "Do zabudowy", { rodz: "kol", tylkoZab: true }]],
+  ekspres: [["blat", "Na blacie", { rodz: "naBlat" }], ["zab", "Do zabudowy", { rodz: "kol", tylkoZab: true }]],
+  lodowkaM: [["slupek", "Do zabudowy w słupku", MAK_LOD_ZAB],
+    ["szafka", "Podblatowa w szafce", { rodz: "wzor", tpl: "stojaca", gdzie: "dol", szafka: "Lodówka", ciag: true, mod: lodowkaMalaUstaw,
+      po: (c) => { const q = c.levels[0].cols[0].sprzet; q.luzTyl = Math.max(LODOWKA_MALA.luzTyl, Math.round(c.D - 3 - q.lodD)); } }],
+    ["podblat", "Podblatowa w ciągu", { rodz: "wzor", tpl: "lodowka-pod", gdzie: "dol" }],
+    ["wolna", "Wolnostojąca", MAK_LOD_WOLNA],
+    ["rowno", "Na równo z meblami", { ...MAK_LOD_WOLNA, mod: (c) => {
+      c.sprzetCiagu = { ...c.sprzetCiagu, rowno: true };
+      c.W = LODOWKA_ROWNO.luzL + SPRZETY_CIAGU.lodowka.lodW + LODOWKA_ROWNO.luzP;
+    } }]],
+  zmywarka: [["zab", "Do zabudowy", { rodz: "wzor", tpl: "zmywarka", gdzie: "dol" }],
+    ["wolna", "Wolnostojąca", { rodz: "wzor", tpl: "zmywarka-wolno", gdzie: "dol" }]],
+  okap: [["podszafkowy", "Podszafkowy", { rodz: "okap", typOkapu: "podszafkowy" }],
+    ["teleskopowy", "Teleskopowy", { rodz: "okap", typOkapu: "teleskopowy" }],
+    ["wklad", "Wkład do szafki", { rodz: "okap", typOkapu: "wklad" }],
+    ["kominowy", "Kominowy na ścianę (osobna pozycja)", { rodz: "wzor", tpl: "okap-kominowy", gdzie: "gora", ciag: true, bezNozek: true }]],
+};
+const makAgdWybrany = (w) => {
+  const a = w && MAK_AGD_ID[w.id];
+  if (!a) return null;
+  const x = (MAK_AGD_MONTAZ[w.id] || []).find(([v]) => v === w.montaz);
+  return x ? { ...a, ...x[2], nazwa: `${a.nazwa} · ${x[1]}` } : a;
+};
 /* Przenoszenie postawionego sprzetu do innej szafki (makieta „Dodaj”: „postawione przesuwasz, przeciągając po rysunku”,
    tryb „Przesuń” dotknieciem; uzytkownik 2026-11-11): gdzie moze stanac — te szafki dostaja zielona ramke. Sprzet w kolumnie:
    slupek (wlasny poziom), szafka z wolna prosta kolumna (piekarnik — nie w ciagu gornym), mikrofala / ekspres takze na blat
@@ -26838,7 +26905,7 @@ const makCelPrzeniesienia = (project, co, i) => {
   const wys = !!(it.cab.slupek || it.cab.H > 1500);
   if (co.typ === "lodowka") return wys;
   if (wys) return true;
-  if ((co.typ === "mikrofala" || co.typ === "ekspres") && podBlatem) return true;
+  if (!co.tylkoZab && (co.typ === "mikrofala" || co.typ === "ekspres") && podBlatem) return true;
   if (co.typ === "piekarnik" && run && run.tier === "gorny") return false;
   return (it.cab.levels || []).some((lv) => (lv.cols || []).some((k) => makKolumnaProsta(k) && !k.sprzet));
 };
@@ -29440,7 +29507,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       if (!c0 && !zaznM) { setKomunikat("Okap przeciągnij na szafkę górną nad płytą — żadna nie jest zaznaczona."); return; }
       if (it && okapCiagu(it.cab)) { pokazAgd({ i: c.idx, rodz: "ciag" }); return; }
       if (!it || !run || run.tier !== "gorny" || it.cab.sprzetCiagu) { setKomunikat("Okap upuść na szafkę górną nad płytą — kominowy (na ścianie zamiast szafki) wybierzesz w jego karcie."); return; }
-      zmienCel(c.idx, (cab) => { cab.okap = cab.okap || { typ: "teleskopowy", rozm: "60" }; });
+      if (it.cab.okap && a.typOkapu && it.cab.okap.typ !== a.typOkapu) {
+        setKomunikat("Ta szafka ma już okap. Typ możesz zmienić w karcie bieżącego okapu, bez dodawania drugiego.");
+        return;
+      }
+      zmienCel(c.idx, (cab) => { cab.okap = cab.okap || { typ: a.typOkapu || "teleskopowy", rozm: "60" }; });
       pokazAgd({ i: c.idx, rodz: "okap" });
       return;
     }
@@ -29530,7 +29601,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       const k = kolumnaW(cab.levels, li, j); if (!k) return;
       k.kind = "doors"; POLA_KLAPY.forEach((pole) => delete k[pole]); k.sprzet = a.dane ? { ...a.dane } : { typ: a.typ };
     });
-    return { i: c.idx, rodz: "kol", li, j };
+    const sel = { i: c.idx, rodz: "kol", li, j };
+    if (zmienCel === zmien) pokazAgd(sel);
+    return sel;
   };
   /* sprzet z kolumny do innej szafki: wychodzi ze starej (`makWyjmijSprzet`), staje w nowej jak z kafelka (`wstawAgd`) — z tymi
      samymi ustawieniami (wymiar, otwieranie, fronty lodowki); mikrofala / ekspres nad szafka pod blatem — na blat */
@@ -29602,6 +29675,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const nazwa = it.cab.name || "szafka";
     if (wlecze.current.el === "mak-agd") {
       const a = MAK_AGD_ID[wlecze.current.id];
+      if (a && MAK_AGD_MONTAZ[a.id]) return `przy „${nazwa}” — wybierzesz sposób montażu`;
       if (a && (a.rodz === "blat" || a.rodz === "naBlat")) return `na blat nad „${nazwa}”`;
       if (a && a.rodz === "kol") return `do „${nazwa}”${cel.li != null && ((it.cab.levels || []).length > 1 || (it.cab.levels[cel.li].cols || []).length > 1) ? `, poziom ${cel.li + 1} kolumna ${cel.j + 1}` : ""}`;
       if (a && a.rodz === "kolBlat") { const run = runOf(it), rt = run && run.tier !== "gorny" ? runTop(project, run) : null;
@@ -29618,14 +29692,23 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      zawodne): zielone ramki tam, gdzie moze stanac; dotkniecie rysunku stawia go tam (cel jak przy upuszczeniu); pasek na dole —
      „Do zaznaczonej szafki” / „Na koniec ciągu” (dotychczasowy klik) i „Anuluj”; Esc anuluje. */
   const [wybranyK, setWybranyK] = useState(null);
+  const [agdMontaz, setAgdMontaz] = useState(null);
   const coKafla = (w) => {
     if (!w) return null;
     if (w.el === "mak-wzor") return { wszystkie: true };
     if (w.el === "mak-klocek") return {};
-    const a = MAK_AGD_ID[w.id] || {};
-    return a.rodz === "blat" ? { blat: "wyc" } : a.rodz === "kol" || a.rodz === "kolBlat" ? { typ: a.typ } : a.rodz === "okap" ? { okap: true } : { wszystkie: true };
+    const a = makAgdWybrany(w) || {};
+    return a.rodz === "blat" ? { blat: "wyc" } : a.rodz === "naBlat" ? { blat: "nb" }
+      : a.rodz === "kol" || a.rodz === "kolBlat" ? { typ: a.typ, tylkoZab: a.tylkoZab }
+      : a.rodz === "okap" ? { okap: true } : { wszystkie: true };
   };
-  const wybierzKafel = (w) => { setPrzesuwany(null); setKomunikat(null); setWybranyK(w); };
+  const wybierzKafel = (w) => {
+    setPrzesuwany(null); setKomunikat(null);
+    if (w?.el === "mak-agd" && MAK_AGD_MONTAZ[w.id] && !w.montaz) {
+      setWybranyK(null); setAgdMontaz({ w, c: null }); return;
+    }
+    setWybranyK(w);
+  };
   useEffect(() => {
     if (!wybranyK) return undefined;
     // ramki takze na rzucie z gory (szafka z przodu bywa przewinieta poza okno — dotkniecie z gory tez ja wybiera)
@@ -29647,8 +29730,16 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   // wstawienie kafla w cel `c` (null — jak dotychczasowy klik: do zaznaczonej szafki / na koniec ciagu); funkcje z biezacego renderu
   const wstawKafel = (w, c) => {
     if (w.el === "mak-wzor" && MAK_WZORY[w.id]) wstawWzor(MAK_WZORY[w.id], c);
-    else if (w.el === "mak-agd" && MAK_AGD_ID[w.id]) wstawAgd(MAK_AGD_ID[w.id], c);
+    else if (w.el === "mak-agd" && MAK_AGD_ID[w.id]) wstawAgd(makAgdWybrany(w), c);
     else if (w.el === "mak-klocek") { const kl = MAK_KLOCKI.find((k) => k.id === w.id); if (kl) wstawKlocek(kl, c); }
+  };
+  const wybierzMontazAgd = (v, label) => {
+    if (!agdMontaz) return;
+    const { w, c } = agdMontaz, wybor = { ...w, montaz: v, nazwa: `${w.nazwa} · ${label}` };
+    setAgdMontaz(null);
+    if (c && makCelPrzeniesienia(project, coKafla(wybor), c.idx)) { wstawKafel(wybor, c); return; }
+    setWybranyK(wybor);
+    if (c) setKomunikat("Wybrany sposób montażu nie pasuje do tego miejsca. Wybierz szafkę zaznaczoną na zielono.");
   };
   const naPrzeciaganie = (e) => {
     if (!wlecze.current) return;
@@ -29667,9 +29758,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     wlecze.current = null; setCel(null); setZnacznik(null);
     if (!w) return;
     const c = celZ(e);
-    if (w.el === "mak-wzor" && MAK_WZORY[w.id]) wstawWzor(MAK_WZORY[w.id], c);
-    else if (w.el === "mak-agd" && MAK_AGD_ID[w.id]) wstawAgd(MAK_AGD_ID[w.id], c);
-    else if (w.el === "mak-klocek") { const kl = MAK_KLOCKI.find((k) => k.id === w.id); if (kl) wstawKlocek(kl, c); }
+    if (w.el === "mak-agd" && MAK_AGD_MONTAZ[w.id]) {
+      setPrzesuwany(null); setWybranyK(null);
+      setAgdMontaz({ w: { ...w, nazwa: MAK_AGD_ID[w.id].nazwa }, c }); return;
+    }
+    wstawKafel(w, c);
   };
   // domyslnie ciag zaznaczonej szafki (z pietrem nad nim) — caly pokoj na raz jest za drobny do chwytania polek
   const [ciagId, setCiagId] = useState("aktywny");
@@ -30376,12 +30469,24 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       {ramki && ramki.kx != null && (() => { const cel = ramki.akt != null ? ramki.lista.find((r) => r.i === ramki.akt) : null;
         return <div aria-hidden="true" data-el="mak-niesiesz" className={`pointer-events-none fixed z-50 whitespace-nowrap rounded px-2 py-1 text-[11px] font-medium shadow ${cel ? "bg-green-700 text-white" : "border border-stone-300 bg-white text-stone-700"}`}
           style={{ left: ramki.kx + 16, top: ramki.ky + 14 }}>{cel ? `${ramki.opis} → „${cel.nazwa}” — puść` : `${ramki.opis} — upuść na zielonej ramce`}</div>; })()}
+      {agdMontaz && <OknoModalne onClose={() => setAgdMontaz(null)} el="mak-agd-montaz" etykieta={`${agdMontaz.w.nazwa}: sposób montażu`}>
+        <h3 className="text-sm font-semibold text-stone-900">{agdMontaz.w.nazwa}</h3>
+        <p className="mt-1 text-xs text-stone-600">Najpierw wybierz sposób montażu.</p>
+        <div className="mt-3 space-y-1">
+          {MAK_AGD_MONTAZ[agdMontaz.w.id].map(([v, l]) => <button key={v} data-el="mak-agd-montaz-v" data-v={v}
+            className="block w-full rounded border border-stone-300 px-3 py-2 text-left text-sm hover:border-teal-700 hover:bg-teal-50"
+            onClick={() => wybierzMontazAgd(v, l)}>{l}</button>)}
+        </div>
+        <button data-el="mak-agd-montaz-anuluj" onClick={() => setAgdMontaz(null)}
+          className="mt-3 rounded border border-stone-300 px-3 py-1 text-xs">Anuluj</button>
+      </OknoModalne>}
       {wybranyK && (
         <div data-el="mak-wybrany-pasek" className="fixed bottom-4 left-1/2 z-50 flex max-w-[92vw] -translate-x-1/2 flex-wrap items-center gap-2 rounded-lg border border-green-700 bg-white px-3 py-2 text-xs text-stone-800 shadow-xl">
           <span>Wybrany: <b>{wybranyK.nazwa}</b> — {ramki && !ramki.lista.length ? "na widocznej części rysunku nie ma miejsca, gdzie może stanąć (przewiń rysunek)" : "dotknij zieloną ramkę na rysunku"}</span>
-          {(wybranyK.el === "mak-wzor" || zaznM || (MAK_AGD_ID[wybranyK.id] || {}).rodz === "wzor" || (MAK_AGD_ID[wybranyK.id] || {}).rodz === "lodowkaM") && <button data-el="mak-wybrany-teraz"
+          {(wybranyK.el === "mak-wzor" || (wybranyK.el === "mak-agd" && makAgdWybrany(wybranyK)?.rodz === "wzor") || (zaznM
+            && (!wybranyK.montaz || makCelPrzeniesienia(project, coKafla(wybranyK), project.active)))) && <button data-el="mak-wybrany-teraz"
             onClick={() => { const w = wybranyK; setWybranyK(null); wstawKafel(w, null); }}
-            className="rounded border border-green-700 px-2 py-0.5 text-[11px] font-medium text-green-800 hover:bg-green-50">{wybranyK.el === "mak-wzor" || !zaznM ? "Na koniec ciągu" : "Do zaznaczonej szafki"}</button>}
+            className="rounded border border-green-700 px-2 py-0.5 text-[11px] font-medium text-green-800 hover:bg-green-50">{wybranyK.el === "mak-wzor" || makAgdWybrany(wybranyK)?.rodz === "wzor" ? "Na koniec ciągu" : "Do zaznaczonej szafki"}</button>}
           <button data-el="mak-wybrany-anuluj" onClick={() => setWybranyK(null)} className="rounded border border-stone-300 px-2 py-0.5 text-[11px] hover:border-stone-500">Anuluj</button>
         </div>
       )}

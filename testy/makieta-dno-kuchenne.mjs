@@ -97,6 +97,12 @@ async function newProject(){
  await p.getByRole('button',{name:'Nowy projekt',exact:true}).click();
  await p.locator('[data-el=start-rodzaj][data-v=kuchnia]').click();
  const x=await inc(1);assert.equal(x.cab.W,800);check(x.cab,true);
+ await p.locator('[data-el=tryb] [data-tryb=techniczny]').click();
+ await p.locator('[data-el=korner-otworz]').first().click();
+ await p.locator('[data-el=korner-tekst]').first().click();
+ const cutting=(await p.locator('[data-el=korner-csv]').first().inputValue()).trim().split(/\r?\n/).map(x=>x.split(';'));
+ assert.ok(cutting.some(r=>r[4]==='Dno'&&[+r[1],+r[2]].includes(800)));
+
  assert.deepEqual(errors,[]);
  console.log('OK nowa kuchnia: pierwsza szafka 800 na pełnym dnie');await p.close();
 }
