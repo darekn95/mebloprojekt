@@ -12424,6 +12424,44 @@ function EkspresNaBlacieRysunek({ x, y, w, h, gora = false }) {
   );
 }
 
+/* Mikrofalówka wolnostojąca: nakładka na obrys bez zmiany wymiarów i obsługi myszy. */
+function MikrofalaNaBlacieRysunek({ x, y, w, h, widok = "przod" }) {
+  return (
+    <svg x={x} y={y} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"
+      pointerEvents="none" aria-hidden="true" data-el={`mikrofala-z-${widok}`}>
+      {widok === "gory" ? <>
+        <rect x="1" y="1" width="98" height="98" rx="4" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
+        <path data-el="mikrofala-wentylacja" d="M66 20H90M66 26H90M66 32H90M66 38H90M66 44H90"
+          fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
+        <path d="M2 91H98V95Q98 98 95 98H5Q2 98 2 95Z" fill="#1e293b" />
+        <path data-el="mikrofala-uchwyt" d="M66 91H74" stroke="#f1f5f9" strokeWidth="3" strokeLinecap="round" />
+        <path d="M81 91V97" stroke="#64748b" strokeWidth="1.5" />
+      </> : widok === "boku" ? <>
+        <rect x="1" y="2" width="98" height="91" rx="4" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
+        <path data-el="mikrofala-wentylacja" d="M12 19H38M12 25H38M12 31H38M12 37H38"
+          fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" />
+        <path d="M91 7V89M12 94V98M86 94V98" stroke="#1e293b" strokeWidth="4" strokeLinecap="round" />
+      </> : <>
+        <path d="M12 94V98M88 94V98" stroke="#1e293b" strokeWidth="5" strokeLinecap="round" />
+        <rect x="1" y="2" width="98" height="92" rx="4" fill="#cbd5e1" stroke="#334155" strokeWidth="2" />
+        <rect x="5" y="9" width="70" height="78" rx="4" fill="#111827" />
+        <rect data-el="mikrofala-szyba" x="10" y="17" width="54" height="62" rx="3" fill="#334155" stroke="#64748b" strokeWidth="1.5" />
+        <path d="M12 19H51L12 54Z" fill="#94a3b8" fillOpacity=".23" />
+        <path d="M15 68H59M15 73H59" stroke="#94a3b8" strokeOpacity=".36" strokeWidth="1.3" strokeDasharray="1 2" />
+        <path data-el="mikrofala-uchwyt" d="M70 24V72" stroke="#e2e8f0" strokeWidth="3" strokeLinecap="round" />
+        <g data-el="mikrofala-panel">
+          <rect x="78" y="9" width="17" height="78" rx="3" fill="#1e293b" />
+          <rect x="81" y="17" width="11" height="12" rx="1.5" fill="#0f172a" />
+          <path d="M83 23H90" stroke="#99f6e4" strokeWidth="2" strokeLinecap="round" />
+          <ellipse cx="86.5" cy="50" rx="5" ry="8" fill="#cbd5e1" />
+          <path d="M86.5 44V48" stroke="#475569" strokeWidth="1.3" strokeLinecap="round" />
+          <path d="M83 70H90M83 77H90" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" />
+        </g>
+      </>}
+    </svg>
+  );
+}
+
 function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, showLabels, activeCab, onPick, zazn, maxH, nakladka, skala, sciana, wymOpcje }) {
   // makieta: ktore wymiary rysowac (lista „Wymiary”); bez listy — wszystkie, jak w trybie technicznym
   const wymK = (k) => !wymOpcje || wymOpcje[k] !== false;
@@ -12636,6 +12674,8 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                     fill={SPRZET_KOLOR} fillOpacity="0.75" stroke={INK} strokeWidth="2" />
                   {q.typ === "ekspres" ? <><title>Ekspres do kawy</title>
                     <EkspresNaBlacieRysunek x={mx(ox + q.x0, q.w)} y={fy(wierzch + q.h)} w={q.w} h={q.h} />
+                  </> : q.typ === "mikrofala" && !rear ? <><title>Mikrofala wolnostojąca</title>
+                    <MikrofalaNaBlacieRysunek x={mx(ox + q.x0, q.w)} y={fy(wierzch + q.h)} w={q.w} h={q.h} />
                   </> : <text x={mx(ox + q.x0, q.w) + q.w / 2} y={fy(wierzch + q.h / 2) + 8} textAnchor="middle" fontSize="20" fill="#fafaf9"
                     fontFamily="ui-monospace, monospace">{q.nazwa}</text>}
                 </g>
@@ -13518,16 +13558,12 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
         <text x={lead + rt.x0 + (k.u + k.v) / 2} y={yS + rt.depth - 22} textAnchor="middle" fontSize="22" fill={INK} stroke="#fafaf9" strokeWidth="5" paintOrder="stroke"
           fontFamily="ui-monospace, monospace">{kaw.length > 1 ? `blat ${i + 1}: ${fmt(k.len)}` : `blat ${fmt(k.len)}`}</text>
       </g>)}</g>] : []), ...(rt.naBlacie || []).map((q, i) => (
-      q.typ === "ekspres" ? (
-        <g key={"nb" + i} data-el="na-blacie" data-typ={q.typ} data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
-          <title>Ekspres do kawy</title>
-          <rect x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10" fill={SPRZET_KOLOR} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
-          <EkspresNaBlacieRysunek x={lead + q.x0} y={yS} w={q.w} h={q.d} gora />
-        </g>
-      ) : (
-        <rect key={"nb" + i} data-el="na-blacie" data-idx={q.idx} data-k={q.k} x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10"
-        fill={SPRZET_KOLOR} fillOpacity="0.35" stroke={INK} strokeWidth="2" style={onPick ? { cursor: "pointer" } : undefined} />
-      )
+      <g key={"nb" + i} data-el="na-blacie" data-typ={q.typ} data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
+        <title>{q.typ === "ekspres" ? "Ekspres do kawy" : "Mikrofala wolnostojąca"}</title>
+        <rect x={lead + q.x0} y={yS} width={q.w} height={q.d} rx="10" fill={SPRZET_KOLOR} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
+        {q.typ === "ekspres" ? <EkspresNaBlacieRysunek x={lead + q.x0} y={yS} w={q.w} h={q.d} gora />
+          : <MikrofalaNaBlacieRysunek x={lead + q.x0} y={yS} w={q.w} h={q.d} widok="gory" />}
+      </g>
     )), ...(rt.wyciecia || []).map((q, i) => (
       <g key={"wyc" + i} data-el="wyciecie-blatu" data-idx={q.idx} data-k={q.k} style={onPick ? { cursor: "pointer" } : undefined}>
         {/* plyta: wyciecie najpierw (pod szklem; widac je przy wylaczonym „AGD”), potem szklo */}
@@ -16201,6 +16237,10 @@ function AgdRzutSzafki({ agd, W, H, D, widok, indeks = false, okapPrzod = true }
         <rect x={front || top ? xx(q.x, q.w) : q.z} y={top ? q.z : -th - q.h}
           width={front || top ? q.w : q.d} height={top ? q.d : q.h} rx="12" fill={SPRZET_KOLOR} fillOpacity={top ? "0.35" : "0.75"} stroke={INK} strokeWidth="2" />
         {q.typ === "ekspres" && !tyl && (front || top) && <EkspresNaBlacieRysunek x={q.x} y={top ? q.z : -th - q.h} w={q.w} h={top ? q.d : q.h} gora={top} />}
+        {q.typ === "mikrofala" && !tyl && <MikrofalaNaBlacieRysunek
+          x={front || top ? xx(q.x, q.w) : q.z} y={top ? q.z : -th - q.h}
+          w={front || top ? q.w : q.d} h={top ? q.d : q.h}
+          widok={top ? "gory" : front ? "przod" : "boku"} />}
       </g>)}
       {hood && (!front || okapPrzod) && <g data-el="okap" data-typ="podszafkowy" pointerEvents="none">
         <title>{hood.nazwa}</title>
