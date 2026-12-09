@@ -398,7 +398,7 @@ const DEFAULT_PRICES = {
   plytaBiala: 223.1, // arkusz 2800 × 2100 × 18, biel
   plytaKolor: 240, // ten sam arkusz w kolorze
   hdf: 70, // arkusz plecow, cena jedna dla wszystkich kolorow
-  ciecie: 51.66, // formatowanie jednego arkusza — stala stawka Korner Go (KORUSLFOR0011), bez pola w wycenie (N237)
+  ciecie: 51.66, // domyślna cena formatowania jednego arkusza (Korner Go, KORUSLFOR0011)
   obrzeze: 3.38, // obrzeze 22 × 2 mm, za mb
   oklejanie: 8.86, // oklejanie prostoliniowe, za rozpoczety mb
   // blat roboczy (faktura uzytkownika 2026-09-29): ABS 43/2 na konce, usluga PCV > 23 mm
@@ -36132,7 +36132,7 @@ export default function App() {
     const biezace = new Set(projectHardware.map(kluczOkucia));
     // kazda pozycja niesie swoja cene domyslna, wiec dziala tez dla materialow
     // i okuc, ktorych nie da sie z gory wypisac w stalej
-    const add = (r) => rows.push({ ...r, def: r.def || 0, price: r.staly ? r.def : r.zapas != null && !(typeof prices[r.key] === "number" && isFinite(prices[r.key]))
+    const add = (r) => rows.push({ ...r, def: r.def || 0, price: r.zapas != null && !(typeof prices[r.key] === "number" && isFinite(prices[r.key]))
       ? priceOf(r.zapas, r.def || 0) : priceOf(r.key, r.def || 0, biezace) });
     if (planSheets)
       Object.entries(planSheets).forEach(([matLabel, n]) => {
@@ -36144,11 +36144,10 @@ export default function App() {
     // wlasne kawalki plyty tez ida pod pile — liczone do formatowania, nie do zakupu
     const sheetsTotal = planSheets ? Object.values(planSheets).reduce((a, b) => a + b, 0) + wlasneKawalki : 0;
     if (sheetsTotal)
-      /* stala stawka z cennika Korner Go za pelny arkusz (decyzja uzytkownika 2026-12-06, audyt GPT N237: KORUSLFOR0011 42,00 zl netto /
-         51,66 zl brutto) — arkusze × stawka, bez pola do wpisania; plyta, okleina i oklejanie osobno */
-      add({ key: "ciecie", label: "Formatowanie płyty", spec: (wlasneKawalki ? `cięcie arkusza na formatki (w tym ${wlasneKawalki} ${plural(wlasneKawalki, "własny kawałek", "własne kawałki", "własnych kawałków")})` : "cięcie arkusza na formatki")
-        + ` — stawka Korner Go ${KORNER_FORMATOWANIE.kod}: ${zl(KORNER_FORMATOWANIE.netto)} zł netto / ${zl(DEFAULT_PRICES.ciecie)} zł brutto za arkusz`,
-        qty: sheetsTotal, unit: "ark.", def: DEFAULT_PRICES.ciecie, staly: true });
+      // Osobny klucz: dawna zapisana cena „ciecie” nie może nadpisać stawki bez nowej edycji.
+      add({ key: "formatowanieArkusza", label: "Formatowanie płyty", spec: (wlasneKawalki ? `cięcie arkusza na formatki (w tym ${wlasneKawalki} ${plural(wlasneKawalki, "własny kawałek", "własne kawałki", "własnych kawałków")})` : "cięcie arkusza na formatki")
+        + ` — domyślnie Korner Go ${KORNER_FORMATOWANIE.kod}: ${zl(KORNER_FORMATOWANIE.netto)} zł netto / ${zl(DEFAULT_PRICES.ciecie)} zł brutto za arkusz`,
+        qty: sheetsTotal, unit: "ark.", def: DEFAULT_PRICES.ciecie });
     /* Dlugosc obrzeza z dokladnoscia do 1 mm, a do kazdego oklejanego boku OBRZEZE_ZAPAS —
        oklejarka wypuszcza okleine z przodu i z tylu i potem ja odcina
        (uzytkownik 2026-09-29). */
@@ -36237,7 +36236,7 @@ export default function App() {
   const qW = quoteSzafki || quote;
   const planWyceny = quoteSzafki ? planSzafki : autoGotowy;
   const pominieteWyceny = (planWyceny?.groups || []).filter((g) => g.rejected.length);
-  const bezCenWyceny = qW.rows.filter((r) => r.qty > 0 && !r.staly && !(r.price > 0)
+  const bezCenWyceny = qW.rows.filter((r) => r.qty > 0 && !(r.price > 0)
     && (prices[r.key] ?? (r.zapas ? prices[r.zapas] : null)) == null);
   const brakTorowWyceny = quoteSzafki ? !!geo.przesuwne?.uwagaTorow : blokadyTorowProjektu.length > 0;
   const sumaWyceny = !planWyceny ? "Suma częściowa — bez płyty i formatowania"
@@ -37037,14 +37036,15 @@ export default function App() {
                       </td>
                       <td className="py-1.5 pr-3 text-right font-mono">{qtyFmt(r.qty)} {r.unit}</td>
                       <td className="py-1.5 pr-3 text-right">
-                        {r.staly ? <span data-el="cena-stala" className="font-mono text-xs text-stone-600" title="Stała stawka z cennika Korner Go — nie wpisuje się jej">{zl(r.price)}</span> : <PoleCeny
+                        <PoleCeny
+                          aria-label={`Cena brutto: ${r.label}`}
                           value={prices[r.key] ?? (r.zapas ? prices[r.zapas] : null) ?? null}
                           placeholder={r.def ? String(r.def) : "0"}
                           title={r.def
                             ? `Cena domyślna: ${zl(r.def)} zł brutto. Wpisz swoją albo 0, żeby wyzerować pozycję.`
                             : "Wpisz cenę jednostkową brutto"}
                           onChange={(v) => setPrice(r.key, v)}
-                          className="w-24 rounded border border-stone-300 bg-white px-1.5 py-1 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />}
+                          className="w-24 rounded border border-stone-300 bg-white px-1.5 py-1 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />
                       </td>
                       <td className="py-1.5 text-right font-mono">
                         {r.price ? zl(r.qty * r.price) : "—"}
