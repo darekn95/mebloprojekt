@@ -220,8 +220,8 @@ console.log('\n== sufit: jeden wymiar w dwóch miejscach (plan ↔ program), obn
   ok('obniżenie 2100 nad G1 z blendą (2178) — nie zmieści się', /Obniżenie sufitu \(2100 mm, ściana 1\): „G1” \(Ściana A\) sięga 2178 mm z blendą — nie zmieści się pod obniżeniem/.test(u), u);
   ok('obniżenie a sufit ciągu w programie (2435)', /Obniżenie sufitu \(2100 mm, ściana 1\) nad ciągiem „Ściana A” — w programie sufit tego ciągu to 2435 mm/.test(u), u);
   ok('dolne szafki pod obniżeniem się mieszczą (bez uwagi o A1–A3)', !/„A\d”.*nie zmieści/.test(u), u);
-  ok('ściana od przodu: obniżenie narysowane od sufitu w dół', (await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').count()) === 1
-    && Math.abs(Number(await dlg.locator('[data-el="plan-elewacja-element"] rect[fill="#d6d3d1"]').getAttribute('height')) - 335) <= 1);
+  ok('ściana od przodu: obniżenie narysowane od sufitu w dół', (await dlg.locator('[data-el="plan-elewacja-obnizenie"] rect').count()) === 1
+    && Math.abs(Number(await dlg.locator('[data-el="plan-elewacja-obnizenie"] rect').getAttribute('height')) - 335) <= 1);
   await btn('▦ Całe pomieszczenie · rzut 2D').click();
   ok('rzut: obniżenie jako obszar przy ścianie (przerywana linia)', (await dlg.locator('[data-el="plan-2d-element"] polygon[fill="#a8a29e"]').count()) === 1);
   await dlg.getByLabel('Wybrana ściana').selectOption({index:0});
