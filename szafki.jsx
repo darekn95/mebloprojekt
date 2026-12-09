@@ -2976,7 +2976,7 @@ const utworzCiagZRogiem = (p, o) => {
   wynik.runs = wynik.runs.map((r) => {
     if (r.H != null) return r;
     const pierwsza = wynik.items.find((it) => it.runId === r.id);
-    return pierwsza ? { ...r, H: pierwsza.cab.H, D: pierwsza.cab.D, plinth: pierwsza.cab.plinth ? { ...pierwsza.cab.plinth } : null } : r;
+    return pierwsza ? { ...r, H: pierwsza.cab.H, D: pierwsza.cab.D, plinth: pierwsza.cab.plinth && !pierwsza.cab.plinth.local ? { ...pierwsza.cab.plinth } : null } : r;
   });
   /* Fix liczymy ostatecznie z ukladu, tak samo jak kontrola slepego rogu
      (`zaslania`): glebokosc sasiedniego ciagu od sciany — razem z plecami
@@ -10138,8 +10138,10 @@ function geoSprzetuCiagu(cab, mat, ctx) {
         : `Od podłogi do spodu blatu jest ${fmt(wysNiszy)} mm — zmywarka do zabudowy potrzebuje ${fmt(sp.hMin)}–${fmt(sp.hMax)} mm (regulowane nóżki).`);
     if (cd < sp.dMin)
       add("error", `Miejsce na ${ona} ma ${fmt(Math.round(cd))} mm głębokości — potrzeba co najmniej ${fmt(sp.dMin)} mm.|glebokosc:${Math.round(cab.D + sp.dMin - cd)}`);
-    add("info", lodP ? "Front lodówki przykręcony do jej drzwi okuciami z kompletu lodówki; cokół ciągu idzie dalej przed lodówką (wentylacja — wg instrukcji modelu)."
-      : "Front zmywarki przykręcony do jej drzwi okuciami z kompletu zmywarki; cokół ciągu idzie dalej przed zmywarką.");
+    const cokolInfo = cab.plinth?.local
+      ? cab.plinth.on ? "Przed urządzeniem jest osobny odcinek cokołu." : "Przed urządzeniem nie ma cokołu."
+      : `Cokół ciągu, jeśli włączony, przechodzi przed ${ona}.`;
+    add("info", `Front ${jego} przykręcony do jej drzwi okuciami z kompletu ${jego}. ${cokolInfo}${lodP ? " Wentylacja — wg instrukcji modelu." : ""}`);
   } else if (sp.typ === "zmywarkaW") {
     // wlasne drzwi w linii frontow szafek obok; pod blatem nozki zmywarki wykrecone do spodu blatu
     const sw = sp.szer, x0 = Math.round((W - sw) / 2), Hp = Math.round(cab.H);
@@ -11583,7 +11585,7 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
 
 /* Sprzet w ciagu bez korpusu (2026-11-05) na rysunku z przodu: zmywarka — bryla przerywana
    i front meblowy (kolor frontow); lodowka wolnostojaca — jej bryla z drzwiami. `fy` jak w elewacji. */
-function SprzetCiaguElew({ cab, geo, frontColor, fy, mx = (x) => x }) {
+function SprzetCiaguElew({ cab, geo, frontColor, boardColor, fy, mx = (x) => x }) {
   const s = geo.sprzetCiagu;
   if (!s) return null;
   if (s.wolne) {
@@ -11650,6 +11652,8 @@ function SprzetCiaguElew({ cab, geo, frontColor, fy, mx = (x) => x }) {
     <g data-el="sprzet-ciagu">
       <rect x={mx(b.x0, b.x1 - b.x0)} y={fy(b.y1)} width={b.x1 - b.x0} height={b.y1 - (s.stopa ? s.stopa.y0 : b.y0)} fill={SPRZET_KOLOR} fillOpacity="0.15"
         stroke={INK} strokeWidth="1.5" strokeDasharray="8 6" />
+      {cab.plinth?.local && cab.plinth.on && !geo.plinthInBody && geo.plinthH > 0 &&
+        <rect x={mx(0, geo.W)} y={fy(0)} width={geo.W} height={geo.plinthH} fill={cokolJakKorpus(cab.plinth) ? boardColor : frontColor} stroke={INK} strokeWidth="2" opacity="0.9" data-el="cokol-szafki" />}
       <rect x={mx(f.x, f.w)} y={fy(f.y + f.h)} width={f.w} height={f.h} fill={frontColor} stroke={INK} strokeWidth="2" data-el="front-zmywarki" />
       {f.uch && <rect data-el="uchwyt-sprzetu" x={mx(f.uch.x0, f.uch.x1 - f.uch.x0)} y={fy(f.uch.y1)} width={f.uch.x1 - f.uch.x0} height={f.uch.y1 - f.uch.y0} rx="3" fill="#3f3f46" />}
       <text x={mx(f.x, f.w) + f.w / 2} y={fy(f.y + f.h / 2)} textAnchor="middle" fontSize="22" fill={INK} fontFamily="ui-monospace, monospace">{`${s.nazwa} ${fmt(f.w)}×${fmt(f.h)}`}</text>
@@ -11701,6 +11705,8 @@ function SprzetCiaguWidok({ cab, geo, mat, widok = "przod" }) {
         {s.blendaSc ? (s.pasRect && <rect x={x(s.pasRect.d)} y={fy(s.front.y + s.front.h)} width={s.pasRect.d} height={s.front.h} fill="#e7e5e4" stroke={INK} strokeWidth="1.5" data-el="pas-blendy" />)
           : <rect x={x(z.bz1)} y={fy(b.y1)} width={z.bz1 - z.bz0} height={b.y1 - b.y0} fill={SPRZET_KOLOR} fillOpacity="0.25" stroke={INK} strokeWidth="1.5" strokeDasharray="8 6" />}
         {s.stopa && <rect x={x(s.stopa.d)} y={fy(s.stopa.y1)} width={s.stopa.d - s.stopa.z0} height={s.stopa.y1 - s.stopa.y0} fill={SPRZET_KOLOR} fillOpacity="0.25" stroke={INK} strokeWidth="1.5" strokeDasharray="8 6" />}
+        {cab.plinth?.local && cab.plinth.on && !geo.plinthInBody && geo.plinthH > 0 &&
+          <rect x={x((cab.plinth.setback || 0) + geo.t)} y={fy(0)} width={geo.t} height={geo.plinthH} fill={kolorCokolu(cab, mat)} stroke={INK} strokeWidth="2" data-el="cokol-szafki" />}
         {s.komin && <rect x={x(s.komin.d)} y={fy(s.komin.y1)} width={s.komin.d - s.komin.z0} height={s.komin.y1 - s.komin.y0} fill={SPRZET_KOLOR} fillOpacity="0.25" stroke={INK} strokeWidth="1.5" data-el="komin-okapu" />}
         {s.lodowka
           ? <rect x={x(z.fz1)} y={fy(s.y1)} width={z.fz1 - z.fz0} height={s.y1 - s.y0} fill={SPRZET_KOLOR} stroke={INK} strokeWidth="1.5" />
@@ -11715,7 +11721,7 @@ function SprzetCiaguWidok({ cab, geo, mat, widok = "przod" }) {
       {s.okap
         ? <line x1={-pad / 2} y1={fy(0)} x2={W + pad / 2} y2={fy(0)} stroke={LINE} strokeWidth="1.5" strokeDasharray="14 9" />
         : <line x1={-pad / 2} y1={fy(-pod)} x2={W + pad / 2} y2={fy(-pod)} stroke={INK} strokeWidth="2" />}
-      <SprzetCiaguElew cab={cab} geo={geo} frontColor={ff} fy={fy} />
+      <SprzetCiaguElew cab={cab} geo={geo} frontColor={ff} boardColor={mat.board.color} fy={fy} />
       <DimH x1={0} x2={W} y={fy(H) - 50} label={fmt(W)} />
       <DimV y1={fy(H)} y2={fy(-pod)} x={-60} label={fmt(H + pod)} />
       {s.okap && s.y0 !== 0 && <DimV y1={fy(Math.max(0, s.y0))} y2={fy(Math.min(0, s.y0))} x={W + 60} label={`${s.y0 < 0 ? "−" : ""}${fmt(Math.abs(s.y0))}`} />}
@@ -11733,7 +11739,7 @@ const fsNapisuFrontu = (d, makieta) => (makieta ? Math.round(Math.max(20, Math.m
 function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels, frontColor, rear, levelDims, makieta, chwytOkapu }) {
   if (geo.bezKorpusu) {
     const Wb = geo.W;
-    return <SprzetCiaguElew cab={cab} geo={geo} frontColor={frontColor} fy={(y) => cab.H - y} mx={(x, w) => (rear ? Wb - x - w : x)} />;
+    return <SprzetCiaguElew cab={cab} geo={geo} frontColor={frontColor} boardColor={mat.board.color} fy={(y) => cab.H - y} mx={(x, w) => (rear ? Wb - x - w : x)} />;
   }
   const H = cab.H;
   const W = geo.W;
@@ -12601,6 +12607,8 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                 <CabElevation cab={c.cab} geo={c.geo} mat={c.mat} open={open} rear={rear}
                   showDims={showDims && wymK("fronty")} showHardware={showHardware} showLabels={showLabels}
                   frontColor={c.frontColor} levelDims={showDims && wymK("swiatla") && open && c.cab === activeCab} makieta={!!nakladka} chwytOkapu={!!nakladka && g.run.tier === "gorny" && !rear} />
+                {!c.geo.bezKorpusu && c.cab.plinth?.local && c.cab.plinth.on && c.plinthH > 0 &&
+                  <rect x={0} y={c.cab.H} width={c.geo.W} height={c.plinthH} fill={kolorCokolu(c.cab, c.mat)} stroke={INK} strokeWidth="2" opacity="0.9" data-el="cokol-szafki" />}
                 {/* tryb makiety: zaznaczona szafka — obrys w kolorze akcentu */}
                 {onPick && c.index === zazn && (
                   <rect pointerEvents="none" data-el="makieta-zaznaczona" x={0} y={0} width={c.geo.W} height={c.cab.H}
@@ -14203,6 +14211,10 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
     g.cabs.forEach((c) => {
       wysun = c.offset || 0;
       kto = c.index;
+      if (c.cab.plinth?.local && c.cab.plinth.on && !c.geo.plinthInBody && c.geo.plinthH > 0 && !naPodlodzeCiagu(c.cab)) {
+        const sb = Math.max(0, Math.round(c.cab.plinth.setback || 0));
+        box(c.x, c.base - c.geo.plinthH, sb, c.x + c.geo.W, c.base, sb + c.geo.t, kolorCokolu(c.cab, c.mat), null, 0.95, true, 0, "cokol");
+      }
       /* Sprzet w ciagu bez korpusu (2026-11-05): bryla sprzetu, front meblowy zmywarki (jak drzwi:
          przed licem, w kolorze frontow) albo przod lodowki wolnostojacej. */
       if (c.geo.bezKorpusu && c.geo.sprzetCiagu && c.geo.sprzetCiagu.wolne) return;   // wolne miejsce — w bryle nic
@@ -14262,7 +14274,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       const otwYZ = (lista) => (lista || []).map((o) => [c.base + o.y0, cd - o.zb1, c.base + o.y1, cd - o.zb0]);
       /* cokol w obrysie (boki do podlogi) — przy kazdej szafie, miedzy jej bokami (od 2026-11-22 nie ma za niego wspolnego cokolu
          ciagu); z kawalkow, gdy szafa ma osobne dna na stykach (#42) */
-      if (!rp && c.cab.plinth && c.cab.plinth.on && c.geo.plinthInBody && c.geo.plinthH > 0) {
+      if ((!rp || c.cab.plinth?.local) && c.cab.plinth && c.cab.plinth.on && c.geo.plinthInBody && c.geo.plinthH > 0) {
         const sbC = Math.max(0, Math.round(c.cab.plinth.setback || 0));
         (c.geo.cokolKaw || [[c.geo.interior.x0, c.geo.interior.x1]]).forEach(([a, b]) =>
           box(c.x + a, c.base, sbC, c.x + b, c.base + c.geo.plinthH, sbC + t, kolorCokolu(c.cab, c.mat), null, 0.95, true, 0, "cokol"));
@@ -20246,10 +20258,12 @@ const runJoints = (project, run) => {
   return { joints, total: x, list };
 };
 
+// Pola lokalnego cokołu są zapisane na szafce; nie wyznaczają ustawień ciągu.
+const cokolCiaguOf = (run, list) => run.plinth || list.find(({ it }) => !it.cab.plinth?.local)?.it.cab.plinth;
 const runPlinth = (project, run) => {
   const { joints, total, list } = runJoints(project, run);
   if (!list.length) return null;
-  const p = run.plinth || list[0].it.cab.plinth;
+  const p = cokolCiaguOf(run, list);
   if (!p || !p.on) return null;
   /* cokol w obrysie (boki do podlogi, cokol miedzy nimi — szafa do zabudowy): kazda szafka ma swoj cokol miedzy swoimi bokami;
      wspolny „Cokół ciągu” szedl przez boki na cala dlugosc (2026-11-22, audyt nadstawki: 2000 zamiast 1964 w zamowieniu) */
@@ -20261,7 +20275,7 @@ const runPlinth = (project, run) => {
      zakladke przesuwa sie razem z nim. */
   const cofOf = (r) => {
     const li = runItems(project, r.id);
-    const pp = r.plinth || (li.length ? li[0].it.cab.plinth : null);
+    const pp = cokolCiaguOf(r, li);
     return Math.max(0, Math.round((pp && pp.setback) || 0));
   };
   const setback = Math.max(0, Math.round(p.setback || 0));
@@ -20310,7 +20324,7 @@ const runPlinth = (project, run) => {
   let a = start0, e = dl;
   const maCokol = (r) => {
     const li = runItems(project, r.id);
-    const pp = r.plinth || (li.length ? li[0].it.cab.plinth : null);
+    const pp = cokolCiaguOf(r, li);
     return !!(pp && pp.on && pp.height > 0);
   };
   LP.info.forEach((k) => {
@@ -20341,10 +20355,20 @@ const runPlinth = (project, run) => {
     let x = 0;
     const poz = list.map(({ it }, k) => { const w = computeGeo(it.cab, it.mat).W; const o = { it, x0: x, x1: x + w }; x += w + (k < list.length - 1 ? run.gap || 0 : 0); return o; });
     const wolno = (o) => !!o && naPodlodzeCiagu(o.it.cab);
-    for (let k = poz.length - 1; k >= 0 && wolno(poz[k]); k--) e = Math.min(e, poz[k].x0);
-    for (let k = 0; k < poz.length && wolno(poz[k]); k++) a = Math.max(a, poz[k].x1);
+    const osobno = (o) => !!o?.it.cab.plinth?.local;
+    // Nie zostawiaj resztki wspólnego cokołu poza lokalną skrajną szafką w rogu.
+    for (let k = poz.length - 1; k >= 0 && (wolno(poz[k]) || osobno(poz[k])); k--) e = Math.min(e, poz[k].x0);
+    for (let k = 0; k < poz.length && (wolno(poz[k]) || osobno(poz[k])); k++) a = Math.max(a, poz[k].x1);
     if (e - a < 1) return null;
     poz.forEach((o) => {
+      // Lokalny cokół zastępuje fragment wspólnego (także „brak” tylko tutaj).
+      if (o.it.cab.plinth?.local) {
+        const x0 = Math.max(a, o.x0), x1 = Math.min(e, o.x1);
+        if (x1 <= x0) return;
+        const ost = luki[luki.length - 1];
+        if (ost && x0 <= ost[1]) ost[1] = Math.max(ost[1], x1); else luki.push([x0, x1]);
+        return;
+      }
       if (!wolno(o) || o.x0 < a || o.x1 > e) return;
       const ost = luki[luki.length - 1];
       if (ost && o.x0 - ost[1] <= (run.gap || 0)) ost[1] = o.x1; else luki.push([o.x0, o.x1]);
@@ -20371,6 +20395,7 @@ const runPlinth = (project, run) => {
   let pocz = a;
   luki.forEach(([l0, l1]) => { if (l0 - pocz >= 1) segmenty.push([pocz, l0]); pocz = l1; });
   if (e - pocz >= 1) segmenty.push([pocz, e]);
+  if (!segmenty.length) return null;
   const czesci = segmenty.map(([s0, s1]) => {
     const len = s1 - s0;
     const sp = splitAtJoints(len, joints.map((j) => j - s0).filter((j) => j > 0 && j < len),
@@ -21573,7 +21598,7 @@ const cabDoGeo = (project, it, bezWyrownania = false) => {
   if (!it || !it.cab) return it && it.cab;
   const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
   const stoi = ciagStoi(run) && !it.cab.naPodlodze;
-  const pl = run && (run.plinth || it.cab.plinth);
+  const pl = run && !it.cab.plinth?.local ? (run.plinth || it.cab.plinth) : null;
   // wysuniecie razem z wyrownaniem ciagu (2026-12-01) — `bezWyrownania` przy liczeniu samego wyrownania (bez zapetlenia)
   const offIt = !run ? 0 : bezWyrownania || wyrownanieCiagu(run) === "korpus" ? Math.round(Number(it.offset) || 0)
     : (() => { const ix = (project.items || []).indexOf(it); return ix >= 0 ? offsetSzafki(project, ix) : Math.round(Number(it.offset) || 0); })();
@@ -21667,7 +21692,7 @@ const projectParts = (project) => {
     const s = shared.get(id);
     if (!s) return null;
     const names = [];
-    if (s.rp) names.push("cokol");
+    if (s.rp && !project.items[ci]?.cab.plinth?.local) names.push("cokol");
     if (s.rt && (s.rt.pokryte || []).includes(ci)) names.push("blat");
     return names;
   };
@@ -21908,7 +21933,7 @@ const runCabMsgs = (run, c, inne = [], poz = null) => {   // poz: { idx, offset,
       `Ta szafka wiesza się ${c.hangerMode === "haczyki" ? "na haczykach" : "na listwie"}, `
       + `a ciąg ${run.hangerMode === "haczyki" ? "na haczykach" : "na listwie"} — w ciągu listwa trzyma wszystkie szafki w jednej linii.`
       + `|runcab:hangerMode:x|runrun:hangerMode:x` });
-  if (run.plinth && !samePlinth(c.plinth, run.plinth))
+  if (run.plinth && !c.plinth?.local && !samePlinth(c.plinth, run.plinth))
     out.push({ level: "warn", text:
       `Cokół tej szafki (${plinthText(c.plinth)}) nie zgadza się z ciągiem (${plinthText(run.plinth)}) — cokół idzie przez cały ciąg jedną płaszczyzną.`
       + `|runcab:plinth:x|runrun:plinth:x` });
@@ -24768,7 +24793,7 @@ function PrintReport({ project }) {
     <ReportSheet key={i} cab={cabDoGeo(project, it)} mat={it.mat} projectName={name}
       index={nr} total={project.items.length} rozdzial={rozdzial}
       ctx={armCtxOf(layout, i)} arm={armOf.get(i)}
-      sharedPlinth={!!runsWithPlinth.has(it.runId || null)}
+      sharedPlinth={!it.cab.plinth?.local && runsWithPlinth.has(it.runId || null)}
       sharedTop={cabsUnderTop.has(i)}
       sharedBottom={cabsOnBottom.has(i)}
       sharedRail={!!runsWithRail.has(it.runId || null)}
@@ -27504,6 +27529,8 @@ function OtworyPlytPanel({cab,geo,zapisz}) {
 }
 
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke }) {
+  const [cokolZakres, setCokolZakres] = useState(null);
+  useEffect(() => { setCokolZakres(null); }, [idx, zakladka]);
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
   const cab = it.cab;
@@ -28529,15 +28556,38 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
   }
   else if (zakladka === "cokol" && wisi) tresc = [<p key="wisi" className="text-xs text-stone-500">Ciąg „{run.name || "ciąg"}” wisi na ścianie — cokół i nóżki go nie dotyczą.</p>];
   else if (zakladka === "cokol") {
-    const pl = (run && run.plinth) || cab.plinth || {}, lg = cab.legs || {};
+    const wsp = run && cokolCiaguOf(run, runItems(project, run.id));
+    const calyCokol = !!run && cokolZakres?.idx === idx && cokolZakres?.run === run.id;
+    const pl = (calyCokol ? wsp : cab.plinth?.local ? cab.plinth : wsp || cab.plinth) || {};
+    const lg = cab.legs || {};
     const cokolNa = (patch) => {
+      if (calyCokol) {
+        const { local, ...ust } = pl;
+        ciag.setRunShared(run.id, { plinth: { ...ust, ...patch } });
+        return;
+      }
       if (!run) { zmien(idx, (c) => { c.plinth = { ...(c.plinth || {}), ...patch }; }); return; }
-      ciag.setRunShared(run.id, { plinth: { ...pl, ...patch } });
+      // Zachowaj starsze ciągi, które brały wspólne ustawienia z pierwszej szafki.
+      zmienProjekt((p) => ({
+        ...p,
+        runs: p.runs.map((r) => r.id === run.id && !r.plinth && wsp ? { ...r, plinth: { ...wsp } } : r),
+        items: p.items.map((it0, j) => j === idx ? { ...it0, cab: { ...it0.cab, plinth: { ...pl, ...patch, local: true } } } : it0),
+      }));
     };
     const trybCokolu = !pl.on ? "brak" : pl.mode === "inbody" || pl.mode === "between" ? "inbody" : "under";
     const ustawCokol = (v) => cokolNa({ on: v !== "brak", ...(v !== "brak" ? { mode: v } : {}) });
+    const podAgd = ["zmywarka", "lodowkaP"].includes(sprzetCiagu(cab)?.typ);
     tresc = [
-      wiersz("c", "Cokół", [["brak", "brak"], ["under", "pod korpusem"], ["inbody", "w obrysie"]].map(([v, l]) =>
+      run && wiersz("cz", "Zakres cokołu", [
+        <Btn key="s" el="mak-cokol-zakres" v="szafka" on={!calyCokol} onClick={() => setCokolZakres(null)}>Tylko ta szafka</Btn>,
+        <Btn key="c" el="mak-cokol-zakres" v="ciag" on={calyCokol} onClick={() => setCokolZakres({ idx, run: run.id })}>Cały ciąg</Btn>,
+      ], "mak-cokol-zakres-w"),
+      calyCokol && runItems(project, run.id).some(({it}) => it.cab.plinth?.local) &&
+        <p key="czU" className="text-[11px] text-amber-700">Zmiana dla całego ciągu zastąpi lokalne ustawienia cokołu.</p>,
+      run && !calyCokol && cab.plinth?.local && <Btn key="dz" el="mak-cokol-przywroc" onClick={() => zmien(idx, (c) => {
+        c.plinth = { ...defaultCab.plinth, ...wsp };
+      })}>Przywróć ustawienia ciągu</Btn>,
+      wiersz("c", "Cokół", [["brak", "brak"], ["under", "pod korpusem"], ...(!calyCokol && podAgd ? [] : [["inbody", "w obrysie"]])].map(([v, l]) =>
         <Btn key={v} el="mak-cokol" v={v} on={trybCokolu === v} onClick={() => ustawCokol(v)}>{l}</Btn>)),
       // kolor cokolu (uzytkownik 2026-11-22: „brak opcji koloru cokołu, domyślnie powinien być jak fronty”)
       pl.on && wiersz("ck", "kolor cokołu", [["front", "jak fronty"], ["korpus", "jak korpus"]].map(([v, l]) =>
@@ -28559,7 +28609,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         <Btn key={v} el="mak-cokol-moc" v={v} on={(pl.mocowanie === "blendo" ? "blendo" : "klipsy") === v} onClick={() => cokolNa({ mocowanie: v === "blendo" ? "blendo" : null })}>{l}</Btn>), "mak-cokol-moc-w"),
       pl.on && lg.on && pl.mocowanie === "blendo" && <p key="cmh" className="border-b border-stone-100 py-1 text-[11px] text-stone-500" data-el="mak-cokol-blendo-hint">
         Sevroll Blendo: połówka pod dnem szafki (cofnięta o cofnięcie cokołu, między nóżkami), połówka na tylnej stronie cokołu, co ok. {BLENDO_CO} mm — położenie z wzornika. Kolejność: szafki na nóżkach wypoziomowane → połówki pod dnem → połówki na cokole (wzornik) → cokół zatrzaskujesz; zdejmujesz, ciągnąc do siebie.</p>,
-      naCiag,
+      run && <p key="nc" className="text-[11px] text-stone-500">Nóżki: dla całego ciągu „{run.name || "ciąg"}”.</p>,
     ].filter(Boolean);
   }
   /* Karty szczegolowe (krok 4 planu): te same pola co w trybie technicznym — plecy (HDF / plyta / brak, HDF przybijane / we
@@ -28571,8 +28621,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     const pokoj0 = roomOfItem(project, it);
     const wPokoju = (k) => zmienProjekt((p) => { const src = (p.items[idx].mat || {})[k] || (p.items[idx].mat || {}).board; if (!src) return p;
       return { ...p, items: p.items.map((x) => (roomOfItem(p, x) === pokoj0 && !x.cab.sprzetCiagu && x.mat && (x.mat[k] || (k === "shelf" && x.mat.board)) ? { ...x, mat: { ...x.mat, [k]: { ...src } } } : x)) }; });
-    const pl = (run && run.plinth) || cab.plinth || {};
-    const kolorCok = (v) => { if (run) ciag.setRunShared(run.id, { plinth: { ...pl, kolor: v } }); else zmien(idx, (c) => { c.plinth = { ...(c.plinth || {}), kolor: v }; }); };
+    const pl = (run && !cab.plinth?.local && run.plinth) || cab.plinth || {};
+    const kolorCok = (v) => { if (run && !cab.plinth?.local) ciag.setRunShared(run.id, { plinth: { ...pl, kolor: v } }); else zmien(idx, (c) => { c.plinth = { ...(c.plinth || {}), kolor: v }; }); };
     const Lr = run ? runItems(project, run.id) : [], kk = Lr.findIndex((q) => q.i === idx);
     const maski = maskownicaCab(cab) ? [{ it, i: idx }] : [Lr[kk - 1], Lr[kk + 1]].filter((q) => q && maskownicaCab(q.it.cab));
     const kolorM = maski.length && maski.every((q) => sprzetCiagu(q.it.cab).kolor === "front") ? "front" : "korpus";
@@ -33070,7 +33120,7 @@ export default function App() {
     if (!list.length) return p;
     const c = list[0].it.cab;
     return { ...p, runs: p.runs.map((r) => (r.id === runId
-      ? { ...r, H: c.H + (r.tier === "gorny" ? dolGornej(c) : 0), D: c.D, plinth: c.plinth ? { ...c.plinth } : null } : r)) };
+      ? { ...r, H: c.H + (r.tier === "gorny" ? dolGornej(c) : 0), D: c.D, plinth: c.plinth && !c.plinth.local ? { ...c.plinth } : null } : r)) };
   };
 
   const addRun = useCallback((wallId=null,offsetFrom="left") => setProject((p) => {
@@ -35829,8 +35879,8 @@ export default function App() {
     [geo, runRl, armAktywnej, wstawkiAktywnej]
   );
   const cutList = useMemo(
-    () => formatkiSzafki(geo, { bezCokolu: !!runPl, bezBlatu: !!(runTp && (runTp.pokryte || []).includes(project.active)), bezDna: !!(runBt && !runBt.brak && runBt.idxs.includes(project.active)), arm: armAktywnej, wstawki: wstawkiAktywnej }),
-    [geo, runPl, runTp, runBt, project.active, armAktywnej, wstawkiAktywnej]);
+    () => formatkiSzafki(geo, { bezCokolu: !!runPl && !cab.plinth?.local, bezBlatu: !!(runTp && (runTp.pokryte || []).includes(project.active)), bezDna: !!(runBt && !runBt.brak && runBt.idxs.includes(project.active)), arm: armAktywnej, wstawki: wstawkiAktywnej }),
+    [geo, runPl, runTp, runBt, project.active, armAktywnej, wstawkiAktywnej, cab.plinth?.local]);
   const zCaloscia = useMemo(() => calyProjekt(project), [project]);
 
   const edgeMeters = useMemo(() => {
@@ -36720,12 +36770,12 @@ export default function App() {
                 </span>
               </div>
             </div>
-            {(runPl || runTp || armAktywnej) && (
+            {((runPl && !cab.plinth?.local) || runTp || armAktywnej) && (
               <p className="text-xs text-stone-500" data-el="formatki-ciagu">
                 {armAktywnej ? "Płyty ramienia są w tej liście razem z korpusem. " : ""}
-                {runPl || runTp
-                  ? `${[runPl ? "Cokół" : "", runTp ? "blat" : ""].filter(Boolean).join(" i ")} tej szafki `
-                    + `${runPl && runTp ? "liczą" : "liczy"} się wspólnie dla ciągu „${runInfo.run.name}” — `
+                {(runPl && !cab.plinth?.local) || runTp
+                  ? `${[runPl && !cab.plinth?.local ? "Cokół" : "", runTp ? "blat" : ""].filter(Boolean).join(" i ")} tej szafki `
+                    + `${runPl && !cab.plinth?.local && runTp ? "liczą" : "liczy"} się wspólnie dla ciągu „${runInfo.run.name}” — `
                     + "są w „Formatkach całego projektu”."
                   : ""}
               </p>
@@ -39712,7 +39762,7 @@ export default function App() {
                   <div data-el="karta-cokol-kolor">
                     <Seg value={cokolJakKorpus(cab.plinth) ? "korpus" : "front"} onChange={(v) => { const kolor = v === "korpus" ? "korpus" : "front";
                       // cokol ciagu to jedna plaszczyzna — kolor dla calego ciagu
-                      if (runInfo && runInfo.run && runInfo.run.plinth) setRunShared(runInfo.run.id, { plinth: { ...runInfo.run.plinth, kolor } }); else set({ plinth: { ...cab.plinth, kolor } }); }}
+                      if (!cab.plinth?.local && runInfo?.run.plinth) setRunShared(runInfo.run.id, { plinth: { ...runInfo.run.plinth, kolor } }); else set({ plinth: { ...cab.plinth, kolor } }); }}
                       options={[{ v: "front", l: "Jak fronty" }, { v: "korpus", l: "Jak korpus" }]} />
                   </div>
                 </Field>
