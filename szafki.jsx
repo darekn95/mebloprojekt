@@ -12960,13 +12960,20 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
             const rt = runTop(project, g0.run);
             const th = wymK("blat") && rt && (rt.pokryte || []).includes(c.index) ? rt.th : 0;   // „blat” odznaczony — lancuch bez blatu
             const b0 = g0.mount, b1 = b0 + c.base, k1 = b1 + c.cab.H, w1 = k1 + th;
+            // Przy prawym narożniku łańcuch nie może zostać na drugim końcu
+            // ściany. Użyj współrzędnych szafek z tej samej elewacji co bryła.
+            const xNajblizszej = Math.min(...groups.flatMap(g => {
+              const {ex,lead} = L.info.get(g.run.id);
+              return g.cabs.map(q => ex + lead + q.x);
+            }));
+            const przyZabudowie = Number.isFinite(xNajblizszej) ? Math.max(lewyKadr, xNajblizszej) : lewyKadr;
             return (
               <g data-el="mak-wysokosci">
                 {/* przy szafce: nozki / cokol, korpus, blat; dalej w lewo: cala wysokosc */}
-                {c.base > 0 && <DimV y1={fy(b1)} y2={fy(b0)} x={-40} label={fmt(Math.round(c.base))} />}
-                <DimV y1={fy(k1)} y2={fy(b1)} x={-40} label={fmt(Math.round(c.cab.H))} />
-                {th > 0 && <DimV y1={fy(w1)} y2={fy(k1)} x={-40} labelY={fy(w1) - 34} label={fmt(Math.round(th))} />}
-                <DimV y1={fy(w1)} y2={fy(b0)} x={-230} label={fmt(Math.round(w1 - b0))} />
+                {c.base > 0 && <DimV y1={fy(b1)} y2={fy(b0)} x={przyZabudowie - 40} label={fmt(Math.round(c.base))} />}
+                <DimV y1={fy(k1)} y2={fy(b1)} x={przyZabudowie - 40} label={fmt(Math.round(c.cab.H))} />
+                {th > 0 && <DimV y1={fy(w1)} y2={fy(k1)} x={przyZabudowie - 40} labelY={fy(w1) - 34} label={fmt(Math.round(th))} />}
+                <DimV y1={fy(w1)} y2={fy(b0)} x={przyZabudowie - 230} label={fmt(Math.round(w1 - b0))} />
               </g>
             );
           })() : <>
@@ -29552,7 +29559,20 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   // Polki / Szuflady / Przegroda — rysunek otwarty (wnetrze), zeby bylo co chwycic; widok z gory zostaje
   /* zakladki, w ktorych zmienia sie wnetrze, otwieraja fronty na rysunku; wzmocnienia (uzytkownik 2026-11-11: „przy zamkniętych
      drzwiach / włączonych frontach nie powinny się wyświetlać wzmocnienia”) rysujemy tylko przy otwartym widoku */
-  const widokRys = widok === "closed" && (akt === "polki" || akt === "przegroda" || akt === "wzmocnienia") ? "open" : widok;
+  const kartaWnetrza = akt === "polki" || akt === "przegroda" || akt === "wzmocnienia";
+  const [frontyNaKarcie, setFrontyNaKarcie] = useState(null);
+  useEffect(() => { setFrontyNaKarcie(null); }, [akt, karta, zaznM, widokM]);
+  // Po wejściu w kartę edycji odsłoń wnętrze, ale na elewacji rzeczywisty stan
+  // przełącznika musi odpowiadać rysunkowi i dać się zmienić bez opuszczania karty.
+  const edycjaWnetrza2D = widokM === "przod" && kartaWnetrza && karta && zaznM;
+  const widokRys = widokM === "przod"
+    ? (edycjaWnetrza2D ? (frontyNaKarcie ? "closed" : "open") : widok)
+    : (widok === "closed" && kartaWnetrza ? "open" : widok);
+  const przelaczFronty2D = () => {
+    const pokaz = widokRys === "open";
+    if (edycjaWnetrza2D) setFrontyNaKarcie(pokaz);
+    setPrzel(p => ({ ...p, fronty: pokaz }));
+  };
   /* Wymiary na rysunku szczegolowej (uzytkownik 2026-11-10: „brak wymiarowania … wiele brakujących elementów w porównaniu
      z technicznym”): przelacznik „Wymiary” (domyslnie wlaczony) — wymiary ciagu jak w trybie technicznym, szafki
      wolnostojacej jak jej widok z przodu (z blatem z plyty), wzmocnienia zaznaczonej szafki z wymiarem. Prosta — bez. */
@@ -29932,13 +29952,14 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             && (k !== "fronty" || (widokM !== "gora" && widokM !== "bok")) && (k !== "zgory" || widokM === "przod")
             && (k !== "blat" || widokM === "gora" || (widokM === "przod" && przel.zgory)) && (k !== "agd" || maAgd)).map(([k, l]) => (k === "wymiary"
             ? <MakWymiaryMenu key={k} wym={wym} ustaw={(v) => setPrzel((p) => ({ ...p, wymiary: true, wym: v }))} />
-            : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]} onClick={() => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
+            : <Przelacznik key={k} k={k} l={k === "blat" && !maBlatRob ? "Wieniec" : l} on={k === "fronty" && widokM === "przod" ? widokRys === "closed" : k === "agd" || k === "blat" ? przel[k] !== false : !!przel[k]}
+                onClick={k === "fronty" && widokM === "przod" ? przelaczFronty2D : () => setPrzel((p) => ({ ...p, [k]: k === "agd" || k === "blat" ? p[k] === false : !p[k] }))} />
           ))}
           <Rozwijana el="mak-widoki" etykieta="Widok" wartosc={widokAktywny}
             opcje={[{ v: "przod", l: "Z przodu", opis: "makieta — przeciąganie po rysunku" }, { v: "bok", l: "Z boku" }, { v: "gora", l: "Z góry" },
               { v: "3d", l: "3D", opis: "przeciągnij, żeby obrócić" }, ...(maWidok45 ? [{ v: "iso", l: "45°", opis: "cała zabudowa, stały widok" }] : [])]}
             onWybierz={setWidokM} />
-          {widokRys !== widok && <span className="text-[11px] text-stone-500">wnętrze — w tej zakładce zawsze</span>}
+          {widokM !== "przod" && widokRys !== widok && <span className="text-[11px] text-stone-500">wnętrze — w tej zakładce zawsze</span>}
           {celOpis && <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-medium text-white" data-el="mak-cel">upuść: {celOpis}</span>}
           {zoomUI}
         </div>)}
