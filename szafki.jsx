@@ -5056,16 +5056,17 @@ function computeGeoLiczy(cab, mat, ctx) {
         if (!g2.podWyciecie) return;
         const kto = `${kto0} z wycięciem`;
         const stoj = `|wzmstoj:${lv.i}:${j}:${g2.ri}`;
+        const usun = czyPrzednieWzmocnienie(raw) ? `|wzmblatusun:${lv.i}:${j}:${g2.ri}` : "";
         otw.forEach((o) => {
           const przod = Math.round(o.z0 - g2.z0), tyl = Math.round(g2.z0 + g2.zLen - o.z1);
           if (przod < 1 && tyl < 1)
-            add("error", `${kto} pod ${o.nazwa} — wycięcie przecina je na całej głębokości (${fmt(Math.round(g2.zLen))} mm), wzmocnienie rozpada się na dwa kawałki. Daj wzmocnienie stojące.${stoj}`);
+            add("error", `${kto} pod ${o.nazwa} — wycięcie przecina je na całej głębokości (${fmt(Math.round(g2.zLen))} mm), wzmocnienie rozpada się na dwa kawałki. Daj wzmocnienie stojące.${stoj}${usun}`);
           else if (Math.max(przod, tyl) < WZM_PASEK_MIN)
-            add("warn", `${kto} pod ${o.nazwa} — przy wycięciu zostaje pasek ${fmt(Math.max(przod, tyl))} mm, za wąski, żeby trzymał boki i blat (co najmniej ${WZM_PASEK_MIN} mm). Daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${stoj}`);
+            add("warn", `${kto} pod ${o.nazwa} — przy wycięciu zostaje pasek ${fmt(Math.max(przod, tyl))} mm, za wąski, żeby trzymał boki i blat (co najmniej ${WZM_PASEK_MIN} mm). Daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${stoj}${usun}`);
         });
         const nazwaL = (l) => (l.moc === "konfirmaty" ? "konfirmaty" : l.moc === "trojkaty" ? "trójkąty" : l.moc === "mimosrody" ? "mimośrody" : "wkręty");
         g2.laczniki.filter((l) => !l.poz.length && l.moc !== "ciagle").forEach((l) =>
-          add("error", `${kto}: przy ${l.strona === "lewy" ? "lewym" : "prawym"} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia. Daj wzmocnienie stojące${wkr ? " albo wkręty 4 × 30 (wchodzą płycej)" : ""}.${stoj}${wkr}`));
+          add("error", `${kto}: przy ${l.strona === "lewy" ? "lewym" : "prawym"} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia. Daj wzmocnienie stojące${wkr ? " albo wkręty 4 × 30 (wchodzą płycej)" : ""}.${stoj}${wkr}${usun}`));
         const przest = g2.laczniki.filter((l) => l.przestawione && l.poz.length);
         if (przest.length)
           add("info", `${kto}: ${nazwaL(przest[0])} przez boki przestawione poza wycięcie — `
@@ -18839,6 +18840,7 @@ const PoleCeny = ({ value, onChange, ...reszta }) => {
 };
 const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editItemCab, cab, setGap, runFix, setMatDepth, setLegs, setPlinthSb, hdfZakresy }) => {
   const [txt, actions] = podzielUwage(text);
+  const [potwierdzenie, setPotwierdzenie] = useState(null);
   const btns = actions.map((action) => {
     if (action.startsWith("worktop:")) {
       const d = Number(action.split(":")[1]);
@@ -19445,23 +19447,29 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
         }),
       };
     }
-    if (action.startsWith("wzmstoj:") || action.startsWith("wzmblat:")) {
+    if (action.startsWith("wzmstoj:") || action.startsWith("wzmblat:") || action.startsWith("wzmblatusun:")) {
       const cz = action.split(":");
       const zCiagu = cz[0] === "wzmblat";
-      const [idx, li, j, k, co] = zCiagu ? cz.slice(1) : [null, ...cz.slice(1), "stoj"];
+      const [idx, li, j, k, co] = zCiagu ? cz.slice(1) : [null, ...cz.slice(1), cz[0] === "wzmblatusun" ? "usun" : "stoj"];
       const zmien = (L) => {
         const col = kolumnaW(L, li, j);
         const r = col && (col.rails || [])[+k];
         if (!r) return;
+        if (co === "usun") {
+          if (czyPrzednieWzmocnienie(r)) col.rails.splice(+k, 1);
+          return;
+        }
         if (co === "wyc") { r.podWyciecie = true; return; }
         delete r.podWyciecie;
         r.orient = "front"; r.h = WZM_STOJACE_H; r.fromBack = false;
       };
       return {
-        label: co === "wyc" ? "Wycięcie we wzmocnieniu" : "Wzmocnienie stojące",
-        run: () => (zCiagu
-          ? editItemCab && editItemCab(Number(idx), (c) => { zmien(c.levels || []); })
-          : editLevels(zmien)),
+        label: co === "wyc" ? "Wycięcie we wzmocnieniu" : co === "usun" ? "Usuń całe przednie wzmocnienie" : "Wzmocnienie stojące",
+        potwierdzUsuniecieWzmocnienia: co === "usun",
+        run: () => {
+          if (zCiagu) editItemCab && editItemCab(Number(idx), (c) => { zmien(c.levels || []); });
+          else editLevels && editLevels(zmien);
+        },
       };
     }
     if (action.startsWith("wzmwys:")) {
@@ -19810,13 +19818,23 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
           <React.Fragment key={i}>
             {btn.grupa && (i === 0 || btns[i - 1].grupa !== btn.grupa) && (
               <span className="ml-2 text-xs font-medium text-stone-600" data-el="uwaga-grupa">{btn.grupa}:</span>)}
-            <button onClick={btn.run} aria-label={btn.grupa ? btn.label : undefined} title={btn.grupa ? btn.label : undefined}
+            <button onClick={btn.potwierdzUsuniecieWzmocnienia ? () => setPotwierdzenie({ text, run: btn.run }) : btn.run}
+              aria-label={btn.grupa ? btn.label : undefined} title={btn.grupa ? btn.label : undefined}
               className={(btn.grupa && i > 0 && btns[i - 1].grupa === btn.grupa ? "ml-1" : "ml-2") + " rounded bg-teal-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-teal-700"}>
               {btn.grupa ? btn.krotko : btn.label}
             </button>
           </React.Fragment>
         ))}
       </span>
+      {potwierdzenie?.text === text && <OknoModalne onClose={() => setPotwierdzenie(null)} el="uwaga-usun-wzmocnienie" etykieta="Usunąć przednie wzmocnienie?">
+        <h3 className="text-sm font-semibold text-stone-900">Usunąć całe przednie wzmocnienie?</h3>
+        <p className="mt-2 text-sm text-stone-700">Sprawdź podparcie blatu i usztywnienie szafki. Wycięcie w blacie i pozostałe wzmocnienia zostaną.</p>
+        <div className="mt-3 flex flex-wrap justify-end gap-2">
+          <button onClick={() => setPotwierdzenie(null)} className="rounded border border-stone-300 px-2 py-1 text-xs text-stone-700">Anuluj</button>
+          <button onClick={() => { const { run } = potwierdzenie; setPotwierdzenie(null); run(); }}
+            className="rounded bg-red-700 px-2 py-1 text-xs font-medium text-white hover:bg-red-800">Usuń wzmocnienie</button>
+        </div>
+      </OknoModalne>}
     </li>
   );
 };
@@ -20399,6 +20417,7 @@ const lacznikiWzmocnienia = (g, otw, moc, konce = {}) => {
   });
 };
 const WZM_PASEK_MIN = 30;       // wezszy pasek wzmocnienia przy wycieciu nie trzyma (jak waska formatka)
+const czyPrzednieWzmocnienie = (r) => !!r && !r.fromBack && (r.orient === "front" || r.orient === "shelf");
 const WZM_STOJACE_H = 60;       // przednie wzmocnienie na sztorc pod wycieciem — 60 mm jak w narożnej (uzytkownik 2026-11-08)
 /* Blat kupuje sie w gotowym pasie 600 albo 1200 mm i nie docina z glebokosci,
    dopoki wystaje przed drzwi najwyzej tyle — do sciany i tak dopasowuje sie go
@@ -22004,15 +22023,17 @@ const worktopMsgs = (project, run) => {
             const ax0 = Math.max(g2.x0, xs0), ax1 = Math.min(g2.x1, xs1), az0 = Math.max(g2.z0, z0), az1 = Math.min(g2.z0 + g2.zLen, z1);
             if ((g2.otwory || []).some((o) => o.x0 <= ax0 + 0.5 && o.x1 >= ax1 - 0.5 && o.z0 <= az0 + 0.5 && o.z1 >= az1 - 0.5)) return;
             const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
+            const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
+            const usun = czyPrzednieWzmocnienie(rawRail) ? `|wzmblat:${adr}:usun` : "";
             if (g2.orient === "shelf") {
               const pasek = Math.round(Math.max(z0 - g2.z0, g2.z0 + g2.zLen - z1));
-              blad(`${opis}, a wycięcie zaczyna się ${fmt(Math.max(0, Math.round(z0)))} mm za licem korpusu — nad leżącym wzmocnieniem przednim (${fmt(Math.round(g2.zLen))} mm w głąb), ${co} w nie wchodzi. `
+              blad(`${opis}, a wycięcie zaczyna się ${fmt(Math.max(0, Math.round(z0)))} mm za licem korpusu — nad leżącym wzmocnieniem ${rawRail?.fromBack ? "tylnym" : "przednim"} (${fmt(Math.round(g2.zLen))} mm w głąb), ${co} w nie wchodzi. `
                 + (pasek >= WZM_PASEK_MIN ? `Postaw je na sztorc albo wytnij w nim wycięcie (zostaje pasek ${fmt(pasek)} mm).`
                   : `Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek ${fmt(Math.max(0, pasek))} mm (co najmniej ${WZM_PASEK_MIN}); wycięcie dalej od przodu blatu daje miejsce na pasek.`)
-                + `|wzmblat:${adr}:stoj` + (pasek >= WZM_PASEK_MIN ? `|wzmblat:${adr}:wyc` : odPrz(przed + g2.z0 + WZM_PASEK_MIN)));
+                + `|wzmblat:${adr}:stoj` + (pasek >= WZM_PASEK_MIN ? `|wzmblat:${adr}:wyc` : odPrz(przed + g2.z0 + WZM_PASEK_MIN)) + usun);
             } else if (g2.orient === "front")
               blad(`${opis} i wchodzi w ${g2.przyTyle ? "tylne" : "przednie"} stojące wzmocnienie (${fmt(Math.round(g2.y1 - g2.y0))} mm wysokości). Przesuń wycięcie ${g2.przyTyle ? "do przodu" : "do tyłu"}.`
-                + odPrz(g2.przyTyle ? przed + g2.z0 - q.d - 2 : przed + g2.z0 + g2.zLen + 2));
+                + odPrz(g2.przyTyle ? przed + g2.z0 - q.d - 2 : przed + g2.z0 + g2.zLen + 2) + usun);
             else blad(`${opis} i wchodzi w pionowe wzmocnienie przy ${g2.x0 < gPod.W / 2 ? "lewym" : "prawym"} boku.`);
           });
           (c.drawers || []).forEach((dr, i) => {
