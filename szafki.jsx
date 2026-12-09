@@ -11701,7 +11701,7 @@ function SprzetCiaguWidok({ cab, geo, mat, widok = "przod" }) {
    (uzytkownik 2026-11-10: „wymiary na drzwiach stanowczo za małe”), wysokosc wnetrza poziomu w szafce, nie przy jej
    lewej krawedzi (w ciagu wypadala na sasiedniej szafce — „684 — nie wiem, co to za wymiar”). */
 const fsNapisuFrontu = (d, makieta) => (makieta ? Math.round(Math.max(20, Math.min(56, (d.w - 90) / 4.2, d.h / 2.5))) : 20);
-function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels, frontColor, rear, levelDims, makieta }) {
+function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels, frontColor, rear, levelDims, makieta, chwytOkapu }) {
   if (geo.bezKorpusu) {
     const Wb = geo.W;
     return <SprzetCiaguElew cab={cab} geo={geo} frontColor={frontColor} fy={(y) => cab.H - y} mx={(x, w) => (rear ? Wb - x - w : x)} />;
@@ -11791,7 +11791,10 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
       {/* okap (decyzja 2026-11-10): podszafkowy pod dnem; teleskopowy / wklad w szafce, przy dnie (przerywany) */}
       {!rear && (() => { const ok = okapSzafki(cab); if (!ok) return null; const x = W / 2 - ok.w / 2;
         return ok.typ === "podszafkowy"
-          ? <rect data-el="okap" x={mx(x, ok.w)} y={H} width={ok.w} height={ok.h} rx="8" fill="#d6d3d1" stroke={INK} strokeWidth="2" />
+          ? <g><rect data-el="okap" x={mx(x, ok.w)} y={H} width={ok.w} height={ok.h} rx="8" fill="#d6d3d1" stroke={INK} strokeWidth="2"
+              {...(chwytOkapu ? {"data-u":"okapDol",style:{cursor:"ns-resize",touchAction:"none"}} : {})} />
+            {chwytOkapu && showDims && <text data-el="mak-okap-rozmiar" pointerEvents="none" x={mx(x,ok.w)+ok.w/2} y={H+ok.h/2+12}
+              textAnchor="middle" fontSize="36" fill={INK}>{fmt(ok.w)} × {fmt(ok.h)} mm</text>}</g>
           : <g data-el="okap"><rect x={mx(x, ok.w)} y={H - geo.t - ok.h} width={ok.w} height={ok.h} fill="#d6d3d1" fillOpacity="0.5" stroke={INK} strokeWidth="2" strokeDasharray="10 6" />
             {ok.typ === "teleskopowy" && <rect x={mx(x, ok.w)} y={H - 4} width={ok.w} height={24} fill="#a8a29e" stroke={INK} strokeWidth="2" />}</g>; })()}
       {/* rura na wieszaki (zgloszenie 2026-11-09: „3 półki i drążek — a gdzie się to wyświetla?”) — jak w widoku szafki;
@@ -12536,7 +12539,7 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                 {...(onPick ? { onClick: () => onPick(c.index), style: { cursor: "pointer" }, "data-el": "makieta-szafka", "data-idx": c.index } : {})}>
                 <CabElevation cab={c.cab} geo={c.geo} mat={c.mat} open={open} rear={rear}
                   showDims={showDims && wymK("fronty")} showHardware={showHardware} showLabels={showLabels}
-                  frontColor={c.frontColor} levelDims={showDims && wymK("swiatla") && open && c.cab === activeCab} makieta={!!nakladka} />
+                  frontColor={c.frontColor} levelDims={showDims && wymK("swiatla") && open && c.cab === activeCab} makieta={!!nakladka} chwytOkapu={!!nakladka && g.run.tier === "gorny" && !rear} />
                 {/* tryb makiety: zaznaczona szafka — obrys w kolorze akcentu */}
                 {onPick && c.index === zazn && (
                   <rect pointerEvents="none" data-el="makieta-zaznaczona" x={0} y={0} width={c.geo.W} height={c.cab.H}
@@ -12918,6 +12921,14 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                     OKAP_MIN_IND na pomaranczowo z „< 650” — to samo, co uwaga i karta okapu (`okapNadPlyta`) */}
                 {nakladka && wymK("wys") && g.run.tier === "gorny" && g.cabs.map((c) => {
                   const n = okapNadPlyta(project, c.index);
+                  if (okapSzafki(c.cab)?.typ === "podszafkowy") {
+                    const blat = okapPodszafkowyNadBlatem(project, c.index, full.info);
+                    if (!blat || !(blat.od > 0)) return null;
+                    const x = mx(ox + c.x + blat.x, 0), nisko = n?.od != null && blat.od < OKAP_MIN_IND;
+                    return <g key={"okb"+c.index} data-el="mak-okap-blat" data-od={blat.od} data-dol={blat.dol} data-wierzch={blat.wierzch} pointerEvents="none">
+                      <DimV y1={fy(blat.dol)} y2={fy(blat.wierzch)} x={x} left
+                        label={`${fmt(blat.od)} mm nad blatem`} c={nisko ? WARNC : MAK_AKCENT} obwodka /></g>;
+                  }
                   if (!n || n.od == null || !(n.od > 0)) return null;
                   const nisko = n.od < OKAP_MIN_IND;
                   return <g key={"okp" + c.index} data-el="mak-okap-plyta" data-od={n.od} pointerEvents="none">
@@ -22286,6 +22297,22 @@ const okapNadPlyta = (project, idx) => {
   const wierzch = rt.y + rt.th;
   return { it, kom, ok, run, mY, dol, wierzch, od: Math.round(dol - wierzch) };
 };
+/* Od spodu okapu do realnego blatu pod nim — niezależnie od płyty grzewczej.
+   Odniesienie do tej samej osi ściany uwzględnia odsunięcia i przerwy w blacie. */
+const okapPodszafkowyNadBlatem = (project, idx, lay = projectLayout(project).info) => {
+  const it = project.items[idx], ok = okapSzafki(it?.cab), g = lay.get(it?.runId);
+  if (ok?.typ !== "podszafkowy" || g?.run.tier !== "gorny") return null;
+  const d = lay.get(g.run.wall), c = g.g.cabs.find(s => s.index === idx);
+  if (!d || d.wall !== g.wall || !c) return null;
+  const rt = runTop(project, d.run);
+  if (!rt?.worktop) return null;
+  const x = g.lead + c.x, lewo = x + (c.geo.W - ok.w) / 2, prawo = lewo + ok.w;
+  const pod = worktopSpans(rt).map(s => ({l:Math.max(lewo,d.lead+s.x0),p:Math.min(prawo,d.lead+s.x1)}))
+    .filter(s => s.p > s.l).sort((a,b) => (b.p-b.l)-(a.p-a.l))[0];
+  if (!pod) return null;
+  const dol = c.base - ok.h, wierzch = d.g.mount + rt.y + rt.th;
+  return { dol, wierzch, od: Math.round(dol-wierzch), x: Math.max((pod.l+pod.p)/2, pod.p-60)-x };
+};
 /* okap szerszy niz szafka, w ktorej wisi (makieta „Dodaj”, 2026-11-13) — podszafkowy / teleskopowy / wklad */
 const okapSzerszyMsgs = (project, idx) => {
   const it = project.items[idx], ok = it && !okapCiagu(it.cab) ? okapSzafki(it.cab) : null;
@@ -25506,6 +25533,20 @@ function makWylicz(cab, geo, d, p) {
     return { wartosc: hB, napis: `blenda ${hB}` + (lap ? ` — ${lap.opis || `równo z „${lap.nazwa}”`}` : ""), rowno: !!lap,
       linia: lap ? [-geo.W, -hB, 2 * geo.W, -hB] : [0, -hB, geo.W, -hB], zmien: (c) => { c.topFiller = { ...(c.topFiller || {}), on: true, height: hB }; } };
   }
+  if (d.u === "okapDol") {
+    if (!p || d.startY == null) return null;
+    const ok = okapSzafki(cab);
+    if (ok?.typ !== "podszafkowy") return null;
+    const v = d.startY - p.y;
+    const lap = makNajblizszy(d.lapOkap || [], v, "dy");
+    const dy = Math.max(d.minOkap ?? -1500, Math.min(H - 200, lap ? Math.round(lap.dy) : r10(v)));
+    const rowno = !!lap && dy === Math.round(lap.dy);
+    const y = H + ok.h - dy, x = (geo.W-ok.w)/2;
+    return { wartosc: dy, napis: (d.odBlatu != null ? `${d.odBlatu+dy} mm nad blatem` : `dół okapu ${d.dolOkapu+dy} mm od podłogi`)
+        + (rowno ? ` — ${lap.opis || `równo z dołem „${lap.nazwa}”`}` : ""), rowno,
+      linia: rowno ? [-geo.W,y,2*geo.W,y] : [x,y,x+ok.w,y],
+      zmien: (c) => { if (!dy) return; c.H = Math.round(c.H) - dy; const nd = dolGornej(c) + dy; if (nd) c.dolGorny = nd; else delete c.dolGorny; } };
+  }
   if (d.u === "dol") {
     // dol szafki gornej: `dy` w gore (gora zostaje); lapie dol ciagu i innych gornych (`d.lapD`, `makLapanieDol`)
     const v = p ? H - p.y : 0;
@@ -26141,6 +26182,7 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
           if (ustawSel) ustawSel({ i: sel.i, rodz: "ciag" });
         }}>kominowy (zamiast szafki)</MakBtn>])}
       {etyk("Wymiar")}{rzad("agd-rozm", OKAP_ROZM.map((x) => <MakBtn key={x.k} el="agd-rozm-v" v={x.k} on={x.k === ok.rozm} onClick={() => ustaw({ rozm: x.k, wycW: null })}>{x.l}</MakBtn>))}
+      {ok.typ === "podszafkowy" && <p className="text-[11px] text-stone-600" data-el="agd-okap-rozmiar">Szer. × wys. × gł.: <b>{fmt(ok.w)} × {fmt(ok.h)} × {fmt(ok.gl)} mm</b></p>}
       {ok.wyciecie ? <>
         {etyk("Wycięcie w dnie szafki")}
         {para("szerokość × głębokość", liczba("agd-okap-wycw", (cab.okap || {}).wycW, ok.w - 40, (v) => ustaw({ wycW: v })), liczba("agd-okap-wycd", (cab.okap || {}).wycD, 290, (v) => ustaw({ wycD: v })))}
@@ -26159,12 +26201,17 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
             /* jak w makiecie „Dodaj” (decyzja uzytkownika 2026-11-13): przesuwa sie tylko szafka z okapem — krotsza albo dluzsza,
                gora zostaje rowno z innymi szafkami gornymi (`cab.dolGorny`) */
             const Y = n.mY, dG = dolGornej(cab);
+            const nadBlatem = ok.typ === "podszafkowy" ? okapPodszafkowyNadBlatem(project, sel.i) : null;
             const ustawY = (v) => { const d = Math.round(v - Y); if (!d) return;
               zmien(sel.i, (c) => { const H = Math.round(Number(c.H) || 0) - d; if (H < 200) return; c.H = H; const nd = dolGornej(c) + d; if (nd) c.dolGorny = nd; else delete c.dolGorny; }); };
             const krok = (d) => <button key={`k${d}`} data-el="agd-okap-krok" data-v={d} onClick={() => ustawY(Y + d)} className="h-6 w-6 rounded border border-stone-300 bg-white text-sm leading-none text-stone-700 hover:border-teal-600">{d < 0 ? "−" : "+"}</button>;
             return <>{etyk("Wysokość okapu")}
-              <div className="flex items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-stone-500">dół okapu od podłogi (szafka nad okapem krótsza, góra równo z innymi)</span>
+              {nadBlatem && para("od blatu do dołu okapu", liczba("agd-okap-nad-blatem", nadBlatem.od, null,
+                (v) => v != null && v >= 0 && ustawY(v + nadBlatem.wierzch + pod), "w-20"))}
+              <div className="flex items-center justify-between gap-2 py-0.5 text-[11px]"><span className="text-stone-500">dół okapu od podłogi</span>
                 <span className="flex items-center gap-1">{krok(-50)}{liczba("agd-okap-dol-podl", Y - pod, null, (v) => v != null && ustawY(v + pod), "w-20")}{krok(50)}<span className="text-stone-400">mm</span></span></div>
+              {ok.typ === "podszafkowy" && dG !== pod && <button data-el="agd-okap-wyrownaj-dol" onClick={() => ustawY(Y+pod-dG)}
+                className="rounded border border-teal-600 px-2 py-0.5 text-[11px] text-teal-700 hover:bg-teal-50">Wyrównaj dół okapu do szafek</button>}
               {dG !== 0 && <p className="text-[11px] text-stone-600" data-el="agd-okap-dolgorny">Szafka „{nazwaSz}” ma {fmt(Math.round(cab.H))} mm wysokości, dół {fmt(Math.abs(dG))} mm {dG > 0 ? "wyżej" : "niżej"} niż inne szafki górne.{" "}
                 <button data-el="agd-okap-jak-inne" onClick={() => zmien(sel.i, (c) => { c.H = Math.round(Number(c.H) || 0) + dolGornej(c); delete c.dolGorny; })}
                   className="rounded border border-teal-600 px-2 py-0.5 text-[11px] text-teal-700 hover:bg-teal-50">jak inne szafki górne</button></p>}</>;
@@ -26317,6 +26364,7 @@ const makOpisKolumny = (col) => {
    dochodza: korpus i plecy, wzmocnienia, wyciecia i elementy kolizyjne. */
 /* ---- zmiany kolumny wspolne dla przyciskow karty i klockow z palety (krok 4–5, uzytkownik 2026-11-09):
    te same pola co tryb techniczny ---- */
+const MAK_BLENDA = ["blenda", "Blenda (stały front)"];
 const MAK_FRONTY = [["drzwi-1", "1 drzwi"], ["drzwi-2", "2 drzwi"], ["klapa-gora", "Klapa ↑"], ["klapa-dol", "Klapa ↓"], ["otwarta", "Bez frontu"]];
 const makTipon = (c) => (c.handles || [])[0] === false && (c.otwieranie || [])[0] === "tipon";
 const makUstawTipon = (k, on) => {
@@ -26324,7 +26372,20 @@ const makUstawTipon = (k, on) => {
   k.handles = Array(n).fill(!on);
   if (on) k.otwieranie = Array(n).fill("tipon"); else delete k.otwieranie;
 };
+// Blenda zamyka caly wskazany odcinek. To nie jest boczny „fix” przy drzwiach.
+const makUstawBlende = (k) => {
+  k.kind = "blenda"; delete k.sprzet;
+  POLA_KLAPY.forEach((pole) => delete k[pole]);
+};
+const makBlendaPoziomu = (col, nr, wys) => {
+  const slots = col.segmenty || (col.segmenty = []);
+  while (slots.length <= nr) slots.push(null);
+  const seg = slots[nr] || (slots[nr] = {});
+  polkiWPoziomie(col, nr, 0, wys);
+  makUstawBlende(seg);
+};
 const makUstawFront = (k, v) => {
+  if (v === "blenda") { makUstawBlende(k); return; }
   const bylTipon = (k.kind || "doors") === "doors" && makTipon(k);   // tip-on zostaje przy zmianie liczby drzwi / klapie
   if (k.kind === "drawers") k.drawers = [];
   k.kind = "doors"; delete k.sprzet; k.doorWidths = [];
@@ -26792,7 +26853,7 @@ const ikonaAgd = (id) => {
 const MAK_KLOCKI_ZAKL = { szuflady: ["szu-1", "szu-2", "szu-3", "szu-4"], polki: ["polka", "drazek"],
   // klocki wzmocnien jak w makiecie „Dodaj” (2026-11-13) — w makiecie szczegolowej
   wzmocnienia: ["wzm-para", "wzm-lezace", "wzm-stojace", "wzm-pionowe"],
-  drzwi: ["drzwi-1", "drzwi-2", "klapa-gora", "klapa-dol", "otwarta", "lustro", "uchwyt", "tipon"], przegroda: ["przegroda"] };
+  drzwi: ["drzwi-1", "drzwi-2", "klapa-gora", "klapa-dol", "otwarta", "blenda", "lustro", "uchwyt", "tipon"], przegroda: ["przegroda"] };
 // lustro na wszystkich skrzydlach kolumny (jak „lustro” przy drzwiach w trybie technicznym — `col.mirrors`)
 const makLustro = (k) => { const n = Math.max(1, k.doors || 1); return (k.mirrors || []).slice(0, n).filter(Boolean).length === n; };
 const makUstawLustro = (k, on) => { const n = Math.max(1, k.doors || 1); if (on) k.mirrors = Array(n).fill(true); else delete k.mirrors; };
@@ -26801,7 +26862,7 @@ const makNazwaWzoru = (w) => w.nazwa || (TEMPLATES.find((t) => t.id === w.tpl) |
 const MAK_KLOCKI = [
   { id: "polka", nazwa: "Półka", drzwi: true, fn: (k) => makUstawPolki(k, makIlePolek(k) + 1) },
   { id: "drazek", nazwa: "Drążek", drzwi: true, fn: (k) => { k.drazki = [makIlePolek(k)]; } },
-  ...MAK_FRONTY.map(([v, l]) => ({ id: v, nazwa: l, fn: (k) => makUstawFront(k, v) })),
+  ...[...MAK_FRONTY, MAK_BLENDA].map(([v, l]) => ({ id: v, nazwa: l, fn: (k) => makUstawFront(k, v) })),
   ...[1, 2, 3, 4].map((n) => ({ id: `szu-${n}`, nazwa: `${n} ${plural(n, "szuflada", "szuflady", "szuflad")}`, fn: (k, sys) => makUstawSzuflady(k, n, sys) })),
   { id: "przegroda", nazwa: "Przegroda", przegroda: true },
   /* lustro, uchwyt, tip-on na drzwi / klape kolumny (uzytkownik 2026-11-10: „w elementach szafki też nie ma luster,
@@ -27195,6 +27256,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
   };
   // poziom kolumny: front (drzwi / klapa) — zastepuje szuflady i blende tego poziomu (jak klocek w makiecie)
   const frontOdc = (k, v) => zmien(idx, (c) => {
+    if (v === "blenda") { makBlendaPoziomu(kolumnaRaw(c, k), k.nr, wysKol(k)); return; }
     const seg = kolumnaW(c.levels, k.li, k.jA); if (!seg) return;
     delete seg.kind; delete seg.drawers; delete seg.blendaMode; delete seg.sprzet;
     seg.doorWidths = [];
@@ -27768,7 +27830,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     const grupa = (key, l) => <span key={key} data-el="mak-drzwi-grupa" className="mt-1 basis-full text-[11px] text-stone-500 first:mt-0">{l}</span>;
     tresc = tylkoWybrana(edytowalne, (k) => [wiersz(`f${k.li}-${k.jA}`, nazwaK(k), [
       grupa("gf", "front"),
-      ...MAK_FRONTY.map(([v, l]) => <Btn key={v} el="mak-front" v={v} on={frontKol(k.c) === v}
+      ...[...MAK_FRONTY, ...(!przesuwneOn(cab) ? [MAK_BLENDA] : [])].map(([v, l]) => <Btn key={v} el="mak-front" v={v} on={frontKol(k.c) === v}
         onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, v)) : frontOdc(k, v))}>{l}</Btn>),
       // „Szuflada + drzwi” jednym przyciskiem (makieta „Dodaj”) — szafka dolna z jedna kolumna albo juz w tym ukladzie
       ...(k.nr == null && (makSzufDrzwiUklad(cab) || (!(cab.slupek || cab.H > 1500) && !biurko && !cab.sprzetCiagu && poziomy.length === 1 && kolumny.length === 1 && !k.c.sprzet))
@@ -28901,6 +28963,17 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const idx = Number(grp.getAttribute("data-idx"));
     const num = (k) => (h.getAttribute(k) == null ? null : Number(h.getAttribute(k)));
     ciagnie.current = { u: h.getAttribute("data-u"), li: num("data-li"), j: num("data-j"), k: num("data-k"), seg: num("data-seg"), widok: h.getAttribute("data-widok") || "front", idx, grp };
+    if (ciagnie.current.u === "okapDol") {
+      const d = ciagnie.current, it = project.items[idx], ok = okapSzafki(it?.cab);
+      const pocz = punkt(e, grp), q = makOdPodlogi(project, idx);
+      if (!pocz || !q || ok?.typ !== "podszafkowy") { ciagnie.current = null; return; }
+      const blat = okapPodszafkowyNadBlatem(project, idx);
+      Object.assign(d, { startY:pocz.y, dolOkapu:q.dol-ok.h, odBlatu:blat?.od,
+        minOkap:-Math.max(0,blat?.od ?? q.dol-ok.h),
+        lapOkap:[{dy:ok.h-dolGornej(it.cab),opis:"równo z dołem górnych szafek"},
+          ...makLapanieDol(project,idx).map(a => ({dy:a.dy+ok.h,nazwa:a.nazwa,opis:a.opis ? "równo z dołem górnych szafek" : undefined}))] });
+      if (!zaznM || idx !== project.active) wybierz(idx);
+    }
     /* cala szuflada: gorna polowa — linia nad nia, dolna — pod nia (gdy jej nie ma — ta druga) */
     if (ciagnie.current.u === "szuflSz") {
       const d = ciagnie.current, it = project.items[idx], geo = it && geoRysunku.current[idx], p = punkt(e, grp);
@@ -29027,6 +29100,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         if (k && k.levels[d.k]) { k.levels[d.k].__wyb = 1; d.wynik.zmien(k); const x = k.levels.findIndex((l) => l.__wyb);
           zmien(d.idx, d.wynik.zmien); if (x >= 0) setSelAgd({ i: d.idx, rodz: "kol", li: x, j: 0 }); return; }
       }
+      if (d.wynik && d.u === "okapDol" && d.wynik.wartosc) tlumKlikNa();
       if (d.wynik && d.u === "wys") zmienWysRef.current(d.idx, d.wynik.wartosc);
       else if (d.wynik && d.u === "dol") zmienDolRef.current(d.idx, d.wynik);
       else if (d.wynik && d.u === "blenda") {
@@ -29162,8 +29236,21 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const c = c0 || (kolZ && kolZ.idx === project.active && kolZ.nr == null ? { idx: kolZ.idx, li: kolZ.li, j: kolZ.j } : { idx: project.active, li: null, j: null });
     const it = project.items[c.idx]; if (!it) return;
     // szafa z drzwiami przesuwnymi: fronty kolumn (drzwi, klapy, lustro, uchwyt) nie maja znaczenia — skrzydla sa na torach
-    if (przesuwneOn(it.cab) && (kl.front || MAK_FRONTY.some(([v]) => v === kl.id))) {
+    if (przesuwneOn(it.cab) && (kl.front || kl.id === "blenda" || MAK_FRONTY.some(([v]) => v === kl.id))) {
       setKomunikat(`„${it.cab.name || "Szafa"}” ma drzwi przesuwne — „${kl.nazwa}” tu nie zadziała. Skrzydła ustawisz w karcie „Drzwi i klapy” (albo wróć tam do drzwi na zawiasach).`); return; }
+    if (kl.id === "blenda") {
+      const wybr = !c0 && kolZ && kolZ.idx === c.idx ? kolZ : null;
+      const li = wybr ? wybr.li : c.li, j = wybr ? wybr.j : c.j;
+      const raw = li != null ? kolumnaW(it.cab.levels, li, j) : null;
+      if (raw && !raw.sprzet && (raw.podzial || []).length) {
+        const geo = geoSzafki(c.idx), lv = geo && makLv(geo, li);
+        const gc = lv && lv.cols.find((q) => q.j === j);
+        const nr = wybr ? wybr.nr : c.gy != null && gc ? (gc.poziomyKol || []).find((p) => c.gy >= p.y0 && c.gy <= p.y1)?.nr : null;
+        if (nr == null || !gc) { setKomunikat("Wybierz poziom kolumny w widoku od przodu, żeby wstawić blendę."); return; }
+        zmien(c.idx, (cab) => makBlendaPoziomu(kolumnaW(cab.levels, li, j), nr, gc.openings.map((o) => o.h)));
+        return;
+      }
+    }
     const pasuje = (k) => k && makKolumnaProsta(k) && !k.sprzet && (!kl.drzwi || (k.kind || "doors") === "doors")
       && (!kl.front || ((k.kind || "doors") === "doors" && k.doors > 0));
     let li = c.li, j = c.j;
@@ -30024,7 +30111,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           {celOpis && <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-medium text-white" data-el="mak-cel">upuść: {celOpis}</span>}
           {zoomUI}
         </div>)}
-        {przel.agd === false && <style>{"[data-el=mak-plotno] [data-el=sprzet-front], [data-el=mak-plotno] [data-el=wyciecie-front], [data-el=mak-plotno] [data-el=na-blacie], [data-el=mak-plotno] [data-el=rant-blatu], [data-el=mak-plotno] [data-el=pola-grzewcze], [data-el=mak-plotno] [data-el=komory], [data-el=mak-plotno] [data-el=ociekacz] { display: none; } [data-el=mak-plotno] [data-el=wyciecie-blatu] text { fill: #44403c; }"}</style>}
+        {przel.agd === false && <style>{"[data-el=mak-plotno] [data-el=okap], [data-el=mak-plotno] [data-el=mak-okap-rozmiar], [data-el=mak-plotno] [data-el=mak-okap-blat], [data-el=mak-plotno] [data-el=mak-okap-plyta], [data-el=mak-plotno] [data-el=sprzet-front], [data-el=mak-plotno] [data-el=wyciecie-front], [data-el=mak-plotno] [data-el=na-blacie], [data-el=mak-plotno] [data-el=rant-blatu], [data-el=mak-plotno] [data-el=pola-grzewcze], [data-el=mak-plotno] [data-el=komory], [data-el=mak-plotno] [data-el=ociekacz] { display: none; } [data-el=mak-plotno] [data-el=wyciecie-blatu] text { fill: #44403c; }"}</style>}
         {/* legenda jak w makiecie „Dodaj”: zielone ramki przy przenoszeniu, wyposazenie wylaczone, dwa widoki naraz. Linijka jest zawsze
             (min. wysokosc) — pojawiajaca sie dopiero przy chwyceniu przesuwala rysunek w dol, a zielone ramki (liczone przy chwyceniu,
             w ukladzie ekranu) zostawaly wyzej o jej wysokosc (uzytkownik 2026-11-14: „źle się wyświetlają zielone ramki”) */}
@@ -30046,6 +30133,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             const inny = e.target.closest && e.target.closest("[data-el=mak-widok-inny]");
             if (inny && (!g || inny.getAttribute("data-widok") === "3d")) { ostatniKlik.current = null; return; }
             if (inny) { wybierz(Number(g.getAttribute("data-idx"))); ostatniKlik.current = null; return; }
+            if (g && e.target.closest?.('[data-u="okapDol"]')) { pokazAgd({i:Number(g.getAttribute("data-idx")),rodz:"okap"}); return; }
             if (!g) { setZaznM(false); ostatniKlik.current = null; return; }
             // wlasny dwuklik: pierwszy klik zaznacza i przerysowuje, wiec przegladarka nie zawsze laczy klikniecia
             const idx = Number(g.getAttribute("data-idx")), h0 = e.target.closest("[data-u]");
