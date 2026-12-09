@@ -2232,6 +2232,7 @@ const railPair = (cofniete = 0, odTylu = 0, pionZPrzodu = false, glab = WZM_DOM)
 /* Szafka pod blatem roboczym: wieniec schodzi, a kazda kolumna najwyzszego
    poziomu dostaje te pare. Ta sama zamiana idzie z przycisku w Uwagach, wiec
    liczy sie w jednym miejscu. */
+const maZlewZWzoru = (cab) => (cab.blatWyciecia || []).some((q) => q?.typ === "zlew" && q.zeWzoruZlewowego);
 const bezWienca = (cab, tfIn) => {
   /* Grubosc frontu bierzemy z materialu szafki — wpisana na sztywno klamalaby
      przy plycie innej niz 18 mm. Gdy wolajacy jej nie zna, zostaje domyslna. */
@@ -2248,9 +2249,14 @@ const bezWienca = (cab, tfIn) => {
      czego je przykrecic. W zwyklej szafce nie ma tam czego szukac, wiec stoi
      rowno z tylna krawedzia, a plecy ida na nie. */
   const odTylu = (cab.corner || {}).on ? Math.round(tf) : 0;
+  // Jednokomorowy zlew ze wzoru potrzebuje miejsca za licem szafki.
+  // W tym wzorze przednia część pary jest na sztorc, także po włączeniu blatu później.
+  const zeZlewem = maZlewZWzoru(cab);
+  const para = () => railPair(cofniete, odTylu, wRogu).map((r) =>
+    zeZlewem && r.orient === "shelf" && !r.fromBack ? { ...r, orient: "front", h: WZM_STOJACE_H } : r);
   if (last >= 0)
     levels[last].cols = (levels[last].cols || []).map((c) => ({
-      ...c, rails: [...(c.rails || []), ...railPair(cofniete, odTylu, wRogu)],
+      ...c, rails: [...(c.rails || []), ...para()],
     }));
   return { joints: { ...(cab.joints || {}), topL: "none", topR: "none" }, levels };
 };
@@ -3559,6 +3565,7 @@ const biurkoMsgs = (cab, geo) => {
   return [{ level: "info", text: `Biurko z kontenerem — kolejność montażu: (1) wzmocnienie ${BIURKO_WZM} do przegrody — konfirmaty od strony kontenera, póki nie stoi bok po tej stronie (potem łeb jest ${fmt(Math.round(geo.carcassDepth - 10))} mm w głąb wąskiej skrzynki); (2) bok przy nogach do wzmocnienia ${BIURKO_WZM} — konfirmaty od zewnątrz, zaślepki; (3) dno kontenera i dwa wzmocnienia pod nim do przegrody — konfirmaty od strony nóg; (4) bok przy kontenerze — konfirmaty od zewnątrz, zaślepki; (5) blat (trójkąty od spodu); (6) prowadnice (na boku i przegrodzie) i szuflady na końcu.` }];
 };
 
+const SZABLON_OKAP_POD = "szafka-okap-podszafkowy";
 const TEMPLATES = [
   {
     id: "stojaca",
@@ -3698,6 +3705,17 @@ const TEMPLATES = [
       plinth: { on: false, height: 100, mode: "under", setback: 0 },
       legs: { on: true, height: 100, color: "#3f3f46", shape: "box", count: null },
       levels: [newLevel(1, 0)] }),
+  },
+  {
+    id: SZABLON_OKAP_POD,
+    label: "Szafka z okapem podszafkowym",
+    hint: "60 cm, spód okapu w linii szafek górnych",
+    tylkoGorny: true,
+    make: () => ({ name: "Szafka z okapem", W: 600, H: 720 - OKAPY.podszafkowy.h, D: 300,
+      dolGorny: OKAPY.podszafkowy.h, okap: { typ: "podszafkowy", rozm: "60" },
+      plinth: { on: false, height: 100, mode: "under", setback: 0 },
+      legs: { on: false, height: 100, color: "#3f3f46", shape: "box" },
+      levels: [newLevel(1, autoShelves(innerHeightOf(720 - OKAPY.podszafkowy.h)))] }),
   },
   {
     /* Okap kominowy (2026-11-10) — w ciagu gornym zamiast szafki; wysokosc i glebokosc ciagu bierze przy dodawaniu */
@@ -25114,7 +25132,7 @@ const bazaSzafki = (c) => {
 const ikonaWzoru = (w, baza0) => {
   const id = w.id, tpl = w.tpl;
   const wys = ["slupek", "szafa2", "szafa1", "szafaSz", "szafaZab", "szafaZabSz", "regal", "regalW", "szafaW", "lodowka-wolno"].includes(id);
-  const wisi = tpl === "wiszaca" || tpl === "naroznikLgorny";
+  const wisi = tpl === "wiszaca" || tpl === "naroznikLgorny" || tpl === SZABLON_OKAP_POD;
   const baza = wisi || id === "biurko" || id === "biurkoK" ? null : baza0 !== undefined ? baza0 : bazaWzoru(w, null);
   // podstawa pod korpusem (cokol cofniety albo nozki) zabiera 3 px z dolu; cokol w obrysie — linia w korpusie
   const pod = !!baza && (baza.cokol === "pod" || (!baza.cokol && baza.nozki));
@@ -25142,6 +25160,7 @@ const ikonaWzoru = (w, baza0) => {
   // szafa do zabudowy: tor gorny i dolny, dwa skrzydla przesuwne zachodzace na siebie
   else if (id === "szafaZab" || id === "szafaZabSz") d = `${box} M${x0} ${y0 + 2}h${x1 - x0} M${x0} ${y1 - 2}h${x1 - x0} M${mid + 2} ${y0 + 2}v${y1 - y0 - 4} M${mid - 2} ${y0 + 2}v${y1 - y0 - 4}`
     + (id === "szafaZabSz" ? ` M${mid + 4} ${y1 - 6}h${x1 - mid - 6} M${mid + 4} ${y1 - 10}h${x1 - mid - 6} M${x0 + 2} ${y1 - 6}h${mid - x0 - 6} M${x0 + 2} ${y1 - 10}h${mid - x0 - 6}` : "");
+  else if (id === SZABLON_OKAP_POD) d = `${box} M${x0} ${y1}v4h${x1 - x0}v-4 M${mid - 4} ${y1 + 2}h8`;
   else if (id === "zlewowa") d = `${box} M${mid} ${y0}v${y1 - y0} M${mid - 6} ${y0 - 3}h12`;
   else if (id === "dolna1" || id === "szafa1" || id === "slupek") d = `${box} M${x1 - 4} ${(y0 + y1) / 2 - 2}v4`;
   else d = `${box} M${mid} ${y0}v${y1 - y0}`;
@@ -26008,6 +26027,7 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
     const wlasne = ["sw", "sd", "kw", "kd", "w", "d", "podBlatem"].some((k) => raw[k] != null);
     tytul = q.typ === "plyta" ? "Płyta grzewcza" : "Zlew";
     tresc = <>
+      {q.typ === "zlew" && !wq && <p data-el="agd-zlew-bez-blatu" className="text-[11px] text-amber-700">Zlew jest zapisany, ale nad szafką nie ma blatu roboczego. Włącz blat nad tą szafką, aby uwzględnić zlew na rysunku i wycięcie w instrukcji.</p>}
       {r && <>{etyk("Wymiar")}{rzad("agd-rozm", ROZM_WYCIEC[q.typ].map((x) => <MakBtn key={x.k} el="agd-rozm-v" v={x.k} on={x.k === q.rozm}
         onClick={() => ustaw({ rozm: x.k, w: null, d: null, podBlatem: null, sw: null, sd: null, kw: null, kd: null })}>{x.l}</MakBtn>))}</>}
       {q.ociekacz && <>{etyk("Ociekacz")}{rzad("agd-ociekacz", [["L", "z lewej"], ["P", "z prawej"]].map(([v, l]) => <MakBtn key={v} el="agd-ociekacz-v" v={v} on={q.ociekacz === v} onClick={() => ustaw({ ociekacz: v })}>{l}</MakBtn>))}</>}
@@ -26703,13 +26723,20 @@ const MAK_PALETA = [
       mod: (c, sys) => { c.W = 600; makUstawSzufDrzwi(c, { sys }); },
       // front szuflady 170 — dopiero gdy szafka ma juz wysokosc ciagu i blat zamiast wienca (`dodaj`, `opcje.poDodaniu`)
       po: (c, sys, mat, stoi) => makUstawSzufDrzwi(c, { sys, geoF: makGeoKopii(mat, stoi) }) },
-    { id: "zlewowa", nazwa: "Zlewowa", opis: "800 mm, bez półek", tpl: "stojaca", gdzie: "dol", ciag: true, mod: (c) => { c.W = 800; makUstawPolki(makK0(c), 0); } },
+    { id: "zlewowa", nazwa: "Zlewowa", opis: "800 mm, zlew 1-komorowy, bez półek", tpl: "stojaca", gdzie: "dol", ciag: true,
+      mod: (c) => {
+        c.W = 800; makUstawPolki(makK0(c), 0);
+        const wyciecia = c.blatWyciecia || [];
+        if (!wyciecia.some((q) => q?.typ === "zlew"))
+          c.blatWyciecia = [...wyciecia, { typ: "zlew", rozm: "1", zeWzoruZlewowego: true }];
+      } },
     { id: "slupek", opis: "600 × 2000", tpl: "slupek", gdzie: "dol" },
     // wymiary ciagu (wysokosc, glebokosc, cokol) — bez tego od razu „cokół nie zgadza się z ciągiem” (2026-11-22)
     { id: "naroznikL", opis: "z ramieniem i ciągiem za rogiem", tpl: "naroznikL", gdzie: "dol", ciag: true },
   ] },
   { grupa: "Kuchnia — góra", wzory: [
     { id: "wiszaca", opis: "na ciąg górny", tpl: "wiszaca", gdzie: "gora", ciag: true },
+    { id: SZABLON_OKAP_POD, nazwa: "Szafka z okapem podszafkowym", opis: "600 mm, spód okapu w linii szafek", tpl: SZABLON_OKAP_POD, gdzie: "gora", ciag: true, bezNozek: true },
     { id: "naroznikLgorny", opis: "w rogu ciągu górnego", tpl: "naroznikLgorny", gdzie: "gora" },
   ] },
   { grupa: "Szafa w zabudowie", wzory: [
@@ -29237,6 +29264,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       dodaj(w.tpl, null, {...opcje,...(celPlan?{planWolna:{roomId:pokoj,wallId:celPlan.id,od:celScianyPlan?.od||"left"}}:{})}); return;
     }
     if (w.gdzie === "gora") {
+      const gorny = run?.tier === "gorny" ? run : run && (project.runs || []).find((r) => r.tier === "gorny" && r.wall === run.id);
+      if (w.tpl === SZABLON_OKAP_POD && gorny?.H != null && gorny.H - OKAPY.podszafkowy.h < GORNA_MIN_H) {
+        setKomunikat(`Szafka z okapem wymaga co najmniej ${GORNA_MIN_H + OKAPY.podszafkowy.h} mm wysokości górnego ciągu.`);
+        return;
+      }
       if (!run) { setKomunikat(`„${makNazwaWzoru(w)}” upuść na ciąg — zawiśnie nad nim. Ciąg zaczniesz szafką dolną (kuchnia — dół).`); return; }
       if (run.tier === "gorny") { dodaj(w.tpl, run.id, { ...opcje, przed: przed(run) }); return; }
       dodajGorny(run.id); dodaj(w.tpl, run.id, { ...opcje, naGorny: true }); return;
@@ -29246,6 +29278,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       if(celPlan&&planDodaj.mounts.length>=200){setKomunikat("Plan ma już maksymalną liczbę przypiętych ciągów.");return;}
       dodaj(w.tpl, nowyCiag(rodzajWzoru(w),celPlan?.id,(celPlan&&celScianyPlan?.od)||"left"), opcje); return;
     }
+    if (w.id === "zlewowa" && !run?.worktop)
+      setKomunikat("Szafka ma zapisany zlew. Włącz blat roboczy nad nią, aby pojawił się na rysunku i w instrukcji wycięcia.");
     dodaj(w.tpl, run ? run.id : null, { ...opcje, przed: przed(run) });
   };
   const wstawKlocek = (kl, c0) => {
@@ -32425,7 +32459,11 @@ export default function App() {
     /* Szafka zakladana w ciagu bierze jego sposob wieszania, a stojac na podlodze
        dostaje nozki — inaczej aplikacja sama tworzylaby rozjazd i od razu na
        niego narzekala. */
-    const stoi = run && !(run.mountY > 0);
+    const tplOkapu = tplId === SZABLON_OKAP_POD;
+    const wymiaryOkapu = tplOkapu && okapSzafki(base);
+    const korpusOkapuH = tplOkapu ? (run?.H ?? (base.H + wymiaryOkapu.h)) - wymiaryOkapu.h : null;
+    if (tplOkapu && (run?.tier !== "gorny" || korpusOkapuH < GORNA_MIN_H)) return p;
+    const stoi = run && !tplOkapu && !(run.mountY > 0);
     /* Szafka wchodzaca pod blat roboczy nie ma wienca — zamiast niego dostaje
        pare wzmocnien: z przodu plyta na plask, do ktorej przykreca sie blat,
        z tylu stojaca, ktora trzyma korpus w kacie prostym. */
@@ -32443,7 +32481,7 @@ export default function App() {
         && roomOfRun(p, r) === pokojRun);
       return inny ? inny.D : SZAFKA_KUCHENNA_D;
     })() : null;
-    const wymiaryCiagu = run && (!tplId || opcje.wymiaryCiagu || (base.sprzetCiagu && (base.sprzetCiagu.typ === "zmywarka" || base.sprzetCiagu.typ === "lodowkaP" || base.sprzetCiagu.typ === "okapK"))) ? {
+    const wymiaryCiagu = run && (!tplId || opcje.wymiaryCiagu || tplOkapu || (base.sprzetCiagu && (base.sprzetCiagu.typ === "zmywarka" || base.sprzetCiagu.typ === "lodowkaP" || base.sprzetCiagu.typ === "okapK"))) ? {
       ...(run.H != null ? { H: run.H } : {}),
       ...(run.D != null ? { D: run.D } : glebPustego != null ? { D: glebPustego } : {}),
       ...(run.plinth ? { plinth: { ...run.plinth } } : {}),
@@ -32463,7 +32501,7 @@ export default function App() {
     /* Sprzet w ciagu dostaje nazwe sprzetu („Zmywarka”, „Lodówka 2”) — „Szafka N” myli, bo to nie
        szafka; lodowka wolnostojaca stoi na podlodze, bez nozek ciagu. */
     const spC = base.sprzetCiagu ? sprzetCiagu(base) : null;
-    const nazwaSp = opcje.nazwa || (spC ? spC.nazwa.charAt(0).toUpperCase() + spC.nazwa.slice(1) : null);
+    const nazwaSp = opcje.nazwa || (tplOkapu ? base.name : null) || (spC ? spC.nazwa.charAt(0).toUpperCase() + spC.nazwa.slice(1) : null);
     const nazwa = !nazwaSp ? `Szafka ${next}` : (() => {
       const zajete = new Set(p.items.map((it) => (it.cab.name || "").trim()));
       if (!zajete.has(nazwaSp)) return nazwaSp;
@@ -32480,6 +32518,8 @@ export default function App() {
     const slupekWCiagu = tplId === "slupek" && !opcje.nazwa && run && run.tier !== "gorny" && run.zabudowa !== "szafa"
       && p.items.some((it) => it.runId === run.id) ? { slupek: true, ...(run.plinth ? { plinth: { ...run.plinth } } : {}) } : {};
     const fresh = { cab: { ...base, name: nazwa, ...wymiaryCiagu, ...slupekWCiagu, ...wyglad,
+      ...(tplOkapu ? { H: korpusOkapuH, dolGorny: wymiaryOkapu.h,
+        levels: [newLevel(1, autoShelves(innerHeightOf(korpusOkapuH)))], plinth: base.plinth } : {}),
       ...(run && !spC ? { hangerMode: run.hangerMode || "listwa" } : {}),
       ...(podBlat && !spC ? bezWienca(base, matNowej.front.thickness) : {}),
       // szafa do zabudowy (wzor `bezNozek`): boki do podlogi, cokol miedzy nimi — bez nozek
@@ -32630,7 +32670,7 @@ export default function App() {
     if (!list.length) return p;
     const c = list[0].it.cab;
     return { ...p, runs: p.runs.map((r) => (r.id === runId
-      ? { ...r, H: c.H, D: c.D, plinth: c.plinth ? { ...c.plinth } : null } : r)) };
+      ? { ...r, H: c.H + (r.tier === "gorny" ? dolGornej(c) : 0), D: c.D, plinth: c.plinth ? { ...c.plinth } : null } : r)) };
   };
 
   const addRun = useCallback((wallId=null,offsetFrom="left") => setProject((p) => {
@@ -32691,8 +32731,17 @@ export default function App() {
     if (!("wspolnyWieniec" in patch) && !("wspolneDno" in patch) && !("worktop" in patch && patch.worktop)) return { ...p, runs };
     const run = runs.find((r) => r.id === id);
     const h = wysokoscWienca(p.items, run);
-    return { ...p, runs, items: p.items.map((it) => ((it.runId || null) === id
+    const q = { ...p, runs, items: p.items.map((it) => ((it.runId || null) === id
       ? { ...it, cab: wedlugCiagu(it.cab, it.mat, run, h) } : it)) };
+    // Oczekujący zlew ze wzoru dopiero teraz znalazł się pod blatem. Zwykłe
+    // szafki, ręcznie dodane zlewy i przerobione po dodaniu wzmocnienia bez zmian.
+    if (!r0?.worktop && patch.worktop && run?.tier !== "gorny"
+        && q.items.some((it) => it.runId === id && maZlewZWzoru(it.cab))) {
+      const pod = new Set((worktopLevel(q, run)?.pod || []).map((c) => c.idx));
+      return { ...q, items: q.items.map((it, i) => pod.has(i) && maZlewZWzoru(it.cab) && !maParePodBlat(it.cab)
+        ? { ...it, cab: { ...it.cab, ...bezWienca(it.cab, it.mat.front.thickness) } } : it) };
+    }
+    return q;
   }), [setProject]);
 
   /* Przelaczenie styku przechodzi z podzialu automatycznego na reczny — od tego
@@ -37062,7 +37111,7 @@ export default function App() {
                     {/* narożnik dolny zaklada nowy ciag — w gornym nie ma sensu; gorna
                         narożna nie ma czego szukac w dolnym ciagu */}
                     {TEMPLATES.filter((t) => (grp.tier === "gorny" ? !t.corner : !(t.gornyRog && grp.id) && !t.tylkoGorny)).map((t) => (
-                      <option key={t.id} value={t.id}>{t.label} — {t.hint}</option>
+                      <option key={t.id} value={t.id} disabled={t.id === SZABLON_OKAP_POD && (project.runs || []).some((r) => r.id === grp.id && r.H != null && r.H - OKAPY.podszafkowy.h < GORNA_MIN_H)}>{t.label} — {t.hint}</option>
                     ))}
                   </select>
                   <button onClick={() => addCabinet(undefined, grp.id)} title="Dodaj nową szafkę"
