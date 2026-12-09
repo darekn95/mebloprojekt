@@ -16894,7 +16894,13 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
   const xWysokosc = sciana ? Math.min(sciana.xD, sciana.xN) - SCIANA_GR - 60 : -50 - (dz ? dz.gr : 0);
   const lewo = Math.min(-pad - sOvB, xWysokosc - 110);
   const gornaRezerwa = Math.max(pad + 70, agdRzutGoraFrontu(agdSzafki) + 35);
-  const vb = `${lewo} ${-gornaRezerwa} ${D + sOvF + pad + rightExtra - lewo + (pokazPod ? 240 : 0)} ${H + pad + gornaRezerwa + below + pokazPod + (agdSzafki?.hood?.h || 0)}`;
+  // Opis kierunku ma własny wiersz pod wymiarem półki, podłogą i okapem.
+  // W makiecie minimalna wielkość tekstu rośnie przy dopasowaniu do okna.
+  const podpisY = Math.max(H + (showDims ? 156 : 0), yPod + (pokazPod ? 50 : 0),
+    H + (agdSzafki?.hood?.h || 0)) + 54;
+  const podpisWLinii = D >= 400;
+  const dolWidoku = Math.max(H + pad + below + pokazPod + (agdSzafki?.hood?.h || 0), podpisY + (podpisWLinii ? 36 : 96));
+  const vb = `${lewo} ${-gornaRezerwa} ${D + sOvF + pad + rightExtra - lewo + (pokazPod ? 240 : 0)} ${dolWidoku + gornaRezerwa}`;
   const hasFront = geo.levels.some((lv) => lv.cols.some((c) => c.count > 0));
   // przod korpusu jest przy x=D; front nakladany wystaje o tf, wpuszczany jest w licu
   const frontFace = D + rightExtra;
@@ -17293,8 +17299,15 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
           fill={bf /* z plyty korpusu, jak w zamowieniu (N101) */}
           stroke={INK} strokeWidth="1.5" opacity="0.6" />
       ))))}
-      <text x={D / 2} y={H + 125} textAnchor="middle" fontSize="22" fill={LINE}
-        fontFamily="ui-monospace, monospace">{sideRight ? "prawy bok" : "lewy bok"} — tył po lewej, przód po prawej</text>
+      <g data-el="podpis-widoku-boku" pointerEvents="none">
+        <title>{sideRight ? "Prawy bok" : "Lewy bok"}: tył po lewej, przód po prawej</title>
+        <text x={D / 2} y={podpisY} textAnchor="middle" fontSize="22" fill={LINE} fontFamily="ui-monospace, monospace">
+          {sideRight ? "prawy bok" : "lewy bok"}{podpisWLinii ? " · tył ← → przód" : ""}
+        </text>
+        {!podpisWLinii && <text x={D / 2} y={podpisY + 60} textAnchor="middle" fontSize="22" fill={LINE} fontFamily="ui-monospace, monospace">
+          tył ← → przód
+        </text>}
+      </g>
       {/* wstawka w rogu stoi na zewnatrz tego boku, w licu drzwi — zaslania
           jego przednie `gl` mm na cala wysokosc korpusu */}
       {wstawkiSzafki(wstawki, geo).filter((w) => w.lewa !== sideRight).map((w, k) => (
@@ -30010,7 +30023,11 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       <MiniBtn onClick={() => krokZoom(-1)} title="Pomniejsz">−</MiniBtn>
       <span className="w-10 text-center font-mono text-[11px] text-stone-500" data-el="mak-zoom-proc" title="Ctrl + kółko nad rysunkiem: przybliż">{Math.round(zoomM.z * 100)}%</span>
       <MiniBtn onClick={() => krokZoom(1)} title="Powiększ">+</MiniBtn>
-      <MiniBtn onClick={() => setZoomM({ pow: false, z: 1 })} title="Cały rysunek w oknie">Dopasuj</MiniBtn>
+      <MiniBtn onClick={() => {
+        poZoomie.current = null;
+        if (plotno.current) { plotno.current.scrollTop = 0; plotno.current.scrollLeft = 0; }
+        dopKroki.current = 0; setDopKor(1); setZoomM({ pow: false, z: 1 });
+      }} title="Cały rysunek w oknie">Dopasuj</MiniBtn>
       <MiniBtn onClick={() => setPelny((v) => !v)} tone={pelny ? "on" : "plain"} title={pelny ? "Wróć do zwykłego widoku (Esc)" : "Rysunek na całe okno"}>
         {pelny ? "Zamknij pełny ekran" : "Pełny ekran"}
       </MiniBtn>
@@ -30174,7 +30191,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
      kilka krokow, bo napisy nie maleja razem z rysunkiem. Liczone przy 100 %; − / + dzialaja od tej podstawy. */
   const [dopKor, setDopKor] = useState(1);
   const dopKroki = useRef(0);
-  const dopKlucz = [skalaKlucz, zoomM.pow, plotnoW, plotnoH, oknoH, lg, pelny, samaSzafka, widokM, rodzajPokaz, scianaH, project.items.length, JSON.stringify(przel)].join("|");
+  const dopKlucz = [skalaKlucz, zoomM.pow, plotnoW, plotnoH, oknoH, lg, pelny, samaSzafka, samaSzafka ? project.active : null, widokM, rodzajPokaz, scianaH, project.items.length, JSON.stringify(przel)].join("|");
   useEffect(() => { dopKroki.current = 0; setDopKor(1); }, [dopKlucz]);
   const skala = useMemo(() => {
     const zWolnych = samaSzafka || !rysowane.length;
@@ -30194,7 +30211,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
   }, [project, skalaKlucz, oknoH, plotnoW, plotnoH, lg, zoomM.pow, zoomM.z, pelny, przel.zgory, samaSzafka, wolne.length, project.active, rodzajPokaz, scianaH, dopKor]);
   useEffect(() => {
     const el = plotno.current;
-    if (!el || zoomM.pow || zoomM.z !== 1 || !(skala > 0) || dopKroki.current >= 6) return;
+    if (!el || zoomM.pow || zoomM.z !== 1 || (samaSzafka && widokM !== "przod") || !(skala > 0) || dopKroki.current >= 6) return;
     // okno rysunku: na szerokim ekranie i w pelnym ekranie — zmierzone; waskie (rysunek w toku strony) — jak w skali
     const dostW = el.clientWidth, dostH = lg || pelny ? el.clientHeight : oknoH - 175;
     const sw = el.scrollWidth, sh = el.scrollHeight;
@@ -30592,10 +30609,22 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           /* zoom w widokach z boku, z gory, 3D i 45° (uzytkownik 2026-11-22: „w 45 i 3d oddalanie widoku poniżej 100% nie działa”) —
              rysunek ma szerokosc okna razy zoom (100% = na szerokosc okna, wiecej — przewijanie) */
           // powyzej 100% bez limitu wysokosci rysunku (3D ma `max-height`) — inaczej wieksza szerokosc nic nie daje
-          const zoomuj = (el) => (el ? <div data-el="mak-widok-zoom" style={{ width: `${Math.round(zoomM.z * 100)}%`, minWidth: 120, marginInline: zoomM.z < 1 ? "auto" : undefined }}>
-            {zoomM.z > 1 && <style>{"[data-el=mak-widok-zoom] svg{max-height:none!important}"}</style>}{el}</div> : el);
+          // Przy jednej szafce dopasowanie obejmuje także wysokość pola. Własny
+          // viewBox SVG ustawia proporcje i centruje pełny rysunek z wymiarami.
+          const fitJedna = samaSzafka && !zoomM.pow;
+          const dostH = (lg || pelny) && plotnoH > 100 ? plotnoH : oknoH - 175;
+          // W dopasowaniu nagłówek 3D i podpis pod rysunkiem zajmują naturalną
+          // wysokość (także po zawinięciu); SVG dostaje tylko pozostałe miejsce.
+          const bezScrolla = fitJedna && zoomM.z <= 1;
+          const zoomuj = (el) => (el ? <div data-el="mak-widok-zoom" data-fit-jedna={fitJedna ? "1" : undefined}
+            style={{ width: `${Math.round(zoomM.z * 100)}%`, minWidth: fitJedna ? undefined : 120,
+              marginInline: zoomM.z < 1 ? "auto" : undefined,
+              ...(bezScrolla ? { minHeight: 0, flex: "1 1 0%" } : {}),
+              ...(fitJedna ? { "--mak-fit-h": bezScrolla ? `${Math.round(zoomM.z * 100)}%` : `${Math.round(Math.max(100, dostH - (w === "3d" ? 56 : 35)) * zoomM.z)}px` } : {}) }}>
+            {fitJedna && <style>{'[data-fit-jedna="1"] div:not(svg *){height:100%}[data-fit-jedna="1"] svg:not(svg svg){display:block;width:100%!important;height:var(--mak-fit-h)!important;max-height:none!important}'}</style>}
+            {!fitJedna && zoomM.z > 1 && <style>{"[data-el=mak-widok-zoom] svg{max-height:none!important}"}</style>}{el}</div> : el);
           return (
-            <div data-el="mak-widok-inny" data-widok={w}>
+            <div data-el="mak-widok-inny" data-widok={w} style={bezScrolla ? { height: dostH - 3, display: "flex", flexDirection: "column" } : undefined}>
               {w === "bok" && zoomuj(zCiagow ? <AssemblySideView project={projRys} runs={rysowane} showDims={wymBok} onPick={wybierz} zazn={zaznM ? project.active : null} agd={przel.agd !== false} />
                 : g0 && <div data-el="mak-bok-szafka" className="cursor-pointer" onClick={() => wybierz(project.active)} title="Kliknij, żeby zaznaczyć szafkę">
                   {/* klik zaznacza te szafke — podpowiedz pod rysunkiem to obiecuje (audyt GPT N292) */}
