@@ -69,9 +69,9 @@ try {
  check('osobne obniżenie da się edytować bez duplikatu',await soffits.count()===4&&(await warns()).some(t=>t.includes('W części wspólnej obowiązuje niższy sufit: 2250 mm')));
  await pick(1);await btn('Usuń element').click();
  await add(2,450,'left',5000);
- check('pas głęboki na 5000 mm w pokoju 3600 blokuje zapis',!(await btn('Zapisz plan').isEnabled())&&(await warns()).some(t=>t.includes('wychodzi poza obrys pokoju')));
+ check('pas głęboki na 5000 mm w pokoju 3600 zostaje w formularzu z limitem',!(await btn('Zapisz plan').isEnabled())&&(await d.getByRole('alert').allTextContents()).some(t=>t.includes('wychodzi poza obrys pokoju')));
  check('błędny pas nie daje fałszywej kolizji poza strefą',!(await warns()).some(t=>t.includes('Poza pasem')&&t.includes('nie zmieści się')));
- await btn('Usuń element').click();
+ await btn('Porzuć nowy element').click();
  await pick(3);
  await btn('Usuń cały pas').click();
  await btn('▦ Całe pomieszczenie · rzut 2D').click();
@@ -104,6 +104,6 @@ try {
  await l2('Wybrana ściana').selectOption({index:0});
  await b2('Dodaj pas sufitu').click();
  await l2('Głębokość pasa (mm)').fill('1200');await b2('Dodaj pas do planu').click();
- check('wklęsły pokój: krawędź pasa przez wnękę blokuje zapis mimo czterech poprawnych narożników',!(await b2('Zapisz plan').isEnabled())&&(await d2.locator('[aria-live="polite"] p').allInnerTexts()).some(t=>t.includes('wychodzi poza obrys pokoju')));
+ check('wklęsły pokój: krawędź pasa przez wnękę blokuje zapis mimo czterech poprawnych narożników',!(await b2('Zapisz plan').isEnabled())&&(await d2.getByRole('alert').allTextContents()).some(t=>t.includes('wychodzi poza obrys pokoju')));
  check('brak błędów JS',errors.length===0);
 } finally {await b.close()}
