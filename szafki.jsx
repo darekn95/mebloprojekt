@@ -2881,16 +2881,17 @@ const makeUpperRun = (runs, dolny, mountY) => ({
 const gornyZaSlupkami = (project, dolny, mount) => {
   const { list } = runJoints(project, dolny);
   const gap = Math.max(0, Math.round(dolny.gap || 0));
-  let x = 0;
+  let x = 0, slupek = null;
   for (const { it } of list) {
     const geo = computeGeo(it.cab, it.mat);
     if (Math.round((dolny.mountY || 0) + cabTopY(it.cab, geo)) <= mount) break;
     x += geo.W + gap;
+    slupek = it;
   }
-  if (!(x > 0)) return 0;
+  if (!(x > 0)) return { ods: 0, slupek: null };
   const n = projectLayout(project).info.get(dolny.id);
   const start = dolny.offsetFrom === "right" ? Math.round((n && n.lead) || 0) : Math.max(Math.round(dolny.offset || 0), Math.round((n && n.lead) || 0));
-  return Math.round(start + x - gap);
+  return { ods: Math.round(start + x - gap), slupek };
 };
 
 /* ---------- kreator rogu ----------
@@ -27749,8 +27750,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     if (!run || run.tier !== "gorny") return null;
     const odP = run.offsetFrom === "right", off = Math.max(0, Math.round(run.offset || 0));
     const dolny = run.wall ? (project.runs || []).find((r) => r.id === run.wall) : null;
-    const zaSl = dolny ? gornyZaSlupkami(project, dolny, tierMountY(project, run)) : 0;
-    const slupek = zaSl > 0 && dolny ? (runItems(project, dolny.id)[0] || {}).it : null;
+    // Nazwa i wymiar pochodzą z tego samego obliczenia: ostatni słupek stojący przy początku ciągu.
+    const { ods: zaSl, slupek } = dolny ? gornyZaSlupkami(project, dolny, tierMountY(project, run)) : { ods: 0, slupek: null };
     const ustaw = (patch) => ciag.setRun(run.id, patch);
     return <div key={`${k}-w`}>{wiersz(k, "ciąg górny wzdłuż ściany — cały ciąg górny", [
       <Btn key="l" el="mak-gorny-od" v="left" on={!odP} onClick={() => ustaw({ offsetFrom: "left" })}>od lewej</Btn>,
@@ -33097,7 +33098,7 @@ export default function App() {
     if (!dolny || runs.some((r) => r.tier === "gorny" && r.wall === dolnyId)) return p;
     const gorny = makeUpperRun(runs, dolny, 0);
     const mount = tierMountY({ ...p, runs: [...runs, gorny] }, gorny);
-    return { ...p, runs: [...runs, { ...gorny, mountY: mount, offset: gornyZaSlupkami(p, dolny, mount) }] };
+    return { ...p, runs: [...runs, { ...gorny, mountY: mount, offset: gornyZaSlupkami(p, dolny, mount).ods }] };
   }), [setProject]);
 
   /* Kasowanie ciagu. Idzie z nim wszystko, co bez niego nie ma sensu: jego
