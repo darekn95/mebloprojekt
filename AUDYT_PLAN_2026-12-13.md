@@ -182,3 +182,5 @@ Stan kontrolny: Pages/main `bc15c508`, poprzedni kandydat `d9772c3`, plik wymian
 ### AP-34 · Duży rzut pomieszczenia ucina nazwy ścian
 - **Odtwórz:** prostokąt 9000 × 3500 mm, otwórz rzut z góry i obróć o 90° w każdą stronę. Na bazie widać wymiary, lecz nazwy ścian u góry i z lewej są poza polem rysunku, a z prawej i na dole ucięte. To samo przy układzie 3600 × 11000 mm. Standardowy pokój 4000 × 3000 mieści się.
 - **Zmiana:** zapas kadru rośnie wraz z wielkością napisów. Geometria projektu i obrót pozostają bez zmian. `testy/plan-rzut-margines.mjs` sprawdza widoczne ramki nazw i wymiarów w każdym z czterech obrotów. Obejrzano też zrzuty przed i po dla 9000 × 3500 mm.
+
+**Testy AP-33–34:** kod `488878e`, 14 pakietów × 2 (standalone i lokalnie złożony artefakt przez HTTP), po 188 kontroli OK, wszystkie pakiety z kodem 0. Obie nowe regresje wykazały błąd na bazowym `main`; podstawowy mały rzut i zwykła orientacja obrysu pozostały sprawne. Wąski przypadek AP-33 dodatkowo sprawdzono w 3 trybach rysunku głównego. To nie jest pełna suita wydania ani wdrożenie.
