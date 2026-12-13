@@ -42,7 +42,9 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - nazwa, długość i wysokość każdej ściany.
 - **Otwory:**
   - okno: od lewej albo prawej, od parapetu albo sufitu;
-  - otwór drzwiowy.
+  - otwór drzwiowy; przy nim **skrzydło drzwi** (decyzja użytkownika 2026-12-13): „bez drzwi / nie wiem”, zawiasy z lewej albo z prawej
+    (patrząc z pokoju na ścianę), otwierane do pokoju albo na zewnątrz, szerokość skrzydła (puste = szerokość otworu, nie szersze) —
+    `o.skrzydlo = { zawiasy, kierunek, w }`; na rzucie łuk skrzydła (`plan-2d-skrzydlo`), na liście otworów opis skrzydła.
 - **Elementy na ścianie:**
   - ścianka działowa;
   - podejście wody;
@@ -81,8 +83,15 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   Liczy się wysokość tej szafki i wierzch blatu (np. 100 + 720 + 38 = 858 przy parapecie 850), a nie najwyższej szafki ciągu.
   - **Mebel z sąsiedniej ściany** (decyzja 2026-12-13, drzwi przy narożniku): bryła (z frontem) wchodzi w pas otworu na linii
     jego ściany (do 3 mm w pokój) — „— z sąsiedniej ściany (Ściana N) — wchodzi w otwór drzwiowy … na N mm jego szerokości —
-    zasłania go”. Szafka odsunięta od tej ściany nie zasłania otworu. Strefy otwierania drzwi i przejścia jeszcze nie liczymy
-    (plan nie zna strony zawiasów, kierunku otwierania ani skrzydła) — do ustalenia z użytkownikiem.
+    zasłania go”. Szafka odsunięta od tej ściany nie zasłania otworu.
+  - **Skrzydło drzwi** (do pokoju; `mpPlanSkrzydlo`, `mpPlanKatSkrzydla`): wycinek koła o promieniu skrzydła od osi zawiasów przy
+    krawędzi otworu; bryła (szafka, blat, szafka górna poniżej góry otworu) w wycinku — czerwone „Kolizja fizyczna: … skrzydło drzwi
+    (N mm, zawiasy z …, do pokoju) uderza w … przy otwarciu ok. K° — drzwi nie otworzą się do 90°” (K — pierwszy styk, jak w kontroli
+    otwarcia frontów). Skrzydło na zewnątrz otwiera się poza pokojem — bez tej kontroli.
+  - **Przejście** przed otworem drzwiowym: pas szerokości otworu, w głąb pokoju na szerokość skrzydła (bez danych skrzydła — na
+    szerokość otworu); bryła w pasie — żółte „… stoi w przejściu przed otworem drzwiowym (…, pas N mm w głąb pokoju) — zajmuje N mm
+    jego szerokości”, bez danych skrzydła z prośbą „Podaj skrzydło drzwi (zawiasy, kierunek)”. Bryła zgłoszona już przy tym otworze
+    (zachodzi na otwór, z sąsiedniej ściany, skrzydło) — bez drugiego komunikatu.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -137,6 +146,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-cokol-lokalny` — szafka z cokołem lokalnym w ciągu ze wspólnym cokołem: elewacja, „za cokołem” / „(bez cokołu)”;
   - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
   - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
+  - `plan-drzwi-skrzydlo` — skrzydło drzwi: kolizja (kąt ~28° / ~22°), na zewnątrz, bez danych, przejście, łuk na rzucie, zapis, edycja;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);

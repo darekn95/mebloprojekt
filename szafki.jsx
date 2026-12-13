@@ -31296,7 +31296,7 @@ const mpPlanNum = (v, min, max) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;
 };
-const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:""});
+const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:"",zawiasy:"",kierunek:"do-pokoju",skW:""});
 const mpPlanEmpty = () => ({ v: 1, closed: false, points: [], openings: [], mounts: [], fixtures: [] });
 const mpPlanWalls = (p) => p.points.slice(0, p.closed ? p.points.length : -1).map((a,i) => {
   const b = p.points[(i + 1) % p.points.length], dx = b.x - a.x, dy = b.y - a.y;
@@ -31316,7 +31316,11 @@ const mpPlanNormalize = (d) => {
     if (typeof o?.id !== "string" || !o.id || o.id.length > 100 || seenO.has(o.id) || !walls.has(o.wallId) || !["okno","drzwi","przejście"].includes(o.kind)) continue;
     const at = mpPlanNum(o.at,0,MP_PLAN_LIMIT), w = mpPlanNum(o.w,1,MP_PLAN_LIMIT), h = mpPlanNum(o.h,1,MP_PLAN_LIMIT), z = o.kind === "okno" ? mpPlanNum(o.z,0,MP_PLAN_LIMIT) : 0;
     if ([at,w,h,z].some(v=>v === null)) continue;
-    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z});
+    // skrzydlo drzwi (uzytkownik 2026-12-13): zawiasy z lewej / prawej patrzac z pokoju, do pokoju / na zewnatrz, szerokosc <= otworu
+    const sk = o.kind !== "okno" && o.skrzydlo && typeof o.skrzydlo === "object" ? o.skrzydlo : null, skW = sk ? mpPlanNum(sk.w,100,w) : null;
+    const skrzydlo = sk && ["lewe","prawe"].includes(sk.zawiasy) && ["do-pokoju","na-zewnatrz"].includes(sk.kierunek) && skW !== null
+      ? { zawiasy: sk.zawiasy, kierunek: sk.kierunek, w: skW } : null;
+    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z,...(skrzydlo?{skrzydlo}:{})});
   }
   const seenF=new Set();
   for(const f of (Array.isArray(d.fixtures)?d.fixtures:[]).slice(0,120)){
@@ -31827,6 +31831,25 @@ const mpPlanSufityDoProgramu = (project, uk, p, zmienione = new Set()) => {
   return out;
 };
 const MP_PLAN_OTWOR = (o) => (o.kind === "okno" ? "okno" : "otwór drzwiowy");
+/* Skrzydlo drzwi w otworze (uzytkownik 2026-12-13, „pełna kontrola tak jak z kontrolą otwarcia”): os zawiasow przy krawedzi otworu
+   na licu sciany (lewej / prawej — patrzac z pokoju na sciane), promien = szerokosc skrzydla, cwiartka do pokoju (+v) albo na
+   zewnatrz (−v). `wycinek(k)` — wielokat zamieciony przy otwarciu o k stopni (wypukly do 90°, luk co 5°). */
+const mpPlanSkrzydlo = (w, s, o) => {
+  const sk = o && o.kind !== "okno" ? o.skrzydlo : null; if (!sk) return null;
+  const os = mpPlanOs(w, s), t0 = mpPlanLewo(w, s, o.at, o.w), lewe = sk.zawiasy === "lewe", ht = lewe ? t0 : t0 + o.w, a = lewe ? 1 : -1;
+  const kn = sk.kierunek === "na-zewnatrz" ? -1 : 1, r = sk.w;
+  const PT = (t, v) => ({ x: os.o.x + t * os.ux + v * os.nx, y: os.o.y + t * os.uy + v * os.ny });
+  const luk = (k) => PT(ht + a * r * Math.cos((k * Math.PI) / 180), kn * r * Math.sin((k * Math.PI) / 180));
+  const wycinek = (k) => [PT(ht, 0), ...Array.from({ length: Math.ceil(k / 5) + 1 }, (_, i) => luk(Math.min(k, i * 5)))];
+  return { os, t0, ht, a, kn, r, PT, luk, wycinek, doPokoju: kn > 0, opis: `zawiasy z ${lewe ? "lewej" : "prawej"}, ${kn > 0 ? "do pokoju" : "na zewnątrz"}` };
+};
+// pierwszy kat (1–90°), przy ktorym skrzydlo wchodzi w bryle; null — mija sie (wycinek rosnie z katem — szukanie polowkowe)
+const mpPlanKatSkrzydla = (g, pts) => {
+  if (!mpPlanZachodzi(g.wycinek(90), pts, 1)) return null;
+  let lo = 0, hi = 90;
+  while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (mpPlanZachodzi(g.wycinek(m), pts, 1)) hi = m; else lo = m; }
+  return hi;
+};
 /* Kontrole planu z szafkami: lancuch na scianach i w narożnikach, otwory, elementy techniczne, nachodzenie ciagow z roznych scian,
    szafki poza obrysem. Tylko ostrzezenia — plan nie zmienia projektu. */
 /* Otwor w plecach a jego punkt w planie (AP-12, uzytkownik 2026-12-13: „Pytać”): otwor dodany z planu pamieta `punkt` (id elementu).
@@ -31940,17 +31963,38 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   const opis = (b) => b.co === "wstawka" ? `wstawka narożna „${b.ciag}” (${b.z0}–${b.z1} mm)` : b.co === "blat" ? `blat ${b.ciag} (wierzch ${b.z1} mm)` : `${b.gorny ? "szafka górna" : "szafka"} „${b.nazwa}” (${b.ciag}, ${b.z0}–${b.z1} mm)`;
   p.openings.forEach((o) => {
     const w = sciana(o.wallId); if (!w) return;
-    const t0 = mpPlanLewo(w, s, o.at, o.w), t1 = t0 + o.w;
-    uk.bryly.filter((b) => b.wallId === w.id && zach(b.t0, b.t1, t0, t1) && zach(b.z0, b.z1, o.z, o.z + o.h)).forEach((b) =>
-      out.push(`${w.label}: ${opis(b)} zachodzi na ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej).`));
+    const t0 = mpPlanLewo(w, s, o.at, o.w), t1 = t0 + o.w, zgl = new Set();
+    uk.bryly.filter((b) => b.wallId === w.id && zach(b.t0, b.t1, t0, t1) && zach(b.z0, b.z1, o.z, o.z + o.h)).forEach((b) => {
+      zgl.add(b);
+      out.push(`${w.label}: ${opis(b)} zachodzi na ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej).`);
+    });
     /* Mebel z sasiedniej sciany w plaszczyznie otworu (uzytkownik 2026-12-13, drzwi przy narozniku): rzut bryly wchodzi w pas otworu
-       na linii sciany (do 3 mm w pokoj). Strefa otwierania drzwi / przejscia — osobno, gdy plan zna kierunek i skrzydlo. */
+       na linii sciany (do 3 mm w pokoj). Skrzydlo i przejscie — nizej. */
     const os = mpPlanOs(w, s), PT = (t, v) => ({ x: os.o.x + t * os.ux + v * os.nx, y: os.o.y + t * os.uy + v * os.ny });
     const pas = [PT(t0, -50), PT(t1, -50), PT(t1, 3), PT(t0, 3)];
     uk.bryly.filter((b) => b.wallId !== w.id && zach(b.z0, b.z1, o.z, o.z + o.h) && mpPlanZachodzi(pas, b.pts, 1)).forEach((b) => {
       const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), na = Math.round(Math.min(t1, Math.max(...ts)) - Math.max(t0, Math.min(...ts)));
       const skad = b.wallId ? sciana(b.wallId)?.label : null;
+      zgl.add(b);
       out.push(`${w.label}: ${opis(b)} — ${skad ? "z sąsiedniej ściany (" + skad + ")" : "nie stoi przy tej ścianie"} — wchodzi w ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej) na ${na} mm jego szerokości — zasłania go.`);
+    });
+    if (o.kind === "okno") return;
+    /* Skrzydlo i przejscie (uzytkownik 2026-12-13: dane drzwi w planie, „pełna kontrola tak jak z kontrolą otwarcia”):
+       - skrzydlo do pokoju uderza w bryle (szafka, blat, szafka gorna ponizej gory otworu) — czerwone, z katem pierwszego styku;
+       - przejscie: pas szerokosci otworu, w glab pokoju na szerokosc skrzydla (bez danych — na szerokosc otworu) — zolta uwaga.
+       Bryla juz zgloszona przy tym otworze (zachodzi na otwor / z sasiedniej sciany) — bez drugiego komunikatu. */
+    const g = mpPlanSkrzydlo(w, s, o), dz = (b) => zach(b.z0, b.z1, 0, o.h);
+    if (g && g.doPokoju) uk.bryly.filter((b) => !zgl.has(b) && dz(b)).forEach((b) => {
+      const kat = mpPlanKatSkrzydla(g, b.pts); if (kat == null) return;
+      zgl.add(b);
+      out.push(`Kolizja fizyczna: ${w.label}: skrzydło drzwi (${g.r} mm, ${g.opis}) uderza w ${opis(b)} przy otwarciu ok. ${kat}° — drzwi nie otworzą się do 90°.`);
+    });
+    const D = g ? g.r : o.w;
+    const przejscie = [PT(t0, 0), PT(t1, 0), PT(t1, D), PT(t0, D)];
+    uk.bryly.filter((b) => !zgl.has(b) && dz(b) && mpPlanZachodzi(przejscie, b.pts, 1)).forEach((b) => {
+      const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), na = Math.round(Math.min(t1, Math.max(...ts)) - Math.max(t0, Math.min(...ts)));
+      out.push(`${w.label}: ${opis(b)} stoi w przejściu przed otworem drzwiowym (${t0}–${t1} mm od lewej, pas ${D} mm w głąb pokoju) — zajmuje ${na} mm jego szerokości.`
+        + (g ? "" : " Podaj skrzydło drzwi (zawiasy, kierunek), żeby sprawdzić otwieranie."));
     });
   });
   p.fixtures.forEach((f) => {
@@ -32434,6 +32478,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(!wall || !openingDims || (!editOpening&&p.openings.length>=300)) return;
     const {w,h,at,z}=openingDims;
     const d={id:editOpening||mpPlanId(),wallId:wall.id,kind:opening.kind,at,w,h,z};
+    // skrzydlo drzwi (2026-12-13): puste pole szerokosci = szerokosc otworu
+    if(opening.kind!=="okno"&&opening.zawiasy&&w!==null){
+      const skW=String(opening.skW||"").trim()===""?w:mpPlanNum(opening.skW,100,w);
+      if(skW===null){setMessage("Szerokość skrzydła: od 100 do "+w+" mm (nie szersze niż otwór).");return;}
+      d.skrzydlo={zawiasy:opening.zawiasy,kierunek:opening.kierunek==="na-zewnatrz"?"na-zewnatrz":"do-pokoju",w:skW};
+    }
     if([d.at,d.w,d.h,d.z].some(n=>n===null)||d.at<0||d.z<0||d.at+d.w>Math.round(wall.len)||d.z+d.h>wall.h){
       setMessage("Otwór musi mieć dodatnie wymiary i mieścić się na ścianie.");return;
     }
@@ -32733,7 +32783,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               </g>;
             })()}
             {p.openings.filter(o=>o.wallId===w.id).map(o=>{const a=xy(w,o.at),b=xy(w,o.at+o.w);
-              return <line key={o.id} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>;})}
+              const g=mpPlanSkrzydlo(w,sign,o),tip=g&&g.luk(90),hp=g&&g.PT(g.ht,0);
+              return <React.Fragment key={o.id}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>
+                {g&&<g data-el="plan-2d-skrzydlo" data-kierunek={o.skrzydlo.kierunek} pointerEvents="none" fill="none" stroke="#c2410c">
+                  <line x1={hp.x} y1={hp.y} x2={tip.x} y2={tip.y} strokeWidth={18*scale}/>
+                  <polyline points={Array.from({length:19},(_,i)=>g.luk(i*5)).map(q=>q.x+","+q.y).join(" ")} strokeWidth={10*scale} strokeDasharray={`${40*scale} ${30*scale}`}/>
+                </g>}</React.Fragment>;})}
           </g>)}
           {celRysunku&&<g data-el="plan-podglad-odcinka" pointerEvents="none">
             {celRysunku.gid?walls.filter(w=>w.a.id===celRysunku.gid||w.b.id===celRysunku.gid).map(w=>{
@@ -32886,7 +32941,17 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               <MpPlanPole name={opening.vertical==="top"?"Od sufitu (mm)":"Dolna krawędź nad podłogą (mm)"} value={opening.z} onChange={v=>patchOpening("z",v)}/>
               {opening.h===""&&<MpPlanPole name="Odległość od przeciwnej krawędzi pionowej (mm)" value={opening.farZ} onChange={v=>patchOpening("farZ",v)}/>}
             </>}
+            {opening.kind!=="okno"&&<>
+              <label className="text-xs">Skrzydło drzwi (patrząc z pokoju) <select className={MP_PLAN_INPUT} data-el="plan-skrzydlo-zawiasy" value={opening.zawiasy||""} onChange={e=>patchOpening("zawiasy",e.target.value)}>
+                <option value="">bez drzwi / nie wiem</option><option value="lewe">zawiasy z lewej</option><option value="prawe">zawiasy z prawej</option>
+              </select></label>
+              {opening.zawiasy&&<label className="text-xs">Otwierane <select className={MP_PLAN_INPUT} data-el="plan-skrzydlo-kierunek" value={opening.kierunek||"do-pokoju"} onChange={e=>patchOpening("kierunek",e.target.value)}>
+                <option value="do-pokoju">do pokoju</option><option value="na-zewnatrz">na zewnątrz</option>
+              </select></label>}
+              {opening.zawiasy&&<MpPlanPole name="Szerokość skrzydła (mm)" value={opening.skW||""} onChange={v=>patchOpening("skW",v)}/>}
+            </>}
           </div>
+          {opening.kind!=="okno"&&<p className="my-1 text-xs text-stone-600">Skrzydło: puste pole szerokości = szerokość otworu. Plan sprawdza łuk otwierania (do pokoju) i przejście przed otworem.</p>}
           <p className="my-1 text-xs text-stone-600">Puste pole szerokości lub wysokości okna pozwala wyliczyć wymiar z obu odstępów.</p>
           {openingDims&&[openingDims.lewo,openingDims.right,openingDims.z,openingDims.top].every(v=>v!==null)&&
             <p className="text-xs tabular-nums text-teal-900" data-el="plan-odstepy">
@@ -32895,8 +32960,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <button className={MP_PLAN_BUTTON+" mt-2"} type="button" onClick={addOpening}>{editOpening?"Zaktualizuj otwór":"Dodaj otwór"}</button>
           {openingPending&&<button type="button" className={MP_PLAN_BUTTON} onClick={discardOpening}>{editOpening?"Anuluj edycję otworu":"Porzuć nowy otwór"}</button>}
           <ul className="mt-2 space-y-1 text-sm">{p.openings.filter(o=>o.wallId===wall.id).map(o=><li key={o.id} className="flex flex-wrap items-center gap-1">
-            <span>{o.kind==="okno"?"okno":"otwór drzwiowy"} · {o.w} × {o.h} mm · od lewej {mpPlanLewo(wall,sign,o.at,o.w)} mm{o.kind==="okno"?" · nad podłogą "+o.z+" mm":""}</span>
-            <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setEditOpening(o.id);setOpening({kind:o.kind,at:String(mpPlanLewo(wall,sign,o.at,o.w)),w:String(o.w),h:String(o.h),z:String(o.z),from:"left",vertical:"bottom",far:"",farZ:""});}}>Edytuj</button>
+            <span>{o.kind==="okno"?"okno":"otwór drzwiowy"} · {o.w} × {o.h} mm · od lewej {mpPlanLewo(wall,sign,o.at,o.w)} mm{o.kind==="okno"?" · nad podłogą "+o.z+" mm":""}
+              {o.skrzydlo&&<span data-el="plan-otwor-skrzydlo">{" · skrzydło "+o.skrzydlo.w+" mm, zawiasy z "+(o.skrzydlo.zawiasy==="lewe"?"lewej":"prawej")+", "+(o.skrzydlo.kierunek==="na-zewnatrz"?"na zewnątrz":"do pokoju")}</span>}</span>
+            <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setEditOpening(o.id);setOpening({kind:o.kind,at:String(mpPlanLewo(wall,sign,o.at,o.w)),w:String(o.w),h:String(o.h),z:String(o.z),from:"left",vertical:"bottom",far:"",farZ:"",
+              zawiasy:o.skrzydlo?.zawiasy||"",kierunek:o.skrzydlo?.kierunek||"do-pokoju",skW:o.skrzydlo?String(o.skrzydlo.w):""});}}>Edytuj</button>
             <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setP({...p,openings:p.openings.filter(q=>q.id!==o.id)});}}>Usuń</button>
           </li>)}</ul>
         </fieldset>}

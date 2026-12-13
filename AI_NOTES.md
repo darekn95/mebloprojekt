@@ -1781,3 +1781,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   na decyzję użytkownika; próbne scalenie z poprawkami Claude w `$SP/wt-pr` (Plan: cokół lokalny, #60: pętla wierceń bez półek).
   `mpPlanPodstawa` bierze tylko odcinki cokołu ciągu przed tą szafką (dziś bez widocznej zmiany, pod cokół lokalny).
   `makieta18`: przewinięcie przed przeciąganiem blendy (fałszywe czerwone pod obciążeniem).
+[CLAUDE-CHANGE] 2026-12-13 (noc, decyzje): #60 scalone (półki auto 3 mm + poprawka pętli wierceń), #56 cz. 2 przejęte z domyślnym
+  „Cały ciąg” (cherry-pick 7ccb4b4 + plan zna `plinth.local`), skrzydło drzwi w planie (`o.skrzydlo`, `mpPlanSkrzydlo`,
+  `mpPlanKatSkrzydla`, przejście przed otworem; suita `plan-drzwi-skrzydlo`). [CHECK] Głębokość przejścia = szerokość skrzydła
+  (bez danych — szerokość otworu) — przyjęte bez osobnej liczby od użytkownika; zapytany na końcu serii.

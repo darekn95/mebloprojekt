@@ -664,7 +664,8 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 - gniazdko za cokołem — „Uwaga o dostępie”: żółte „dostęp po zdjęciu cokołu”, czerwone tylko przy nóżce / cokole (zrobione);
 - AP-12 otwór po przesunięciu / usunięciu punktu — „Pytać”: przenieś / zostaw / usuń, w PDF dopisek „punkt przesunięty / usunięty” (zrobione);
 - drzwi przy sąsiedniej ścianie — „1 i 2 pełna kontrola tak jak z kontrolą otwarcia”: (1) mebel w płaszczyźnie otworu — zrobione;
-  (2) strefa otwierania / przejścia — **otwarte**: plan nie zna strony zawiasów, kierunku otwierania ani szerokości skrzydła (pytanie do użytkownika);
+  (2) strefa otwierania / przejścia — odpowiedź „Dane drzwi w planie”: skrzydło w otworze (zawiasy z lewej / prawej patrząc z pokoju,
+  do pokoju / na zewnątrz, szerokość), kolizja skrzydła z kątem pierwszego styku, przejście przed otworem (zrobione, `plan-drzwi-skrzydlo`);
 - AP-13 stara kotwica — „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw plan to rysunek powinien
   czytać z planu i pytać na której ścianie budujemy meble” — **otwarte**: stare zapisy nie pamiętają, co powstało pierwsze (pytanie do użytkownika).
 
