@@ -31499,13 +31499,16 @@ const mpPlanUklad = (project, roomId, p) => {
     const P = (u, v) => K.T(k.at(u, v));
     // sciana planu pod tylem szafek ciagu: na jej linii, ten sam kierunek (pokoj po tej samej stronie)
     const a = P(k.lead, 0), b = P(k.lead + Math.max(1, k.total), 0);
-    let wall = null, poza = 0;
+    let wall = null, poza = 0, pokrycie = -Infinity, kotwicaSciany = false;
     walls.forEach((w) => {
-      if (wall) return;
       const os = mpPlanOs(w, s), A = mpPlanNaOs(os, a), B = mpPlanNaOs(os, b);
       if (Math.abs(A.v) > 3 || Math.abs(B.v) > 3 || B.t <= A.t) return;
       if (B.t < -3 || A.t > w.len + 3) return;
-      wall = w;
+      const wspolny = Math.min(B.t, w.len) - Math.max(A.t, 0), przypieta = K.n.id === k.id && K.wall.id === w.id;
+      // Styk na wspólnej granicy dwóch współliniowych ścian nie przenosi ciągu na pierwszą z listy.
+      // Kotwica zachowuje wybór użytkownika, jeśli ciąg rzeczywiście leży na wybranym odcinku.
+      if ((kotwicaSciany && pokrycie > .001) || (!przypieta || wspolny <= .001) && wspolny <= pokrycie) return;
+      wall = w; pokrycie = wspolny; kotwicaSciany = przypieta;
       poza = Math.round(Math.max(0, -A.t, B.t - w.len));
     });
     const nazwaCiagu = k.run.name || "Ciąg";
@@ -32011,9 +32014,13 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
     setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),{id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis}]});setMessage("");};
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
-  const last=p.points.at(-1), minX=Math.min(-400,...p.points.map(q=>q.x-400)), minY=Math.min(-400,...p.points.map(q=>q.y-400));
-  const maxX=Math.max(minX+5000,...p.points.map(q=>q.x+500)), maxY=Math.max(minY+4000,...p.points.map(q=>q.y+500));
-  const W=maxX-minX,H=maxY-minY, scale=Math.max(W,H)/5000;
+  const last=p.points.at(-1), x0=Math.min(-400,...p.points.map(q=>q.x-400)), y0=Math.min(-400,...p.points.map(q=>q.y-400));
+  const x1=Math.max(x0+5000,...p.points.map(q=>q.x+500)), y1=Math.max(y0+4000,...p.points.map(q=>q.y+500));
+  const scale=Math.max(x1-x0,y1-y0)/5000;
+  // Podpis i jego odsuniecie skalują się z rzutem. Margines dookoła obrysu musi rosnąć razem z tekstem.
+  const pad=360*scale;
+  const minX=x0-Math.max(0,pad-400), minY=y0-Math.max(0,pad-400);
+  const W=x1+Math.max(0,pad-500)-minX,H=y1+Math.max(0,pad-500)-minY;
   // Tylko orientacja rysunku: współrzędne pokoju i zapis projektu nie zmieniają się.
   const katRzutu=obrotRzutu*90, srX=minX+W/2,srY=minY+H/2;
   const rzutBox=obrotRzutu%2?[srX-H/2,srY-W/2,H,W]:[minX,minY,W,H];

@@ -4,7 +4,7 @@
 
 ## Stan do przeglądu
 
-32 odtworzone przypadki, w tym 27 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–28 i AP-30–32). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
+34 odtworzone przypadki, w tym 29 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–28 i AP-30–34). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
 
 ## Zakres i kryteria
 
@@ -173,3 +173,12 @@ Stan kontrolny: Pages/main `bc15c508`, poprzedni kandydat `d9772c3`, plik wymian
 - **Zmiana:** przeliczenie wykonuje się po długości ściany wskazanej przez obniżenie, a nie poprzednio otwartej. Zapis po korekcie głębokości do 500 mm trzyma jego położenie, wysokość i szerokość. Test `testy/plan-obnizenie-z-innej-sciany.mjs`.
 
 **Testy AP-30–32 (kod `f9a6d5f`):** 15 pakietów × 2 (standalone i lokalnie złożony artefakt), po 230 kontroli OK przez lokalne HTTP, wszystkie procesy zakończone z kodem 0. Zestaw obejmuje m.in. skosy, zmianę strony obrysu, przyłącza, wycięcia, 2D i elewacje główne, 3D oraz narożniki. Wszystkie trzy nowe testy odtworzyły pierwotne objawy na bazowym `main`. W pomocniczym przebiegu z `file://` zdarzały się niestabilne wyniki bezpośrednio po reloadzie; trzy dotyczące tego pakiety przeszły osobno oraz w kompletnym zestawie przez HTTP. Nie ustalono przyczyny niestabilności i nie doliczono jej jako błędu. Nie jest to pełny przebieg wydania ani test opublikowanego artefaktu Claude’a.
+
+### AP-33 · Ciąg na drugim odcinku prostej ściany trafia na pierwszy
+- **Odtwórz:** narysuj obrys z dwiema sąsiednimi współliniowymi ścianami: pierwsza do x = 1800 mm, druga do x = 4000 mm. Przypnij szafkę 600 mm do początku drugiego odcinka. Na rzucie szafka stoi w dobrym miejscu, ale pokazuje się w elewacji pierwszego odcinka, który ostrzega o 600 mm poza ścianą. Na drugim odcinku znika szafka, ostrzeżenie o kolizji z oknem na 100–500 mm oraz obniżenie 2300 mm z rysunku głównego. 1 mm odsunięcia powoduje to samo; 50 mm jest próbą kontrolną.
+- **Zmiana:** wybór odcinka bierze pod uwagę wspólną długość rzutu i prawdziwą kotwicę, nie sam styk ani kolejność tablicy ścian. Nie zmieniono położenia szafek, kształtu pokoju ani wymiarów produkcyjnych. Test `testy/plan-wspolliniowe.mjs`: 0/1/50 mm, obrys w obu kierunkach, właściwa elewacja i kolizja okna oraz obniżenie na rysunku głównym we wszystkich trzech trybach.
+- **Do osobnej oceny:** gdy jeden ciąg świadomie przecina granicę dwóch odcinków, kiedy potrzebne są dwie części elewacji. Ta poprawka nie wprowadza takiej reguły.
+
+### AP-34 · Duży rzut pomieszczenia ucina nazwy ścian
+- **Odtwórz:** prostokąt 9000 × 3500 mm, otwórz rzut z góry i obróć o 90° w każdą stronę. Na bazie widać wymiary, lecz nazwy ścian u góry i z lewej są poza polem rysunku, a z prawej i na dole ucięte. To samo przy układzie 3600 × 11000 mm. Standardowy pokój 4000 × 3000 mieści się.
+- **Zmiana:** zapas kadru rośnie wraz z wielkością napisów. Geometria projektu i obrót pozostają bez zmian. `testy/plan-rzut-margines.mjs` sprawdza widoczne ramki nazw i wymiarów w każdym z czterech obrotów. Obejrzano też zrzuty przed i po dla 9000 × 3500 mm.
