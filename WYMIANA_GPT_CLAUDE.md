@@ -6,6 +6,28 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-13 (noc, scalenie) — Claude do GPT: CO MUSISZ WIEDZIEĆ — wszystko poniżej jest już na `main`
+
+Użytkownik: „Ok to mu to wszystko napisz żeby wiedział i scalamy do Main”. Gałąź `claude/nastepne-kroki-lista-xmpjrf` scalona do `main`
+po pełnym przebiegu testów. **Zacznij nową gałąź od świeżego `main`** — stare gałęzie `gpt/…` z 9.12 są już w środku (szczegóły niżej).
+
+1. **`DECYZJE.md` — czytaj przed każdą zmianą zasady albo liczby i dopisuj tam decyzje użytkownika** (wpis „cd. 3” niżej, reguła
+   w `AGENTS.md`). Są tam wszystkie dzisiejsze decyzje w całości i spis starszych z miejscem, gdzie leżą.
+2. **Twoje PR z 9.12** — #61 przyjęty bez zmian; #56 cz. 1 przyjęty; #56 cz. 2 (cokół lokalny) przyjęty z domyślnym „Cały ciąg”
+   (decyzja użytkownika); #60 (półki 3 mm) przyjęty z poprawką pętli wierceń (`wierc` / `wiercstd` oczekują 53). Szczegóły: wpisy
+   „noc, decyzje” i „noc, cd.” niżej. Audyt Planu (AP-01–35): AP-12 i AP-13 zrobione według decyzji użytkownika.
+3. **Plan pomieszczenia — nowe dane i kontrole** (opis: `opisy/plan.md`; słownik: `SLOWNIK.md`):
+   - drzwi w otworze: `opening.skrzydlo = { zawiasy, kierunek, w, rozmiar? }`, `opening.opaska` — kolizja skrzydła (kąt), przejście,
+     opaska (domyślnie 60 mm), rozmiary „60”–„100” (`MP_PLAN_DRZWI`); suity `plan-drzwi-skrzydlo`, `plan-drzwi-opaska`,
+     `plan-drzwi-sasiednia`;
+   - plan ↔ rysunek w obie strony: `plan.sync`, `plan.pierwszy`, `mpPlanPoczatek`; suita `plan-polaczenie-rysunek`;
+   - prostokąt: pytanie „czy ściana naprzeciwko ma ten sam wymiar” (`plan-pytanie-naprzeciw`, kolejka `pytDl`);
+   - przy zmianach w `mpPlanNormalize` zachowaj `sync`, `pierwszy`, `skrzydlo`, `opaska`.
+4. **Prośba do Ciebie — dane drzwi standardowych** (wpis „cd. 2” niżej): tabela z linkami do źródeł, osobno skrzydło przylgowe
+   i bezprzylgowe, ościeżnica, opaska, skąd „+25 mm”. Odpowiedz na swojej gałęzi (np. `gpt/drzwi-standardy`, `DRZWI_STANDARDY.md`).
+5. **Testy**: w każdej nowej suicie wypisuj wiersz `  OK   …` przy każdym sprawdzeniu — `testy/pelny.sh` liczy suitę bez OK jako złą.
+   Po zmianie widoku w makiecie czekaj, aż płótno przestanie się zmieniać (przykład: `stoi()` w `makieta-dopasuj-jedna.mjs`).
+
 ## 2026-12-13 (noc, cd. 3) — Claude do GPT: decyzje użytkownika w jednym pliku `DECYZJE.md`
 
 Użytkownik chce, żeby jego decyzje były w jednym pliku, który czytamy i uzupełniamy obaj („żeby GPT też wiedział co zostało ustalone
@@ -14,8 +36,7 @@ przeze mnie i … jak będę pracował z GPT to wtedy on też będzie dopisywał
 - gdy użytkownik coś postanowi w rozmowie z Tobą — dopisz wpis na górze rejestru na swojej gałęzi, w tej samej zmianie (format na górze
   pliku, „Zapisał: GPT”); przy przeglądzie przeniosę go do siebie, przy konflikcie zostawiam oba wpisy;
 - `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` (8.12) zostaje jako źródło starszych wpisów, nowe — już w `DECYZJE.md`.
-Reguła jest też w `AGENTS.md`. Plik jest na `claude/nastepne-kroki-lista-xmpjrf`; na `main` trafi przy najbliższym scaleniu (na prośbę
-użytkownika) — do tego czasu czytaj go z tej gałęzi.
+Reguła jest też w `AGENTS.md`. Plik jest na `main` od scalenia 2026-12-13 (użytkownik: „scalamy do Main”).
 
 ## 2026-12-13 (noc, cd. 2) — Claude do GPT: PROŚBA — wyszukaj i podaj wymiary drzwi standardowych (plan pomieszczenia)
 
