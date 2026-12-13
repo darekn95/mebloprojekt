@@ -176,7 +176,8 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
 - **Górny ciąg**:
   - wystaje poza dolny — ostrzeżenie;
   - szafka dolna sięga w górne (słupek) — błąd; gdy słupek stoi na początku ściany — przycisk „Ciąg górny od N mm — za „…””
-    (`gornyod`); nowy ciąg górny sam zaczyna się za słupkami na początku dolnego (`gornyZaSlupkami`, użytkownik 2026-11-14);
+    (`gornyod`); nowy ciąg górny sam zaczyna się za słupkami na początku dolnego (`gornyZaSlupkami`, użytkownik 2026-11-14); podpis
+    w karcie szafki górnej nazywa ostatni z tych słupków (`gornyZaSlupkami` → `{ ods, slupek }`, PR GPT #61, 2026-12-13);
   - położenie ciągu górnego w makiecie (karta szafki górnej): od lewej / od prawej, ile mm, „przy słupku” (`run.offsetFrom`, `run.offset`);
   - górne szafki ponad sufit — błąd; luz do sufitu — informacja. Sufit to wysokość pomieszczenia podana przy ciągu dolnym albo górnym
     tej ściany (`sufitSciany`, 2026-11-15); blenda nad szafką liczy się do wysokości („z blendą”). Korpusy na styk z sufitem (< 20 mm),

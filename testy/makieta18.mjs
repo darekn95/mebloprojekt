@@ -55,8 +55,9 @@ const ciagnij = async (u, yCel, re) => {
   const x = b.x + b.width / 2, y = b.y + b.height / 2;
   await page.mouse.move(x, y); await page.mouse.down();
   for (let i = 1; i <= 12; i++) { await page.mouse.move(x, y + (yCel - y) * i / 12); await page.waitForTimeout(30); }
-  await page.waitForTimeout(250);
-  const t = await napis(re), r = await rowno();
+  // napis i zielona linia przychodza z opoznieniem pod obciazeniem (5 suit naraz) — czekaj do ~2 s zamiast stalych 250 ms (Claude 2026-12-13)
+  let t = '', r = false;
+  for (let k = 0; k < 12; k++) { await page.waitForTimeout(k ? 150 : 250); t = await napis(re); r = await rowno(); if (t && r) break; }
   await page.mouse.up(); await page.waitForTimeout(700);
   return { t, r };
 };
@@ -123,6 +124,9 @@ console.log('== przeciąganie: blenda łapie sufit, dół szafki górnej, wysoko
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); [2, 3].forEach((i) => { p.items[i].cab.topFiller = { on: true, height: 100 }; }); localStorage.setItem('szafki:projekt', JSON.stringify(p)); });
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1200);
 await zakl('szafka');
+// pod obciazeniem strona po przeladowaniu bywa przewinieta o ~300 px — sufit wypada wtedy nad oknem (y < 0) i przeciagniecie
+// do niego nie dziala; gora szafki na srodek okna (Claude 2026-12-13)
+await uch('wys').evaluate((e) => e.scrollIntoView({ block: 'center' })).catch(() => {}); await page.waitForTimeout(300);
 { const sk = await skala(720);
   ok('uchwyty: blenda, góra i dół szafki górnej', !!sk && (await uch('blenda').count()) === 1, JSON.stringify(sk));
   if (sk) {

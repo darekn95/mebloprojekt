@@ -1776,3 +1776,8 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   AP-12 (otwór ↔ punkt, pytanie przenieś / zostaw / usuń, `punktStan`), drzwi przy narożniku (mebel z sąsiedniej ściany w pasie otworu).
   Nowe suity: `plan-gniazdko-cokol`, `plan-otwor-punkt`, `plan-drzwi-sasiednia`. Otwarte (pytania do użytkownika): strefa otwierania
   drzwi / przejścia (brak danych o skrzydle), AP-13 stare kotwice (co powstało pierwsze).
+[CLAUDE-CHANGE] 2026-12-13 (noc, cd.): przegląd PR GPT z 9.12 — #61 (podpis słupka przy górnych) i #56 cz. 1 (`e939047`, „Dopasuj”
+  jednej szafki, podpis boku) przyjęte na gałąź roboczą; #56 cz. 2 (cokół lokalny) i #60 (półki 3 mm za frontem) to zmiany zasad — czekają
+  na decyzję użytkownika; próbne scalenie z poprawkami Claude w `$SP/wt-pr` (Plan: cokół lokalny, #60: pętla wierceń bez półek).
+  `mpPlanPodstawa` bierze tylko odcinki cokołu ciągu przed tą szafką (dziś bez widocznej zmiany, pod cokół lokalny).
+  `makieta18`: przewinięcie przed przeciąganiem blendy (fałszywe czerwone pod obciążeniem).
