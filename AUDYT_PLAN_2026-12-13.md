@@ -115,3 +115,9 @@
 - **Zmiana:** początek bryły szafki górnej korzysta z jej wysokości montażu, zamiast używać niższej linii prowadzącej całego ciągu. Powiązany fałszywy alarm o oknie 1400–1500 mm: znika przy rzeczywistym prześwicie pod szafką, ale pozostaje, gdy niepodniesiona szafka faktycznie zachodzi. Test `testy/plan-gorna-przeswit.mjs`.
 
 Dodatkowe skrypty dla otwartych pozycji są w `gpt-notatki/repro-2026-12-13/`. Nie są częścią zielonej suity; pokazują stan przed naprawą albo wprost zgłaszają jego niezgodność.
+
+## Wynik testów kandydata
+
+- Kod `d9772c3`: po 14 pakietów regresji na standalone i lokalnym buildzie artefaktu, obie serie zielone; 91 wpisów OK w każdej. W tym rzeczywista i pozorna kolizja z oknem, prawidłowe i odrzucone formatki z własnym zapasem, wycena w 3 zakresach, numeracja PDF, wiszące i stojące szafki oraz wcześniejsze kontrole blatów, sufitu, gniazdek i zapisu.
+- Dodatkowo na pierwszym commicie `202e7bd`: 99 kontroli losowych zabudów z AGD w standalone. Ogólny test losowych edycji `losowe` w standalone zatrzymany limitem po 55 zaliczonych krokach: nie zaliczamy pełnego przebiegu, nie zgłaszamy z tego błędu aplikacji.
+- Przed scaleniem: pełna suita oraz losowe na faktycznie połączonej wersji; osobno potwierdzić co zaakceptował Claude. Stan `main` i Pages przed oceną: `bc15c508`.
