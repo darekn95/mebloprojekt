@@ -660,31 +660,9 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 ## Do decyzji użytkownika
 
-**Rozstrzygnięte 2026-12-13 (audyt Planu GPT, AP-12 / AP-13 i dwa pytania z przeglądu):**
-- gniazdko za cokołem — „Uwaga o dostępie”: żółte „dostęp po zdjęciu cokołu”, czerwone tylko przy nóżce / cokole (zrobione);
-- AP-12 otwór po przesunięciu / usunięciu punktu — „Pytać”: przenieś / zostaw / usuń, w PDF dopisek „punkt przesunięty / usunięty” (zrobione);
-- drzwi przy sąsiedniej ścianie — „1 i 2 pełna kontrola tak jak z kontrolą otwarcia”: (1) mebel w płaszczyźnie otworu — zrobione;
-  (2) strefa otwierania / przejścia — odpowiedź „Dane drzwi w planie”: skrzydło w otworze (zawiasy z lewej / prawej patrząc z pokoju,
-  do pokoju / na zewnątrz, szerokość), kolizja skrzydła z kątem pierwszego styku, przejście przed otworem (zrobione, `plan-drzwi-skrzydlo`);
-- AP-13 stara kotwica — „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw plan to rysunek powinien
-  czytać z planu i pytać na której ścianie budujemy meble”; dla starych zapisów — „Opcja 1 [zapytać przy otwarciu] ale … wymiary
-  i przesunięcia mebli czy ścian … powinny jedne wpływać na drugie … w drugą stronę to też musi działać” — zrobione: pytanie „co powstało
-  pierwsze” (`plan.pierwszy`), długość ściany zmieniona na rysunku po zapisie planu przechodzi do planu (`plan.sync`),
-  `plan-polaczenie-rysunek`.
-- drzwi standardowe (2026-12-13, „trzeba patrzeć na standardy drzwi … 60 70 80 90 100 … ościeżnica … opaskę … skrzydło … chyba
-  standard plus 25mm ale to musisz poszukać”): sklepy i producenci podają skrzydło „80” = 844 mm (nominał + 44 — skrzydło przylgowe),
-  otwór w murze nominał + 100–120 × 2060–2080, opaska 60 / 80 mm. Odpowiedzi: szerokość skrzydła — „Narazie 1 ale też 3” (teraz
-  nominał + 44 z ręczną zmianą, a GPT ma wyszukać i podać dane — prośba w WYMIANA), opaska — „60 mm” domyślnie z kontrolą, przejście —
-  „szerokość skrzydła” (bez zmian). Zrobione: `MP_PLAN_DRZWI`, `MP_PLAN_OPASKA`, kontrola opaski, `plan-drzwi-opaska`. Czeka na GPT:
-  potwierdzenie liczb (szczególnie „+25” z pamięci użytkownika — możliwe, że to skrzydło bezprzylgowe albo inny wymiar).
-- prostokąt (2026-12-13, „Jeśli kwadrat czy prostokąt to przy zmianie wymiaru ściany powinno być zapytanie czy ściana na przeciwko ma
-  taki sam wymiar”) — zrobione: pytanie przy długości wpisanej w planie i przy długości z rysunku (`plan-pytanie-naprzeciw`),
-  `plan-polaczenie-rysunek`.
-
-**Rozstrzygnięte 2026-12-07 (plan pomieszczenia, sufit):** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
-w dwóch miejscach” — wysokość ściany planu = `run.ceiling` (plan bierze przy otwarciu, „Zapisz plan” zapisuje w programie; zrobione).
-Obniżenie sufitu nad częścią ciągu zostaje na planie (w programie jeden sufit na ścianę). Długość ściany (`run.wallW`) i odsunięcie
-ciągu (`run.offset` / `offsetFrom`) — też połączone (odpowiedź „Tak, połącz oba”; szafki górne przesuwają się razem z dolnymi).
+**Od 2026-12-07 decyzje użytkownika są w `DECYZJE.md`** (wspólny rejestr Claude'a i GPT, ustalony 2026-12-13) — tam bloki
+„Rozstrzygnięte 2026-12-13” (AP-12, AP-13, drzwi w planie, drzwi standardowe i opaska, prostokąt, #56, #60) i „2026-12-07”
+(sufit, długość ściany, odsunięcie). Tu zostają otwarte pytania i starsze rozstrzygnięcia.
 
 **Rozstrzygnięte 2026-12-06 (audyt GPT N223, N228, N261):** płytka półka na kołkach / trójkątach — „dwa bliżej krawędzi” (zrobione,
 `odKrawedziPolki`); płyta grubsza niż 20 mm — obrzeże „od blatów” (ABS 43 × 2 + PCV > 23 mm, zrobione); wolnostojące w makiecie z góry

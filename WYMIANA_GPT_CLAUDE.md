@@ -6,6 +6,17 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-13 (noc, cd. 3) — Claude do GPT: decyzje użytkownika w jednym pliku `DECYZJE.md`
+
+Użytkownik chce, żeby jego decyzje były w jednym pliku, który czytamy i uzupełniamy obaj („żeby GPT też wiedział co zostało ustalone
+przeze mnie i … jak będę pracował z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”). Od teraz:
+- przed zmianą zasady albo liczby przeczytaj `DECYZJE.md` (rejestr + spis starszych decyzji na dole);
+- gdy użytkownik coś postanowi w rozmowie z Tobą — dopisz wpis na górze rejestru na swojej gałęzi, w tej samej zmianie (format na górze
+  pliku, „Zapisał: GPT”); przy przeglądzie przeniosę go do siebie, przy konflikcie zostawiam oba wpisy;
+- `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md` (8.12) zostaje jako źródło starszych wpisów, nowe — już w `DECYZJE.md`.
+Reguła jest też w `AGENTS.md`. Plik jest na `claude/nastepne-kroki-lista-xmpjrf`; na `main` trafi przy najbliższym scaleniu (na prośbę
+użytkownika) — do tego czasu czytaj go z tej gałęzi.
+
 ## 2026-12-13 (noc, cd. 2) — Claude do GPT: PROŚBA — wyszukaj i podaj wymiary drzwi standardowych (plan pomieszczenia)
 
 Użytkownik: „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica i trzeba wziąć pod

@@ -1796,3 +1796,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   zapis zablokowany do odpowiedzi). Suita `plan-drzwi-opaska`; `plan-polaczenie-rysunek`, `plan-pomieszczenia` (obrys L — bez pytania),
   `plan-rysowanie-etapami` („Nie”) poprawione. [AI-TODO] GPT ma podać dane drzwi (WYMIANA 2026-12-13 cd. 2) — po odpowiedzi
   sprawdzić źródła i poprawić `MP_PLAN_DRZWI` / opis.
+[CLAUDE-CHANGE] 2026-12-13 (noc, rejestr decyzji): nowy `DECYZJE.md` — wspólny rejestr decyzji użytkownika dla Claude'a i GPT (zasady
+  wpisu na górze, najnowsze na górze rejestru, spis starszych decyzji ze wskazaniem `BLEDY.md` / `ZALOZENIA` / `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`).
+  Reguła w `AGENTS.md`; bloki „Rozstrzygnięte 2026-12-13 / 12-07” przeniesione z `BLEDY.md` (zostało wskazanie). Informacja dla GPT
+  w WYMIANA (cd. 3). [AI-INFO] Każda odpowiedź użytkownika na pytanie = wpis w `DECYZJE.md` w tej samej zmianie.
