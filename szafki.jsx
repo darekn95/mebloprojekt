@@ -31477,7 +31477,7 @@ const mpPlanUklad = (project, roomId, p) => {
     const mat=matRysunku(cab,it.mat);
     wyn.bryly.push({pts:[xy(t0,0),xy(t1,0),xy(t1,d),xy(t0,d)],t0,t1,wallId:wall.id,
       z0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
-      co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,
+      co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,blenda:blendaH(cab),
       kolorKorpusu:mat.board.color,kolorFrontu:mat.front.color});
   });
   if(!L)return wyn;
