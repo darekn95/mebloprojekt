@@ -134,6 +134,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk we wszystkich wersjach;
   - `plan-gniazdka-slupek` — gniazdko za słupkiem: plecy i otwór, piekarnik / mikrofala (głębokość z instrukcji / z wnęki), bok, bez pleców;
   - `plan-gniazdko-cokol` — gniazdko pod szafką: za cokołem, w nóżkę, w cokół ciągu, same nóżki, cokół w obrysie (plecy, boki);
+  - `plan-cokol-lokalny` — szafka z cokołem lokalnym w ciągu ze wspólnym cokołem: elewacja, „za cokołem” / „(bez cokołu)”;
   - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
   - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
@@ -193,7 +194,8 @@ po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].
    pod dnem szafki dolnej to nie kolizja z „obrysem”:
    - sięga nóżki (`geo.legs.miejsca`: `x` od lewego boku, `odTylu` — tył nóżki od tyłu korpusu, kwadrat `legs.w`) —
      czerwone „Kolizja fizyczna: … wchodzi w nóżkę … — tył nóżki N mm od ściany”;
-   - sięga płaszczyzny cokołu (cokół ciągu z `runPlinth.segmenty`, własny przy cokole w obrysie; cofnięcie `setback` od lica) —
+   - sięga płaszczyzny cokołu (cokół ciągu z `runPlinth.segmenty` — tylko odcinki przed tą szafką; własny przy cokole w obrysie
+     i przy cokole lokalnym `plinth.local`, bryła wtedy bez `cokWspolny`; cofnięcie `setback` od lica) —
      czerwone „… wchodzi w cokół (ciągu)”;
    - przy cokole w obrysie boki stoją na podłodze — punkt na boku (głębiej niż tył korpusu) to kolizja z bokiem;
    - inaczej żółta uwaga: za cokołem „pod „Szafka”, za cokołem — dostęp po zdjęciu cokołu”, na samych nóżkach „pod szafką (bez

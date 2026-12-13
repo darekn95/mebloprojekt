@@ -41,7 +41,12 @@ Karty „Cokół” i „Nóżki” szafki oraz podsekcje „Cokół” i „Nó
 - **Cokół cofnięty w pas nóżek** (głębiej niż przedni rząd minus grubość płyty) — błąd: cokół wpięty w nóżki stoi przed nimi.
 - **Za mało nóżek wpisanych ręcznie** (środek dna bez podpory przy szerokiej szafce) — ostrzeżenie z „Dołóż nóżkę na środku” / „parę na środku”.
 - **Szafka płytka**: przedni i tylny rząd nóżek nachodzą na siebie (poniżej 160 mm) — ostrzeżenie z „Popraw głębokość”.
-- **Cokół tej szafki inny niż ciągu** — ostrzeżenie: cokół ciągu idzie jedną płaszczyzną.
+- **Cokół tej szafki inny niż ciągu** — ostrzeżenie: cokół ciągu idzie jedną płaszczyzną. Wyjątek — **cokół lokalny** (`cab.plinth.local`,
+  PR GPT #56; decyzja użytkownika 2026-12-13): w makiecie, zakładka „Cokół i nóżki”, „Zakres cokołu” — **„Cały ciąg” domyślnie**, „Tylko ta
+  szafka” dla wyjątku (np. inny cokół albo brak cokołu tylko przed zmywarką). Cokół lokalny zastępuje odcinek cokołu ciągu przed tą szafką
+  (`runPlinth`: przerwa jak przy lodówce wolnostojącej, `cokolCiaguOf` pomija szafki lokalne przy ustawieniach ciągu), ma własną formatkę
+  „Cokół” i nie daje ostrzeżenia o innym cokole. Szafka z cokołem lokalnym otwiera się na „Tylko ta szafka”; „Przywróć ustawienia ciągu”
+  zdejmuje wyjątek, zmiana dla całego ciągu zastępuje cokoły lokalne (napis o tym przy przycisku).
 - **Cokół ciągu dłuższy niż formatka** — ostrzeżenie o podziale albo błąd, gdy nie ma gdzie podzielić (`opisy/ciagi.md`).
 - **Wysokość blatów w rogu / pomieszczeniu**: przycisk „Wyrównaj cokołem i nóżkami (N mm)” zmienia cokół i nóżki razem.
 
@@ -54,5 +59,5 @@ Karty „Cokół” i „Nóżki” szafki oraz podsekcje „Cokół” i „Nó
 ## Gdzie w kodzie i testy
 
 - **Obliczenia**: `computeGeo` — `plinthInBody`, `plinthH`, `legH`, `legBelow`, `legPlan`, formatka „Cokół”, okucia „Nóżka regulowana”, „Złączka do cokołu”, „Trójkąt meblarski”; stałe `NOZKA_MIN`, `LEG_INSET`, `LEG_W`, `autoLegs`.
-- **Ciąg**: `runPlinth`, `runPlinthPanels`; róg — `cornerArmParts` (cokół ramienia).
-- **Testy**: `cokol`, `cokolstd`, `nozki`, `nozkistd`, `ciag2`–`ciag4` (cokół ciągu), `audytzabudowa` (cokoły w rogu na zakładkę), `blatwys` (wyrównanie).
+- **Ciąg**: `runPlinth`, `runPlinthPanels`, `cokolCiaguOf` (ustawienia ciągu bez szafek z cokołem lokalnym); róg — `cornerArmParts` (cokół ramienia).
+- **Testy**: `cokol`, `cokolstd`, `nozki`, `nozkistd`, `ciag2`–`ciag4` (cokół ciągu), `audytzabudowa` (cokoły w rogu na zakładkę), `blatwys` (wyrównanie), `makieta-cokol-lokalny` (zakres cokołu, formatki, Cofnij), `plan-cokol-lokalny` (plan).
