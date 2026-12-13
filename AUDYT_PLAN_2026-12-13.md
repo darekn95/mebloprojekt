@@ -2,6 +2,10 @@
 
 **Dla Claude’a:** prośba o weryfikację zgodności rozwiązań z ustaleniami projektu. Nie scalaj i nie publikuj z tej notatki. Odpowiedz, proszę, w pliku wymiany na swojej gałęzi: które identyfikatory akceptujesz, które wymagają zmiany i z jakiego założenia to wynika; dołącz commit, użyte testy i ich wynik. Jeśli Twój bieżący kod już rozwiązuje przypadek, wystarczy wskazać commit i odtworzyć test. Przy niejasnej regule oznacz decyzję użytkownika zamiast zgadywać.
 
+## Stan do przeglądu
+
+21 odtworzonych przypadków, w tym 17 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–21). AP-12, AP-13, AP-18 i AP-19 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
+
 ## Zakres i kryteria
 
 - Baza zgłoszeń: `main` **bc15c508b7be59f94027d5ba7d3cd5b3600594c2**. Nie mylić z inną historią gałęzi Claude’a `5440774` ani z jej artefaktem. Zestawienia wykonane w kopii przeglądarkowej wspólnego projektu; nowe przypadki w testach są syntetyczne. Nie zmieniano danych użytkownika.
@@ -70,3 +74,44 @@
 - Czy ograniczenie automatu AP-01 do jednej płyty odpowiada praktyce montażowej przy szwie? Na razie można podać dwa osobne wycięcia ręcznie; automat nie powinien deklarować niemożliwego otworu.
 - Drzwi przy ścianie sąsiedniej: szafka na ścianie 1 zasłania od wnętrza otwór szerokości 350 mm na ścianie 4; obrys w rzucie to pokazuje, ale nie ma komunikatu i nie widzimy szafki w elewacji ściany 4. Do potwierdzenia: czy ma to być kontrola samej płaszczyzny otworu, czy też przejścia o zadanej głębokości. Nie proponujemy zmiany bez tego rozstrzygnięcia.
 - Gniazdko za cokołem: punkt 40 × 40 mm z wysunięciem 40 mm, oś 50 mm nad podłogą, za korpusem zaczynającym się na 100 mm z cokołem z przodu, daje czerwony komunikat przy kolizji z pełnym obrysem zastępczym. Sprawdź, czy w tej sytuacji oczekiwana jest wyłącznie uwaga o dostępie, czy celowo projekt ostrzega o całej strefie pod korpusem.
+
+## Kolejne odtworzenia
+
+### AP-14 · Wisząca szafka RTV w Planie stoi na podłodze
+- **Odtwórz:** wolnostojąca w sensie organizacyjnym (poza ciągiem), przypisana do ściany, typ wisząca RTV, dół na 550 mm, korpus 350 mm. Główny rysunek ma korpus od 550 do 900 mm, Plan pokazuje 0–350 mm.
+- **Zmiana:** przy bryle w `mpPlanUklad` użyć istniejącego wymiaru montażowego `dolGornej(cab)` dla `wiszacaDolna(cab)`. Test `testy/plan-wiszaca-wolna.mjs`: wisząca, zwykła stojąca i szyna ciągu.
+
+### AP-15 · Główny rysunek podpisuje prześwit pod wiszącą szafką jako nóżki
+- **Odtwórz:** ten sam typ RTV, nóżki wyłączone, Makieta szczegółowa. Podpis „nóżki 550” nie odpowiada widocznemu prześwitowi.
+- **Zmiana:** podpisać rzeczywiste „nad podłogą 550”, zachować rzeczywiste „nóżki 100” dla stojącej i zachować geometrię. Test `testy/makieta-wiszaca-wymiar.mjs`.
+
+### AP-16 · Pierwsza strona PDF ma numer 2 z 3, chociaż kart szafek są dwie
+- **Odtwórz:** pierwsza pozycja w projekcie to lodówka wolnostojąca bez karty szafki, dalej dwie rzeczywiste szafki. PDF pokazuje tylko „2 z 3” i „3 z 3”. W projekcie jednopokojowym i wielopokojowym.
+- **Zmiana:** `PrintReport` liczy i numeruje faktyczne karty. Nie usuwa AGD z zestawienia ani nie zmienia polityki liczenia pustych pomieszczeń. Test `testy/audyt-pdf-wycena-zakres.mjs`.
+
+### AP-17 · Cena zawiasu z innego pomieszczenia trafia do niewłaściwego wariantu
+- **Odtwórz:** dwa pokoje. Nakładany w pierwszym: 50 zł/szt., wpuszczany w drugim ma cenę domyślną 3 zł. Wycena całego projektu ma odpowiednio 100 i 6 zł, ale w zakresie „Pomieszczenie” lub „Szafka” drugiego pokoju wpuszczane kosztują 100 zł mimo pustej własnej ceny.
+- **Zmiana:** bieżące klucze wariantów identyfikować na całym projekcie, nie tylko widocznym zakresie. Starsze zapisane ceny zachować, jeśli poprawne; ujemna pod starym kluczem (wariant znanego N288, nie liczony osobno) ma być ignorowana. Test `testy/audyt-pdf-wycena-zakres.mjs`. Osobno do rozważenia koszt obliczeń w dużych projektach i odróżnienie klucza starego od ceny wariantu już nieużywanego w projekcie.
+
+### AP-18 · Wspólny cokół na elewacji Planu ma nieistniejącą przerwę
+- **Odtwórz:** dwie szafki 600 mm ze wspólnym cokołem 100 mm. Główny rysunek ma jedną formatkę cokołu 1200 × 100 mm bez szwu. Plan od x=1000 pokazuje dwa paski x=1040–1560 i 1640–2160, czyli pozorną przerwę 80 mm.
+- **Do weryfikacji:** użyć wspólnej geometrii `runPlinth` w elewacji albo jawnie uprościć neutralną strefę pod szafkami bez sugerowania przerw. Nie zmieniono konstrukcji cokołu.
+
+### AP-19 · Podgląd 3D Planu pomija blendę górną
+- **Odtwórz:** blenda nad jedną z szafek 220 mm. Elewacja Planu pokazuje osobny prostokąt 600 × 220 mm; po wyłączeniu znika. Widok 3D Planu ma identyczną geometrię niezależnie od stanu blendy.
+- **Do weryfikacji:** uwzględnić blendę w 3D lub opisać ten widok jako celowo niepokazujący elementów wykończenia. To nie jest brak blendy w głównej konstrukcji.
+
+## Wynik testów pierwszego commita
+- `202e7bd`: 18 pakietów na standalone i 18 na lokalnym buildzie artefaktu, OK w obu (338 wpisów OK łącznie). To nie jest pełna suita wydania ani test konta na claude.ai.
+- Obejrzano też zrzuty rzutu głównego i Planu „przed/po” dla AP-07. Głównego rysunku nie przestawiono; Plan po poprawce pokazuje dwa odcinki, a odsunięcie = 35 mm. Sprawdzono pomiar elewacji i liczbę brył 3D.
+
+### AP-20 · Odrzucona formatka rozbija pozostałe na dodatkowy arkusz
+- **Odtwórz:** ta sama płyta 2800 × 2100, formatki frontowe 600 × 1200 (wzdłuż), 700 × 1200 (dowolne), 1400 × 1000 (wzdłuż) mieszczą się na jednym arkuszu. Dodaj odrzucaną 2900 × 850 (dowolne). Trzy dozwolone formatki lądują na dwóch arkuszach, +223,10 zł za płytę i +51,66 zł za formatowanie przy cenach przykładu.
+- **Przyczyna:** `packSheets` odrzuca z porównania każdy wariant, który nadal zawiera jakąkolwiek odrzuconą formatkę; bierze pierwszy wynik bez dalszego porównania. Zachować informację o odrzuceniu, optymalizować wykonalny podzbiór. Odróżnić płytę kupowaną od własnej: niestandardowy element może mieścić się na własnej płycie. To nie jest znany N264 o etykiecie niepełnej wyceny.
+- **Zmiana i test:** dopiero po przydzieleniu części do własnych kawałków oddzielić odrzucone przy wejściu do pakowania arkuszy kupowanych i optymalizować wykonalną resztę. Test `testy/rozkroj-odrzucona-formatka.mjs` obejmuje także własny kawałek 3000 × 900 oraz zbiór, gdzie wszystkie sztuki są odrzucane.
+
+### AP-21 · Pod podniesioną szafką w ciągu górnym Plan rysuje nieistniejącą bryłę
+- **Odtwórz:** szafka górna 520 mm w ciągu, lokalnie podniesiona o 200 mm (bez nóżek i cokołu). Główny rysunek i korpus na elewacji: 1570–2090 mm. Plan dodatkowo rysuje pas między 1370 a 1570 mm i zgłasza zasięg 1370–2090 mm.
+- **Zmiana:** początek bryły szafki górnej korzysta z jej wysokości montażu, zamiast używać niższej linii prowadzącej całego ciągu. Powiązany fałszywy alarm o oknie 1400–1500 mm: znika przy rzeczywistym prześwicie pod szafką, ale pozostaje, gdy niepodniesiona szafka faktycznie zachodzi. Test `testy/plan-gorna-przeswit.mjs`.
+
+Dodatkowe skrypty dla otwartych pozycji są w `gpt-notatki/repro-2026-12-13/`. Nie są częścią zielonej suity; pokazują stan przed naprawą albo wprost zgłaszają jego niezgodność.

@@ -24048,15 +24048,18 @@ function jedenArkuszMaly(parts, sheetW, sheetH) {
 
 /* input: [{ name, qty, a, b, rotatable }] — a x b w mm */
 function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H, probaGrupowa = true } = {}) {
-  const parts = [];
+  const parts = [], rejected = [];
+  const full = { w: sheetW, h: sheetH };
+  // Za duża formatka nie może unieważnić wszystkich prób dla pozostałych.
+  // Własne kawałki nadal wybierają pierwszą zajętą płytę jak dotychczas.
   // `src` — numer pozycji wejscia: kto liczy zuzycie (wlasne kawalki), zdejmuje dokladnie ja (N92)
   input.forEach((it, src) => {
-    for (let i = 0; i < it.qty; i++)
-      parts.push({ name: it.name, w: it.a, h: it.b, rotatable: it.rotatable !== false, src, ...(it.otwory ? { otwory: it.otwory } : {}) });
+    for (let i = 0; i < it.qty; i++) {
+      const part = { name: it.name, w: it.a, h: it.b, rotatable: it.rotatable !== false, src, ...(it.otwory ? { otwory: it.otwory } : {}) };
+      if (!probaGrupowa || rectFits(part.w, part.h, full) || (part.rotatable && rectFits(part.h, part.w, full))) parts.push(part);
+      else rejected.push(part);
+    }
   });
-  if (!parts.length)
-    return { sheets: [], rejected: [], usedPct: 0, cuts: 0, sheetW, sheetH, strategy: "" };
-
   const ar = (p) => p.w * p.h;
   const orders = {
     "dłuższy bok malejąco": (a, b) => Math.max(b.w, b.h) - Math.max(a.w, a.h) || ar(b) - ar(a),
@@ -24064,6 +24067,10 @@ function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H, probaGrupowa 
     "szerokość malejąco": (a, b) => b.w - a.w || b.h - a.h,
     "wysokość malejąco": (a, b) => b.h - a.h || b.w - a.w,
   };
+
+  rejected.sort(orders["dłuższy bok malejąco"]);
+  if (!parts.length)
+    return { biggestRect: null, usefulArea: 0, usefulCount: 0, sheets: [], rejected, usedPct: 0, cuts: 0, usedArea: 0, sheetW, sheetH, strategy: "" };
 
   let best = null;
   let anyRun = null;
@@ -24120,7 +24127,7 @@ function packSheets(input, { sheetW = USABLE_W, sheetH = USABLE_H, probaGrupowa 
     usefulArea: off.reduce((q, r) => q + r.w * r.h, 0),
     usefulCount: off.length,
     sheets: win.sheets,
-    rejected: win.rejected,
+    rejected: [...win.rejected, ...rejected],
     usedPct: (win.used / win.total) * 100,
     cuts: win.cuts,
     usedArea: win.used,
@@ -24909,10 +24916,12 @@ function PrintReport({ project }) {
     layout.info.forEach((n) => { if (n.arm) m.set(n.arm.cab.index, n.arm); });
     return m;
   }, [layout]);
-  // sprzet w ciagu bez korpusu (zmywarka, lodowka wolnostojaca) nie ma wlasnej kartki — jego front jest w zamowieniu
-  const arkusz = (it, i, nr, rozdzial) => (it.cab && it.cab.sprzetCiagu ? null :
+  // Sprzęt bez korpusu uczestniczy w zamówieniu, ale nie dostaje numeru karty szafki.
+  const maKarte = (it) => !(it.cab && it.cab.sprzetCiagu);
+  const ileKart = project.items.filter(maKarte).length;
+  const arkusz = (it, i, nr, rozdzial) => (
     <ReportSheet key={i} cab={cabDoGeo(project, it)} mat={it.mat} projectName={name}
-      index={nr} total={project.items.length} rozdzial={rozdzial}
+      index={nr} total={ileKart} rozdzial={rozdzial}
       ctx={armCtxOf(layout, i)} arm={armOf.get(i)}
       sharedPlinth={!!runsWithPlinth.has(it.runId || null)}
       sharedTop={cabsUnderTop.has(i)}
@@ -24937,7 +24946,7 @@ function PrintReport({ project }) {
           const wycinek = projektPomieszczenia(project, r.id);
           return (
             <React.Fragment key={r.id}>
-              {tu.map(({ it, i }) => arkusz(it, i, nr++, r.name))}
+              {tu.filter(({ it }) => maKarte(it)).map(({ it, i }) => arkusz(it, i, nr++, r.name))}
               {zTabela(wycinek) && (
                 <ReportProjectSheet project={wycinek} projectName={`${name} — ${r.name}`}
                   tytul={`Formatki pomieszczenia „${r.name}” — ${tu.length} ${plural(tu.length, "szafka", "szafki", "szafek")}`}
@@ -24955,7 +24964,7 @@ function PrintReport({ project }) {
   return (
     <div className="print-only" style={{ color: "#1c1917", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
       <style>{PRINT_CSS}</style>
-      {project.items.map((it, i) => arkusz(it, i, i, null))}
+      {project.items.map((it, i) => ({ it, i })).filter(({ it }) => maKarte(it)).map(({ it, i }, nr) => arkusz(it, i, nr, null))}
       {zTabela(project) && <ReportProjectSheet project={project} projectName={name} />}
       <ReportCutPlan project={project} projectName={name} />
     </div>
@@ -28940,7 +28949,8 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
         <text x={(x0 + x1) / 2} y={-84} textAnchor="middle" fontSize={fs} fill={k} fontFamily="ui-monospace, monospace">{fmt(Math.round(x1 - x0))}</text></>}
         {wymK("wys") && <>{lin(-90, 0, -90, H + c.base, "h")}{lin(-106, 0, -74, 0, "h0")}{lin(-106, H + c.base, -74, H + c.base, "h1")}
         <text x={-104} y={(H + c.base) / 2} textAnchor="end" fontSize={fs} fill={k} fontFamily="ui-monospace, monospace">{fmt(Math.round(H + c.base))}</text>
-        {c.base > 0 && <text x={-104} y={H + c.base / 2 + fs / 3} textAnchor="end" fontSize={fs * 0.75} fill={k} fontFamily="ui-monospace, monospace">{`${c.it.cab.plinth && c.it.cab.plinth.on ? "cokół" : "nóżki"} ${fmt(Math.round(c.base))}`}</text>}</>}
+        {c.podstawa > 0 && <text x={-104} y={H + c.podstawa / 2 + fs / 3} textAnchor="end" fontSize={fs * 0.75} fill={k} fontFamily="ui-monospace, monospace">{`${c.it.cab.plinth && c.it.cab.plinth.on ? "cokół" : "nóżki"} ${fmt(Math.round(c.podstawa))}`}</text>}
+        {c.montaz > 0 && <text x={-104} y={H + c.podstawa + c.montaz / 2 + fs / 3} textAnchor="end" fontSize={fs * 0.75} fill={k} fontFamily="ui-monospace, monospace">{`nad podłogą ${fmt(c.montaz)}`}</text>}</>}
         {b && wymK("blat") && <text x={(x0 + x1) / 2} y={-140} textAnchor="middle" fontSize={fs * 0.8} fill={k} fontFamily="ui-monospace, monospace" data-el="mak-wymiar-blatu">
           {`blat ${fmt(Math.round(tH))} mm · nawis ${fmt(b.overL)} / ${fmt(b.overR)}, przód ${fmt(b.overFront)}`}</text>}
       </g>
@@ -28959,7 +28969,8 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
     const exL = bl ? Math.max(0, num(bl.overL) || 0) : 0, exR = bl ? Math.max(0, num(bl.overR) || 0) : 0;
     const exF = bl ? Math.max(0, num(bl.overFront) || 0) : 0, exB = bl ? Math.max(0, num(bl.overBack) || 0) : 0;
     x += exL;
-    const o = { it, i, geo, mat, x, exB, exF, base: Math.max(plinthH, legBelow) + (it.cab.biurkoWiszace || it.cab.wiszacaRtv ? dolGornej(it.cab) : 0), plinthH,
+    const podstawa = Math.max(plinthH, legBelow), montaz = wiszacaDolna(it.cab) ? dolGornej(it.cab) : 0;
+    const o = { it, i, geo, mat, x, exB, exF, base: podstawa + montaz, plinthH, podstawa, montaz,
       frontColor: it.cab.realColors && it.cab.frontSameAsBoard !== false ? mat.board.color : mat.front.color };
     x += geo.W + exR + ODST;
     return o;
@@ -31443,10 +31454,12 @@ const mpPlanUklad = (project, roomId, p) => {
     if(!w||!d)return;
     const t0=po.od==="right"?wall.len-w:0,t1=t0+w,os=mpPlanOs(wall,s);
     const xy=(u,v)=>({x:os.o.x+u*os.ux+v*os.nx,y:os.o.y+u*os.uy+v*os.ny});
-    const korpus0=Math.max(cab.plinth?.on&&!geo.plinthInBody?geo.plinthH||0:0,cab.legs?.on?geo.legBelow||0:0);
+    // Szafka nie należy do ciągu, lecz wiszące RTV i biurko zachowują wysokość montażu z głównego rysunku.
+    const z0=wiszacaDolna(cab)?dolGornej(cab):0;
+    const korpus0=z0+Math.max(cab.plinth?.on&&!geo.plinthInBody?geo.plinthH||0:0,cab.legs?.on?geo.legBelow||0:0);
     const mat=matRysunku(cab,it.mat);
     wyn.bryly.push({pts:[xy(t0,0),xy(t1,0),xy(t1,d),xy(t0,d)],t0,t1,wallId:wall.id,
-      z0:0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
+      z0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
       co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,
       kolorKorpusu:mat.board.color,kolorFrontu:mat.front.color});
   });
@@ -31518,7 +31531,9 @@ const mpPlanUklad = (project, roomId, p) => {
             zrodlo: wolna || Number(q.dUrz) > 0 ? "model" : "wneka" };
         }),
       };
-      bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(mount, c.base), c.base + (Number(c.cab.H) || 0),
+      // Indywidualne podniesienie górnej szafki to wolny prześwit, nie dodatkowy cokół/bryła.
+      const dolMocowania = k.run.tier === "gorny" ? mount + dolGornej(c.cab) : mount;
+      bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(dolMocowania, c.base), c.base + (Number(c.cab.H) || 0),
         { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     (k.arms || []).forEach((r) => {
@@ -36238,7 +36253,11 @@ export default function App() {
   /* Klucz ceny okucia: nazwa i wariant (a dla pozycji bez `use` — opis produktu bez ilosci), nie opis zastosowan z iloscia — inaczej
      wlasna cena gubila sie przy kazdej zmianie liczby sztuk (audyt GPT N29). */
   const kluczOkucia = (h) => "okucie:" + h.name + "|" + (h.wariant || "") + (h.use ? "" : "|" + (h.specSzt || h.spec));
-  const kluczeOkucProjektu = useMemo(() => new Set(projectHardware.map(kluczOkucia)), [projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Klucze aktualnych wariantów muszą obejmować cały projekt także w wycenie szafki i pomieszczenia.
+  const kluczeOkucProjektu = useMemo(() => {
+    const wszystkie = projZam === project ? projectHardware : scalOkucia(projectParts(project).flatMap((part) => part.hardware));
+    return new Set(wszystkie.map(kluczOkucia));
+  }, [project, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
   const priceOf = (key, def = 0, biezace = null) => {
     const v = prices[key];
@@ -36252,7 +36271,7 @@ export default function App() {
     if (m) {
       const stare = [...new Set(Object.entries(prices)
         .filter(([k, x]) => k.startsWith(`okucie:${m[1]}|`) && !(biezace && biezace.has(k)) && !kluczeOkucProjektu.has(k)
-          && typeof x === "number" && isFinite(x)).map(([, x]) => x))];
+          && typeof x === "number" && isFinite(x) && x >= 0).map(([, x]) => x))];
       if (stare.length === 1) return stare[0];
     }
     return def;
