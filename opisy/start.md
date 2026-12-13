@@ -48,6 +48,10 @@ Mediana z 9 prób, dwie serie:
 | 6× wolniejszy (jak telefon), techniczny | 1,52–1,62 s | 1,05–1,46 s | 1,40–1,76 s |
 | 6× wolniejszy, makieta szczegółowa | 1,73 s | 1,08 s | 1,40 s |
 
+Pierwsze wejście (przeglądarka jeszcze nic nie zapamiętała, plik spakowany jak na Pages — 0,5 MB, łącze 20 Mb/s i 40 ms),
+po zmianie: szybki procesor 0,56 / 0,62 s (rysunek / tabele), 4× wolniejszy 1,49 / 1,87 s, 6× wolniejszy 2,33 / ok. 3 s.
+Pages każe przeglądarce pytać o nowszą wersję po 10 min (`cache-control: max-age=600`); niezmieniony plik nie jest pobierany drugi raz.
+
 - Rysunek pokazuje się o ok. 25–35% wcześniej.
 - Tabele są gotowe mniej więcej wtedy, kiedy dawniej cała strona.
 

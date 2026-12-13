@@ -118,7 +118,8 @@ ok('rzut z góry ma wszystkie symbole punktów',await dlg.locator('[data-el="pla
 const rzut=dlg.locator('[data-el="plan-warstwa-rzutu"]');
 const sn=()=>rzut.evaluate(g=>{
   const svg=g.ownerSVGElement, p=(x,y,n)=>{const a=svg.createSVGPoint();a.x=x;a.y=y;const b=a.matrixTransform(n.getCTM());return [b.x,b.y]};
-  const selector='[data-el="plan-2d-elektryka"], [data-el="plan-2d-element"] > :is(rect,polygon), [data-plan-sciana] > line:has(title)';
+  // Porównuj nośnik znacznika; litera jest celowo obracana w przeciwną stronę, aby pozostała czytelna.
+  const selector='[data-el="plan-2d-elektryka"] > circle, [data-el="plan-2d-element"] > :is(rect,polygon), [data-plan-sciana] > line:has(title)';
   return Array.from(g.querySelectorAll(selector),n=>{const q=n.points?.numberOfItems?n.points.getItem(0):null;const x=+(n.getAttribute('x1')||n.getAttribute('x')||q?.x||0),y=+(n.getAttribute('y1')||n.getAttribute('y')||q?.y||0);return {poz:p(x,y,n),surowe:n.outerHTML};});
 });
 const bezObrotu=await sn(), komunikaty=await uwagi();

@@ -4,7 +4,7 @@
 #   pada tez wolno     -> PRAWDZIWY BLAD (aplikacji albo testu) — do naprawy
 #   wolno przechodzi   -> FALSZYWY ALARM z czekania — poprawic `zajeta` w pw.mjs
 # Uzycie:  bash pelny.sh [katalog-na-logi] [nazwy suit...]
-#   bez nazw — wszystkie suity (pliki z "'  OK   '"), logi domyslnie w /tmp/pelny
+#   bez nazw — wszystkie suity (pliki wypisujace OK: '  OK   ', 'OK:' albo 'OK ' — suity GPT), logi domyslnie w /tmp/pelny
 # Wymaga serwerow: python3 -m http.server 5205 i 5199 w katalogu testy/.
 # PW_RAZEM=N — ile suit naraz w szybkim przebiegu (domyslnie 5). Pomiar 2026-12-07 na 4 rdzeniach (30 suit, po 2 proby):
 #   5 -> 160 s, 8 -> 177 s, 12 -> 188 s — wiecej naraz wolniej; na mocniejszej maszynie (GPT) 12 bylo szybsze.
@@ -12,7 +12,7 @@ cd "$(dirname "$0")"
 L=${1:-/tmp/pelny}; shift 2>/dev/null
 rm -rf "$L" && mkdir -p "$L"
 if [ $# -gt 0 ]; then printf '%s\n' "$@" > "$L/lista.txt"
-else grep -l "'  OK   '" *.mjs | sed 's/\.mjs$//' | grep -v '^pw$\|^build-artifact$\|^runner$' > "$L/lista.txt"; fi
+else grep -lE "[\"'\`]  OK  |[\"'\`]OK[: ]" *.mjs | sed 's/\.mjs$//' | grep -v '^pw$\|^build-artifact$\|^runner$' > "$L/lista.txt"; fi
 # dlugie suity na czesci (SHARD): macierzszuflad (317 ukladow) w calosci przekracza 600 s przy 5 naraz
 for d in macierzszuflad:4; do
   s=${d%:*}; k=${d#*:}
@@ -23,14 +23,16 @@ for d in macierzszuflad:4; do
 done
 n=$(wc -l < "$L/lista.txt")
 
-zly() { grep -qE '^  BLAD|Error:|TimeoutError|triggerUncaughtException' "$1" || ! grep -q '  OK' "$1"; }
+# zle: kod wyjscia inny niz 0 (dopisuje jedna.sh), BLAD / wyjatek w logu albo ani jednego OK
+# (suity Claude'a: '  OK', suity GPT: 'OK:' / 'OK ' na poczatku wiersza)
+zly() { grep -qE '^ *BLAD|Error:|TimeoutError|triggerUncaughtException|^## kod wyjscia: [1-9]' "$1" || ! grep -qE '^ *OK' "$1"; }
 
 t0=$(date +%s)
 xargs -P "${PW_RAZEM:-5}" -I{} sh jedna.sh {} "$L/{}.log" 600 < "$L/lista.txt"
 t1=$(date +%s)
 : > "$L/bledy.txt"
 while read -r s; do zly "$L/$s.log" && echo "$s" >> "$L/bledy.txt"; done < "$L/lista.txt"
-ok=$(cat "$L"/*.log | grep -c '^  OK')
+ok=$(cat "$L"/*.log | grep -cE '^ *OK')
 echo "Szybko: $n suit w $((t1 - t0)) s, $ok OK, z bledem: $(wc -l < "$L/bledy.txt")"
 
 [ -s "$L/bledy.txt" ] || { echo "WSZYSTKO ZIELONE"; exit 0; }
@@ -41,10 +43,10 @@ while read -r s; do
   if zly "$L/$s.wolno.log"; then
     prawdziwe=1
     echo "  PRAWDZIWY BLAD  $s"
-    grep -E '^  BLAD|Error' "$L/$s.wolno.log" | head -5 | sed 's/^/      /'
+    grep -E '^ *BLAD|Error|^## kod' "$L/$s.wolno.log" | head -5 | sed 's/^/      /'
   else
     echo "  FALSZYWY ALARM  $s — wolno przechodzi; popraw czekanie w pw.mjs"
-    grep -E '^  BLAD|Error' "$L/$s.log" | head -3 | sed 's/^/      szybko: /'
+    grep -E '^ *BLAD|Error|^## kod' "$L/$s.log" | head -3 | sed 's/^/      szybko: /'
   fi
 done < "$L/bledy.txt"
 exit $prawdziwe

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
-const app=process.env.PLAN_URL || 'http://127.0.0.1:5205/mebloprojekt-app.html';
+const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');
 const fixture={name:'Zmywarka i suwak 3D',active:0,rooms:[{id:'p',name:'Kuchnia'}],
   runs:[{id:'d',roomId:'p',name:'Dolny',zabudowa:'kuchnia',wallW:3300,worktop:true,D:550}],
   items:[
@@ -52,9 +52,37 @@ try{
     }
     await drop('mak-szafka',1);
     await dish.waitFor({state:'attached'});
+    const equipment = el('mak-przel').locator('[data-p=agd]');
+    for (const scope of ['aktywny','szafka']) {
+      await drop('mak-ciag',scope);
+      await dish.waitFor({state:'visible'});
+      await equipment.click();
+      await dish.waitFor({state:'hidden',timeout:1500});
+      await equipment.click();
+      await dish.waitFor({state:'visible'});
+    }
     await drop('mak-szafka',2);
     await draw.locator('[data-el="front-zmywarki"]').first().waitFor({state:'attached'});
     assert.equal(await dish.count(),0,'front meblowy nie dostaje dekoru wolnostojącej');
+    const front = draw.locator('polygon[data-el="front-zmywarki"]');
+    const podpis = async () => await front.evaluateAll(ns=>ns.map(n=>n.getAttribute('points')).sort());
+    for (const scope of ['aktywny','szafka']) {
+      await drop('mak-ciag',scope);
+      await front.first().waitFor({state:'attached'});
+      const dzialanie = scope === 'szafka' ? 'Pojedyncza zmywarka' : 'Zmywarka w ciągu';
+      const closed = await podpis();
+      await el('mak-3d-otwarcie').getByRole('button',{name:'zamknięte',exact:true}).click();
+      await slider.fill('0');
+      assert.deepEqual(await podpis(),closed,dzialanie+': 0° utrzymuje zamknięty front');
+      await slider.fill('45');
+      const half = await podpis();
+      assert.notDeepEqual(half,closed,dzialanie+': 45° otwiera front');
+      await slider.fill('90');
+      assert.notDeepEqual(await podpis(),half,dzialanie+': ruch trwa od 45° do 90°');
+      await slider.fill('0');
+      assert.deepEqual(await podpis(),closed,dzialanie+': powrót do 0° zamyka front');
+      await el('mak-3d-otwarcie').getByRole('button',{name:'otwarte',exact:true}).click();
+    }
     assert.deepEqual(errors,[]);
     console.log('OK: '+mode+', zmywarki w ciągu i osobno, szuflady 0°–110° w 3D i 45°');
     await p.close();

@@ -132,7 +132,7 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
   - inna wysokość (fronty nie w linii) — ostrzeżenie z „Wyrównaj tę szafkę do ciągu” / „Ustaw cały ciąg”, a przy wyższej także „To słupek — wyjątek w ciągu” (`cab.slupek`): zostaje informacja, wspólna wysokość ciągu słupka nie zmienia, „To jednak zwykła szafka” cofa (użytkownik 2026-10-24);
   - niższa szafka, gdy ciąg ma wysokość od wyższej (salon: ciąg 1600 od pierwszej szafki, reszta 900) — też „Ustaw cały ciąg na 900 mm, wyższe jako słupki” (`ciagslupki:`);
   - inna głębokość — ostrzeżenie: lico zostaje w linii, cofa się tył, blat liczony na najgłębszą;
-  - inny cokół (cokół idzie jedną płaszczyzną) — ostrzeżenie;
+  - inny cokół (cokół idzie jedną płaszczyzną) — ostrzeżenie; bez ostrzeżenia przy cokole lokalnym szafki (`plinth.local`, „Tylko ta szafka”, `opisy/cokol.md`);
   - inny sposób wieszania (bez zawieszek przy innych na listwie, listwa / haczyki) — ostrzeżenie z przyciskami.
 - **Ustawienie w ciągu**:
   - szafka wyżej / niżej od reszty — informacja;
@@ -176,7 +176,8 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
 - **Górny ciąg**:
   - wystaje poza dolny — ostrzeżenie;
   - szafka dolna sięga w górne (słupek) — błąd; gdy słupek stoi na początku ściany — przycisk „Ciąg górny od N mm — za „…””
-    (`gornyod`); nowy ciąg górny sam zaczyna się za słupkami na początku dolnego (`gornyZaSlupkami`, użytkownik 2026-11-14);
+    (`gornyod`); nowy ciąg górny sam zaczyna się za słupkami na początku dolnego (`gornyZaSlupkami`, użytkownik 2026-11-14); podpis
+    w karcie szafki górnej nazywa ostatni z tych słupków (`gornyZaSlupkami` → `{ ods, slupek }`, PR GPT #61, 2026-12-13);
   - położenie ciągu górnego w makiecie (karta szafki górnej): od lewej / od prawej, ile mm, „przy słupku” (`run.offsetFrom`, `run.offset`);
   - górne szafki ponad sufit — błąd; luz do sufitu — informacja. Sufit to wysokość pomieszczenia podana przy ciągu dolnym albo górnym
     tej ściany (`sufitSciany`, 2026-11-15); blenda nad szafką liczy się do wysokości („z blendą”). Korpusy na styk z sufitem (< 20 mm),

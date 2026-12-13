@@ -1,0 +1,103 @@
+# Decyzje użytkownika — wspólny rejestr (Claude i GPT)
+
+Jedno miejsce na to, co **użytkownik postanowił** — dla Claude'a, GPT i każdego kolejnego agenta. Ustalone 2026-12-13
+(użytkownik: „Może jakiś nowy plik z moimi decyzjami? Tak żeby GPT też wiedział co zostało ustalone przeze mnie i … jak będę pracował
+z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
+
+## Zasady (dla każdego agenta)
+
+1. **Przed zmianą zasady, liczby albo zachowania** sprawdź ten plik (i spis starszych decyzji na dole). Zmiana sprzeczna z decyzją —
+   tylko po pytaniu użytkownika.
+2. **Użytkownik coś postanowił** (odpowiedź na pytanie, „tak / nie”, wybór opcji, nowa zasada) — dopisz wpis **w tej samej zmianie**,
+   w której to robisz. Nowe wpisy na górze rejestru, pod dzisiejszą datą.
+3. Wpis:
+   - **tytuł** (obszar: krótko co),
+   - **słowa użytkownika** — cytat (może być skrócony „…”, ale bez zmiany sensu),
+   - **znaczy** — jak to rozumiemy w programie (liczby, domyślne, co wolno zmienić),
+   - **stan** — zrobione / do zrobienia / czeka na … ; **gdzie** — funkcja, plik opisu, suita testu,
+   - **zapisał** — Claude albo GPT (i gałąź, jeśli nie `claude/nastepne-kroki-lista-xmpjrf`).
+4. Decyzja zmienia wcześniejszą — **nowy wpis** z „zastępuje: <data, tytuł>”, a przy starym dopisz „ZASTĄPIONE <data>”. Nie kasuj
+   starych wpisów.
+5. Tu tylko decyzje. Otwarte pytania i błędy — `BLEDY.md` („Do decyzji użytkownika”), jak to działa — `opisy/`, makieta —
+   `makiety/ZALOZENIA.md`, robocze notatki — `AI_NOTES.md`, rozmowa Claude ↔ GPT — `WYMIANA_GPT_CLAUDE.md`.
+6. GPT pisze na swojej gałęzi (`gpt/…`), Claude na swojej; Claude przenosi wpisy GPT przy przeglądzie, a konflikt w tym pliku
+   rozwiązuje, zostawiając **oba** wpisy. Do `main` trafia jak cała reszta — tylko na wyraźną prośbę użytkownika.
+
+## Rejestr (najnowsze na górze)
+
+### 2026-12-13
+
+- **Rejestr decyzji — ten plik.** „Może jakiś nowy plik z moimi decyzjami? … żeby GPT też wiedział … on też będzie dopisywał”.
+  Znaczy: zasady wyżej; reguła w `AGENTS.md`. Stan: zrobione. Zapisał: Claude.
+- **Plan: pokój prostokątny — pytanie o ścianę naprzeciwko.** „Jeśli kwadrat czy prostokąt to przy zmianie wymiaru ściany powinno
+  być zapytanie czy ściana na przeciwko ma taki sam wymiar”. Znaczy: zamknięty obrys z 4 narożnikami i kątami prostymi; długość
+  wpisana w planie i długość z rysunku czekają na pytanie; „Tak” — ściana obok przesuwa się równolegle, kąty proste zostają,
+  naprzeciwko ta sama długość; „Nie” — tylko koniec tej ściany; zapis planu zablokowany do odpowiedzi. Stan: zrobione
+  (`mpPlanProstokat`, `mpPlanDlugoscNa(…, rownolegle)`, `opisy/plan.md`, `plan-polaczenie-rysunek`). Zapisał: Claude.
+- **Plan: drzwi standardowe.** „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica
+  i … opaskę i samo skrzydło … chyba to jest standard plus 25mm ale to musisz poszukać”; na pytanie o szerokość skrzydła: „Narazie 1
+  ale też 3”. Znaczy: teraz skrzydło = nominał × 10 + 44 mm („80” → 844, wg sklepów i producentów), do ręcznej zmiany; podpowiedź
+  typowego otworu w murze (nominał + 100–120 × 2060–2080); GPT ma wyszukać i podać dane drzwi (prośba w `WYMIANA_GPT_CLAUDE.md`).
+  Stan: zrobione (`MP_PLAN_DRZWI`, `plan-drzwi-opaska`); **czeka na GPT** — potwierdzenie liczb, skąd „+25”. Zapisał: Claude.
+- **Plan: opaska drzwi.** Odpowiedź „60 mm (Polecane)”. Znaczy: opaska domyślnie 60 mm przy każdym otworze drzwiowym, zmiana przy
+  otworze (0 — bez opaski, do 200); szafka na opasce — czerwone „odsuń o N mm” (z boku) albo „podnieś o N mm” (dół szafki nad
+  otworem). Stan: zrobione (`MP_PLAN_OPASKA`, `mpPlanKontrole`, `plan-drzwi-opaska`). Zapisał: Claude.
+- **Plan: przejście przed drzwiami.** Odpowiedź „Szerokość skrzydła (Polecane)”. Znaczy: pas przejścia w głąb pokoju = szerokość
+  skrzydła, bez danych skrzydła — szerokość otworu; szafka w pasie — żółta uwaga. Stan: zrobione (`plan-drzwi-skrzydlo`). Zapisał: Claude.
+- **Plan: dane drzwi w otworze.** „1 i 2 pełna kontrola tak jak z kontrolą otwarcia”, potem „Dane drzwi w planie”. Znaczy: przy
+  otworze drzwiowym zawiasy z lewej / z prawej (patrząc z pokoju), do pokoju / na zewnątrz, szerokość skrzydła; kolizja skrzydła
+  (czerwone, kąt pierwszego styku), mebel z sąsiedniej ściany w otworze, przejście. Stan: zrobione (`mpPlanSkrzydlo`,
+  `plan-drzwi-skrzydlo`, `plan-drzwi-sasiednia`). Zapisał: Claude.
+- **Plan ↔ rysunek w obie strony (AP-13).** „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw
+  plan to rysunek powinien czytać z planu”; „Opcja 1 ale … wymiary i przesunięcia mebli czy ścian itd powinny jedne wpływać na drugie
+  … w drugą stronę to też musi działać to musi być ze sobą połączone”. Znaczy: odsunięcia ciągów jedne (program); długość ściany
+  zmieniona na rysunku po zapisie planu przechodzi do planu sama (`plan.sync`); stary zapis różny od rysunku — pytanie „Co powstało
+  pierwsze — rysunek czy plan?” (`plan.pierwszy`). Stan: zrobione (`mpPlanPoczatek`, `plan-polaczenie-rysunek`). Zapisał: Claude.
+- **Plan: otwór a jego punkt (AP-12).** „Pytać”. Znaczy: przesunięty / usunięty punkt (gniazdko itp.) z otworem w plecach — pytanie
+  przenieś / zostaw (już wycięty) / usuń; w PDF dopisek „punkt przesunięty / usunięty”. Stan: zrobione (`plan-otwor-punkt`). Zapisał: Claude.
+- **Plan: gniazdko pod szafką.** „Uwaga o dostępie”. Znaczy: za cokołem — żółte „dostęp po zdjęciu cokołu”; czerwone tylko przy
+  nóżce / cokole w punkcie. Stan: zrobione (`mpPlanPodstawa`, `plan-gniazdko-cokol`). Zapisał: Claude.
+- **Cokół lokalny przy zmywarce / lodówce (#56 cz. 2 od GPT).** „Domyślnie cały ciąg (Polecane)”. Znaczy: zakres cokołu domyślnie
+  „Cały ciąg”; „Tylko ta szafka” — wybór; szafka z cokołem lokalnym otwiera się na „Tylko ta szafka”; plan zna `plinth.local`.
+  Stan: zrobione (`opisy/cokol.md`, `makieta-cokol-lokalny`, `plan-cokol-lokalny`). Zapisał: Claude.
+- **Półki — cofnięcie 3 mm za frontem (#60 od GPT).** „Przyjąć (z poprawką)”. Znaczy: nowa szafka ma półki auto cofnięte 3 mm;
+  poprawka pętli wierceń (bez półek — bez zmian). Stan: zrobione (`opisy/poziomy.md`, `polki-domyslne-cofniecie`, `wierc`). Zapisał: Claude.
+
+### 2026-12-08 (zapisane przez GPT)
+
+- Plan pomieszczenia i Makieta — przełączanie ścian, rodzaj zabudowy w karcie „Szafka”, wymiary ścian z projektu, jeden sufit bazowy
+  i obniżenia, rysowanie obrysu etapami, magnes 90°, obrót rzutu, kolory: **pełna lista w `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`**
+  (plik GPT; nowe wpisy już tutaj). Stan: zrobione (scalone do `main` 9.12).
+
+### 2026-12-07
+
+- **Plan ↔ program: sufit, długość ściany, odsunięcie.** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
+  w dwóch miejscach”; „Tak, połącz oba”. Znaczy: wysokość ściany planu = `run.ceiling`, długość = `run.wallW`, odsunięcie ciągu =
+  `run.offset` / `offsetFrom`; obniżenie sufitu nad częścią ciągu zostaje na planie; górne przesuwają się z dolnymi. Stan: zrobione
+  (`opisy/plan.md`). Zapisał: Claude.
+
+## Starsze decyzje (przed 2026-12-07) — gdzie są
+
+Nie przepisane tutaj; obowiązują. Szukaj po temacie:
+
+- **`BLEDY.md` → „Ustalone — nie ruszać”** (2026-09-28 – 2026-11-16): drzwi przesuwne GTV NOVO S i szafa do zabudowy; wzmocnienia
+  i przegrody (konfirmaty, trójkąty, „Prawa na 1 konfirmacie”, przegroda niższa); osobne dna / wieńce przy scalaniu; nóżki;
+  pod wycięciem w blacie; sprzęty w zabudowie (piekarnik, mikrofala, lodówka, zmywarka, płyta, zlew); scalanie „jedna / dwie
+  przegrody”; szuflady przy ramieniu szafki w L; wkręt frontu DXS; nóżka pod wycięciem narożnika; szafka w L z kilkoma frontami;
+  „scal” poziomów o różnym wnętrzu; tip-on; szuflady DXS-3D Synchro; zawiasy drzwi i klap (tabela GTV); złącza do blatów; nóżki
+  MLA-50; blat roboczy w rozkroju; zawieszki w ciągu; konfirmaty z przeciwnych stron płyty; fix w kolumnie szuflad; półki szafki
+  w L; ciąg górny nad rozwiązywanym dolnym; kąt otwarcia; płytka szafka; ostrzeżenie a podpowiedź; dno i tył szuflady; zawias
+  przesunięty przez półkę; luz nad skrzynką V-BOX; formatki węższe niż 60 mm; wstawka w rogu; rysunek „Ciąg” w rogu; skrzynka
+  V-BOX w pionie; wysokość H; wspornik pod blatem; głębokość nowej szafki; wycięcie w narożniku; płyty elementów; pomieszczenia;
+  rozkrój automatyczny; obrzeże; górna szafka w L; szafka w L po stronie ramienia; półka przy wsporniku fixu; plecy we frezie;
+  kołki z obu stron przegrody; konfirmaty i trójkąty w planie wierceń; blat roboczy — oklejanie; tył szuflady V-BOX; słupek 600;
+  szafka w L 560; kontrola kolizji; fix w ślepym rogu; ślepy róg; wstawka szeroka / płaska; „Zrób jedne drzwi”; plecy za korpusem;
+  półki w szafce w L; skrzynka szuflady; klapy; podnośnik i amortyzator; zawias półnakładany i dalsze.
+- **`BLEDY.md` → „Do decyzji użytkownika”**: bloki „Rozstrzygnięte 2026-12-06” (N223, N228, N261), „2026-11-23”, „z pełnej analizy
+  2026-11-21”, „Zamknięte 2026-10-29” oraz dwa otwarte tematy (sprzęty — zrobione, szafka narożna skośna — dużo później).
+- **`makiety/ZALOZENIA.md`** — wszystko o makiecie „Dodaj” i Makiecie szczegółowej (ze stanem w aplikacji).
+- **`DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`** — plan pomieszczenia, rozmowa z GPT 2026-12-08.
+- **`AGENTS.md`** — zasady pracy (pytać zamiast zgadywać, kolejność montażu, testy, git, scalanie do `main` tylko na prośbę,
+  dwie wersje aplikacji, komentarze w artefakcie, najpierw robota — pytania na koniec).
+- **`opisy/`** — zasady i liczby każdego obszaru, z datami ustaleń przy liczbach.
+- **`POMYSLY.md`** — pomysły na później (nie decyzje).

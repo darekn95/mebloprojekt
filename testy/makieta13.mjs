@@ -213,7 +213,7 @@ const poz = async (oczek) => { if (oczek) await page.waitForFunction((o) => { co
     return JSON.stringify(p.items[2].cab.levels.map((q) => [q.h, (q.cols[0].sprzet || {}).typ || 'd'])) === o; }, JSON.stringify(oczek), { timeout: 4000 }).catch(() => {});
   return (await proj()).items[2].cab.levels.map((q) => [q.h, (q.cols[0].sprzet || {}).typ || 'd']); };
 await page.locator('[data-el="mak-agd"]').filter({ hasText: 'Piekarnik' }).first().click(); await page.locator('[data-el="mak-wybrany-teraz"]').click(); await page.waitForTimeout(700);
-await page.locator('[data-el="mak-agd"]').filter({ hasText: 'Mikrofala' }).first().click(); await page.locator('[data-el="mak-wybrany-teraz"]').click(); await page.waitForTimeout(700);
+await page.locator('[data-el="mak-agd"]').filter({ hasText: 'Mikrofala' }).first().click(); await page.locator('[data-el="mak-agd-montaz-v"][data-v="zab"]').click(); /* od 2026-12-09 (GPT) mikrofala pyta o montaż */ await page.locator('[data-el="mak-wybrany-teraz"]').click(); await page.waitForTimeout(700);
 ok('jak w makiecie „Dodaj”: piekarnik nisko (692), mikrofala na nim do 1300 od podłogi', JSON.stringify(await poz([[556, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[556, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']]), JSON.stringify(await poz()));
 ok('„Na wysokość blatu (dół 858)” — blat ciągu, nie słupka', /dół 858/.test(await page.locator('[data-el="agd-slupek-blat"]').textContent()));
 await page.locator('[data-el="agd-slupek-blat"]').click(); await page.waitForTimeout(700);

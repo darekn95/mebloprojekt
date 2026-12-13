@@ -6,6 +6,10 @@
 - `claude-zmiany.txt` jest tylko buforem porównawczym dla kodu wklejanego z Claude; nie podłączaj go do aplikacji ani GitHub Pages.
 - Po zmianie `szafki.jsx` zaktualizuj `standalone.html`, bo workflow Pages publikuje `standalone.html` jako `index.html`.
 
+- **Decyzje użytkownika — `DECYZJE.md`** (ustalone z użytkownikiem 2026-12-13, dla Claude'a i GPT): przed zmianą zasady
+  albo liczby sprawdź ten plik; użytkownik coś postanowił (odpowiedź na pytanie, wybór opcji, nowa zasada) — dopisz wpis
+  na górze rejestru **w tej samej zmianie** (cytat, co znaczy, stan, gdzie w kodzie, kto zapisał). Starszych wpisów nie kasuj,
+  zmiana decyzji — nowy wpis z „zastępuje”. Zasady wpisu — na górze `DECYZJE.md`.
 - **Nie wiesz albo nie rozumiesz — pytaj, zamiast zgadywać.** Dotyczy to
   zwłaszcza wymiarów, liczby okuć i zasad montażu: lepiej jedno pytanie niż
   poprawka wpisana na wyczucie, która potem wraca jako błąd w zamówieniu.

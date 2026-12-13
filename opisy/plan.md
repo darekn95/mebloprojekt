@@ -21,6 +21,24 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   Ramka przypiętego ciągu zaczyna się zawsze w lewym narożniku ściany (`mount.at` = 0), a położenie wynika z odsunięcia.
   W oknie planu zmiany są robocze (`mpPlanProjektRoboczy`): rysunek i kontrole liczą już z nowymi wymiarami,
   a program dostaje je przy „Zapisz plan”. Lista „Po zapisaniu planu w programie zmieni się” mówi, co dokładnie się zmieni.
+- **W obie strony** (AP-13, decyzja użytkownika 2026-12-13: zmiany w planie idą do rysunku „i w drugą stronę to też musi działać”):
+  - odsunięcie ciągu jest jedno (pole programu) — rysunek zmienia plan od razu, plan zmienia rysunek przy „Zapisz plan”;
+  - długość ściany: „Zapisz plan” zapamiętuje w planie, jaką długość ma po nim program (`plan.sync`: ciąg → `run.wallW`). Gdy przy
+    otwarciu `run.wallW` ≠ `sync` — długość zmieniono na rysunku później, plan bierze ją sam (`mpPlanPoczatek`, `mpPlanDlugoscNa`: koniec
+    ściany jak przy „Zastosuj … długość”) i mówi o tym w ramce „Z rysunku (zmienione po ostatnim zapisie planu)” (`plan-z-rysunku`);
+  - **stary zapis** (bez `sync`) różny od rysunku albo ze starą kotwicą (`mount.at` ≠ 0) — pytanie „Co powstało pierwsze — rysunek
+    czy plan?” (`plan-pytanie-pierwszy`), „Zapisz plan” zablokowany do odpowiedzi. „Rysunek” — plan bierze długość i położenie
+    z rysunku (kotwica bez `at`), „Plan” — rysunek dostaje je z planu po zapisie (dawne zachowanie). Odpowiedź (`plan.pierwszy`)
+    zapisuje się z planem; potem rozstrzyga już `sync`.
+  - **pokój prostokątny** (decyzja użytkownika 2026-12-13: „przy zmianie wymiaru ściany powinno być zapytanie czy ściana na przeciwko
+    ma taki sam wymiar”): zamknięty obrys z 4 narożnikami i kątami prostymi (`mpPlanProstokat`, ±0,5°). Długość z rysunku i długość
+    wpisana w planie („Zastosuj nazwę lub długość”) czeka na pytanie „Pokój jest prostokątem — czy ściana naprzeciwko (Ściana N,
+    teraz X mm) też ma L mm?” (`plan-pytanie-naprzeciw`), „Zapisz plan” zablokowany do odpowiedzi. „Tak” — koniec ściany i następny
+    narożnik przesuwają się razem (`mpPlanDlugoscNa(…, rownolegle)`): ściana obok przesuwa się równolegle, kąty proste zostają,
+    naprzeciwko ta sama długość. „Nie” — przesuwa się tylko koniec tej ściany (ściana obok robi się skośna). „Anuluj” (tylko przy
+    długości wpisanej w planie) — bez zmiany. Kilka długości z rysunku — po kolei; ta, która po poprzedniej odpowiedzi już się
+    zgadza, bez pytania; gdy pokój przestał być prostokątem — reszta bez pytania (sam koniec ściany). Obrys inny niż prostokąt — bez
+    pytania, jak dotąd.
 - **Szafki górne przesuwają się razem z dolnymi.** Gdy plan przesuwa ciąg dolny (np. dosunięcie do rogu przy dłuższej ścianie),
   ciąg górny tej ściany przesuwa się o tyle samo, bo jego odsunięcie w programie liczy się od końca ściany.
 - **Puste odsunięcie ustawia ciąg samo.** Program próbuje: bez zmiany, od lewej 0, od prawej 0 (dosunięty do prawego rogu).
@@ -32,7 +50,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
 - **Lewa i prawa strona ściany** — tak, jak widzi ją ktoś stojący w pokoju twarzą do niej, jak elewacja w programie.
   Przy obrysie rysowanym w drugą stronę lewa strona to koniec odcinka.
   Otwory i elementy są zapisane od początku odcinka, a `mpPlanLewo` przelicza w obie strony.
-  `mount.at` = 0 (ramka od lewego narożnika). Stare zapisy z `at` ≠ 0 przy otwarciu zamieniają się na odsunięcie ciągu od lewej.
+  `mount.at` = 0 (ramka od lewego narożnika). Stare zapisy z `at` ≠ 0 — pytanie „co powstało pierwsze” (wyżej, „W obie strony”).
 
 ## 2. Co ustawiasz ręcznie
 
@@ -42,7 +60,17 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - nazwa, długość i wysokość każdej ściany.
 - **Otwory:**
   - okno: od lewej albo prawej, od parapetu albo sufitu;
-  - otwór drzwiowy.
+  - otwór drzwiowy; przy nim **skrzydło drzwi** (decyzja użytkownika 2026-12-13): „bez drzwi / nie wiem”, zawiasy z lewej albo z prawej
+    (patrząc z pokoju na ścianę), otwierane do pokoju albo na zewnątrz, szerokość skrzydła (puste = szerokość otworu, nie szersze) —
+    `o.skrzydlo = { zawiasy, kierunek, w }`; na rzucie łuk skrzydła (`plan-2d-skrzydlo`), na liście otworów opis skrzydła.
+  - **drzwi standardowe** (decyzja użytkownika 2026-12-13: „zazwyczaj … standardowe … 60 70 80 90 100”): „Rozmiar drzwi” „60”–„100”
+    wpisuje szerokość skrzydła = nominał × 10 + 44 mm (np. „80” → 844 — skrzydło przylgowe z wykazów sklepów i producentów; można
+    zmienić, wtedy rozmiar wraca na „inne”) — `MP_PLAN_DRZWI`, `o.skrzydlo.rozmiar`. Podpowiedź pod polami: otwór w murze zwykle
+    nominał + 100–120 × 2060–2080 mm (ościeżnica stała / regulowana); wpisany otwór poza tym zakresem — „inny niż typowy … sprawdź
+    wymiar”. Liczby do potwierdzenia przez GPT (prośba w `WYMIANA_GPT_CLAUDE.md`) — po odpowiedzi poprawić tabelę.
+  - **opaska** (maskownica ościeżnicy, decyzja 2026-12-13: domyślnie 60 mm, zmiana przy otworze): „Opaska (mm), puste = 60”
+    (`o.opaska`, 0–200; 0 — bez opaski, brak pola — domyślna `MP_PLAN_OPASKA`); na liście „opaska N mm (domyślna)”.
+    Skrzydło leży na środku otworu: oś zawiasów odsunięta od krawędzi otworu o połowę różnicy otwór − skrzydło.
 - **Elementy na ścianie:**
   - ścianka działowa;
   - podejście wody;
@@ -79,6 +107,22 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - narożnik planu ma inny kąt niż 90°.
 - **Otwory:** szafka, szafka górna albo blat zachodzi na okno albo otwór drzwiowy.
   Liczy się wysokość tej szafki i wierzch blatu (np. 100 + 720 + 38 = 858 przy parapecie 850), a nie najwyższej szafki ciągu.
+  - **Mebel z sąsiedniej ściany** (decyzja 2026-12-13, drzwi przy narożniku): bryła (z frontem) wchodzi w pas otworu na linii
+    jego ściany (do 3 mm w pokój) — „— z sąsiedniej ściany (Ściana N) — wchodzi w otwór drzwiowy … na N mm jego szerokości —
+    zasłania go”. Szafka odsunięta od tej ściany nie zasłania otworu.
+  - **Skrzydło drzwi** (do pokoju; `mpPlanSkrzydlo`, `mpPlanKatSkrzydla`): wycinek koła o promieniu skrzydła od osi zawiasów przy
+    krawędzi otworu; bryła (szafka, blat, szafka górna poniżej góry otworu) w wycinku — czerwone „Kolizja fizyczna: … skrzydło drzwi
+    (N mm, zawiasy z …, do pokoju) uderza w … przy otwarciu ok. K° — drzwi nie otworzą się do 90°” (K — pierwszy styk, jak w kontroli
+    otwarcia frontów). Skrzydło na zewnątrz otwiera się poza pokojem — bez tej kontroli.
+  - **Przejście** przed otworem drzwiowym: pas szerokości otworu, w głąb pokoju na szerokość skrzydła (bez danych skrzydła — na
+    szerokość otworu); bryła w pasie — żółte „… stoi w przejściu przed otworem drzwiowym (…, pas N mm w głąb pokoju) — zajmuje N mm
+    jego szerokości”, bez danych skrzydła z prośbą „Podaj skrzydło drzwi (zawiasy, kierunek)”. Bryła zgłoszona już przy tym otworze
+    (zachodzi na otwór, z sąsiedniej ściany, skrzydło) — bez drugiego komunikatu.
+  - **Opaska** wokół otworu drzwiowego (każdy otwór drzwiowy, także bez danych skrzydła): pas na licu ściany (20 mm w pokój) z boków
+    otworu od podłogi do góry opaski i nad otworem. Bryła na pasie — czerwone „Kolizja fizyczna: … wchodzi na opaskę drzwi (60 mm,
+    domyślna — zmień przy otworze) o N mm — odsuń szafkę o N mm od otworu albo przytnij opaskę.” (N — ile trzeba odsunąć, żeby
+    szafka wyszła za opaskę). Szafka z dołem nad górą otworu (np. górna obok drzwi) — „— podnieś szafkę o N mm albo przytnij opaskę.”
+    Bryła zgłoszona już przy tym otworze — bez drugiego komunikatu.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -129,6 +173,14 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
 - **Testy:**
   - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk we wszystkich wersjach;
   - `plan-gniazdka-slupek` — gniazdko za słupkiem: plecy i otwór, piekarnik / mikrofala (głębokość z instrukcji / z wnęki), bok, bez pleców;
+  - `plan-gniazdko-cokol` — gniazdko pod szafką: za cokołem, w nóżkę, w cokół ciągu, same nóżki, cokół w obrysie (plecy, boki);
+  - `plan-cokol-lokalny` — szafka z cokołem lokalnym w ciągu ze wspólnym cokołem: elewacja, „za cokołem” / „(bez cokołu)”;
+  - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
+  - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
+  - `plan-drzwi-skrzydlo` — skrzydło drzwi: kolizja (kąt ~28° / ~22°), na zewnątrz, bez danych, przejście, łuk na rzucie, zapis, edycja;
+  - `plan-drzwi-opaska` — drzwi standardowe („80” → 844, podpowiedź otworu w murze) i opaska (domyślna 60, 0, 80, z boku / nad otworem, zapis);
+  - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
+    prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
@@ -158,8 +210,11 @@ Kroki pierwotnego odtworzenia PLAN-U-01–04: `QA_PLAN_SUFIT_U_GPT.md`.
 ### Kolizja blatu, zapis edycji i skosy (PLAN-U-05–07)
 
 Kontrola lokalnej wysokości obejmuje wierzch blatu i podaje różnicę w milimetrach.
-Gdy edycja pasa, pojedynczego obniżenia lub istniejącego otworu jest otwarta, „Zapisz plan”
-jest nieaktywne i pokazuje instrukcję zatwierdzenia lub anulowania formularza.
+Gdy edycja pasa, pojedynczego obniżenia lub otworu jest otwarta (także szkic nowego otworu
+po wpisaniu danych), „Zapisz plan” jest nieaktywne i pokazuje instrukcję zatwierdzenia albo
+porzucenia formularza. Wybranie innej ściany nie porzuca szkicu otworu.
+„Popraw obniżenie” oblicza położenie względem ściany obniżenia także przy odwrotnym obrysie.
+Po usunięciu ciągu jego stara kotwica nie zajmuje ściany ani nie blokuje otwarcia obrysu.
 Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
 rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki
 oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podstawie lokalnego obniżenia.
@@ -178,6 +233,19 @@ po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].
    samej listy co karta „Wycięcia”. Jest roboczy do „Zapisz plan”, jak inne zmiany. Otwór, który mieści cały obrys gniazdka,
    usuwa kolizję z plecami. Za mały albo przesunięty — kolizja zostaje, z dopiskiem.
 2. **Korpus przy tyle:** boki, dno i wieniec (grubość płyty) — „Kolizja fizyczna: … wchodzi w bok / dno albo wieniec”.
+   Przy cokole w obrysie dno leży na wysokości cokołu (`warstwy.dnoY`).
+2a. **Pod dnem — nóżki i cokół** (decyzja 2026-12-13 „uwaga o dostępie”, `mpPlanPodstawa` → `warstwy.podstawa`). Punkt cały
+   pod dnem szafki dolnej to nie kolizja z „obrysem”:
+   - sięga nóżki (`geo.legs.miejsca`: `x` od lewego boku, `odTylu` — tył nóżki od tyłu korpusu, kwadrat `legs.w`) —
+     czerwone „Kolizja fizyczna: … wchodzi w nóżkę … — tył nóżki N mm od ściany”;
+   - sięga płaszczyzny cokołu (cokół ciągu z `runPlinth.segmenty` — tylko odcinki przed tą szafką; własny przy cokole w obrysie
+     i przy cokole lokalnym `plinth.local`, bryła wtedy bez `cokWspolny`; cofnięcie `setback` od lica) —
+     czerwone „… wchodzi w cokół (ciągu)”;
+   - przy cokole w obrysie boki stoją na podłodze — punkt na boku (głębiej niż tył korpusu) to kolizja z bokiem;
+   - inaczej żółta uwaga: za cokołem „pod „Szafka”, za cokołem — dostęp po zdjęciu cokołu”, na samych nóżkach „pod szafką (bez
+     cokołu) — sprawdź dostęp”.
+   Plecy schodzące do podłogi (cokół w obrysie) sprawdzamy najpierw: bez otworu kolizja z plecami, punkt za nimi — „za szafką”.
+   Punkt częściowo w korpusie — dalej warstwy korpusu (plecy, dno).
 3. **Sprzęt w środku na wysokości gniazdka:** piekarnik, mikrofala, ekspres, lodówka. Tył urządzenia od ściany liczy się z jego
    głębokości. Brana jest głębokość z instrukcji (`dUrz`, pole „Urządzenie — głębokość (z instrukcji)” w karcie sprzętu).
    Gdy jej nie ma, brana jest głębokość wnęki `dMin`, z osobną uwagą „przyjęta z wnęki — wpisz z instrukcji modelu”.
@@ -190,6 +258,18 @@ po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].
 Sam styk (wysunięcie równe odległości) to nie kolizja. Otwór wycina się przy montażu: formatki i CSV Kornera zostają pełne, a
 otwór idzie do notatki montażowej szafki (karta „Notatka montażowa”, zestawienie PDF: „Otwory do wycięcia przy montażu”).
 Nie robimy rysunku instalacji.
+
+**Otwór a jego punkt** (AP-12, decyzja 2026-12-13 „Pytać”):
+- Otwór dodany z planu pamięta punkt (`cab.otwory[].punkt` = id elementu planu). Starszy otwór bez `punkt`, który obejmuje punkt
+  (i żaden inny punkt tej ściany), rozpoznaje się przy pierwszej zmianie punktu i dostaje `punkt`.
+- Punkt przesunięty poza otwór („Zaktualizuj element”) albo usunięty — w formularzu elementów pytanie „Co zrobić z otworem?”:
+  „Przenieś otwór do punktu” (tylko przy przesunięciu; stary znika, nowy z obrysu punktu, gdy mieści się w jednej płycie),
+  „Zostaw otwór (już wycięty)”, „Usuń otwór”. Bez odpowiedzi otwór zostaje.
+- Zostawiony otwór: żółta uwaga w planie „… — punkt przesunięty / usunięty w planie. Otwór zostaje (mógł być już wycięty)”, przy
+  „Zapisz plan” stan trafia do `cab.otwory[].punktStan` (`przesuniety` / `usuniety`), a notatka montażowa i PDF dopisują
+  „Punkt przesunięty / usunięty w planie — sprawdź, czy otwór jest jeszcze potrzebny.” (też karta „Wycięcia”). Punkt wrócił
+  do otworu — stan znika przy następnym zapisie planu.
+- Kod: `mpPlanOtworStan`, `mpPlanMiesciPunkt`, w `MpPlanEditor`: `otworyPunktu`, `pytajOtw`, `odpOtw`.
 
 **Otwór w dowolnym miejscu** (karta „Wycięcia” w trybie Technicznym, dawniej „Wycięcie w narożniku (tylne)”):
 - „Tylny narożnik” działa bez zmian.
@@ -222,3 +302,9 @@ Nie robimy rysunku instalacji.
 ### Walidacja wymiarów obniżenia
 
 Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
+
+## Zmiany do przeglądu (audyt 2026-12-13)
+
+- Rzut Planu oraz kontrola kolizji używają rzeczywistych odcinków wspólnego blatu (`worktopSpans`), odsunięcia jego tylnej krawędzi i osobnych blatów szafek. Przerw między odcinkami nie zapełnia się zastępczą bryłą.
+- Przy okrągłym otworze wentylacyjnym liczy się zachodzenie koła, a nie prostokątnego obrysu.
+- Automat „Dodaj otwór w plecach” wymaga, by cały otwór mieścił się w jednym panelu. Jeśli się nie mieści, ostrzeżenie pozostaje, bez automatycznego wycięcia. To wciąż wskazówka montażowa, nie obróbka w CSV.

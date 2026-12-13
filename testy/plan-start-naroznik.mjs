@@ -56,7 +56,9 @@ try{
    q=await x.st();const it=q.items.find(c=>c.planWolna);
    ok('osobna pozostaje bez ciągu i zapisuje położenie tylko w planie ('+rev+')',!it.runId&&it.planWolna.od==='right'&&q.runs.length===1,it.planWolna);
    await x.p.reload();await x.btn('Plan pomieszczenia').click();
-   const solo=await x.span(x.d.locator('[data-el="plan-2d-szafka"][data-wolnostojaca]'));
+   const osobna=x.d.locator('[data-el="plan-2d-szafka"][data-wolnostojaca]');
+   await osobna.waitFor({state:'attached'});
+   const solo=await x.span(osobna);
    ok('osobna po ponownym wczytaniu trzyma prawy koniec drugiej ściany ('+rev+')',solo.length===1&&solo[0][0]===0&&solo[0][1]===it.cab.W,solo);
    await x.btn('Zamknij bez zapisu').click();
    await x.p.locator('button[data-tryb="techniczny"]').click();

@@ -10,7 +10,7 @@
    - sprzet w ciagu bez korpusu (2026-11-05): zmywarka i lodowka wolnostojaca z szablonu, karta,
      przyciski „Miejsce N mm” / „Wysokość N mm”, cokol z przerwa pod lodowka, rysunki ciagu;
    - pod wycieciem w blacie: plyta nad lezacym wzmocnieniem — „Wycięcie we wzmocnieniu” (formatka,
-     rzut z gory, laczniki po jednym na strone) i „Wzmocnienie stojące”.
+     rzut z gory, laczniki po jednym na strone) i „Wzmocnienie stojące”; od 2026-12-09 (GPT) jeszcze „Usuń całe przednie wzmocnienie”.
    Liczby i kolizje otwierania — suita `funkcje`. */
 import pw from './pw.mjs';
 const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
@@ -238,7 +238,7 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
     items: [sz('A', 400), sz('Płyta', 600, { blatWyciecia: [{ typ: 'plyta', odPrzodu: 80 }] }), sz('B', 600)] });
   const reK = /korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 50 mm za licem korpusu — nad leżącym wzmocnieniem przednim/;
   ok('płyta nad leżącym wzmocnieniem: błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    JSON.stringify(await przyciski(reK)) === '["Wzmocnienie stojące","Wycięcie we wzmocnieniu"]', (await przyciski(reK)).join(' / '));
+    JSON.stringify(await przyciski(reK)) === '["Wzmocnienie stojące","Wycięcie we wzmocnieniu","Usuń całe przednie wzmocnienie"]', (await przyciski(reK)).join(' / '));
   ok('karta wycięcia: pole „Pod blat (od wierzchu)”', (await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Pod blat (od wierzchu)' }).count()) === 1);
   await klik(reK, 'Wycięcie we wzmocnieniu');
   let r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
@@ -266,7 +266,7 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   if (await segB.count()) { await segB.first().click(); await page.waitForTimeout(900); }
   await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Od przodu blatu' }).locator('input').fill('50'); await page.waitForTimeout(900);
   const reP = /z wycięciem pod płytę — przy wycięciu zostaje pasek 20 mm, za wąski/;
-  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 20 mm” z „Wzmocnienie stojące”', JSON.stringify(await przyciski(reP)) === '["Wzmocnienie stojące"]', (await przyciski(reP)).join(' / '));
+  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 20 mm” z „Wzmocnienie stojące”', JSON.stringify(await przyciski(reP)) === '["Wzmocnienie stojące","Usuń całe przednie wzmocnienie"]', (await przyciski(reP)).join(' / '));
   await klik(reP, 'Wzmocnienie stojące');
   r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
   ok('po kliknięciu: wzmocnienie stojące 60 mm przy licu, bez wycięcia i bez uwag o nachodzeniu',

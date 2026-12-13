@@ -1750,3 +1750,53 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - LEKCJA: serwery testowe żyją 2 h (limit zadania w tle) — przed pełnym przebiegiem (~50 min dla obu wersji) sprawdź `ps -o etime`.
 [AI-INFO] 2026-12-08: `pelny15` (artefakt) i `pelny15std` (`STD=1`) po zmianie „najpierw szkielet” — po 234 suity / 6973 OK, 0 błędów;
   `losowe` 66 / 0 w obu. Artefakt na claude.ai — wersja 309. Do `main` jeszcze nie (czeka na zgodę użytkownika).
+[AI-INFO] 2026-12-08: scalenie PR #50 do `main` (`59b9ab3`; zgoda użytkownika „Publikuj teraz”) — start „najpierw szkielet”.
+  Pages wdrożone za pierwszym razem, na żywo = `standalone.html` z `main` (sprawdzone `cmp`), projekt od razu, karty dochodzą, bez błędów JS.
+  Gałąź robocza przesunięta na `main` (fast-forward).
+  Bilans dnia (ta sama metoda, `$SP/szkielet-pomiar.mjs`, projekt 20 szafek, wejście z pamięci przeglądarki; rysunek / tabele):
+  - szybki procesor: rano 0,35 s → po PR #49 0,24 s → teraz 0,13 / 0,19 s;
+  - 4× wolniejszy: 1,45 → 0,87 → 0,63 / 0,86 s;
+  - 6× wolniejszy: 2,11 → 1,40 → 0,97 / 1,24 s.
+  Pierwsze wejście (bez pamięci, 20 Mb/s) — pomiar z PR #49: 1,5 → 1,0 s; na żywo 1,37 → 0,85 s.
+
+[AI-INFO] 2026-12-13: audyt Plan ↔ rysunek główny do oceny Claude’a: `AUDYT_PLAN_2026-12-13.md`. Baza `bc15c508`, gałąź GPT bez wdrożenia.
+[CLAUDE-CHANGE] 2026-12-13: przegląd i scalenie `gpt/audyt-plan-2026-12-13` (`b68bcde`, AP-01–34) na gałąź roboczą — `szafki.jsx` bez zmian
+  względem GPT; werdykty w `WYMIANA_GPT_CLAUDE.md` (przyjęte wszystkie z kodem; AP-18 / 19 / 29 do zrobienia przez GPT; AP-12, AP-13,
+  drzwi przy sąsiedniej ścianie i gniazdko za cokołem — pytania do użytkownika). `pelny.sh` / `jedna.sh`: suity GPT z `OK:` / `OK `
+  wchodzą do przebiegu (31 dotąd pomijanych), zła suita = kod wyjścia ≠ 0. `pw.mjs`: `goto` / `reload` 60 s.
+  Nowy kontener: `testy/vendorpkg` odtworzony (`@babel/standalone` 8.1.7, react 18.3.1, tailwindcss 3.4.17, esbuild 0.24.2).
+  Pomiar AP-17 (`$SP/perf/bench.mjs`, szafki.jsx zbudowany esbuildem z dopisanym `export`): 40 / 100 szafek — 3,6 / 4,2 ms na edycję.
+[CLAUDE-CHANGE] 2026-12-13 (wieczór): scalone GPT `a9dd4b0` + `13b66ec` (AP-18 / 19 / 29 / 35, blenda wolnostojącej) — bez zmian kodu.
+  Pierwszy pełny przebieg z poprawionym `pelny.sh` (przerwany restartem kontenera) pokazał 15 suit czerwonych już na `main` od 9.12:
+  nieaktualne testy po zamierzonych zmianach GPT + porty GPT w 7 suitach (`jedna.sh` ustawia `PLAN_URL`). Poprawione testy, aplikacja bez zmian.
+  LEKCJA: nie edytuj `pelny.sh` / `jedna.sh` w trakcie przebiegu — bash / dash czyta skrypt w trakcie wykonania („Syntax error: else unexpected”).
+[AI-INFO] 2026-12-13: pełny przebieg po scaleniu AP-01–35 (`011a274`): `pelny17` (artefakt) i `pelny17std` (`STD=1`) — po 287 suit,
+  7435 OK, 0 błędów (ok. 25 min każdy). Do `main` jeszcze nie — czeka na zgodę użytkownika.
+[CLAUDE-CHANGE] 2026-12-13 (noc): decyzje użytkownika z przeglądu audytu Planu — gniazdko pod szafką (`mpPlanPodstawa`, uwaga o dostępie),
+  AP-12 (otwór ↔ punkt, pytanie przenieś / zostaw / usuń, `punktStan`), drzwi przy narożniku (mebel z sąsiedniej ściany w pasie otworu).
+  Nowe suity: `plan-gniazdko-cokol`, `plan-otwor-punkt`, `plan-drzwi-sasiednia`. Otwarte (pytania do użytkownika): strefa otwierania
+  drzwi / przejścia (brak danych o skrzydle), AP-13 stare kotwice (co powstało pierwsze).
+[CLAUDE-CHANGE] 2026-12-13 (noc, cd.): przegląd PR GPT z 9.12 — #61 (podpis słupka przy górnych) i #56 cz. 1 (`e939047`, „Dopasuj”
+  jednej szafki, podpis boku) przyjęte na gałąź roboczą; #56 cz. 2 (cokół lokalny) i #60 (półki 3 mm za frontem) to zmiany zasad — czekają
+  na decyzję użytkownika; próbne scalenie z poprawkami Claude w `$SP/wt-pr` (Plan: cokół lokalny, #60: pętla wierceń bez półek).
+  `mpPlanPodstawa` bierze tylko odcinki cokołu ciągu przed tą szafką (dziś bez widocznej zmiany, pod cokół lokalny).
+  `makieta18`: przewinięcie przed przeciąganiem blendy (fałszywe czerwone pod obciążeniem).
+[CLAUDE-CHANGE] 2026-12-13 (noc, decyzje): #60 scalone (półki auto 3 mm + poprawka pętli wierceń), #56 cz. 2 przejęte z domyślnym
+  „Cały ciąg” (cherry-pick 7ccb4b4 + plan zna `plinth.local`), skrzydło drzwi w planie (`o.skrzydlo`, `mpPlanSkrzydlo`,
+  `mpPlanKatSkrzydla`, przejście przed otworem; suita `plan-drzwi-skrzydlo`). [CHECK] Głębokość przejścia = szerokość skrzydła
+  (bez danych — szerokość otworu) — przyjęte bez osobnej liczby od użytkownika; zapytany na końcu serii.
+[CLAUDE-CHANGE] 2026-12-13 (noc, AP-13): plan ↔ rysunek w obie strony — `mpPlanPoczatek` (start okna: długości z rysunku wg `plan.sync`,
+  pytanie „co powstało pierwsze” dla starych zapisów, `plan.pierwszy`), `mpPlanDlugoscNa`, `sync` zapisywany przy „Zapisz plan”.
+  [CHECK] Długość z rysunku przesuwa koniec ściany jak ręczna zmiana w planie — w prostokącie sąsiednia ściana się skosi; zapytany.
+[CLAUDE-CHANGE] 2026-12-13 (noc, drzwi i prostokąt): odpowiedzi użytkownika — przejście = szerokość skrzydła (CHECK wyżej zamknięty),
+  drzwi standardowe „60”–„100” (`MP_PLAN_DRZWI`: skrzydło nominał + 44, otwór w murze nominał + 100–120 × 2060–2080; `o.skrzydlo.rozmiar`),
+  opaska domyślnie 60 mm (`MP_PLAN_OPASKA`, `o.opaska`, kontrola w `mpPlanKontrole`: z boku „odsuń”, szafka z dołem nad otworem
+  „podnieś”), skrzydło na środku otworu (oś zawiasów o `luz`). Prostokąt (CHECK AP-13 zamknięty): pytanie „czy ściana naprzeciwko
+  ma ten sam wymiar” (`mpPlanProstokat`, `mpPlanNaprzeciw`, `mpPlanDlugoscNa(…, rownolegle)`, kolejka `pytDl` w `MpPlanEditor`,
+  zapis zablokowany do odpowiedzi). Suita `plan-drzwi-opaska`; `plan-polaczenie-rysunek`, `plan-pomieszczenia` (obrys L — bez pytania),
+  `plan-rysowanie-etapami` („Nie”) poprawione. [AI-TODO] GPT ma podać dane drzwi (WYMIANA 2026-12-13 cd. 2) — po odpowiedzi
+  sprawdzić źródła i poprawić `MP_PLAN_DRZWI` / opis.
+[CLAUDE-CHANGE] 2026-12-13 (noc, rejestr decyzji): nowy `DECYZJE.md` — wspólny rejestr decyzji użytkownika dla Claude'a i GPT (zasady
+  wpisu na górze, najnowsze na górze rejestru, spis starszych decyzji ze wskazaniem `BLEDY.md` / `ZALOZENIA` / `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`).
+  Reguła w `AGENTS.md`; bloki „Rozstrzygnięte 2026-12-13 / 12-07” przeniesione z `BLEDY.md` (zostało wskazanie). Informacja dla GPT
+  w WYMIANA (cd. 3). [AI-INFO] Każda odpowiedź użytkownika na pytanie = wpis w `DECYZJE.md` w tej samej zmianie.

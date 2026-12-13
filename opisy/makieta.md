@@ -46,7 +46,9 @@ Wybór pamięta przeglądarka; nowy użytkownik zaczyna w trybie technicznym.
     przewijany w bok i w dół; „− 100 % +” — dalsze kroki jak w trybie technicznym (do 400 %), Ctrl + kółko nad
     rysunkiem przybliża w miejscu kursora; „Dopasuj” — cały rysunek w oknie (bez „Powiększ”, 100 %) — razem z widokiem z góry,
     napisami wymiarów i podpisami: po narysowaniu program mierzy, ile wystaje poza okno, i zmniejsza skalę, aż się zmieści
-    (`dopKor`; audyt GPT N196 — przy 1440 × 950 dół wypadał 258 px pod oknem, bo widok z góry liczył się na stałe jako 900 mm);
+    (`dopKor`; audyt GPT N196 — przy 1440 × 950 dół wypadał 258 px pod oknem, bo widok z góry liczył się na stałe jako 900 mm); „Dopasuj” zeruje
+    przewinięcie i poprzednie kroki, a pojedyncza szafka ma własny układ `fitJedna` — wypełnia pole; PR GPT #56 cz. 1, 2026-12-13);
+    podpis widoku z boku stoi w osobnym wierszu pod rysunkiem (`podpis-widoku-boku`), nie na wymiarach;
     „Pełny ekran” —
     rysunek na całe okno, Esc zamyka. Pamięta przeglądarka (`mp-mak-zoom`).
     Przybliżanie działa w każdym widoku, także „Tylko zaznaczona szafka”.

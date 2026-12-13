@@ -68,8 +68,8 @@ const nWz = await page.locator('[data-el="mak-paleta"] [data-el="mak-wzor"]').co
 ok('rozwija się tylko wybrane (AGD zwinięte)', !(await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"]').count()));
 await dodajSek('elementy');
 const nKl = await page.locator('[data-el="mak-paleta"] [data-el="mak-klocek"]').count();
-// w ciagu kuchennym na start rozwinieta tylko kuchnia (2026-11-10): dol 6 + gora 2; klocki + lustro, uchwyt, tip-on
-ok('Dodaj → Nowe szafki: wzory kuchni; Elementy szafki: wszystkie klocki', nWz >= 8 && nKl === 15, `${nWz} / ${nKl}`);
+// w ciagu kuchennym na start rozwinieta tylko kuchnia (2026-11-10): dol 6 + gora 2; klocki + lustro, uchwyt, tip-on, blenda (GPT 2026-12-09)
+ok('Dodaj → Nowe szafki: wzory kuchni; Elementy szafki: wszystkie klocki', nWz >= 8 && nKl === 16, `${nWz} / ${nKl}`);
 await zakl('szafka');
 ok('zaznaczona szafka: „Szafka” — tylko jej opcje (bez palety)', !(await page.locator('[data-el="mak-paleta"]').count()) && (await page.locator('[data-el="makieta-karta"]').count()) === 1);
 console.log('== odznaczenie szafki ==');
