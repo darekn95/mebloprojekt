@@ -671,6 +671,15 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
   i przesunięcia mebli czy ścian … powinny jedne wpływać na drugie … w drugą stronę to też musi działać” — zrobione: pytanie „co powstało
   pierwsze” (`plan.pierwszy`), długość ściany zmieniona na rysunku po zapisie planu przechodzi do planu (`plan.sync`),
   `plan-polaczenie-rysunek`.
+- drzwi standardowe (2026-12-13, „trzeba patrzeć na standardy drzwi … 60 70 80 90 100 … ościeżnica … opaskę … skrzydło … chyba
+  standard plus 25mm ale to musisz poszukać”): sklepy i producenci podają skrzydło „80” = 844 mm (nominał + 44 — skrzydło przylgowe),
+  otwór w murze nominał + 100–120 × 2060–2080, opaska 60 / 80 mm. Odpowiedzi: szerokość skrzydła — „Narazie 1 ale też 3” (teraz
+  nominał + 44 z ręczną zmianą, a GPT ma wyszukać i podać dane — prośba w WYMIANA), opaska — „60 mm” domyślnie z kontrolą, przejście —
+  „szerokość skrzydła” (bez zmian). Zrobione: `MP_PLAN_DRZWI`, `MP_PLAN_OPASKA`, kontrola opaski, `plan-drzwi-opaska`. Czeka na GPT:
+  potwierdzenie liczb (szczególnie „+25” z pamięci użytkownika — możliwe, że to skrzydło bezprzylgowe albo inny wymiar).
+- prostokąt (2026-12-13, „Jeśli kwadrat czy prostokąt to przy zmianie wymiaru ściany powinno być zapytanie czy ściana na przeciwko ma
+  taki sam wymiar”) — zrobione: pytanie przy długości wpisanej w planie i przy długości z rysunku (`plan-pytanie-naprzeciw`),
+  `plan-polaczenie-rysunek`.
 
 **Rozstrzygnięte 2026-12-07 (plan pomieszczenia, sufit):** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
 w dwóch miejscach” — wysokość ściany planu = `run.ceiling` (plan bierze przy otwarciu, „Zapisz plan” zapisuje w programie; zrobione).

@@ -73,6 +73,8 @@ try{
  const dl=d.getByLabel('Długość ściany (mm)',{exact:true});
  check('pole długości ściany od razu pokazuje wartość 2595',await dl.inputValue()==='2595');
  await dl.fill('2605');await btn('Zastosuj nazwę lub długość').click();
+ // prostokat — najpierw pytanie o sciane naprzeciwko (uzytkownik 2026-12-13); „Nie” — tylko koniec tej sciany
+ if(await d.locator('[data-el="plan-pytanie-naprzeciw"]').count())await d.locator('[data-el="plan-naprzeciw-nie"]').click();
  check('zmieniony wymiar nie znika z pola po zatwierdzeniu',await dl.inputValue()==='2605');
  check('brak błędów JS',errors.length===0);
 } finally { await b.close(); }

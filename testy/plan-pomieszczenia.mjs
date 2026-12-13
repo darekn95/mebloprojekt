@@ -90,6 +90,8 @@ try {
     &&await dlg.locator('[data-el="plan-elewacja-szafka"]').count()===1);
   await dlg.getByLabel("Długość ściany (mm)",{exact:true}).fill("4100");
   await button("Zastosuj nazwę lub długość").click();
+  // obrys L (6 scian) — bez pytania o sciane naprzeciwko (to tylko w prostokacie, uzytkownik 2026-12-13)
+  ok("obrys L: dlugosc od razu, bez pytania o sciane naprzeciwko",await dlg.locator('[data-el="plan-pytanie-naprzeciw"]').count()===0);
   ok("zmiana dlugosci aktualizuje kafelek i wymiar elewacji",await button("Ściana okienna · 4100 mm").count()===1
     &&(await dlg.locator('[data-el="plan-elewacja"]').textContent()).includes("4100 × 2800 mm"));
   await button("◇ Podgląd 3D").click();

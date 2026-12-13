@@ -5,7 +5,11 @@
    - stary zapis bez `sync`, dlugosc sciany rozna (plan 4000, rysunek 3600): pytanie; „Rysunek” — sciana planu 3600;
      „Plan” — rysunek 4000 po zapisie;
    - zapis z `sync`: dlugosc zmieniona na rysunku po zapisie planu — plan bierze ja sam (bez pytania, z informacja), zapis
-     aktualizuje `sync`; zmiana dlugosci w planie idzie do rysunku, przy kolejnym otwarciu bez informacji. */
+     aktualizuje `sync`; zmiana dlugosci w planie idzie do rysunku, przy kolejnym otwarciu bez informacji;
+   - pokoj prostokatny (uzytkownik 2026-12-13: „przy zmianie wymiaru ściany powinno być zapytanie czy ściana na przeciwko ma taki
+     sam wymiar”): dlugosc z rysunku i wpisana w planie czeka na odpowiedz, „Zapisz plan” zablokowany; „Tak” — sciana obok
+     przesuwa sie rownolegle (katy proste), naprzeciwko ta sama dlugosc; „Nie” — tylko koniec tej sciany; „Anuluj” (zmiana
+     wpisana w planie) — bez zmiany. */
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
   : 'http://127.0.0.1:5205/mebloprojekt-app.html');
@@ -33,8 +37,9 @@ const otworz = async (P) => {
   const st = () => page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')));
   const plan = async () => { await btn('Plan pomieszczenia').click(); await dlg.waitFor(); await page.waitForTimeout(300); };
   const zapisz = async (war) => { await btn('Zapisz plan').click(); await page.waitForFunction(war, null, { timeout: 5000 }).catch(() => {}); await page.waitForTimeout(200); };
-  const dl = async () => { const p = (await st()).rooms[0].plan; const [a, c] = [p.points.find((q) => q.id === 'a'), p.points.find((q) => q.id === 'b')]; return Math.round(Math.hypot(c.x - a.x, c.y - a.y)); };
-  return { page, ctx, errors, btn, dlg, st, plan, zapisz, dl };
+  const dl = async (u = 'a', v = 'b') => { const p = (await st()).rooms[0].plan; const [a, c] = [p.points.find((q) => q.id === u), p.points.find((q) => q.id === v)]; return Math.round(Math.hypot(c.x - a.x, c.y - a.y)); };
+  const pyt = () => dlg.locator('[data-el="plan-pytanie-naprzeciw"]').innerText().catch(() => '');
+  return { page, ctx, errors, btn, dlg, st, plan, zapisz, dl, pyt };
 };
 const PYT = '[data-el="plan-pytanie-pierwszy"]';
 
@@ -77,8 +82,14 @@ console.log('\n== stary zapis bez `sync`: plan 4000, rysunek 3600 ==');
   const t = await o.dlg.locator(PYT).innerText().catch(() => '');
   ok('pytanie z różnicą długości ściany', /Ściana 1 \(„Ściana A”\): na planie 4000 mm, na rysunku 3600 mm długości ściany/.test(t), t);
   await o.dlg.locator('[data-el="plan-pierwszy-rysunek"]').click();
+  const t2 = await o.pyt();
+  ok('prostokąt: pytanie o ścianę naprzeciwko (Ściana 3, teraz 4000 mm)', /Na rysunku Ściana 1 \(„Ściana A”\) ma 3600 mm, na planie 4000 mm\. Pokój jest prostokątem — czy ściana naprzeciwko \(Ściana 3, teraz 4000 mm\) też ma 3600 mm\?/.test(t2), t2);
+  ok('„Zapisz plan” zablokowany do odpowiedzi', await o.btn('Zapisz plan').isDisabled());
+  await o.dlg.locator('[data-el="plan-naprzeciw-nie"]').click();
+  ok('po „Nie” pytanie znika, zapis odblokowany', (await o.dlg.locator('[data-el="plan-pytanie-naprzeciw"]').count()) === 0 && !(await o.btn('Zapisz plan').isDisabled()));
   await o.zapisz(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan.pierwszy === 'rysunek');
   ok('„Rysunek”: ściana planu 3600, rysunek 3600', (await o.dl()) === 3600 && (await o.st()).runs[0].wallW === 3600, `${await o.dl()} / ${(await o.st()).runs[0].wallW}`);
+  ok('„Nie”: ściana naprzeciwko bez zmian (4000), narożnik c na miejscu', (await o.dl('c', 'd')) === 4000 && JSON.stringify((await o.st()).rooms[0].plan.points.find((q) => q.id === 'c')).includes('"x":4000,"y":3000'), String(await o.dl('c', 'd')));
   ok('bez błędów JS', !o.errors.length, o.errors.join(' / '));
   await o.ctx.close();
 }
@@ -96,20 +107,32 @@ console.log('\n== zapis z `sync`: długość zmieniona na rysunku po zapisie pla
 {
   const o = await otworz(projekt({ wallW: 3600, sync: { A: 4000 } }));
   await o.plan();
-  ok('bez pytania (wiadomo, co zmieniono później)', (await o.dlg.locator(PYT).count()) === 0);
+  ok('bez pytania „co pierwsze” (wiadomo, co zmieniono później)', (await o.dlg.locator(PYT).count()) === 0);
   const t = await o.dlg.locator('[data-el="plan-z-rysunku"]').innerText().catch(() => '');
   ok('informacja „Z rysunku … Ściana 1 — długość 3600 mm (na planie było 4000 mm)”', /Z rysunku \(zmienione po ostatnim zapisie planu\): Ściana 1 — długość 3600 mm \(na planie było 4000 mm\)\./.test(t), t);
+  ok('prostokąt: od razu pytanie o ścianę naprzeciwko, zapis zablokowany', /czy ściana naprzeciwko \(Ściana 3, teraz 4000 mm\) też ma 3600 mm\?/.test(await o.pyt()) && await o.btn('Zapisz plan').isDisabled(), await o.pyt());
+  await o.dlg.locator('[data-el="plan-naprzeciw-tak"]').click();
   await o.zapisz(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan.sync?.A === 3600);
   let s = await o.st();
   ok('zapis: ściana planu 3600, rysunek 3600, `sync` 3600', (await o.dl()) === 3600 && s.runs[0].wallW === 3600 && s.rooms[0].plan.sync.A === 3600, JSON.stringify(s.rooms[0].plan.sync));
-  // zmiana w planie idzie do rysunku
+  ok('„Tak”: naprzeciwko też 3600, ściana obok 3000 (kąty proste)', (await o.dl('c', 'd')) === 3600 && (await o.dl('b', 'c')) === 3000 && JSON.stringify(s.rooms[0].plan.points.find((q) => q.id === 'c')).includes('"x":3600,"y":3000'), `${await o.dl('c', 'd')} / ${await o.dl('b', 'c')}`);
+  // zmiana w planie idzie do rysunku; w prostokacie najpierw pytanie
   await o.plan();
   await o.dlg.getByLabel('Wybrana ściana').selectOption({ index: 0 });
   await o.dlg.getByLabel('Długość ściany (mm)').fill('3800');
   await o.btn('Zastosuj nazwę lub długość').click();
+  const t3 = await o.pyt();
+  ok('wpisana długość: pytanie „Ściana 1: nowa długość 3800 mm (było 3600 mm) … naprzeciwko (Ściana 3, teraz 3600 mm)”', /Ściana 1: nowa długość 3800 mm \(było 3600 mm\)\. Pokój jest prostokątem — czy ściana naprzeciwko \(Ściana 3, teraz 3600 mm\) też ma 3800 mm\?/.test(t3), t3);
+  await o.dlg.locator('[data-el="plan-naprzeciw-anuluj"]').click();
+  ok('„Anuluj”: bez zmiany, pytanie znika', (await o.dlg.locator('[data-el="plan-pytanie-naprzeciw"]').count()) === 0 && (await o.dlg.getByLabel('Długość ściany (mm)').inputValue()) === '3600');
+  await o.dlg.getByLabel('Długość ściany (mm)').fill('3800');
+  await o.btn('Zastosuj nazwę lub długość').click();
+  await o.dlg.locator('[data-el="plan-naprzeciw-tak"]').click();
+  ok('po „Tak” pole pokazuje 3800', (await o.dlg.getByLabel('Długość ściany (mm)').inputValue()) === '3800');
   await o.zapisz(() => JSON.parse(localStorage.getItem('szafki:projekt')).runs[0].wallW === 3800);
   s = await o.st();
   ok('długość zmieniona w planie (3800) idzie do rysunku, `sync` 3800', s.runs[0].wallW === 3800 && s.rooms[0].plan.sync.A === 3800, `${s.runs[0].wallW} / ${JSON.stringify(s.rooms[0].plan.sync)}`);
+  ok('naprzeciwko też 3800', (await o.dl('c', 'd')) === 3800, String(await o.dl('c', 'd')));
   await o.plan();
   ok('kolejne otwarcie — bez informacji i bez pytania', (await o.dlg.locator('[data-el="plan-z-rysunku"]').count()) === 0 && (await o.dlg.locator(PYT).count()) === 0);
   ok('bez błędów JS', !o.errors.length, o.errors.join(' / '));

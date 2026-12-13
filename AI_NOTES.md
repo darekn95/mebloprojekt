@@ -1788,3 +1788,11 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [CLAUDE-CHANGE] 2026-12-13 (noc, AP-13): plan ↔ rysunek w obie strony — `mpPlanPoczatek` (start okna: długości z rysunku wg `plan.sync`,
   pytanie „co powstało pierwsze” dla starych zapisów, `plan.pierwszy`), `mpPlanDlugoscNa`, `sync` zapisywany przy „Zapisz plan”.
   [CHECK] Długość z rysunku przesuwa koniec ściany jak ręczna zmiana w planie — w prostokącie sąsiednia ściana się skosi; zapytany.
+[CLAUDE-CHANGE] 2026-12-13 (noc, drzwi i prostokąt): odpowiedzi użytkownika — przejście = szerokość skrzydła (CHECK wyżej zamknięty),
+  drzwi standardowe „60”–„100” (`MP_PLAN_DRZWI`: skrzydło nominał + 44, otwór w murze nominał + 100–120 × 2060–2080; `o.skrzydlo.rozmiar`),
+  opaska domyślnie 60 mm (`MP_PLAN_OPASKA`, `o.opaska`, kontrola w `mpPlanKontrole`: z boku „odsuń”, szafka z dołem nad otworem
+  „podnieś”), skrzydło na środku otworu (oś zawiasów o `luz`). Prostokąt (CHECK AP-13 zamknięty): pytanie „czy ściana naprzeciwko
+  ma ten sam wymiar” (`mpPlanProstokat`, `mpPlanNaprzeciw`, `mpPlanDlugoscNa(…, rownolegle)`, kolejka `pytDl` w `MpPlanEditor`,
+  zapis zablokowany do odpowiedzi). Suita `plan-drzwi-opaska`; `plan-polaczenie-rysunek`, `plan-pomieszczenia` (obrys L — bez pytania),
+  `plan-rysowanie-etapami` („Nie”) poprawione. [AI-TODO] GPT ma podać dane drzwi (WYMIANA 2026-12-13 cd. 2) — po odpowiedzi
+  sprawdzić źródła i poprawić `MP_PLAN_DRZWI` / opis.

@@ -30,6 +30,15 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     czy plan?” (`plan-pytanie-pierwszy`), „Zapisz plan” zablokowany do odpowiedzi. „Rysunek” — plan bierze długość i położenie
     z rysunku (kotwica bez `at`), „Plan” — rysunek dostaje je z planu po zapisie (dawne zachowanie). Odpowiedź (`plan.pierwszy`)
     zapisuje się z planem; potem rozstrzyga już `sync`.
+  - **pokój prostokątny** (decyzja użytkownika 2026-12-13: „przy zmianie wymiaru ściany powinno być zapytanie czy ściana na przeciwko
+    ma taki sam wymiar”): zamknięty obrys z 4 narożnikami i kątami prostymi (`mpPlanProstokat`, ±0,5°). Długość z rysunku i długość
+    wpisana w planie („Zastosuj nazwę lub długość”) czeka na pytanie „Pokój jest prostokątem — czy ściana naprzeciwko (Ściana N,
+    teraz X mm) też ma L mm?” (`plan-pytanie-naprzeciw`), „Zapisz plan” zablokowany do odpowiedzi. „Tak” — koniec ściany i następny
+    narożnik przesuwają się razem (`mpPlanDlugoscNa(…, rownolegle)`): ściana obok przesuwa się równolegle, kąty proste zostają,
+    naprzeciwko ta sama długość. „Nie” — przesuwa się tylko koniec tej ściany (ściana obok robi się skośna). „Anuluj” (tylko przy
+    długości wpisanej w planie) — bez zmiany. Kilka długości z rysunku — po kolei; ta, która po poprzedniej odpowiedzi już się
+    zgadza, bez pytania; gdy pokój przestał być prostokątem — reszta bez pytania (sam koniec ściany). Obrys inny niż prostokąt — bez
+    pytania, jak dotąd.
 - **Szafki górne przesuwają się razem z dolnymi.** Gdy plan przesuwa ciąg dolny (np. dosunięcie do rogu przy dłuższej ścianie),
   ciąg górny tej ściany przesuwa się o tyle samo, bo jego odsunięcie w programie liczy się od końca ściany.
 - **Puste odsunięcie ustawia ciąg samo.** Program próbuje: bez zmiany, od lewej 0, od prawej 0 (dosunięty do prawego rogu).
@@ -54,6 +63,14 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - otwór drzwiowy; przy nim **skrzydło drzwi** (decyzja użytkownika 2026-12-13): „bez drzwi / nie wiem”, zawiasy z lewej albo z prawej
     (patrząc z pokoju na ścianę), otwierane do pokoju albo na zewnątrz, szerokość skrzydła (puste = szerokość otworu, nie szersze) —
     `o.skrzydlo = { zawiasy, kierunek, w }`; na rzucie łuk skrzydła (`plan-2d-skrzydlo`), na liście otworów opis skrzydła.
+  - **drzwi standardowe** (decyzja użytkownika 2026-12-13: „zazwyczaj … standardowe … 60 70 80 90 100”): „Rozmiar drzwi” „60”–„100”
+    wpisuje szerokość skrzydła = nominał × 10 + 44 mm (np. „80” → 844 — skrzydło przylgowe z wykazów sklepów i producentów; można
+    zmienić, wtedy rozmiar wraca na „inne”) — `MP_PLAN_DRZWI`, `o.skrzydlo.rozmiar`. Podpowiedź pod polami: otwór w murze zwykle
+    nominał + 100–120 × 2060–2080 mm (ościeżnica stała / regulowana); wpisany otwór poza tym zakresem — „inny niż typowy … sprawdź
+    wymiar”. Liczby do potwierdzenia przez GPT (prośba w `WYMIANA_GPT_CLAUDE.md`) — po odpowiedzi poprawić tabelę.
+  - **opaska** (maskownica ościeżnicy, decyzja 2026-12-13: domyślnie 60 mm, zmiana przy otworze): „Opaska (mm), puste = 60”
+    (`o.opaska`, 0–200; 0 — bez opaski, brak pola — domyślna `MP_PLAN_OPASKA`); na liście „opaska N mm (domyślna)”.
+    Skrzydło leży na środku otworu: oś zawiasów odsunięta od krawędzi otworu o połowę różnicy otwór − skrzydło.
 - **Elementy na ścianie:**
   - ścianka działowa;
   - podejście wody;
@@ -101,6 +118,11 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     szerokość otworu); bryła w pasie — żółte „… stoi w przejściu przed otworem drzwiowym (…, pas N mm w głąb pokoju) — zajmuje N mm
     jego szerokości”, bez danych skrzydła z prośbą „Podaj skrzydło drzwi (zawiasy, kierunek)”. Bryła zgłoszona już przy tym otworze
     (zachodzi na otwór, z sąsiedniej ściany, skrzydło) — bez drugiego komunikatu.
+  - **Opaska** wokół otworu drzwiowego (każdy otwór drzwiowy, także bez danych skrzydła): pas na licu ściany (20 mm w pokój) z boków
+    otworu od podłogi do góry opaski i nad otworem. Bryła na pasie — czerwone „Kolizja fizyczna: … wchodzi na opaskę drzwi (60 mm,
+    domyślna — zmień przy otworze) o N mm — odsuń szafkę o N mm od otworu albo przytnij opaskę.” (N — ile trzeba odsunąć, żeby
+    szafka wyszła za opaskę). Szafka z dołem nad górą otworu (np. górna obok drzwi) — „— podnieś szafkę o N mm albo przytnij opaskę.”
+    Bryła zgłoszona już przy tym otworze — bez drugiego komunikatu.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -156,7 +178,9 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
   - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
   - `plan-drzwi-skrzydlo` — skrzydło drzwi: kolizja (kąt ~28° / ~22°), na zewnątrz, bez danych, przejście, łuk na rzucie, zapis, edycja;
-  - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`);
+  - `plan-drzwi-opaska` — drzwi standardowe („80” → 844, podpowiedź otworu w murze) i opaska (domyślna 60, 0, 80, z boku / nad otworem, zapis);
+  - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
+    prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);

@@ -31296,7 +31296,13 @@ const mpPlanNum = (v, min, max) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : null;
 };
-const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:"",zawiasy:"",kierunek:"do-pokoju",skW:""});
+/* Drzwi standardowe (uzytkownik 2026-12-13: „zazwyczaj … standardowe … 60 70 80 90 100”, „trzeba wziąć pod uwagę … opaskę i samo
+   skrzydło”): skrzydlo przylgowe = nominal + 44 mm (np. „80” — 844 × 2035 mm: Castorama / Fortia / OPP), otwor w murze nominal +
+   100–120 mm × 2060–2080 mm (Leroy Merlin, Erkado) — liczby do potwierdzenia przez GPT (WYMIANA 2026-12-13); opaska domyslnie 60 mm
+   (Porta 60 / 80, Artens 60; decyzja uzytkownika). */
+const MP_PLAN_DRZWI = [60, 70, 80, 90, 100].map((n) => ({ n, skrzydlo: n * 10 + 44, otwor: [n * 10 + 100, n * 10 + 120], otworH: [2060, 2080] }));
+const MP_PLAN_OPASKA = 60;
+const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:"",zawiasy:"",kierunek:"do-pokoju",skW:"",rozmiar:"",opaska:""});
 const mpPlanEmpty = () => ({ v: 1, closed: false, points: [], openings: [], mounts: [], fixtures: [] });
 const mpPlanWalls = (p) => p.points.slice(0, p.closed ? p.points.length : -1).map((a,i) => {
   const b = p.points[(i + 1) % p.points.length], dx = b.x - a.x, dy = b.y - a.y;
@@ -31319,8 +31325,10 @@ const mpPlanNormalize = (d) => {
     // skrzydlo drzwi (uzytkownik 2026-12-13): zawiasy z lewej / prawej patrzac z pokoju, do pokoju / na zewnatrz, szerokosc <= otworu
     const sk = o.kind !== "okno" && o.skrzydlo && typeof o.skrzydlo === "object" ? o.skrzydlo : null, skW = sk ? mpPlanNum(sk.w,100,w) : null;
     const skrzydlo = sk && ["lewe","prawe"].includes(sk.zawiasy) && ["do-pokoju","na-zewnatrz"].includes(sk.kierunek) && skW !== null
-      ? { zawiasy: sk.zawiasy, kierunek: sk.kierunek, w: skW } : null;
-    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z,...(skrzydlo?{skrzydlo}:{})});
+      ? { zawiasy: sk.zawiasy, kierunek: sk.kierunek, w: skW, ...(MP_PLAN_DRZWI.some((q) => q.n === sk.rozmiar) ? { rozmiar: sk.rozmiar } : {}) } : null;
+    // opaska (maskownica) wokol otworu drzwiowego; brak pola = domyslna MP_PLAN_OPASKA
+    const opaska = o.kind !== "okno" && o.opaska != null ? mpPlanNum(o.opaska,0,200) : null;
+    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z,...(skrzydlo?{skrzydlo}:{}),...(opaska!==null?{opaska}:{})});
   }
   const seenF=new Set();
   for(const f of (Array.isArray(d.fixtures)?d.fixtures:[]).slice(0,120)){
@@ -31844,7 +31852,9 @@ const MP_PLAN_OTWOR = (o) => (o.kind === "okno" ? "okno" : "otwór drzwiowy");
    zewnatrz (−v). `wycinek(k)` — wielokat zamieciony przy otwarciu o k stopni (wypukly do 90°, luk co 5°). */
 const mpPlanSkrzydlo = (w, s, o) => {
   const sk = o && o.kind !== "okno" ? o.skrzydlo : null; if (!sk) return null;
-  const os = mpPlanOs(w, s), t0 = mpPlanLewo(w, s, o.at, o.w), lewe = sk.zawiasy === "lewe", ht = lewe ? t0 : t0 + o.w, a = lewe ? 1 : -1;
+  // skrzydlo na srodku otworu (oscieznica), os zawiasow przy krawedzi skrzydla
+  const os = mpPlanOs(w, s), t0 = mpPlanLewo(w, s, o.at, o.w), lewe = sk.zawiasy === "lewe", luz = Math.max(0, (o.w - sk.w) / 2);
+  const ht = lewe ? t0 + luz : t0 + o.w - luz, a = lewe ? 1 : -1;
   const kn = sk.kierunek === "na-zewnatrz" ? -1 : 1, r = sk.w;
   const PT = (t, v) => ({ x: os.o.x + t * os.ux + v * os.nx, y: os.o.y + t * os.uy + v * os.ny });
   const luk = (k) => PT(ht + a * r * Math.cos((k * Math.PI) / 180), kn * r * Math.sin((k * Math.PI) / 180));
@@ -32004,6 +32014,26 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
       out.push(`${w.label}: ${opis(b)} stoi w przejściu przed otworem drzwiowym (${t0}–${t1} mm od lewej, pas ${D} mm w głąb pokoju) — zajmuje ${na} mm jego szerokości.`
         + (g ? "" : " Podaj skrzydło drzwi (zawiasy, kierunek), żeby sprawdzić otwieranie."));
     });
+    /* Opaska (maskownica) wokol otworu drzwiowego (uzytkownik 2026-12-13, domyslnie 60 mm): pas na licu sciany (20 mm w pokoj) z boku
+       otworu od podlogi do gory opaski i nad otworem. Szafka, ktora na nia wchodzi — czerwone, z tym, o ile odsunac. */
+    const op = o.opaska ?? MP_PLAN_OPASKA, Lw = Math.round(w.len);
+    if (op > 0) {
+      const pas = (a0, a1) => [PT(a0, 0), PT(a1, 0), PT(a1, 20), PT(a0, 20)];
+      const boki = [[Math.max(0, t0 - op), t0], [t1, Math.min(Lw, t1 + op)]].filter(([a0, a1]) => a1 - a0 > 1);
+      const gora = [Math.max(0, t0 - op), Math.min(Lw, t1 + op)];
+      uk.bryly.filter((b) => !zgl.has(b)).forEach((b) => {
+        const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), b0 = Math.min(...ts), b1 = Math.max(...ts);
+        // dol szafki nad gora otworu — pas nad otworem („podnieś”); nizej — pas z boku („odsuń”: tyle, zeby wyszla za opaske)
+        const nadOtw = b.z0 >= o.h - 1;
+        const bok = !nadOtw && zach(b.z0, b.z1, 0, o.h + op) ? boki.filter(([a0, a1]) => mpPlanZachodzi(pas(a0, a1), b.pts, 1)) : [];
+        const nad = !bok.length && zach(b.z0, b.z1, o.h, o.h + op) && mpPlanZachodzi(pas(gora[0], gora[1]), b.pts, 1);
+        if (!bok.length && !nad) return;
+        zgl.add(b);
+        const na = bok.length ? Math.round(Math.max(...bok.map(([a0, a1]) => (a1 <= t0 ? b1 - a0 : a1 - b0)))) : Math.round(o.h + op - b.z0);
+        out.push(`Kolizja fizyczna: ${w.label}: ${opis(b)} wchodzi na opaskę drzwi (${op} mm${o.opaska == null ? ", domyślna — zmień przy otworze" : ""}) o ${na} mm`
+          + (bok.length ? ` — odsuń szafkę o ${na} mm od otworu albo przytnij opaskę.` : ` — podnieś szafkę o ${na} mm albo przytnij opaskę.`));
+      });
+    }
   });
   p.fixtures.forEach((f) => {
     const w = sciana(f.wallId); if (!w || f.kind === "soffit") return;
@@ -32072,11 +32102,24 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
    ciag „od prawej” bez dlugosci sciany nie mialby sie od czego odmierzyc. Kilka przejsc, bo dlugosc zmienia polozenie ciagow w rogu. */
 /* Dlugosc sciany planu jak „Zastosuj nazwę lub długość”: przesuwa koniec odcinka (`wall.b`) wzdluz sciany, polaczony odcinek sie
    zmienia. Zwraca plan bez zmian, gdy nowy koniec wypada poza zakres. */
-const mpPlanDlugoscNa = (p, wallId, L) => {
+/* `rownolegle` (prostokat, odpowiedz „ściana naprzeciwko ma ten sam wymiar” — uzytkownik 2026-12-13): koniec sciany i nastepny narożnik
+   przesuwaja sie razem — sciana obok przesuwa sie rownolegle (katy proste zostaja), sciana naprzeciw zmienia sie o tyle samo. */
+const mpPlanDlugoscNa = (p, wallId, L, rownolegle = false) => {
   const w = mpPlanWalls(p).find((x) => x.id === wallId); if (!w || !(w.len > 0)) return p;
-  const x = mpPlanNum(w.a.x + (w.dx * L) / w.len, -MP_PLAN_LIMIT, MP_PLAN_LIMIT), y = mpPlanNum(w.a.y + (w.dy * L) / w.len, -MP_PLAN_LIMIT, MP_PLAN_LIMIT);
-  return x === null || y === null ? p : { ...p, points: p.points.map((q) => (q.id === w.b.id ? { ...q, x, y } : q)) };
+  const dx = (w.dx * (L - w.len)) / w.len, dy = (w.dy * (L - w.len)) / w.len, ib = p.points.findIndex((q) => q.id === w.b.id);
+  const nast = rownolegle && ib >= 0 ? p.points[(ib + 1) % p.points.length] : null;
+  const ruch = (q) => { const x = mpPlanNum(q.x + dx, -MP_PLAN_LIMIT, MP_PLAN_LIMIT), y = mpPlanNum(q.y + dy, -MP_PLAN_LIMIT, MP_PLAN_LIMIT); return x === null || y === null ? null : { ...q, x, y }; };
+  const nb = ruch(w.b), nc = nast && nast.id !== w.a.id ? ruch(nast) : null;
+  if (!nb || (nast && nast.id !== w.a.id && !nc)) return p;
+  return { ...p, points: p.points.map((q) => (q.id === w.b.id ? nb : nc && q.id === nast.id ? nc : q)) };
 };
+// prostokat: zamkniety, 4 narozniki, katy proste (±0,5°)
+const mpPlanProstokat = (p) => {
+  if (!p || !p.closed || p.points.length !== 4) return false;
+  const W = mpPlanWalls(p);
+  return W.length === 4 && W.every((w, i) => { const v = W[(i + 1) % 4]; return Math.abs((w.dx * v.dx + w.dy * v.dy) / ((w.len || 1) * (v.len || 1))) < 0.0087; });
+};
+const mpPlanNaprzeciw = (p, wallId) => { const W = mpPlanWalls(p), i = W.findIndex((w) => w.id === wallId); return i < 0 || W.length !== 4 ? null : W[(i + 2) % 4]; };
 /* Poczatek okna planu — plan i rysunek polaczone w obie strony (AP-13, uzytkownik 2026-12-13: „jeśli w planie pomieszczenia
    przesuwamy meble na ścianie albo zmieniamy wymiar ścian to na rysunku głównym też te zmiany muszą wchodzić i w drugą stronę”):
    - odsuniecia ciagow sa jedne (program) — plan je czyta, „Zapisz plan” je zapisuje;
@@ -32098,12 +32141,15 @@ const mpPlanPoczatek = (project, roomId, p0, wybor = p0.pierwszy || null) => {
     return { runId: m.runId, nazwa: (r && r.name) || "ciąg", at: Math.round(m.at), rys: mpPlanOdsuniecie(r) }; });
   const pytanie = !wybor && (kot.length || spor.length) ? { kotwice: kot, spor } : null;
   const doRys = [...zRys, ...(wybor === "rysunek" ? spor : [])];
-  let p1 = p0; doRys.forEach((q) => { p1 = mpPlanDlugoscNa(p1, q.wallId, q.rys); });
+  // prostokat — dlugosci z rysunku czekaja na odpowiedz „czy ściana naprzeciwko ma ten sam wymiar” (`pytDl`)
+  const prost = mpPlanProstokat(p0), pytDl = prost ? doRys.map((q) => { const n = mpPlanNaprzeciw(p0, q.wallId);
+    return { ...q, naprzeciw: n ? n.label : "", naprzeciwLen: n ? Math.round(n.len) : null }; }) : [];
+  let p1 = p0; if (!prost) doRys.forEach((q) => { p1 = mpPlanDlugoscNa(p1, q.wallId, q.rys); });
   const d0 = {};
   if (wybor !== "rysunek") kotwice.forEach((m) => { const r = (project.runs || []).find((x) => x.id === m.runId);
     d0[m.runId] = { offsetFrom: "left", offset: (r && r.offsetFrom !== "right" ? Math.round(Number(r.offset) || 0) : 0) + m.at }; });
   p1 = { ...p1, mounts: p1.mounts.map((m) => ({ ...m, at: 0 })), ...(wybor ? { pierwszy: wybor } : {}) };
-  return { p: p1, d: d0, pytanie, zRys: doRys };
+  return { p: p1, d: d0, pytanie, zRys: doRys, pytDl };
 };
 const mpPlanProjektRoboczy = (project, roomId, p, draft = {}, draftOtw = {}) => {
   // otwory w plecach dodane z planu (`draftOtw`: indeks szafki -> lista `cab.otwory`) — tez robocze do „Zapisz plan”
@@ -32212,16 +32258,37 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const stary=mpPlanPokoju(project,room.id)||mpPlanEmpty();
     const p0=bazowy===null?stary:{...stary,points:stary.points.map(q=>q.hInherited?{...q,h:bazowy}:q)};
     const s=mpPlanPoczatek(project,room.id,p0);
-    return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p),d:s.d,p0,pytanie:s.pytanie,zRys:s.zRys};
+    return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p),d:s.d,p0,pytanie:s.pytanie,zRys:s.zRys,pytDl:s.pytDl};
   });
   const [p,setP]=useState(start.p);
   const [draft,setDraft]=useState(start.d);   // robocze odsuniecia ciagow (program dostaje je przy „Zapisz plan”)
   const [pytPierwszy,setPytPierwszy]=useState(start.pytanie);   // AP-13: stary zapis — co powstało pierwsze
   const [zRysunku,setZRysunku]=useState(start.zRys);   // dlugosci scian wziete z rysunku przy otwarciu
+  // prostokat: zmiana dlugosci sciany (z rysunku albo wpisana w planie) czeka na „czy ściana naprzeciwko ma ten sam wymiar” (kolejka)
+  const [pytDl,setPytDl]=useState(start.pytDl||[]);
   const odpPierwszy=(wybor)=>{
     const s=mpPlanPoczatek(project,room.id,start.p0,wybor);
-    setP(mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p));setDraft(s.d);setPytPierwszy(null);setZRysunku(s.zRys);
+    setP(mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p));setDraft(s.d);setPytPierwszy(null);setZRysunku(s.zRys);setPytDl(s.pytDl||[]);
   };
+  const odpNaprzeciw=(tak)=>{
+    const [q,...reszta]=pytDl; if(!q)return;
+    if(tak===null){setPytDl(reszta);return;}   // anuluj (zmiana wpisana w planie)
+    let p2=mpPlanDlugoscNa(p,q.wallId,q.rys,tak);
+    // reszta: juz rowna — bez pytania; plan przestal byc prostokatem — sam koniec sciany
+    const zostaje=reszta.filter(x=>Math.round((mpPlanWalls(p2).find(w=>w.id===x.wallId)||{}).len||0)!==x.rys);
+    if(!mpPlanProstokat(p2)){zostaje.forEach(x=>{p2=mpPlanDlugoscNa(p2,x.wallId,x.rys);});setPytDl([]);}
+    else setPytDl(zostaje.map(x=>{const n=mpPlanNaprzeciw(p2,x.wallId);return {...x,naprzeciw:n?n.label:"",naprzeciwLen:n?Math.round(n.len):null};}));
+    setP(p2);setMessage("");
+  };
+  const pytDlBox=(q)=>q&&<div className="my-2 rounded border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950" role="group" aria-label="Ściana naprzeciwko" data-el="plan-pytanie-naprzeciw">
+    <p>{(q.reczna?q.sciana+": nowa długość "+q.rys+" mm (było "+q.plan+" mm). ":"Na rysunku "+q.sciana+(q.nazwa?" („"+q.nazwa+"”)":"")+" ma "+q.rys+" mm, na planie "+q.plan+" mm. ")
+      +"Pokój jest prostokątem — czy ściana naprzeciwko ("+q.naprzeciw+", teraz "+q.naprzeciwLen+" mm) też ma "+q.rys+" mm?"}</p>
+    <div className="mt-1 flex flex-wrap gap-2">
+      <button type="button" className={MP_PLAN_BUTTON} data-el="plan-naprzeciw-tak" onClick={()=>odpNaprzeciw(true)}>Tak — kąty proste zostają</button>
+      <button type="button" className={MP_PLAN_BUTTON} data-el="plan-naprzeciw-nie" onClick={()=>odpNaprzeciw(false)}>Nie — przesuń tylko koniec tej ściany</button>
+      {q.reczna&&<button type="button" className={MP_PLAN_BUTTON} data-el="plan-naprzeciw-anuluj" onClick={()=>odpNaprzeciw(null)}>Anuluj</button>}
+    </div>
+  </div>;
   const [draftOtw,setDraftOtw]=useState({});   // otwory w plecach dodane z ostrzezenia (indeks szafki -> lista), robocze jak wyzej
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
@@ -32531,7 +32598,14 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(opening.kind!=="okno"&&opening.zawiasy&&w!==null){
       const skW=String(opening.skW||"").trim()===""?w:mpPlanNum(opening.skW,100,w);
       if(skW===null){setMessage("Szerokość skrzydła: od 100 do "+w+" mm (nie szersze niż otwór).");return;}
-      d.skrzydlo={zawiasy:opening.zawiasy,kierunek:opening.kierunek==="na-zewnatrz"?"na-zewnatrz":"do-pokoju",w:skW};
+      const roz=Number(opening.rozmiar)||null, std=MP_PLAN_DRZWI.find(q=>q.n===roz);
+      d.skrzydlo={zawiasy:opening.zawiasy,kierunek:opening.kierunek==="na-zewnatrz"?"na-zewnatrz":"do-pokoju",w:skW,...(std?{rozmiar:std.n}:{})};
+    }
+    // opaska: puste pole = domyslna (MP_PLAN_OPASKA), 0 — bez opaski
+    if(opening.kind!=="okno"&&String(opening.opaska||"").trim()!==""){
+      const op=mpPlanNum(opening.opaska,0,200);
+      if(op===null){setMessage("Opaska: od 0 do 200 mm (0 — bez opaski).");return;}
+      d.opaska=op;
     }
     if([d.at,d.w,d.h,d.z].some(n=>n===null)||d.at<0||d.z<0||d.at+d.w>Math.round(wall.len)||d.z+d.h>wall.h){
       setMessage("Otwór musi mieć dodatnie wymiary i mieścić się na ścianie.");return;
@@ -32680,7 +32754,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
         <button type="button" className={MP_PLAN_PRIMARY}
         aria-describedby={band||editFixture||openingPending||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
-        disabled={issues.errors.length>0||!!pytPierwszy||!!(band||editFixture||openingPending||fixtureDirty)}
+        disabled={issues.errors.length>0||!!pytPierwszy||pytDl.length>0||!!(band||editFixture||openingPending||fixtureDirty)}
         onClick={()=>{
           // AP-13: dlugosci scian, ktore po zapisie ma program (`run.wallW`) — przy nastepnym otwarciu zmiana na rysunku przejdzie do planu
           const sync=Object.fromEntries(uk.ciagi.filter(c=>!c.gorny&&c.wallId).map(c=>[c.id,Math.round((mpPlanWalls(p).find(w=>w.id===c.wallId)||{}).len||0)]).filter(([,v])=>v>0));
@@ -32701,6 +32775,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         <button type="button" className={MP_PLAN_BUTTON} data-el="plan-pierwszy-plan" onClick={()=>odpPierwszy("plan")}>Plan — rysunek bierze z planu (po „Zapisz plan”)</button>
       </div>
     </div>}
+    {!pytPierwszy&&pytDl[0]&&!pytDl[0].reczna&&pytDlBox(pytDl[0])}
     {!pytPierwszy&&zRysunku.length>0&&<p className="mb-3 rounded border border-teal-300 bg-teal-50 p-2 text-xs text-teal-950" data-el="plan-z-rysunku">
       {"Z rysunku (zmienione po ostatnim zapisie planu): "+zRysunku.map(q=>q.sciana+" — długość "+q.rys+" mm (na planie było "+q.plan+" mm)").join("; ")+"."}
     </p>}
@@ -32961,9 +33036,17 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             const x=L===null?wall.b.x:mpPlanNum(wall.a.x+wall.dx*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             const y=L===null?wall.b.y:mpPlanNum(wall.a.y+wall.dy*L/wall.len,-MP_PLAN_LIMIT,MP_PLAN_LIMIT);
             if(x===null||y===null){setMessage("Nowy koniec ściany wykracza poza zakres planu.");return;}
+            // prostokat: najpierw pytanie o sciane naprzeciwko (uzytkownik 2026-12-13); nazwa od razu
+            if(L!==null&&Math.round(L)!==Math.round(wall.len)&&mpPlanProstokat(p)){
+              const n=mpPlanNaprzeciw(p,wall.id);
+              if(wallDraft.name.trim())setP({...p,points:p.points.map(q=>q.id===wall.a.id?{...q,name:wallDraft.name.trim()}:q)});
+              setPytDl([{wallId:wall.id,rys:Math.round(L),plan:Math.round(wall.len),sciana:wall.label,reczna:true,naprzeciw:n?n.label:"",naprzeciwLen:n?Math.round(n.len):null},...pytDl.filter(q=>q.wallId!==wall.id)]);
+              setWallDraft({name:"",len:null});setMessage("");return;
+            }
             setP({...p,points:p.points.map(q=>q.id===wall.a.id&&wallDraft.name.trim()?{...q,name:wallDraft.name.trim()}:q.id===wall.b.id?{...q,x,y}:q)});
             setWallDraft({name:"",len:null});setMessage("");
           }}>Zastosuj nazwę lub długość</button>
+          {pytDl[0]&&pytDl[0].reczna&&pytDlBox(pytDl[0])}
           <p className="my-1 text-xs text-stone-600">Zmiana długości przesuwa koniec ściany i zmienia połączony z nim odcinek.</p>
           {(()=>{const dl=[...new Set(uk.ciagi.filter(c=>!c.gorny&&c.wallId===wall.id).map(c=>((project.runs||[]).find(r=>r.id===c.id)||{}).wallW).filter(v=>v!=null&&v!==Math.round(wall.len)))];
             return dl.length===1&&<p className="my-1 text-xs text-amber-900" data-el="plan-dlugosc-programu">{"W programie długość tej ściany: "+dl[0]+" mm. "}
@@ -33017,10 +33100,22 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
               {opening.zawiasy&&<label className="text-xs">Otwierane <select className={MP_PLAN_INPUT} data-el="plan-skrzydlo-kierunek" value={opening.kierunek||"do-pokoju"} onChange={e=>patchOpening("kierunek",e.target.value)}>
                 <option value="do-pokoju">do pokoju</option><option value="na-zewnatrz">na zewnątrz</option>
               </select></label>}
-              {opening.zawiasy&&<MpPlanPole name="Szerokość skrzydła (mm)" value={opening.skW||""} onChange={v=>patchOpening("skW",v)}/>}
+              {opening.zawiasy&&<label className="text-xs">Rozmiar drzwi <select className={MP_PLAN_INPUT} data-el="plan-drzwi-rozmiar" value={opening.rozmiar||""}
+                onChange={e=>{const std=MP_PLAN_DRZWI.find(q=>String(q.n)===e.target.value);setOpening(o=>({...o,rozmiar:e.target.value,...(std?{skW:String(std.skrzydlo)}:{})}));if(!editOpening)setOpeningDirty(true);}}>
+                <option value="">inne (wpisz skrzydło)</option>{MP_PLAN_DRZWI.map(q=><option key={q.n} value={q.n}>{"„"+q.n+"” — skrzydło "+q.skrzydlo+" mm"}</option>)}
+              </select></label>}
+              {opening.zawiasy&&<MpPlanPole name="Szerokość skrzydła (mm)" value={opening.skW||""} onChange={v=>{
+                // wpisana inna szerokosc niz skrzydlo wybranego rozmiaru — rozmiar wraca na „inne”
+                setOpening(o=>{const std=MP_PLAN_DRZWI.find(q=>String(q.n)===String(o.rozmiar));return {...o,skW:v,rozmiar:std&&String(std.skrzydlo)===String(v).trim()?o.rozmiar:""};});if(!editOpening)setOpeningDirty(true);}}/>}
+              <MpPlanPole name={"Opaska (mm), puste = "+MP_PLAN_OPASKA} value={opening.opaska||""} onChange={v=>patchOpening("opaska",v)}/>
             </>}
           </div>
-          {opening.kind!=="okno"&&<p className="my-1 text-xs text-stone-600">Skrzydło: puste pole szerokości = szerokość otworu. Plan sprawdza łuk otwierania (do pokoju) i przejście przed otworem.</p>}
+          {opening.kind!=="okno"&&(()=>{const std=MP_PLAN_DRZWI.find(q=>String(q.n)===String(opening.rozmiar)),ow=openingDims?.w;
+            return <p className="my-1 text-xs text-stone-600" data-el="plan-drzwi-podpowiedz">
+              {"Skrzydło: puste pole szerokości = szerokość otworu. Plan sprawdza łuk otwierania (do pokoju), przejście przed otworem i opaskę (domyślnie "+MP_PLAN_OPASKA+" mm, 0 — bez opaski)."}
+              {std&&" Drzwi „"+std.n+"”: otwór w murze zwykle "+std.otwor[0]+"–"+std.otwor[1]+" × "+std.otworH[0]+"–"+std.otworH[1]+" mm."}
+              {std&&ow!=null&&(ow<std.otwor[0]||ow>std.otwor[1])&&<strong data-el="plan-drzwi-otwor-inny">{" Wpisany otwór "+ow+" mm — inny niż typowy dla „"+std.n+"”; sprawdź wymiar."}</strong>}
+            </p>;})()}
           <p className="my-1 text-xs text-stone-600">Puste pole szerokości lub wysokości okna pozwala wyliczyć wymiar z obu odstępów.</p>
           {openingDims&&[openingDims.lewo,openingDims.right,openingDims.z,openingDims.top].every(v=>v!==null)&&
             <p className="text-xs tabular-nums text-teal-900" data-el="plan-odstepy">
@@ -33030,9 +33125,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {openingPending&&<button type="button" className={MP_PLAN_BUTTON} onClick={discardOpening}>{editOpening?"Anuluj edycję otworu":"Porzuć nowy otwór"}</button>}
           <ul className="mt-2 space-y-1 text-sm">{p.openings.filter(o=>o.wallId===wall.id).map(o=><li key={o.id} className="flex flex-wrap items-center gap-1">
             <span>{o.kind==="okno"?"okno":"otwór drzwiowy"} · {o.w} × {o.h} mm · od lewej {mpPlanLewo(wall,sign,o.at,o.w)} mm{o.kind==="okno"?" · nad podłogą "+o.z+" mm":""}
-              {o.skrzydlo&&<span data-el="plan-otwor-skrzydlo">{" · skrzydło "+o.skrzydlo.w+" mm, zawiasy z "+(o.skrzydlo.zawiasy==="lewe"?"lewej":"prawej")+", "+(o.skrzydlo.kierunek==="na-zewnatrz"?"na zewnątrz":"do pokoju")}</span>}</span>
+              {o.skrzydlo&&<span data-el="plan-otwor-skrzydlo">{" · "+(o.skrzydlo.rozmiar?"drzwi „"+o.skrzydlo.rozmiar+"”, ":"")+"skrzydło "+o.skrzydlo.w+" mm, zawiasy z "+(o.skrzydlo.zawiasy==="lewe"?"lewej":"prawej")+", "+(o.skrzydlo.kierunek==="na-zewnatrz"?"na zewnątrz":"do pokoju")}</span>}
+              {o.kind!=="okno"&&<span data-el="plan-otwor-opaska">{" · opaska "+(o.opaska??MP_PLAN_OPASKA)+" mm"+(o.opaska==null?" (domyślna)":"")}</span>}</span>
             <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setEditOpening(o.id);setOpening({kind:o.kind,at:String(mpPlanLewo(wall,sign,o.at,o.w)),w:String(o.w),h:String(o.h),z:String(o.z),from:"left",vertical:"bottom",far:"",farZ:"",
-              zawiasy:o.skrzydlo?.zawiasy||"",kierunek:o.skrzydlo?.kierunek||"do-pokoju",skW:o.skrzydlo?String(o.skrzydlo.w):""});}}>Edytuj</button>
+              zawiasy:o.skrzydlo?.zawiasy||"",kierunek:o.skrzydlo?.kierunek||"do-pokoju",skW:o.skrzydlo?String(o.skrzydlo.w):"",
+              rozmiar:o.skrzydlo?.rozmiar?String(o.skrzydlo.rozmiar):"",opaska:o.opaska!=null?String(o.opaska):""});}}>Edytuj</button>
             <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setP({...p,openings:p.openings.filter(q=>q.id!==o.id)});}}>Usuń</button>
           </li>)}</ul>
         </fieldset>}
