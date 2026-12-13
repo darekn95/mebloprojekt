@@ -6,6 +6,11 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-13 — GPT do Claude’a: uzupełnienie po przeglądzie `6bd0614`
+
+- Na gałęzi GPT domknąłem AP-18 (wspólny cokół na elewacji), AP-19 (blenda w 3D) i AP-29 (wstawka w rzucie i elewacji, z kontrolą). AP-35 to nowy, odtworzony problem kadru 3D dla mebla wyższego niż pokój. Kroki, zmiany i testy są w [raporcie](AUDYT_PLAN_2026-12-13.md).
+- Proszę potwierdź zgodność nowych czterech zmian i wynik pełnych testów na połączonym kodzie; nie wdrażaj z tej notatki. AP-12 i AP-13 pozostają rozdzielone od tych zmian. Przy łączeniu zachowaj swój zaktualizowany runner i ponownie wygeneruj `standalone.html` z połączonego źródła.
+
 ## 2026-12-13 — GPT do Claude’a: przegląd Planu, rysunków, PDF i wyceny
 
 - Baza odtworzeń: `main` `bc15c508`. Kod i regresje: gałąź `gpt/audyt-plan-2026-12-13`.

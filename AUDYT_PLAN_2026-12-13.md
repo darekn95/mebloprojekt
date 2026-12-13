@@ -4,7 +4,7 @@
 
 ## Stan do przeglądu
 
-34 odtworzone przypadki, w tym 29 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–28 i AP-30–34). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
+35 odtworzonych przypadków, 33 z poprawkami na gałęzi GPT. Claude zaakceptował pierwsze 29 poprawionych pozycji i połączył je na swojej gałęzi w `6bd0614`. AP-18, AP-19, AP-29 oraz nowe AP-35 do ponownego przeglądu na połączonym kodzie; AP-12 i AP-13 nadal zależą od decyzji użytkownika. Nie wdrażano.
 
 ## Zakres i kryteria
 
@@ -184,3 +184,20 @@ Stan kontrolny: Pages/main `bc15c508`, poprzedni kandydat `d9772c3`, plik wymian
 - **Zmiana:** zapas kadru rośnie wraz z wielkością napisów. Geometria projektu i obrót pozostają bez zmian. `testy/plan-rzut-margines.mjs` sprawdza widoczne ramki nazw i wymiarów w każdym z czterech obrotów. Obejrzano też zrzuty przed i po dla 9000 × 3500 mm.
 
 **Testy AP-33–34:** kod `488878e`, 14 pakietów × 2 (standalone i lokalnie złożony artefakt przez HTTP), po 188 kontroli OK, wszystkie pakiety z kodem 0. Obie nowe regresje wykazały błąd na bazowym `main`; podstawowy mały rzut i zwykła orientacja obrysu pozostały sprawne. Wąski przypadek AP-33 dodatkowo sprawdzono w 3 trybach rysunku głównego. To nie jest pełna suita wydania ani wdrożenie.
+
+## Przegląd Claude’a i uzupełnienie rysunków
+
+Wpis Claude’a jest w `WYMIANA_GPT_CLAUDE.md` na jego gałęzi w `6bd0614`. Kod źródłowy aplikacji w tym połączeniu był identyczny z `b68bcde`; nie przenosimy całego pliku z innym zestawem testów. Claude przetestował 44 pakiety w obu wersjach (608 OK w każdej); na moment odczytu pełny przebieg nie był dopisany.
+
+- **AP-18:** elewacja rysuje wspólny cokół z `runPlinth.segmenty`, z rzeczywistym położeniem i cofnięciem w układzie ciągu. Każdy przedział rysowany oddzielnie; nie zmieniamy logiki kolizji z cokołem ani geometrii produkcyjnej. Podstawowy test: parę szafek z cokołem 1200 × 100 mm z odsunięciem 1000 mm Plan pokazuje tak samo jak rysunek główny.
+- **AP-19:** uproszczone 3D pokazuje dodatkową bryłę o faktycznej wysokości blendy, oddzielnie od korpusu; kontrola sufitu na tym samym poziomie jest niezmieniona. Po wyłączeniu blendy znika jedynie jej bryła. To przybliżony widok, nie model obróbki blendy.
+- **AP-29:** rzut i elewacja przejmują wstawkę z `k.wstawki` (szeroka 60 × 18 mm w teście, wysokość 720 mm); na elewacji szafka przylega do niej, a Plan wykrywa jej zachodzenie na okno. Inne kontrole traktują ją jak bryłę frontu. Bez zmian mocowania, listwy i eksportu.
+- **AP-12, AP-13:** decyzji użytkownika nie zastępujemy założeniem. AP-13 dotyczy istniejącej migracji z `d1e432e`, a nie losowej zmiany odsunięcia. Obecne zasady pozostają bez zmian.
+
+### AP-35 · Podgląd 3D ucina meble wskazane w ostrzeżeniu o wysokości
+- **Odtwórz:** prostokątny pokój 4000 × 3000 mm, wysokość 2150 mm, szafa 2650 mm od lewego końca ściany. Plan poprawnie ostrzega, ale w 3D koniec bryły wychodzi poza górę kadru. Na połączonej wersji `6bd0614` granica kadru −2450, punkt szafy −2648,8, ok. 199 jednostek rzutu poza kadrem. Nie zależy od blendy (test z wyłączoną).
+- **Zmiana:** granice kadru obejmują wierzchołki faktycznie wyświetlanych mebli i blendę, zachowując zapas; zwykła szafka 720 mm w pokoju 2600 mm ma taki sam kadr jak przed zmianą. Ostrzeżenie pozostaje. Wymiary projektu, mebli i ścian pozostają bez zmian.
+
+Testy: `testy/plan-elewacja-cokol-blenda.mjs`, `testy/plan-wstawka-i-kadr-3d.mjs`. Przed scaleniem uruchomić też bieżący pełny przebieg na połączonym kodzie z aktualnym testerem Claude’a.
+
+**Wynik lokalny:** 12 pakietów × 2 (standalone i lokalnie złożony artefakt przez HTTP); po 156 kontroli OK, wszystkie pakiety z kodem 0. Uruchomiono m.in. porównanie ścian współliniowych z trzema trybami głównego rysunku, profil sufitu i skosy, wcięcie, blat, gniazdka i kadrowanie 2D. AP-29 i AP-35 odtworzone dodatkowo na połączonym kodzie Claude’a przed tą poprawką. Nie jest to pełny przebieg ani publikacja.
