@@ -69,7 +69,7 @@ console.log('== 45°: klik zaznacza szafkę, wyposażenie widać ==');
 await start('prosta', KUCHNIA, PRZOD);
 await widok('iso');
 ok('45°: ściany brył mają numer szafki', (await inny('polygon[data-idx]').count()) > 20, String(await inny('polygon[data-idx]').count()));
-ok('45°: szkło płyty i pola grzewcze, sprzęt w słupku', (await inny('polygon[data-el="plyta-szklo"]').count()) >= 1 && (await inny('polygon[data-el="pole-grzewcze"]').count()) >= 4
+ok('45°: szkło płyty i pola grzewcze, sprzęt w słupku', (await inny('polygon[data-el="plyta-szklo"]').count()) >= 1 && (await inny('[data-el="pole-grzewcze"]').count()) >= 4 /* od 2026-12-09 (GPT) pola na szkle jako <g> z elipsami */
   && (await inny('polygon[data-el="sprzet"]').count()) >= 1);
 ok('45°: zaznaczona szafka 1 (indeks 0) obrysowana', JSON.stringify(await zaznIso()) === '["0"]', JSON.stringify(await zaznIso()));
 { const pt = await punktSzafki(1);

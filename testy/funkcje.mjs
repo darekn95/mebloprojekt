@@ -1098,7 +1098,7 @@ console.log('\n== Wycięcia w blacie: płyta i zlew nad szafką (użytkownik 202
   const P2 = projW([szW('Płyta', 600, [{ typ: 'plyta' }]), szW('B', 600)]);
   const m2 = G.worktopMsgs(P2, P2.runs[0]).map((x) => `${x.level} ${x.text}`);
   ok('płyta 50 od przodu nad parą wzmocnień: błąd — korpus płyty (60 od wierzchu, 22 pod blat) wchodzi w leżące wzmocnienie; „Wzmocnienie stojące” i „Wycięcie 60 mm od przodu” (na wycięcie we wzmocnieniu zostałby pasek 20 mm)',
-    m2.some((t) => /^error .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 20 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 20 mm.*\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:60$/.test(t)), m2.join(' // '));
+    m2.some((t) => /^error .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 20 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 20 mm.*\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:60\|wzmblat:0:0:0:0:usun$/.test(t)), m2.join(' // '));
   ok('płyta 20 mm od początku blatu: ostrzeżenie „za blisko końca blatu” (co najmniej 30 mm, uzytkownik 2026-11-13) z przyciskiem przesunięcia o 10', m2.some((t) => /^warn .*za blisko końca blatu — między wycięciem a końcem blatu musi zostać co najmniej 30 mm blatu\.\|wycblatu:0:0:przesun:10$/.test(t)), m2.join(' // '));
   const P3 = projW([szW('Płyta', 450, [{ typ: 'plyta', przesun: 100 }]), szW('B', 600)]);
   const m3 = G.worktopMsgs(P3, P3.runs[0]).map((x) => `${x.level} ${x.text}`);
@@ -1191,7 +1191,7 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   const P1 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }]), szK('B', 600)]);
   const m1 = msgs(P1);
   ok('płyta 80 od przodu (zostaje pasek 50): błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    m1.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 50 mm\)\.\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc$/.test(t)), m1.join(' // '));
+    m1.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 50 mm\)\.\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc\|wzmblat:0:0:0:0:usun$/.test(t)), m1.join(' // '));
   const wyc = (cab) => { cab.levels[0].cols[0].rails[0].podWyciecie = true; };
   const P2 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }], null, wyc), szK('B', 600)]);
   const g2 = G.computeGeo(G.cabDoGeo(P2, P2.items[0]), P2.items[0].mat);
@@ -1223,11 +1223,11 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   const P3 = projK([szK('Płyta', 600, [{ typ: 'plyta' }], null, wyc), szK('B', 600)]);
   const g3 = G.computeGeo(G.cabDoGeo(P3, P3.items[0]), P3.items[0].mat);
   ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 20 mm” z „Wzmocnienie stojące”, konfirmaty po jednym na stronę (10 mm od lica)',
-    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 20 mm, za wąski.*\|wzmstoj:0:0:0$/.test(x.text))
+    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 20 mm, za wąski.*\|wzmstoj:0:0:0\|wzmblatusun:0:0:0$/.test(x.text))
     && g3.msgs.some((x) => /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 10 mm od lica, prawy koniec 10 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)/.test(x.text)), g3.msgs.map((x) => x.text).join(' // '));
   const P4 = projK([szK('A', 600), szK('Zlew', 800, [{ typ: 'zlew' }], [{ kind: 'drawers', w: null, drawers: [{ h: 'auto' }, { h: 'auto' }, { h: 'auto' }] }])]);
   const m4 = msgs(P4);
-  ok('zlew (200 od wierzchu) nad szafką z szufladami: błąd „wchodzi w szufladę 3” (górna)', m4.some((t) => /^error .*zlew nad szafką „Zlew”: komora zlewu sięga 200 mm od wierzchu blatu \(162 mm pod blat\) i wchodzi w szufladę \d.*pod zlew daj drzwi/.test(t)), m4.join(' // '));
+  ok('zlew (200 od wierzchu) nad szafką z szufladami: błąd „wchodzi w szufladę 3” (górna)', m4.some((t) => /^error .*zlew nad szafką „Zlew”: komora zlewu sięga 200 mm od wierzchu blatu \(162 mm pod blat\) i wchodzi w szufladę \d.*[Pp]od zlew daj drzwi/.test(t)), m4.join(' // '));
   const P5 = projK([szK('A', 600), szK('Zlew', 800, [{ typ: 'zlew', podBlatem: 150 }], [{ kind: 'doors', doors: 2, w: null, shelfTargets: [620, null] }])]);
   const m5 = msgs(P5);
   const g5 = G.computeGeo(G.cabDoGeo(P5, P5.items[1]), P5.items[1].mat);

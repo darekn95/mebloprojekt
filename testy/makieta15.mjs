@@ -208,9 +208,11 @@ const RYS = (opcje = '') => CIAG + PARA + `p.items[0].cab.blatWyciecia = [{ typ:
     if (k === 0) g.cab.okap = { typ: 'podszafkowy' }; g.runId = 'g1'; p.items.push(g); });
   const l = JSON.parse(JSON.stringify(p.items[1])); l.cab = { ...l.cab, name: 'Lodówka', W: 700, H: 2000, blatWyciecia: [], sprzetCiagu: { typ: 'lodowka' } }; l.runId = 'r1'; p.items.push(l); ${opcje}`;
 await start('szczegolowa', RYS(), { zgory: true, gorny: true, dolny: true, fronty: true, kolory: true, wymiary: true });
-{ const od = await page.locator('[data-el="mak-okap-plyta"]').first().getAttribute('data-od').catch(() => null);
-  const t = await page.locator('[data-el="mak-okap-plyta"] text').first().textContent().catch(() => '');
-  ok('z przodu: wymiar od płyty do okapu (poniżej 650 z „< 650”)', od != null && Number(od) > 0 && t.trim() === (Number(od) < 650 ? `${od} < 650` : String(Number(od))), `${od} / ${t}`); }
+/* okap podszafkowy (GPT 2026-12-09, `eab4e57`): wymiar „N mm nad blatem” (`mak-okap-blat`) zamiast „od płyty” (`mak-okap-plyta`);
+   ponizej 650 nad plyta — kolor ostrzezenia, bez dopisku „< 650” */
+{ const od = await page.locator('[data-el="mak-okap-blat"]').first().getAttribute('data-od').catch(() => null);
+  const t = await page.locator('[data-el="mak-okap-blat"] text').first().textContent().catch(() => '');
+  ok('z przodu: wymiar od blatu do okapu podszafkowego („N mm nad blatem”)', od != null && Number(od) > 0 && t.trim() === `${od} mm nad blatem`, `${od} / ${t}`); }
 { const luzy = await page.locator('[data-el="lodowka-miejsce-rys"] [data-el="lodowka-luz"]').evaluateAll((a) => a.map((x) => Number(x.getAttribute('data-v'))));
   ok('lodówka z przodu: miejsce przerywane, luzy 50 / 50 / 100', await page.locator('[data-el="lodowka-miejsce-rys"]').count() === 1 && JSON.stringify(luzy) === '[50,50,100]', JSON.stringify(luzy)); }
 { const t = await page.locator('[data-el="lodowka-wystaje"]').first().textContent().catch(() => '');
@@ -224,9 +226,9 @@ await page.locator('[data-el="mak-agd-lista"] button').filter({ hasText: /Płyta
   ok('z góry: zaznaczona płyta — wymiar od początku blatu i „od przodu N”', await page.locator('[data-el="mak-zgory"] [data-el="wyciecie-wymiary"]').count() === 1 && /od przodu \d+/.test(t), t.replace(/\s+/g, ' ')); }
 
 await start('szczegolowa', RYS(`p.runs[1].clearance = 900; p.items[0].cab.blatWyciecia = [{ typ: 'plyta', rozm: '90' }]; p.runs[0].wallW = 1000;`), { zgory: true, gorny: true, dolny: true, fronty: true, kolory: true, wymiary: true });
-{ const od = Number(await page.locator('[data-el="mak-okap-plyta"]').first().getAttribute('data-od').catch(() => 0));
-  const t = await page.locator('[data-el="mak-okap-plyta"] text').first().textContent().catch(() => '');
-  ok('okap 750 nad płytą — sama liczba, bez „< 650”', od === 750 && t.trim() === '750', `${od} / ${t}`); }
+{ const od = Number(await page.locator('[data-el="mak-okap-blat"]').first().getAttribute('data-od').catch(() => 0));
+  const t = await page.locator('[data-el="mak-okap-blat"] text').first().textContent().catch(() => '');
+  ok('okap podszafkowy 750 nad blatem — „750 mm nad blatem”', od === 750 && t.trim() === '750 mm nad blatem', `${od} / ${t}`); }
 ok('płyta 90 na szafce 600 — z góry „szersza niż szafka”', await page.locator('[data-el="wyciecie-za-szerokie"]').count() >= 1);
 { const t = await page.locator('[data-el="mak-alarm-sciana"]').innerText().catch(() => '');
   ok('alarm: „Ciąg nie mieści się na ścianie — N mm na ścianie 1000 mm, brakuje N mm”', /Ciąg nie mieści się na ścianie — \d+ mm na ścianie 1000 mm, brakuje \d+ mm/.test(t), t.replace(/\s+/g, ' '));

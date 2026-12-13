@@ -31458,7 +31458,7 @@ const mpPlanWObrysie = (p, q, tol = 2) => {
 /* Rozmieszczenie z programu na planie: ciagi lancuchow z przypietym ciagiem, kazda szafka (z cokolem / nozkami), ramie szafki w L
    i blat jako bryly w ukladzie planu, przy scianie, pod ktora stoi tyl ciagu. */
 const mpPlanUklad = (project, roomId, p) => {
-  const wyn = { ciagi: [], bryly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
+  const wyn = { ciagi: [], bryly: [], cokoly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
   let L = null;
   try { L = projectLayout(project).pokoje.get(roomId) || null; } catch (e) { L = null; }
   const walls=mpPlanWalls(p), s=mpPlanStrona(p);
@@ -31477,7 +31477,7 @@ const mpPlanUklad = (project, roomId, p) => {
     const mat=matRysunku(cab,it.mat);
     wyn.bryly.push({pts:[xy(t0,0),xy(t1,0),xy(t1,d),xy(t0,d)],t0,t1,wallId:wall.id,
       z0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
-      co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,
+      co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,blenda:blendaH(cab),
       kolorKorpusu:mat.board.color,kolorFrontu:mat.front.color});
   });
   if(!L)return wyn;
@@ -31514,13 +31514,24 @@ const mpPlanUklad = (project, roomId, p) => {
     const nazwaCiagu = k.run.name || "Ciąg";
     wyn.ciagi.push({ id: k.id, run: k.run, nazwa: nazwaCiagu, wallId: wall ? wall.id : null, poza, gorny: k.run.tier === "gorny",
       kotwica: K.n.id === k.id, poczatek: P(k.lead, 0) });
-    const bryla = (u0, u1, v0, v1, z0, z1, meta) => {
+    const bryla = (u0, u1, v0, v1, z0, z1, meta, lista = wyn.bryly) => {
       const pts = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
       const os = wall ? mpPlanOs(wall, s) : null, ts = os ? pts.map((q) => mpPlanNaOs(os, q).t) : [];
-      wyn.bryly.push({ pts, z0: Math.round(z0), z1: Math.round(z1), runId: k.id, ciag: nazwaCiagu, wallId: wall ? wall.id : null,
+      lista.push({ pts, z0: Math.round(z0), z1: Math.round(z1), runId: k.id, ciag: nazwaCiagu, wallId: wall ? wall.id : null,
         t0: os ? Math.min(...ts) : null, t1: os ? Math.max(...ts) : null, gorny: k.run.tier === "gorny", run: k.run, ...meta });
     };
     const mount = Math.round(k.g.mount || 0);
+    const rp = k.run.tier !== "gorny" ? runPlinth(project, k.run) : null;
+    if (rp?.h > 0) {
+      const c = k.g.cabs[0], v = k.depth - rp.setback;
+      (rp.segmenty || [[rp.x0,rp.x0+rp.total]]).forEach(([x0,x1]) =>
+        bryla(k.lead+x0,k.lead+x1,v-c.geo.t,v,mount,mount+rp.h,
+          {co:"cokół",nazwa:"Cokół ciągu",kolorKorpusu:kolorCokolu(c.cab,c.mat,rp)},wyn.cokoly));
+    }
+    (k.wstawki || []).forEach(w => {
+      bryla(w.u0,w.u1,w.v0,w.v1,w.z0,w.z1,
+        {co:"wstawka",nazwa:"wstawka narożna",kolorKorpusu:w.cab.frontColor,kolorFrontu:w.cab.frontColor});
+    });
     k.g.cabs.forEach((c) => {
       const geo = c.geo || {}, sp = geo.sprzetCiagu;
       if (sp && sp.wolne) return;
@@ -31554,7 +31565,7 @@ const mpPlanUklad = (project, roomId, p) => {
       // Indywidualne podniesienie górnej szafki to wolny prześwit, nie dodatkowy cokół/bryła.
       const dolMocowania = k.run.tier === "gorny" ? mount + dolGornej(c.cab) : mount;
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(dolMocowania, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), cokWspolny: !!rp, lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
@@ -31753,7 +31764,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     if (Math.abs(kat - 90) > 0.5) out.push(`Róg „${r.a}” / „${r.b}”: narożnik ${i + 1} na planie ma ${Math.round(kat * 10) / 10}°, a w programie róg jest prosty (90°).`);
   });
   const zach = (a0, a1, b0, b1, tol = 1) => Math.min(a1, b1) - Math.max(a0, b0) > tol;
-  const opis = (b) => b.co === "blat" ? `blat ${b.ciag} (wierzch ${b.z1} mm)` : `${b.gorny ? "szafka górna" : "szafka"} „${b.nazwa}” (${b.ciag}, ${b.z0}–${b.z1} mm)`;
+  const opis = (b) => b.co === "wstawka" ? `wstawka narożna „${b.ciag}” (${b.z0}–${b.z1} mm)` : b.co === "blat" ? `blat ${b.ciag} (wierzch ${b.z1} mm)` : `${b.gorny ? "szafka górna" : "szafka"} „${b.nazwa}” (${b.ciag}, ${b.z0}–${b.z1} mm)`;
   p.openings.forEach((o) => {
     const w = sciana(o.wallId); if (!w) return;
     const t0 = mpPlanLewo(w, s, o.at, o.w), t1 = t0 + o.w;
@@ -32337,7 +32348,10 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     const low=pts.map(q=>projected(q.x,q.y,f.z)), high=pts.map(q=>projected(q.x,q.y,w.h));
     return [{f,low,faces:[1,2,3].map(i=>{const j=(i+1)%4;return [low[i],low[j],high[j],high[i]];})}];
   }).sort((a,b)=>b.f.z-a.f.z):[];
-  const box3=[...wallPolys.flatMap(x=>x.pts),...roomPoints,...soffit3.flatMap(q=>[...q.low,...q.faces.flat()])];
+  const meble3=show3d ? uk.bryly.flatMap(b=>b.blenda>0 ? [b,{...b,co:"blenda",z0:b.z1,z1:b.z1+b.blenda,
+    kolorFrontu:"#e7e5e4",kolorKorpusu:"#e7e5e4"}] : [b]) : [];
+  const box3=[...wallPolys.flatMap(x=>x.pts),...roomPoints,...soffit3.flatMap(q=>[...q.low,...q.faces.flat()]),
+    ...meble3.flatMap(b=>b.pts.flatMap(q=>[projected(q.x,q.y,b.z0),projected(q.x,q.y,b.z1)]))];
   const b3=box3.reduce(([a,b,c,d],[x,y])=>[Math.min(a,x),Math.min(b,y),Math.max(c,x),Math.max(d,y)],[0,0,1000,700]);
   const [lo3X,lo3Y,width3,height3]=[b3[0]-300,b3[1]-300,b3[2]-b3[0]+600,b3[3]-b3[1]+600];
   const summary=wall ? Math.round(wall.len)+" mm, wysokość "+wall.h+" mm" : "";
@@ -32406,13 +32420,17 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             <text x={mpPlanLewo(wall,sign,o.at,o.w)+o.w/2} y={wall.h-o.z-o.h/2} textAnchor="middle" fontSize="95">{o.w+" × "+o.h}</text>
           </g>)}
           {/* szafki z programu: kazda ze swoja wysokoscia (cokol / nozki pod korpusem), blat, szafki gorne */}
-          {brylyScianyX(wall).filter(b=>b.t1-b.t0>1).sort((a,b)=>(a.co==="blat")-(b.co==="blat")).map((b,i)=><g key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-elewacja-blat":"plan-elewacja-szafka"} data-ciag={b.runId}>
+          {uk.cokoly.filter(b=>b.wallId===wall.id&&b.t1>b.t0).map((b,i)=>
+            <rect key={b.runId+"-cokol-"+i} data-el="plan-elewacja-cokol" data-ciag={b.runId}
+              x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-b.z0}
+              fill={b.kolorKorpusu||"#cbd5e1"} stroke="#64748b" strokeWidth="8"><title>{b.nazwa+" · "+b.ciag}</title></rect>)}
+          {brylyScianyX(wall).filter(b=>b.t1-b.t0>1).sort((a,b)=>(a.co==="blat")-(b.co==="blat")).map((b,i)=><g key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-elewacja-blat":b.co==="wstawka"?"plan-elewacja-wstawka":"plan-elewacja-szafka"} data-ciag={b.runId}>
             <title>{(b.co==="blat"?"Blat · "+b.ciag:b.nazwa+" · "+b.ciag)+" · "+b.z0+"–"+b.z1+" mm"}</title>
-            {b.co!=="blat"&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
+            {b.co!=="blat"&&!b.cokWspolny&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
             <rect x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
               fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity=".95" stroke={INK} strokeWidth={b.co==="blat"?8:12}/>
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
-            {b.co!=="blat"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
+            {b.co!=="blat"&&b.co!=="wstawka"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
           {p.fixtures.filter(f=>f.wallId===wall.id&&f.kind!=="soffit").map(f=><g key={f.id} data-el="plan-elewacja-element">
             <title>{mpPlanFixName(f)+" · "+(mpPlanElectric(f.kind)?"oś "+(f.z+Math.floor(f.h/2)):f.z)+" mm nad podłogą"}</title>
@@ -32437,12 +32455,12 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         </svg> : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d">
           {p.closed&&<polygon points={roomPoints.map(q=>q.join(",")).join(" ")} fill="#e2e8f0" />}
           {wallPolys.map(q=><polygon key={q.id} points={q.pts.map(t=>t.join(",")).join(" ")} fill="#94a3b8" fillOpacity=".42" stroke="#64748b" strokeWidth="8"/>)}
-          {uk.bryly.map((b,i)=>({b,i,g:Math.min(...b.pts.map(q=>q.x+q.y))})).sort((a,c)=>a.g-c.g||a.b.z0-c.b.z0).map(({b,i})=>{
+          {meble3.map((b,i)=>({b,i,g:Math.min(...b.pts.map(q=>q.x+q.y))})).sort((a,c)=>a.g-c.g||a.b.z0-c.b.z0).map(({b,i})=>{
             // sciany pionowe widoczne od patrzacego (od strony +x +y): normalna na zewnatrz w jego strone; podglad poglądowy
             const cx=b.pts.reduce((a,q)=>a+q.x,0)/b.pts.length, cy=b.pts.reduce((a,q)=>a+q.y,0)/b.pts.length;
             const boki=b.pts.map((q,k)=>{const r=b.pts[(k+1)%b.pts.length];let nx=r.y-q.y,ny=q.x-r.x;
               if(nx*((q.x+r.x)/2-cx)+ny*((q.y+r.y)/2-cy)<0){nx=-nx;ny=-ny;} return nx+ny>1e-6?[q,r]:null;}).filter(Boolean);
-            return <g key={b.runId+"-"+i} data-el="plan-3d-ciag">
+            return <g key={b.runId+"-"+i} data-el={b.co==="blenda"?"plan-3d-blenda":"plan-3d-ciag"} data-wysokosc={b.co==="blenda"?b.z1:undefined}>
               {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
               <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
             </g>;
@@ -32459,7 +32477,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <g ref={rzutWarstwa} data-el="plan-warstwa-rzutu" transform={obrotRzutu?`rotate(${katRzutu} ${srX} ${srY})`:undefined}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
           {/* Dolne meble pod półprzezroczystym blatem; górne szafki nad nim. */}
-          {[...uk.bryly].sort((a,b)=>(a.gorny?2:a.co==="blat"?1:0)-(b.gorny?2:b.co==="blat"?1:0)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":"plan-2d-szafka"} data-ciag={b.runId} data-wolnostojaca={b.wolna||undefined} data-poziom={b.gorny?"gora":b.co==="blat"?"blat":"dol"} pointerEvents="none"
+          {[...uk.bryly].sort((a,b)=>(a.gorny?2:a.co==="blat"?1:0)-(b.gorny?2:b.co==="blat"?1:0)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":b.co==="wstawka"?"plan-2d-wstawka":"plan-2d-szafka"} data-ciag={b.runId} data-wolnostojaca={b.wolna||undefined} data-poziom={b.gorny?"gora":b.co==="blat"?"blat":"dol"} pointerEvents="none"
             points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity={b.co==="blat"?.56:b.gorny?.5:.95}
             style={b.co==="blat"?{filter:"brightness(.76)"}:undefined}
             stroke={INK} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}

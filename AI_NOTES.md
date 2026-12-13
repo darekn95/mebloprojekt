@@ -1766,3 +1766,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   wchodzą do przebiegu (31 dotąd pomijanych), zła suita = kod wyjścia ≠ 0. `pw.mjs`: `goto` / `reload` 60 s.
   Nowy kontener: `testy/vendorpkg` odtworzony (`@babel/standalone` 8.1.7, react 18.3.1, tailwindcss 3.4.17, esbuild 0.24.2).
   Pomiar AP-17 (`$SP/perf/bench.mjs`, szafki.jsx zbudowany esbuildem z dopisanym `export`): 40 / 100 szafek — 3,6 / 4,2 ms na edycję.
+[CLAUDE-CHANGE] 2026-12-13 (wieczór): scalone GPT `a9dd4b0` + `13b66ec` (AP-18 / 19 / 29 / 35, blenda wolnostojącej) — bez zmian kodu.
+  Pierwszy pełny przebieg z poprawionym `pelny.sh` (przerwany restartem kontenera) pokazał 15 suit czerwonych już na `main` od 9.12:
+  nieaktualne testy po zamierzonych zmianach GPT + porty GPT w 7 suitach (`jedna.sh` ustawia `PLAN_URL`). Poprawione testy, aplikacja bez zmian.
+  LEKCJA: nie edytuj `pelny.sh` / `jedna.sh` w trakcie przebiegu — bash / dash czyta skrypt w trakcie wykonania („Syntax error: else unexpected”).

@@ -232,7 +232,7 @@ await page.waitForTimeout(300);
 const kafAgd = (n) => page.locator('[data-el="mak-karta-panel"] button').filter({ hasText: n }).first();
 await kafAgd(/^Piekarnik/).click(); await page.locator('[data-el="mak-wybrany-teraz"]').click();
 p = await czekaj('p.items[0].cab.levels.length === 3');
-await kafAgd(/^Mikrofala/).click(); await page.locator('[data-el="mak-wybrany-teraz"]').click();
+await kafAgd(/^Mikrofala/).click(); await page.locator('[data-el="mak-agd-montaz-v"][data-v="zab"]').click(); /* od 2026-12-09 (GPT) mikrofala pyta o montaż */ await page.locator('[data-el="mak-wybrany-teraz"]').click();
 p = await czekaj('p.items[0].cab.levels.length === 4');
 ok('piekarnik i mikrofala w słupku — każdy na swoim poziomie, szuflady zostają', JSON.stringify(poziomy(p)) === '["szuflady2","piekarnik","mikrofala","drzwi"]', JSON.stringify(poziomy(p)));
 ok('mikrofala wysoko (dół ponad 1300) — ostrzeżenie w karcie', (await page.locator('[data-el="agd-mikrofala-wysoko"]').count()) <= 1);
