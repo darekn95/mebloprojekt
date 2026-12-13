@@ -79,6 +79,10 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - narożnik planu ma inny kąt niż 90°.
 - **Otwory:** szafka, szafka górna albo blat zachodzi na okno albo otwór drzwiowy.
   Liczy się wysokość tej szafki i wierzch blatu (np. 100 + 720 + 38 = 858 przy parapecie 850), a nie najwyższej szafki ciągu.
+  - **Mebel z sąsiedniej ściany** (decyzja 2026-12-13, drzwi przy narożniku): bryła (z frontem) wchodzi w pas otworu na linii
+    jego ściany (do 3 mm w pokój) — „— z sąsiedniej ściany (Ściana N) — wchodzi w otwór drzwiowy … na N mm jego szerokości —
+    zasłania go”. Szafka odsunięta od tej ściany nie zasłania otworu. Strefy otwierania drzwi i przejścia jeszcze nie liczymy
+    (plan nie zna strony zawiasów, kierunku otwierania ani skrzydła) — do ustalenia z użytkownikiem.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -129,6 +133,9 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
 - **Testy:**
   - `plan-szafki` — rogi, szafki, okno, woda, wentylacja, obrys w drugą stronę, sufit, przycisk we wszystkich wersjach;
   - `plan-gniazdka-slupek` — gniazdko za słupkiem: plecy i otwór, piekarnik / mikrofala (głębokość z instrukcji / z wnęki), bok, bez pleców;
+  - `plan-gniazdko-cokol` — gniazdko pod szafką: za cokołem, w nóżkę, w cokół ciągu, same nóżki, cokół w obrysie (plecy, boki);
+  - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
+  - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
@@ -181,6 +188,18 @@ po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].
    samej listy co karta „Wycięcia”. Jest roboczy do „Zapisz plan”, jak inne zmiany. Otwór, który mieści cały obrys gniazdka,
    usuwa kolizję z plecami. Za mały albo przesunięty — kolizja zostaje, z dopiskiem.
 2. **Korpus przy tyle:** boki, dno i wieniec (grubość płyty) — „Kolizja fizyczna: … wchodzi w bok / dno albo wieniec”.
+   Przy cokole w obrysie dno leży na wysokości cokołu (`warstwy.dnoY`).
+2a. **Pod dnem — nóżki i cokół** (decyzja 2026-12-13 „uwaga o dostępie”, `mpPlanPodstawa` → `warstwy.podstawa`). Punkt cały
+   pod dnem szafki dolnej to nie kolizja z „obrysem”:
+   - sięga nóżki (`geo.legs.miejsca`: `x` od lewego boku, `odTylu` — tył nóżki od tyłu korpusu, kwadrat `legs.w`) —
+     czerwone „Kolizja fizyczna: … wchodzi w nóżkę … — tył nóżki N mm od ściany”;
+   - sięga płaszczyzny cokołu (cokół ciągu z `runPlinth.segmenty`, własny przy cokole w obrysie; cofnięcie `setback` od lica) —
+     czerwone „… wchodzi w cokół (ciągu)”;
+   - przy cokole w obrysie boki stoją na podłodze — punkt na boku (głębiej niż tył korpusu) to kolizja z bokiem;
+   - inaczej żółta uwaga: za cokołem „pod „Szafka”, za cokołem — dostęp po zdjęciu cokołu”, na samych nóżkach „pod szafką (bez
+     cokołu) — sprawdź dostęp”.
+   Plecy schodzące do podłogi (cokół w obrysie) sprawdzamy najpierw: bez otworu kolizja z plecami, punkt za nimi — „za szafką”.
+   Punkt częściowo w korpusie — dalej warstwy korpusu (plecy, dno).
 3. **Sprzęt w środku na wysokości gniazdka:** piekarnik, mikrofala, ekspres, lodówka. Tył urządzenia od ściany liczy się z jego
    głębokości. Brana jest głębokość z instrukcji (`dUrz`, pole „Urządzenie — głębokość (z instrukcji)” w karcie sprzętu).
    Gdy jej nie ma, brana jest głębokość wnęki `dMin`, z osobną uwagą „przyjęta z wnęki — wpisz z instrukcji modelu”.
@@ -193,6 +212,18 @@ po kolei od ściany (`mpPlanGniazdkoWarstwy`, dane z `mpPlanUklad` → `bryly[].
 Sam styk (wysunięcie równe odległości) to nie kolizja. Otwór wycina się przy montażu: formatki i CSV Kornera zostają pełne, a
 otwór idzie do notatki montażowej szafki (karta „Notatka montażowa”, zestawienie PDF: „Otwory do wycięcia przy montażu”).
 Nie robimy rysunku instalacji.
+
+**Otwór a jego punkt** (AP-12, decyzja 2026-12-13 „Pytać”):
+- Otwór dodany z planu pamięta punkt (`cab.otwory[].punkt` = id elementu planu). Starszy otwór bez `punkt`, który obejmuje punkt
+  (i żaden inny punkt tej ściany), rozpoznaje się przy pierwszej zmianie punktu i dostaje `punkt`.
+- Punkt przesunięty poza otwór („Zaktualizuj element”) albo usunięty — w formularzu elementów pytanie „Co zrobić z otworem?”:
+  „Przenieś otwór do punktu” (tylko przy przesunięciu; stary znika, nowy z obrysu punktu, gdy mieści się w jednej płycie),
+  „Zostaw otwór (już wycięty)”, „Usuń otwór”. Bez odpowiedzi otwór zostaje.
+- Zostawiony otwór: żółta uwaga w planie „… — punkt przesunięty / usunięty w planie. Otwór zostaje (mógł być już wycięty)”, przy
+  „Zapisz plan” stan trafia do `cab.otwory[].punktStan` (`przesuniety` / `usuniety`), a notatka montażowa i PDF dopisują
+  „Punkt przesunięty / usunięty w planie — sprawdź, czy otwór jest jeszcze potrzebny.” (też karta „Wycięcia”). Punkt wrócił
+  do otworu — stan znika przy następnym zapisie planu.
+- Kod: `mpPlanOtworStan`, `mpPlanMiesciPunkt`, w `MpPlanEditor`: `otworyPunktu`, `pytajOtw`, `odpOtw`.
 
 **Otwór w dowolnym miejscu** (karta „Wycięcia” w trybie Technicznym, dawniej „Wycięcie w narożniku (tylne)”):
 - „Tylny narożnik” działa bez zmian.

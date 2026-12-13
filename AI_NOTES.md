@@ -1772,3 +1772,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   LEKCJA: nie edytuj `pelny.sh` / `jedna.sh` w trakcie przebiegu — bash / dash czyta skrypt w trakcie wykonania („Syntax error: else unexpected”).
 [AI-INFO] 2026-12-13: pełny przebieg po scaleniu AP-01–35 (`011a274`): `pelny17` (artefakt) i `pelny17std` (`STD=1`) — po 287 suit,
   7435 OK, 0 błędów (ok. 25 min każdy). Do `main` jeszcze nie — czeka na zgodę użytkownika.
+[CLAUDE-CHANGE] 2026-12-13 (noc): decyzje użytkownika z przeglądu audytu Planu — gniazdko pod szafką (`mpPlanPodstawa`, uwaga o dostępie),
+  AP-12 (otwór ↔ punkt, pytanie przenieś / zostaw / usuń, `punktStan`), drzwi przy narożniku (mebel z sąsiedniej ściany w pasie otworu).
+  Nowe suity: `plan-gniazdko-cokol`, `plan-otwor-punkt`, `plan-drzwi-sasiednia`. Otwarte (pytania do użytkownika): strefa otwierania
+  drzwi / przejścia (brak danych o skrzydle), AP-13 stare kotwice (co powstało pierwsze).

@@ -774,7 +774,9 @@ const otworyKorpusu = (cab) => (Array.isArray(cab && cab.otwory) ? cab.otwory : 
   const x = n(o.x, 0), y = n(o.y, 0), w = n(o.w, 1), h = n(o.h, 1);
   if ([x, y, w, h].some((v) => v === null)) return [];
   return [{ id: typeof o.id === "string" && o.id ? o.id.slice(0, 60) : `otw-${x}-${y}-${w}-${h}`, el: o.el.slice(0, 80), nr: n(o.nr, 1) || 1, x, y, w, h,
-    zrodlo: o.zrodlo === "gniazdko" ? "gniazdko" : "recznie", opis: typeof o.opis === "string" ? o.opis.trim().slice(0, 80) : "" }];
+    zrodlo: o.zrodlo === "gniazdko" ? "gniazdko" : "recznie", opis: typeof o.opis === "string" ? o.opis.trim().slice(0, 80) : "",
+    ...(typeof o.punkt === "string" && o.punkt ? { punkt: o.punkt.slice(0, 60) } : {}),
+    ...(o.punktStan === "przesuniety" || o.punktStan === "usuniety" ? { punktStan: o.punktStan } : {}) }];
 });
 const sprzetKolumny = (col) => {
   const sp = col && col.sprzet;
@@ -9879,7 +9881,8 @@ function computeGeoLiczy(cab, mat, ctx) {
         add("error", `${opis} w „${nazwaEl}” wychodzi poza płytę ${fmt(A)} × ${fmt(B)} mm (od lewej ${fmt(o.x)}, od dołu ${fmt(o.y)}) — popraw wymiary albo położenie w karcie „Wycięcia”.`);
         return;
       }
-      otworyMontaz.push(`${nazwaEl}: otwór ${fmt(o.w)} × ${fmt(o.h)} mm, ${fmt(o.x)} mm od lewej i ${fmt(o.y)} mm od dolnej krawędzi${o.opis ? ` (${o.opis})` : ""} — wyciąć przy montażu.`);
+      otworyMontaz.push(`${nazwaEl}: otwór ${fmt(o.w)} × ${fmt(o.h)} mm, ${fmt(o.x)} mm od lewej i ${fmt(o.y)} mm od dolnej krawędzi${o.opis ? ` (${o.opis})` : ""} — wyciąć przy montażu.`
+        + (o.punktStan ? ` Punkt ${o.punktStan === "usuniety" ? "usunięty" : "przesunięty"} w planie — sprawdź, czy otwór jest jeszcze potrzebny.` : ""));
       const pr = plecyRect.filter((r) => r.nazwa === o.el)[o.nr - 1];
       if (pr) otworyPlecow.push({ ...o, x0: pr.x0 + o.x, x1: pr.x0 + o.x + o.w, y0: pr.y0 + o.y, y1: pr.y0 + o.y + o.h });
     });
@@ -27657,6 +27660,7 @@ function OtworyPlytPanel({cab,geo,zapisz}) {
               <input className="w-full rounded border border-stone-300 px-2 py-1 text-sm" maxLength={80} value={o.opis} onChange={(e) => upd(k, { opis: e.target.value })} />
             </Field>
             {o.zrodlo === "gniazdko" && <p className="text-xs text-stone-500">Dodany z planu pomieszczenia (gniazdko za szafką).</p>}
+            {o.punktStan && <p className="text-xs text-amber-800" data-el="otwor-punkt-stan">Punkt {o.punktStan === "usuniety" ? "usunięty" : "przesunięty"} w planie — sprawdź, czy otwór jest jeszcze potrzebny (mógł być już wycięty).</p>}
             <MiniBtn onClick={() => zapisz(otw.filter((_, i) => i !== k))}>Usuń otwór</MiniBtn>
           </div>
         );
@@ -31526,8 +31530,9 @@ const mpPlanUklad = (project, roomId, p) => {
       const c = k.g.cabs[0], v = k.depth - rp.setback;
       (rp.segmenty || [[rp.x0,rp.x0+rp.total]]).forEach(([x0,x1]) =>
         bryla(k.lead+x0,k.lead+x1,v-c.geo.t,v,mount,mount+rp.h,
-          {co:"cokół",nazwa:"Cokół ciągu",kolorKorpusu:kolorCokolu(c.cab,c.mat,rp)},wyn.cokoly));
+          {co:"cokół",nazwa:"Cokół ciągu",v0:v-c.geo.t,v1:v,kolorKorpusu:kolorCokolu(c.cab,c.mat,rp)},wyn.cokoly));
     }
+    const cokolyCiagu = rp?.h > 0 ? wyn.cokoly.filter((q) => q.runId === k.id && q.t0 != null) : [];
     (k.wstawki || []).forEach(w => {
       bryla(w.u0,w.u1,w.v0,w.v1,w.z0,w.z1,
         {co:"wstawka",nazwa:"wstawka narożna",kolorKorpusu:w.cab.frontColor,kolorFrontu:w.cab.frontColor});
@@ -31552,7 +31557,7 @@ const mpPlanUklad = (project, roomId, p) => {
       const t0c = wall ? mpPlanNaOs(mpPlanOs(wall, s), P(u0, 0)).t : null, cdV0 = cdV1 - gl, zC = c.base;
       const ilePl = new Map();
       const warstwy = t0c == null || geo.bezKorpusu ? null : {
-        tyl: cdV0, th: geo.t || 18, W: geo.W || 0, H: Number(c.cab.H) || 0, t0: t0c, z0: zC,
+        tyl: cdV0, th: geo.t || 18, W: geo.W || 0, H: Number(c.cab.H) || 0, t0: t0c, z0: zC, dnoY: geo.plinthInBody ? geo.bottomY || 0 : 0,
         plecy: (geo.plecyRect || []).map((r) => { const nr = (ilePl.get(r.nazwa) || 0) + 1; ilePl.set(r.nazwa, nr);
           return { nazwa: r.nazwa, nr, x0: r.x0, y0: r.y0, t0: t0c + r.x0, t1: t0c + r.x1, z0: zC + r.y0, z1: zC + r.y1, v: cdV0 + (r.pos || 0) }; }),
         otwory: (geo.otworyPlecow || []).map((o) => ({ ...o, t0: t0c + o.x0, t1: t0c + o.x1, z0: zC + o.y0, z1: zC + o.y1 })),
@@ -31561,6 +31566,7 @@ const mpPlanUklad = (project, roomId, p) => {
           return { nazwa: q.nazwa || "sprzęt", t0: t0c + q.bryla.x0, t1: t0c + q.bryla.x1, z0: zC + q.bryla.y0, z1: zC + q.bryla.y1, vTyl: cdV1 - d, d: Math.round(d),
             zrodlo: wolna || Number(q.dUrz) > 0 ? "model" : "wneka" };
         }),
+        podstawa: k.run.tier === "gorny" ? null : mpPlanPodstawa(c, geo, t0c, cdV0, cdV1, zC, mount, cokolyCiagu),
       };
       // Indywidualne podniesienie górnej szafki to wolny prześwit, nie dodatkowy cokół/bryła.
       const dolMocowania = k.run.tier === "gorny" ? mount + dolGornej(c.cab) : mount;
@@ -31704,17 +31710,61 @@ const mpPlanSufityDoProgramu = (project, uk, p, zmienione = new Set()) => {
 const MP_PLAN_OTWOR = (o) => (o.kind === "okno" ? "okno" : "otwór drzwiowy");
 /* Kontrole planu z szafkami: lancuch na scianach i w narożnikach, otwory, elementy techniczne, nachodzenie ciagow z roznych scian,
    szafki poza obrysem. Tylko ostrzezenia — plan nie zmienia projektu. */
+/* Otwor w plecach a jego punkt w planie (AP-12, uzytkownik 2026-12-13: „Pytać”): otwor dodany z planu pamieta `punkt` (id elementu).
+   null — punkt jest i miesci sie w otworze; "usuniety" — punktu nie ma; "przesuniety" — punkt na innej scianie albo poza otworem.
+   Otwor zostaje (mogl byc juz wyciety) — notatka montazowa i PDF dopisuja stan. `o` — otwor z `warstwy.otwory` (t/z jak bryla). */
+const mpPlanMiesciPunkt = (o, t0, f) => o.t0 <= t0 + 0.01 && o.t1 >= t0 + f.w - 0.01 && o.z0 <= f.z + 0.01 && o.z1 >= f.z + f.h - 0.01;
+const mpPlanOtworStan = (walls, s, p, b, o) => {
+  if (!o.punkt) return null;
+  const f = (p.fixtures || []).find((q) => q.id === o.punkt);
+  if (!f) return "usuniety";
+  const w = walls.find((q) => q.id === f.wallId);
+  if (!w || b.wallId !== f.wallId) return "przesuniety";
+  return mpPlanMiesciPunkt(o, mpPlanLewo(w, s, f.at, f.w), f) ? null : "przesuniety";
+};
+/* Strefa pod dnem szafki dolnej do kontroli gniazdek (uzytkownik 2026-12-13): nozki (`geo.legs.miejsca` — `x` od lewego boku, `odTylu`
+   tylna krawedz od tylu korpusu), cokol wlasny albo ciagu (`runPlinth.segmenty`, plaszczyzna cofnieta o `setback` od lica), boki do
+   podlogi przy cokole w obrysie. Uklad jak `warstwy`: t wzdluz sciany, v od sciany, z nad podloga. null — szafka bez strefy pod dnem. */
+const mpPlanPodstawa = (c, geo, t0c, cdV0, cdV1, zC, mount, cokolyCiagu) => {
+  const inBody = !!geo.plinthInBody, z1 = zC + (inBody ? geo.bottomY || 0 : 0), z0 = inBody ? zC : Math.min(mount, zC);
+  if (!(z1 > z0 + 0.5)) return null;
+  const th = geo.t || 18, W = geo.W || 0, lw = geo.legs?.w || 0, cab = c.cab || {};
+  const nogi = cab.legs?.on && geo.legH > 0 ? (geo.legs?.miejsca || []).map((m) => ({ t0: t0c + m.x, t1: t0c + m.x + lw,
+    v0: cdV0 + m.odTylu, v1: cdV0 + m.odTylu + lw, z0: zC + (geo.legTop || 0) - geo.legH, z1: zC + (geo.legTop || 0) })) : [];
+  const sb = Math.max(0, Math.round(cab.plinth?.setback || 0)), wlasny = cab.plinth?.on && geo.plinthH > 0 && !cokolyCiagu.length;
+  const cokol = cokolyCiagu.length ? cokolyCiagu.map((q) => ({ t0: q.t0, t1: q.t1, v0: q.v0, v1: q.v1, z0: q.z0, z1: q.z1, ciagu: true }))
+    : wlasny ? (inBody ? geo.cokolKaw || [[geo.interior?.x0 ?? th, geo.interior?.x1 ?? W - th]] : [[0, W]]).map(([a, e]) => ({ t0: t0c + a, t1: t0c + e,
+      v0: cdV1 - sb - th, v1: cdV1 - sb, z0: inBody ? zC : zC - geo.plinthH, z1: inBody ? zC + geo.plinthH : zC })) : [];
+  const boki = inBody ? [{ t0: t0c, t1: t0c + th, z0: zC, z1 }, { t0: t0c + W - th, t1: t0c + W, z0: zC, z1 }] : [];
+  return { z0, z1, nogi, cokol, boki, zaCokolem: cokol.length > 0 };
+};
 /* Gniazdko / wylacznik / puszka za szafka z korpusem — warstwami (uzytkownik 2026-12-08): plecy (kolizja → „potrzebny otwór” z
    przyciskiem, otwor w plecach mieszczacy obrys punktu usuwa kolizje), boki / dno / wieniec przy tyle, sprzet w srodku (tyl urzadzenia
    na jego wysokosci; wtyczka liczy sie w wysunieciu punktu). Zwraca true, gdy punkt lezy na obrysie korpusu (sprawdzony tutaj). */
 const mpPlanGniazdkoWarstwy = (f, lab, b, t0, t1, out, akcje, zach, wallLabel) => {
   const L = b.warstwy, d = f.depth, fz0 = f.z, fz1 = f.z + f.h, part = `„${b.nazwa}” (${b.ciag})`;
-  if (!(zach(L.t0, L.t0 + L.W, t0, t1, 0) && zach(L.z0, L.z0 + L.H, fz0, fz1, 0))) return false;
   const na = (r) => zach(r.t0, r.t1, t0, t1, 0) && zach(r.z0, r.z1, fz0, fz1, 0);
   const plecy = L.plecy.filter((r) => na(r) && d > r.v + 0.01);
   const vPl = plecy.length ? Math.min(...plecy.map((r) => r.v)) : null;
-  if (vPl != null && d > vPl + 0.01) {
-    const otw = L.otwory.find((o) => o.t0 <= t0 + 0.01 && o.t1 >= t1 - 0.01 && o.z0 <= fz0 + 0.01 && o.z1 >= fz1 - 0.01);
+  const otw = vPl == null ? null : L.otwory.find((o) => o.t0 <= t0 + 0.01 && o.t1 >= t1 - 0.01 && o.z0 <= fz0 + 0.01 && o.z1 >= fz1 - 0.01);
+  /* Pod dnem (uzytkownik 2026-12-13, decyzja „uwaga o dostępie”): strefa nozek i cokolu to nie lita bryla. Kolizja (czerwona) tylko,
+     gdy punkt siega nozki, cokolu albo boku do podlogi; inaczej uwaga — za cokolem „dostęp po zdjęciu cokołu”, bez cokolu „pod szafką”.
+     Plecy do podlogi (cokol w obrysie) najpierw: bez otworu kolizja z plecami, punkt za nimi — „za szafką”. */
+  const P = L.podstawa;
+  if (P && zach(L.t0, L.t0 + L.W, t0, t1, 0) && zach(P.z0, P.z1, fz0, fz1, 0) && !(vPl != null && !otw) && !(d <= L.tyl + 0.01 && L.plecy.some(na))) {
+    const noga = P.nogi.filter((n) => na(n) && d > n.v0 + 0.01).sort((a, c) => a.v0 - c.v0)[0];
+    const cok = P.cokol.filter((q) => na(q) && d > q.v0 + 0.01).sort((a, c) => a.v0 - c.v0)[0];
+    const bok = P.boki.find((q) => na(q) && d > L.tyl + 0.01);
+    if (bok) { out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany) wchodzi w bok ${part} — przy cokole w obrysie boki stoją na podłodze.`); return true; }
+    if (noga && (!cok || noga.v0 <= cok.v0)) { out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany) wchodzi w nóżkę ${part} — tył nóżki ${Math.round(noga.v0)} mm od ściany. Przesuń punkt albo nóżkę.`); return true; }
+    if (cok) { out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany) wchodzi w ${cok.ciagu ? "cokół ciągu" : "cokół"} pod ${part} — tył cokołu ${Math.round(cok.v0)} mm od ściany.`); return true; }
+    if (fz1 <= P.z1 + 0.01) {
+      out.push(P.zaCokolem ? `${lab}: pod ${part}, za cokołem — dostęp po zdjęciu cokołu.` : `${lab}: pod ${part} (bez cokołu) — sprawdź dostęp.`);
+      return true;
+    }
+  }
+  if (!(zach(L.t0, L.t0 + L.W, t0, t1, 0) && zach(L.z0, L.z0 + L.H, fz0, fz1, 0))) return false;
+  if (vPl != null) {
     if (!otw) {
       const czesc = L.otwory.some(na);
       const r = plecy[0], w = Math.round(t1 - t0), h = Math.round(fz1 - fz0);
@@ -31725,14 +31775,14 @@ const mpPlanGniazdkoWarstwy = (f, lab, b, t0, t1, out, akcje, zach, wallLabel) =
         + `${czesc ? "; otwór w plecach jest za mały albo przesunięty" : ""}. ${wallLabel}: oś ${Math.round(t0) + Math.floor(f.w / 2)} mm od lewej, ${Math.round(fz0) + Math.floor(f.h / 2)} mm nad podłogą.`
         + (miesci ? "" : " Otwór nie mieści się w jednej płycie — sprawdź pozycję lub zaplanuj wycięcie ręcznie.");
       out.push(msg);
-      if (akcje && miesci) akcje.push({ tekst: msg, index: b.index, el: r.nazwa, nr: r.nr, x, y,
+      if (akcje && miesci) akcje.push({ tekst: msg, index: b.index, el: r.nazwa, nr: r.nr, x, y, punkt: f.id,
         w, h, opis: MP_PLAN_FIX_LABELS[f.kind].toLowerCase() + (f.note ? " — " + f.note : "") });
       return true;
     }
   }
   if (d <= L.tyl + 0.01) { out.push(`${lab}: za ${part} — sprawdź dostęp.`); return true; }
-  const th = L.th;
-  if (t0 < L.t0 + th - 0.01 || t1 > L.t0 + L.W - th + 0.01 || fz0 < L.z0 + th - 0.01 || fz1 > L.z0 + L.H - th + 0.01) {
+  const th = L.th, zDna = L.z0 + (L.dnoY || 0);
+  if (t0 < L.t0 + th - 0.01 || t1 > L.t0 + L.W - th + 0.01 || fz0 < zDna + th - 0.01 || fz1 > L.z0 + L.H - th + 0.01) {
     out.push(`Kolizja fizyczna: ${lab} (${d} mm od ściany) wchodzi w ${t0 < L.t0 + th - 0.01 || t1 > L.t0 + L.W - th + 0.01 ? "bok" : "dno albo wieniec"} ${part} przy tyle korpusu.`);
     return true;
   }
@@ -31770,6 +31820,15 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     const t0 = mpPlanLewo(w, s, o.at, o.w), t1 = t0 + o.w;
     uk.bryly.filter((b) => b.wallId === w.id && zach(b.t0, b.t1, t0, t1) && zach(b.z0, b.z1, o.z, o.z + o.h)).forEach((b) =>
       out.push(`${w.label}: ${opis(b)} zachodzi na ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej).`));
+    /* Mebel z sasiedniej sciany w plaszczyznie otworu (uzytkownik 2026-12-13, drzwi przy narozniku): rzut bryly wchodzi w pas otworu
+       na linii sciany (do 3 mm w pokoj). Strefa otwierania drzwi / przejscia — osobno, gdy plan zna kierunek i skrzydlo. */
+    const os = mpPlanOs(w, s), PT = (t, v) => ({ x: os.o.x + t * os.ux + v * os.nx, y: os.o.y + t * os.uy + v * os.ny });
+    const pas = [PT(t0, -50), PT(t1, -50), PT(t1, 3), PT(t0, 3)];
+    uk.bryly.filter((b) => b.wallId !== w.id && zach(b.z0, b.z1, o.z, o.z + o.h) && mpPlanZachodzi(pas, b.pts, 1)).forEach((b) => {
+      const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), na = Math.round(Math.min(t1, Math.max(...ts)) - Math.max(t0, Math.min(...ts)));
+      const skad = b.wallId ? sciana(b.wallId)?.label : null;
+      out.push(`${w.label}: ${opis(b)} — ${skad ? "z sąsiedniej ściany (" + skad + ")" : "nie stoi przy tej ścianie"} — wchodzi w ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej) na ${na} mm jego szerokości — zasłania go.`);
+    });
   });
   p.fixtures.forEach((f) => {
     const w = sciana(f.wallId); if (!w || f.kind === "soffit") return;
@@ -31792,6 +31851,11 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
       }
     });
   });
+  uk.bryly.forEach((b) => (b.warstwy?.otwory || []).forEach((o) => {
+    const st = mpPlanOtworStan(walls, s, p, b, o);
+    if (st) out.push(`„${b.nazwa}” (${b.ciag}): otwór ${o.w} × ${o.h} mm w „${o.el}”${o.opis ? " (" + o.opis + ")" : ""} — punkt ${st === "usuniety" ? "usunięty" : "przesunięty"} w planie. `
+      + `Otwór zostaje (mógł być już wycięty); niepotrzebny usuń w karcie „Wycięcia”.`);
+  }));
   for (let i = 0; i < uk.bryly.length; i++) for (let j = i + 1; j < uk.bryly.length; j++) {
     const a = uk.bryly[i], b = uk.bryly[j];
     if (a.runId === b.runId || a.co === "blat" || b.co === "blat") continue;
@@ -31882,13 +31946,19 @@ const mpPlanZmiany = (project, projektP, uk, p, zmienione = new Set()) => {
     if(!!r.planRozbudowaOdPrawej!==!!o.planRozbudowaOdPrawej){patch.planRozbudowaOdPrawej=!!r.planRozbudowaOdPrawej;txt.push(r.planRozbudowaOdPrawej?"dokładaj szafki w lewo":"standardowa kolejność dokładania");}
     if (txt.length) { ciagi.push([r.id, patch]); opisy.push(`„${o.name || "Ciąg"}”${o.tier === "gorny" ? " (góra)" : ""}: ${txt.join(", ")}`); }
   });
-  const otwory = [];
+  const otwory = [], wallsP = mpPlanWalls(p), sP = mpPlanStrona(p);
   (projektP.items || []).forEach((it, i) => {
     const o = (project.items || [])[i];
-    if (!o || it.cab === o.cab) return;
-    const nowe = otworyKorpusu(it.cab), stare = otworyKorpusu(o.cab);
+    if (!o) return;
+    // stan punktu (AP-12): liczony przy zapisie z planu, trafia do notatki montazowej / PDF
+    const b = uk.bryly.find((q) => q.index === i && q.co === "szafka" && q.warstwy);
+    const stany = new Map(b ? b.warstwy.otwory.filter((q) => q.punkt).map((q) => [q.id, mpPlanOtworStan(wallsP, sP, p, b, q)]) : []);
+    const nowe = otworyKorpusu(it.cab).map((q) => { if (!stany.has(q.id)) return q; const { punktStan, ...r } = q, st = stany.get(q.id); return st ? { ...r, punktStan: st } : r; });
+    const stare = otworyKorpusu(o.cab);
     if (JSON.stringify(nowe) === JSON.stringify(stare)) return;
     otwory.push([i, nowe]);
+    nowe.filter((q) => q.punktStan && !stare.some((x) => x.id === q.id && x.punktStan === q.punktStan)).forEach((q) => opisy.push(`„${(o.cab.name || "").trim() || "szafka " + (i + 1)}”: `
+      + `otwór ${q.w} × ${q.h} mm w „${q.el}” zostaje — punkt ${q.punktStan === "usuniety" ? "usunięty" : "przesunięty"} w planie (dopisek w notatce montażowej)`));
     nowe.filter((q) => !stare.some((x) => x.id === q.id)).forEach((q) => opisy.push(`„${(o.cab.name || "").trim() || "szafka " + (i + 1)}”: otwór ${q.w} × ${q.h} mm w „${q.el}”, `
       + `${q.x} mm od lewej i ${q.y} mm od dołu${q.opis ? " (" + q.opis + ")" : ""} — wyciąć przy montażu (notatka montażowa, nie formatka)`));
   });
@@ -32022,8 +32092,32 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
   const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
+  const nowyOtwor=(a)=>({id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis,...(a.punkt?{punkt:a.punkt}:{})});
   const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
-    setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),{id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis}]});setMessage("");};
+    setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),nowyOtwor(a)]});setMessage("");};
+  /* AP-12 (uzytkownik 2026-12-13: „Pytać”): punkt z otworem w plecach przesuniety albo usuniety — pytanie: przenies / zostaw / usun.
+     Otwor punktu: zapisany `punkt` albo (starsze zapisy) otwor obejmujacy punkt i zaden inny punkt na tej scianie. Do czasu odpowiedzi
+     otwor zostaje i dostaje `punkt` — plan i notatka montazowa pokazuja „punkt przesunięty / usunięty”. */
+  const [pytOtw,setPytOtw]=useState(null);
+  const otworyPunktu=(f)=>{const s0=mpPlanStrona(p), w=walls.find(x=>x.id===f.wallId), t0=w?mpPlanLewo(w,s0,f.at,f.w):null;
+    const inne=p.fixtures.filter(q=>q.id!==f.id&&q.wallId===f.wallId&&mpPlanElectric(q.kind));
+    return uk.bryly.filter(b=>b.warstwy&&b.co==="szafka").flatMap(b=>b.warstwy.otwory.filter(o=>o.punkt===f.id||(!o.punkt&&t0!=null&&b.wallId===f.wallId&&mpPlanMiesciPunkt(o,t0,f)
+      &&!inne.some(q=>mpPlanMiesciPunkt(o,mpPlanLewo(w,s0,q.at,q.w),q)))).map(o=>({b,o})));};
+  const pytajOtw=(f,lista,tryb)=>{if(!lista.length)return;
+    const d2={...draftOtw};
+    [...new Set(lista.map(x=>x.b.index))].forEach(i=>{const ids=new Set(lista.filter(x=>x.b.index===i).map(x=>x.o.id));
+      d2[i]=otworyKorpusu(projektP.items[i].cab).map(o=>ids.has(o.id)&&o.punkt!==f.id?{...o,punkt:f.id}:o);});
+    setDraftOtw(d2);
+    setPytOtw({fId:f.id,tryb,lab:mpPlanFixName(f),otwory:lista.map(({b,o})=>({index:b.index,id:o.id,opis:`„${b.nazwa}” (${b.ciag}): ${o.w} × ${o.h} mm w „${o.el}”`}))});};
+  const odpOtw=(co)=>{const q=pytOtw;setPytOtw(null);if(!q||co==="zostaw")return;
+    const ids=new Set(q.otwory.map(x=>x.id)), d2={...draftOtw};
+    [...new Set(q.otwory.map(x=>x.index))].forEach(i=>{d2[i]=otworyKorpusu(projektP.items[i].cab).filter(o=>!ids.has(o.id));});
+    if(co==="przenies"){
+      const pr=mpPlanProjektRoboczy(zBaza,room.id,p,draft,d2), ak=[];
+      mpPlanKontrole(p,mpPlanUklad(pr,room.id,p),zmWys,ak);
+      ak.filter(a=>a.punkt===q.fId).forEach(a=>{d2[a.index]=[...(d2[a.index]||otworyKorpusu(pr.items[a.index].cab)),nowyOtwor(a)];});
+    }
+    setDraftOtw(d2);setMessage("");};
   const brylyScianyX=(w)=>uk.bryly.filter(b=>b.wallId===w.id);
   const last=p.points.at(-1), x0=Math.min(-400,...p.points.map(q=>q.x-400)), y0=Math.min(-400,...p.points.map(q=>q.y-400));
   const x1=Math.max(x0+5000,...p.points.map(q=>q.x+500)), y1=Math.max(y0+4000,...p.points.map(q=>q.y+500));
@@ -32261,6 +32355,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
       setFocusSoffit({band:false});return;
     }
     setSoffitError("");
+    const stary=editFixture&&electr?p.fixtures.find(q=>q.id===editFixture):null;
+    if(stary){const s0=mpPlanStrona(p);pytajOtw(f,otworyPunktu(stary).filter(({b,o})=>!(b.wallId===f.wallId&&mpPlanMiesciPunkt(o,mpPlanLewo(wall,s0,f.at,f.w),f))),"przesun");}
     setP({...p,fixtures:editFixture?p.fixtures.map(q=>q.id===editFixture?f:q):[...p.fixtures,f]});setEditFixture("");setFixtureDirty(false);setMessage("");
   };
   const editPlanFixture=(f)=>{
@@ -32725,8 +32821,15 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           <ul className="mt-2 space-y-1 text-xs">{p.fixtures.filter(f=>f.wallId===wall.id).map(f=><li key={f.id}>
             {mpPlanFixName(f)} · {mpPlanElectric(f.kind)?"oś ":""}od lewej {mpPlanLewo(wall,sign,f.at,f.w)+(mpPlanElectric(f.kind)?Math.floor(f.w/2):0)} mm · {mpPlanElectric(f.kind)?(f.z+Math.floor(f.h/2))+" mm nad podłogą · "+(f.existing?"istniejący":"planowany")+" · ":""}{f.kind==="partition"?f.depth+" mm długości":f.kind==="soffit"?"sufit "+f.z+" mm · szer. "+f.w+" mm · "+f.depth+" mm od ściany":(f.shape==="round"?"⌀ "+f.w:f.w+" × "+f.h)+" mm"}
             {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>editPlanFixture(f)} disabled={!!(band||editFixture||fixtureDirty)}>{f.band?"Edytuj pas":f.kind==="soffit"?"Edytuj obniżenie":"Edytuj element"}</button>
-            {" "}<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||band||fixtureDirty)} onClick={()=>{setEditFixture("");setBand(null);setP({...p,fixtures:p.fixtures.filter(q=>f.band?q.band!==f.band:q.id!==f.id)});}}>{f.band?"Usuń cały pas":"Usuń element"}</button>
+            {" "}<button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||band||fixtureDirty)} onClick={()=>{setEditFixture("");setBand(null);if(mpPlanElectric(f.kind))pytajOtw(f,otworyPunktu(f),"usun");setP({...p,fixtures:p.fixtures.filter(q=>f.band?q.band!==f.band:q.id!==f.id)});}}>{f.band?"Usuń cały pas":"Usuń element"}</button>
           </li>)}</ul>
+          {pytOtw&&<div role="alertdialog" aria-label="Otwór w plecach po zmianie punktu" data-el="plan-pytanie-otwor" className="mt-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">
+            <p>{pytOtw.lab}: punkt {pytOtw.tryb==="usun"?"usunięty":"przesunięty"}, a był pod niego otwór w plecach — {pytOtw.otwory.map(x=>x.opis).join("; ")}. Otwór mógł być już wycięty. Co zrobić z otworem?</p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {pytOtw.tryb!=="usun"&&<button type="button" data-el="plan-otwor-przenies" className={MP_PLAN_BUTTON} onClick={()=>odpOtw("przenies")}>Przenieś otwór do punktu</button>}
+              <button type="button" data-el="plan-otwor-zostaw" className={MP_PLAN_BUTTON} onClick={()=>odpOtw("zostaw")}>Zostaw otwór (już wycięty)</button>
+              <button type="button" data-el="plan-otwor-usun" className={MP_PLAN_BUTTON} onClick={()=>odpOtw("usun")}>Usuń otwór</button>
+            </div></div>}
         </fieldset>}
         {p.closed&&view==="wall"&&<fieldset className="rounded border p-2"><legend className="px-1 text-sm font-semibold">Ciągi mebli</legend>
           {!runs.length?<p className="text-xs text-stone-600">Po utworzeniu ciągu w pomieszczeniu możesz go tu przypiąć. Położenie nowej szafki wolnostojącej wybierzesz w Makiecie: Dodaj → Ściana z planu.</p>:

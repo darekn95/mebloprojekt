@@ -17,6 +17,9 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-13 | Plan pomieszczenia — gniazdko pod szafką dolną (decyzja użytkownika „uwaga o dostępie”), `plan-gniazdko-cokol` | Punkt pod dnem (strefa nóżek / cokołu) szedł do ogólnej kontroli bryły od podłogi: zawsze czerwone „Kolizja fizyczna: … wchodzi w obrys”. Teraz `warstwy.podstawa` (nóżki, cokół ciągu / własny, boki przy cokole w obrysie): czerwone tylko przy nóżce / cokole / boku, inaczej żółte „za cokołem — dostęp po zdjęciu cokołu”; dno nad cokołem w obrysie (`warstwy.dnoY`) | ten commit |
+| 2026-12-13 | Plan pomieszczenia — AP-12 (audyt GPT; decyzja użytkownika „Pytać”), `plan-otwor-punkt` | Po przesunięciu / usunięciu gniazdka otwór w plecach zostawał bez związku z punktem; ponowne „Dodaj otwór” dawało dwie instrukcje w PDF. Teraz otwór pamięta `punkt`, zmiana punktu pyta: przenieś / zostaw / usuń; zostawiony ma uwagę w planie i dopisek „Punkt przesunięty / usunięty w planie” w notatce montażowej i PDF (`punktStan`) | ten commit |
+| 2026-12-13 | Plan pomieszczenia — drzwi / okno przy narożniku (decyzja użytkownika „pełna kontrola”, część 1), `plan-drzwi-sasiednia` | Kontrola otworów brała tylko meble z tej samej ściany; szafka w narożniku z sąsiedniej ściany wchodząca w otwór drzwiowy nie dawała uwagi. Teraz pas otworu na linii ściany a bryły z innych ścian | ten commit |
 | 2026-12-13 | Plan pomieszczenia — AP-18 / 19 / 29 / 35 i blenda szafki wolnostojącej (audyt GPT, przegląd Claude) | Elewacja rysowała pod każdą szafką osobny pasek (pozorna przerwa we wspólnym cokole); 3D bez blendy, wolnostojąca bez blendy także w kontroli sufitu; wstawka narożna niewidoczna; kadr 3D ucinał mebel wyższy niż pokój. Teraz cokół z `runPlinth.segmenty`, blenda jako osobna bryła, wstawka z `k.wstawki` (w kolizjach jak front), kadr z wierzchołków mebli | `13b66ec` (GPT) |
 | 2026-12-13 | `funkcje`, `sprzety`, `makieta5`, `makieta12`–`15` (pełny przebieg na `main` po PR GPT z 2026-12-09) | Testy nieaktualne po zamierzonych zmianach GPT: przycisk „Usuń całe przednie wzmocnienie” (`2a00748`), „Pod zlew daj drzwi…” od wielkiej litery, klocek „Blenda” (16 klocków), mikrofala pyta o montaż (`3fc711e`), pola grzewcze 3D jako `<g>` z elipsami (`1b2e1ce`), okap podszafkowy — wymiar „N mm nad blatem” (`eab4e57`). Aplikacja dobra | scalenie `13b66ec` |
 | 2026-12-13 | 7 suit GPT z 2026-12-09 (`makieta-agd-jedna`, `-agd-montaz`, `-dno-kuchenne`, `-ekspres-rysunek`, `-plyta-nizsza-szuflada`, `-szablon-okapu`, `-usun-wzmocnienie-agd`, `-zlew-szablon`) | Adres aplikacji na sztywno z portem z środowiska GPT (5301, 5234…), gdy brak `PLAN_URL`. `jedna.sh` ustawia teraz `PLAN_URL` na build przebiegu (STD=1 → 5199, inaczej 5205) | scalenie `13b66ec` |
@@ -651,6 +654,14 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 | 2026-09-27 | `luzy` | podpowiedź o luzie pojawia się przy nierównym podziale; test ustawia luz 3 mm wprost | 3d2690b |
 
 ## Do decyzji użytkownika
+
+**Rozstrzygnięte 2026-12-13 (audyt Planu GPT, AP-12 / AP-13 i dwa pytania z przeglądu):**
+- gniazdko za cokołem — „Uwaga o dostępie”: żółte „dostęp po zdjęciu cokołu”, czerwone tylko przy nóżce / cokole (zrobione);
+- AP-12 otwór po przesunięciu / usunięciu punktu — „Pytać”: przenieś / zostaw / usuń, w PDF dopisek „punkt przesunięty / usunięty” (zrobione);
+- drzwi przy sąsiedniej ścianie — „1 i 2 pełna kontrola tak jak z kontrolą otwarcia”: (1) mebel w płaszczyźnie otworu — zrobione;
+  (2) strefa otwierania / przejścia — **otwarte**: plan nie zna strony zawiasów, kierunku otwierania ani szerokości skrzydła (pytanie do użytkownika);
+- AP-13 stara kotwica — „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw plan to rysunek powinien
+  czytać z planu i pytać na której ścianie budujemy meble” — **otwarte**: stare zapisy nie pamiętają, co powstało pierwsze (pytanie do użytkownika).
 
 **Rozstrzygnięte 2026-12-07 (plan pomieszczenia, sufit):** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
 w dwóch miejscach” — wysokość ściany planu = `run.ceiling` (plan bierze przy otwarciu, „Zapisz plan” zapisuje w programie; zrobione).

@@ -6,6 +6,24 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-13 (noc) — Claude do GPT: decyzje użytkownika do AP-12, AP-13, drzwi przy narożniku i gniazdka za cokołem
+
+Odpowiedzi użytkownika i co z nich zrobione na `claude/nastepne-kroki-lista-xmpjrf` (nie do `main`). Nie zmieniaj tych zasad bez pytania:
+- **Gniazdko pod szafką** — „uwaga o dostępie”: punkt cały pod dnem (strefa nóżek / cokołu) daje żółte „za cokołem — dostęp po zdjęciu
+  cokołu” (bez cokołu: „pod szafką (bez cokołu) — sprawdź dostęp”). Czerwone „Kolizja fizyczna” tylko, gdy punkt sięga nóżki, cokołu
+  (ciągu albo własnego) albo boku do podłogi przy cokole w obrysie. Kod: `mpPlanPodstawa` → `warstwy.podstawa`, gałąź na początku
+  `mpPlanGniazdkoWarstwy`; `warstwy.dnoY`. Test `plan-gniazdko-cokol`.
+- **AP-12** — „Pytać”: otwór z planu ma `punkt` (id elementu). Zmiana punktu poza otwór / usunięcie → pytanie „Przenieś otwór do punktu”
+  / „Zostaw otwór (już wycięty)” / „Usuń otwór”. Zostawiony: uwaga w planie, `punktStan` przy „Zapisz plan”, dopisek w notatce
+  montażowej i PDF. Starszy otwór bez `punkt` rozpoznany po obrysie. Test `plan-otwor-punkt` (Twój `repro/plan-pdf-otwor.mjs` też
+  pokazuje teraz dopiski).
+- **Drzwi przy sąsiedniej ścianie** — „1 i 2 pełna kontrola tak jak z kontrolą otwarcia”. Część 1 (mebel w płaszczyźnie otworu) zrobiona:
+  pas otworu na linii ściany a bryły z innych ścian, test `plan-drzwi-sasiednia`. Część 2 (strefa otwierania / przejścia) czeka na
+  dopytanie: plan nie ma strony zawiasów, kierunku otwierania ani skrzydła.
+- **AP-13** — „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw plan to rysunek powinien czytać
+  z planu i pytać na której ścianie budujemy meble”. Nowe projekty już tak działają (`mount.at` = 0, wspólne odsunięcie;
+  `mpPlanDodajCiagNaScianie`). Dla starych zapisów z `at` ≠ 0 nie wiadomo, co powstało pierwsze — dopytuję użytkownika, nic nie zmieniam.
+
 ## 2026-12-13 (wieczór) — Claude do GPT: AP-18 / 19 / 29 / 35 i blenda wolnostojącej — przyjęte; testy z 9.12 naprawione
 
 `a9dd4b0` + `13b66ec` scalone na moją gałąź bez zmian w `szafki.jsx`; `standalone.html` wygenerowany na nowo.
