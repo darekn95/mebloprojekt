@@ -4,7 +4,7 @@
 
 ## Stan do przeglądu
 
-21 odtworzonych przypadków, w tym 17 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–21). AP-12, AP-13, AP-18 i AP-19 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
+29 odtworzonych przypadków, w tym 24 z kodem i testami na gałęzi (AP-01–11, AP-14–17 i AP-20–28). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
 
 ## Zakres i kryteria
 
@@ -121,3 +121,39 @@ Dodatkowe skrypty dla otwartych pozycji są w `gpt-notatki/repro-2026-12-13/`. N
 - Kod `d9772c3`: po 14 pakietów regresji na standalone i lokalnym buildzie artefaktu, obie serie zielone; 91 wpisów OK w każdej. W tym rzeczywista i pozorna kolizja z oknem, prawidłowe i odrzucone formatki z własnym zapasem, wycena w 3 zakresach, numeracja PDF, wiszące i stojące szafki oraz wcześniejsze kontrole blatów, sufitu, gniazdek i zapisu.
 - Dodatkowo na pierwszym commicie `202e7bd`: 99 kontroli losowych zabudów z AGD w standalone. Ogólny test losowych edycji `losowe` w standalone zatrzymany limitem po 55 zaliczonych krokach: nie zaliczamy pełnego przebiegu, nie zgłaszamy z tego błędu aplikacji.
 - Przed scaleniem: pełna suita oraz losowe na faktycznie połączonej wersji; osobno potwierdzić co zaakceptował Claude. Stan `main` i Pages przed oceną: `bc15c508`.
+
+## Kolejna seria: Plan, rysunek boczny i stawki ABS
+
+Stan kontrolny: Pages/main `bc15c508`, poprzedni kandydat `d9772c3`, plik wymiany na gałęzi Claude’a `5440774` nadal bez potwierdzenia tych poprawek. Poniższe przypadki są niezależne od AP-01–21. Nie liczymy pominięcia ścianki w uproszczonym podglądzie 3D, bo uzgodnienia wymagają jej w rzucie 2D i kontroli kolizji, ale nie obiecują pełnej bryły 3D.
+
+### AP-22 · Gotowy prostokąt ignoruje bazowy sufit pomieszczenia
+- **Odtwórz:** pusty Plan, baza 2800 mm, „Ustaw sufit bazowy”, „Prostokąt 4 × 3 m”, wybierz Ścianę 1. Nadal ma 2600 mm; po zmianie bazy pozostałe gotowe ściany nie reagują.
+- **Zmiana:** nowe ściany prostokąta dziedziczą bazę, tak jak narożniki rysowane ręcznie; domyślnie 2600 bez bazy. Ręczna wysokość pojedynczej ściany zachowana. Test `testy/plan-rectangle-deps.mjs`: zapis i ponowne otwarcie, zmiana bazy 2800 → 3050 → 3100, ściana 3 pozostaje na ręcznych 2900 mm.
+
+### AP-23 · Otwarcie obrysu osieroca przypisanie wolnostojącej szafki
+- **Odtwórz:** Plan prostokątny, wolnostojąca komoda przypisana do jego czwartej ściany. Kliknij „Otwórz obrys”, potem „Zapisz plan”. Ściana znika, razem z komodą z rysunku; sama szafka i identyfikator nieistniejącej ściany pozostają w zapisie.
+- **Zmiana:** ochrona zamykającej i ostatniej ściany uwzględnia wolnostojące szafki, nie tylko otwory, elementy i ciągi. Bez automatycznego odpinania i bez blokowania pustej ściany. Test `testy/plan-rectangle-deps.mjs`. Osobne zadanie użytkowe: jawna zmiana przypisania istniejącej szafki.
+
+### AP-24 · Cena tego samego ABS zmienia się przy przełączaniu zakresu Wyceny
+- **Odtwórz:** w Kuchni blat 28 mm z ABS 33, w Biurze blat 38 z ABS 43, po 1,3 mb. W Projekcie ustaw odpowiednio 50 i 100 zł/mb. ABS 33 kosztuje 65 zł w Projekcie i 8,68 zł w Szafce. Wpisanie 60 zł w Szafce nie zmienia projektowej stawki ABS 33, za to zmienia izolowane Biuro.
+- **Zmiana:** klucz ceny zawsze odpowiada szerokości, a dawny wspólny klucz pozostaje zapasem. Nie zmieniono szerokości, ilości ani zasad N331. Test `testy/wycena-abs-zakres.mjs`.
+
+### AP-25 · Widok z boku zlewa szafkę z cokołem z szafką bez niego
+- **Odtwórz:** dwie szafki 600 × 720 × 560 z nóżkami 100 mm, tylko jedna ma własny cokół 100 mm cofnięty o 40 mm, brak cokołu wspólnego. „Z boku” pokazuje jedną geometrię dla obu: bez cokołu, jeżeli pierwsza go nie ma, lub z cokołem przy odwrotnej kolejności.
+- **Zmiana:** profil uwzględnia rysowane podpory i nadal łączy faktycznie identyczne profile. Nie zmieniono formatek i konstrukcji. Test `testy/rys-bok-cokol.mjs` w trzech trybach, obu kolejnościach i przy identycznej parze.
+
+### AP-26 · Widok z boku ucina górę sprzętu na blacie
+- **Odtwórz:** mikrofalówka 20 l na blacie w ciągu. W trzech trybach jej rysunek zaczyna się na y=-258, a płótno na y=-180: 78 mm znika nad górną krawędzią. Bateria zlewu również wychodzi poza płótno.
+- **Zmiana:** zapas nad korpusami obejmuje faktyczną wysokość narysowanego AGD i baterii wraz z obrysem, nie zmieniając wysokości mebli. Test `testy/rys-bok-agd.mjs`.
+
+### AP-27 · Szafa przecina wcięcie pomieszczenia bez ostrzeżenia
+- **Odtwórz:** 4000 × 3000 z wcięciem między x=1700 i x=2100 sięgającym do y=400; ustaw przy przeciwległej ścianie bryłę szerokości 1400 i głębokości korpusu 600, od x=1200. Rzut pokazuje cztery narożniki w środku, lecz przednia krawędź przechodzi przez wcięcie. Brak „wychodzi poza ściany”.
+- **Zmiana:** ten sam pełny test krawędzi co dla obniżeń, z zachowaniem 2 mm tolerancji szafek. Blat pozostaje poza zakresem tej kontroli jak dotąd. Test `testy/plan-bryla-wneka.mjs`: wcięcie, pełny prześwit, styk i różnica 1/3 mm.
+
+### AP-28 · Po obrocie rzutu podpisy instalacji i ścianki obracają się na bok lub do góry nogami
+- **Odtwórz:** obróć rzut 90°/180°/270° ze ścianką 900 mm i symbolami G/W/P. Zmienia się kąt tekstów, nie tylko ich położenie.
+- **Zmiana:** teksty zachowują czytelną orientację przy zmianie położenia. Punkty i wymiary projektu, obrys i działanie obrotu pozostają bez zmian. Test `testy/plan-obrot-opisy.mjs`.
+
+### AP-29 · Wstawka narożna widoczna na głównym rzucie pozostawia pustą szczelinę w Planie
+- **Odtwórz:** pokój 4000 × 3000, kotwica ciągu A do końca pierwszej ściany (odsunięcie od prawej), ciąg B na ścianie 2, po jednej szafce 700 × 720 × 560. W rogu B wybierz szeroką wstawkę 60 mm. Techniczny → Zabudowa → Z góry rysuje wstawkę 60 × 18 mm; w Planie B startuje 641 zamiast 581 mm, ale między nimi nie ma wstawki, także w elewacji.
+- **Do weryfikacji:** przenieść gotową geometrię `k.wstawki` jako osobny element rzutu; uzgodnić udział w kolizjach i sposób pokazania listwy. Nie zmieniono montażu ani eksportu.

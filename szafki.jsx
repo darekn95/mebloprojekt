@@ -13257,7 +13257,12 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
         const sp = col.sprzet, z = sprzetZ(sp);
         return { b: [licoK - z.bz1, licoK - z.bz0, c.base + sp.bryla.y0, c.base + sp.bryla.y1], f: z.front ? [licoK - z.fz1, licoK - z.fz0, c.base + sp.y0, c.base + sp.y1] : null };
       }));
-      const klucz = [back, front, y0, y1, g.mount, sc ? sc.typ : "", fronty.map((f) => `${Math.round(f.y)}/${Math.round(f.h)}`).join(","),
+      // Taki sam obrys korpusu nie oznacza takiego samego profilu pod nim.
+      const cok = c.plinthH > 0 ? [c.plinthH, c.cab.plinth.setback || 0, c.geo.t] : null;
+      const noz = !sc && c.cab.legs?.on && c.geo.legH > 0
+        ? [c.geo.legH, c.geo.legTop, legRound(c.cab), (c.geo.legs.miejsca || []).filter((m) => m.przesunieta).map((m) => Math.round(back + m.odTylu))]
+        : null;
+      const klucz = [back, front, y0, y1, g.mount, sc ? sc.typ : "", JSON.stringify([cok, noz]), fronty.map((f) => `${Math.round(f.y)}/${Math.round(f.h)}`).join(","),
         sprzety.map((q) => q.b.map(Math.round).join("/")).join(",")].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
       // front zmywarki przykrecony do jej drzwi — bez luzu zawiasu
       const luzF = sc ? 0 : HINGE_PLAY;
@@ -13294,7 +13299,11 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
   const punkty = [...new Set([0, ...lista.flatMap((p) => [p.y0, p.y1, p.g.mount]), ...blaty.flatMap((b) => [b.y + b.th])]
     .map((v) => Math.round(v)))].sort((a, b) => a - b);
   const odcinki = punkty.slice(1).map((v, k) => [punkty[k], v]).filter(([a, b]) => b - a >= 5);
-  const padL = SCIANA_GR + (showDims ? 60 : 30), padR = showDims ? 260 : 60, padT = showDims ? 60 + 60 * (groups.length + blaty.length) : 80;
+  const wysBaterii = 300, obrysBaterii = 22;
+  const gornaKrawedzAgd = Math.max(top, ...blaty.map((b) => b.y + b.th + Math.max(0,
+    ...b.naBlacie.map((q) => q.h), ...b.wyciecia.map((q) => q.typ === "plyta" ? 8 : wysBaterii + obrysBaterii / 2))));
+  const padL = SCIANA_GR + (showDims ? 60 : 30), padR = showDims ? 260 : 60;
+  const padT = Math.max(showDims ? 60 + 60 * (groups.length + blaty.length) : 80, gornaKrawedzAgd - top + 20);
   const vb = `${-padL} ${-padT} ${maxX + padL + padR} ${top + padT + 120}`;
   const wym = (k) => -40 - 60 * k;
   return (
@@ -13391,7 +13400,7 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
               {q.podBlatem > 0 && (q.typ === "plyta"
                 ? <rect x={xc - kd / 2} y={fy(wierzch)} width={kd} height={q.podBlatem} fill="#44403c" fillOpacity="0.25" stroke="#57534e" strokeWidth="4" strokeDasharray="14 8" />
                 : <rect x={xA + 25} y={fy(wierzch)} width={Math.max(1, q.d - 50)} height={Math.min(q.podBlatem, 200)} rx="16" fill="#e7e5e4" fillOpacity="0.6" stroke="#57534e" strokeWidth="4" strokeDasharray="14 8" />)}
-              {q.typ !== "plyta" && <path d={`M${xb} ${fy(wierzch)} v-240 q0 -60 60 -60 h110`} fill="none" stroke="#57534e" strokeWidth="22" strokeLinecap="round" />}
+              {q.typ !== "plyta" && <path d={`M${xb} ${fy(wierzch)} v-${wysBaterii - 60} q0 -60 60 -60 h110`} fill="none" stroke="#57534e" strokeWidth={obrysBaterii} strokeLinecap="round" />}
               {kol.map((r, ki) => <rect key={"kol" + ki} data-el="kolizja-z-boku" x={r[0]} y={fy(r[3])} width={r[1] - r[0]} height={r[3] - r[2]} fill="#dc2626" fillOpacity="0.85" stroke="#991b1b" strokeWidth="2" />)}
               {kol.length > 0 && <text x={xc} y={fy(wierzch - q.podBlatem) + 34} textAnchor="middle" fontSize="22" fill="#b91c1c" stroke="#fff" strokeWidth="5" paintOrder="stroke"
                 fontFamily="ui-monospace, monospace">{`${q.typ === "plyta" ? "kaseta" : "komora"} we wzmocnieniu`}</text>}
@@ -31255,9 +31264,9 @@ const mpPlanPolysOverlap = (a,b) => [a,b].every((poly)=>poly.every((q,i)=>{
 }));
 // Sprawdzamy również wnętrze krawędzi. W pokoju z wnęką wszystkie narożniki pasa
 // mogą mieścić się w obrysie, mimo że krawędź przechodzi przez wycięcie.
-const mpPlanPolyWObrysie = (p, poly) => poly.every((a, i) => {
+const mpPlanPolyWObrysie = (p, poly, tol = 0.51) => poly.every((a, i) => {
   const b=poly[(i+1)%poly.length], dx=b.x-a.x,dy=b.y-a.y, len2=dx*dx+dy*dy;
-  if (!mpPlanWObrysie(p,a,0.51)) return false;
+  if (!mpPlanWObrysie(p,a,tol)) return false;
   if (!len2) return true;
   const cuts=[0,1];
   p.points.forEach((c,j)=>{
@@ -31270,7 +31279,7 @@ const mpPlanPolyWObrysie = (p, poly) => poly.every((a, i) => {
     }
   });
   cuts.sort((x,y)=>x-y);
-  return cuts.slice(1).every((t,j)=>{const m=(t+cuts[j])/2;return mpPlanWObrysie(p,{x:a.x+dx*m,y:a.y+dy*m},0.51);});
+  return cuts.slice(1).every((t,j)=>{const m=(t+cuts[j])/2;return mpPlanWObrysie(p,{x:a.x+dx*m,y:a.y+dy*m},tol);});
 });
 // Pas opiera się o ściany. Na wypukłym narożniku jego czoło kończy się
 // na sąsiedniej ścianie (nie na sztucznej prostopadłej do ściany bazowej).
@@ -31766,7 +31775,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     if (a.runId === b.runId || a.co === "blat" || b.co === "blat") continue;
     if (zach(a.z0, a.z1, b.z0, b.z1, 2) && mpPlanZachodzi(a.pts, b.pts)) out.push(`„${a.nazwa}” (${a.ciag}) nachodzi na „${b.nazwa}” (${b.ciag}).`);
   }
-  if (p.closed) uk.bryly.filter((b) => b.co !== "blat" && b.pts.some((q) => !mpPlanWObrysie(p, q))).forEach((b) =>
+  if (p.closed) uk.bryly.filter((b) => b.co !== "blat" && !mpPlanPolyWObrysie(p, b.pts, 2)).forEach((b) =>
     out.push(`„${b.nazwa}” (${b.ciag}) wychodzi poza ściany pomieszczenia.`));
   /* Sufit (uzytkownik 2026-12-07): kazda sciana ma swoja wysokosc, na czesci sciany sufit moze byc obnizony. Szafka z blenda sprawdzana
      do gory blendy. Sufit ciagu w programie (`sufitSciany`) tylko porownujemy — plan go nie zmienia (blendy i formatki zostaja). */
@@ -32152,7 +32161,11 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
     if(x!==null&&y!==null&&p.points.length>=3&&Math.hypot(x-start.x,y-start.y)<=1){domknij(true);return;}
     point(x,y,wybraneWymiary?{...wybraneWymiary,h}:null);
   };
-  const wallDeps=id=>p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id);
+  const wolnaPrzyScianie=id=>project.items.some(it=>!it.runId&&it.roomId===room.id&&it.planWolna?.roomId===room.id&&it.planWolna.wallId===id);
+  const wallDeps=id=>p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id)||wolnaPrzyScianie(id);
+  const blokadaSciany=(id,opis)=>wolnaPrzyScianie(id)
+    ? "Nie usunięto "+opis+": są do niej przypisane szafki wolnostojące."
+    : "Najpierw zdejmij otwory, elementy i ciągi z "+opis+".";
   const pickWall=id=>{if(editFixture||fixtureDirty){setMessage("Dodaj, zatwierdź lub porzuć element przed zmianą ściany.");return;}setWid(id);setEditOpening("");setEditFixture("");setBand(null);setHeight("");setWallDraft({name:"",len:null});setMessage("");};
   const openingDims=(()=>{
     if(!wall)return null;
@@ -32275,7 +32288,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const dropPoint=()=>{
     if(p.closed||!last)return;
     const prev=p.points.at(-2);
-    if(prev&&wallDeps(prev.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi z ostatniej ściany.");return;}
+    if(prev&&wallDeps(prev.id)){setMessage(blokadaSciany(prev.id,"ostatniej ściany"));return;}
     setP({...p,points:p.points.slice(0,-1)});setVertex(null);setMessage("");
   };
   const patchOpening=(k,v)=>setOpening(o=>({...o,[k]:v}));
@@ -32336,7 +32349,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {!p.points.length&&zProgramu.length>0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{
             point(0,0);setMeasure(old=>({...old,angle:"0"}));wybierzWymiary(zProgramu[0].id);
           }}>Zacznij z wymiarów projektu</button>}
-          {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:2600}))})}>Prostokąt 4 × 3 m</button>}
+          {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true}))})}>Prostokąt 4 × 3 m</button>}
         </div>
         {view==="top"&&p.points.length>0&&<div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Orientacja rzutu">
           <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(-1)}>↶ Obróć w lewo o 90°</button>
@@ -32429,17 +32442,19 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           {p.fixtures.map(f=>{
             const w=walls.find(q=>q.id===f.wallId);if(!w)return null;
             const poly=f.kind==="soffit"?mpPlanSoffitPoly(p,walls,w,f,sign):mpPlanPoly(w,f.at,f.w,f.depth,sign,f.angle),center=xy(w,f.at+(mpPlanElectric(f.kind)?(sign>0?Math.floor(f.w/2):Math.ceil(f.w/2)):f.w/2)), label=MP_PLAN_FIX_LABELS[f.kind];
+            const wymiarX=f.kind==="partition"?(poly[0].x+poly[3].x)/2+80*scale:0,
+              wymiarY=f.kind==="partition"?(poly[0].y+poly[3].y)/2:0;
             return <g key={f.id} data-el={f.kind==="partition"?"plan-2d-scianka":"plan-2d-element"} pointerEvents="none">
               <title>{mpPlanElectric(f.kind)?mpPlanFixName(f)+" · oś "+(mpPlanLewo(w,sign,f.at,f.w)+Math.floor(f.w/2))+" mm od lewej · "+(f.z+Math.floor(f.h/2))+" mm nad podłogą":label+" · od "+mpPlanLewo(w,sign,f.at,f.w)+" mm od lewej · wysokość "+f.z+" mm"}</title>
               {f.depth>0&&<polygon points={poly.map(a=>a.x+","+a.y).join(" ")} fill={f.kind==="partition"?"#78716c":f.kind==="soffit"?"#a8a29e":"#fbbf24"} fillOpacity={f.kind==="soffit"?.25:1}
                 stroke="#44403c" strokeWidth={12*scale} strokeDasharray={f.kind==="soffit"?(40*scale)+" "+(25*scale):undefined}/>}
               {mpPlanElectric(f.kind)&&<g data-el="plan-2d-elektryka" transform={`translate(${center[0]} ${center[1]})`}>
                 <circle r={58*scale} fill="#f3e8ff" stroke="#6b21a8" strokeWidth={8*scale} strokeDasharray={f.existing?undefined:(18*scale)+" "+(10*scale)}/>
-                <text y={22*scale} textAnchor="middle" fontSize={65*scale} fill="#581c87">{MP_PLAN_ELECTRIC[f.kind]}</text>
+                <text y={22*scale} transform={obrotRzutu?`rotate(${-katRzutu})`:undefined} textAnchor="middle" fontSize={65*scale} fill="#581c87">{MP_PLAN_ELECTRIC[f.kind]}</text>
               </g>}
               {f.depth===0 && !mpPlanElectric(f.kind) && (f.shape==="round"?<circle cx={center[0]} cy={center[1]} r={54*scale} fill="#4338ca"/>:
                 <rect x={center[0]-42*scale} y={center[1]-42*scale} width={84*scale} height={84*scale} fill={f.kind==="water"?"#0284c7":"#4338ca"}/>)}
-              {f.kind==="partition"&&<text x={(poly[0].x+poly[3].x)/2+80*scale} y={(poly[0].y+poly[3].y)/2} fontSize={100*scale} fill="#292524">{f.depth} mm</text>}
+              {f.kind==="partition"&&<text x={wymiarX} y={wymiarY} transform={obrotRzutu?`rotate(${-katRzutu} ${wymiarX} ${wymiarY})`:undefined} fontSize={100*scale} fill="#292524">{f.depth} mm</text>}
             </g>;
           })}
           {walls.map(w=><g key={w.id} data-plan-sciana={w.id} className={p.closed?"cursor-pointer":undefined}>
@@ -32491,7 +32506,7 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{
             if(!p.closed){domknij();return;}
-            if(wallDeps(last.id)){setMessage("Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej.");return;}
+            if(wallDeps(last.id)){setMessage(blokadaSciany(last.id,"ściany zamykającej"));return;}
             setP({...p,closed:false});setMessage("");
           }}>{p.closed?"Otwórz obrys":"Zamknij obrys"}</button>
           {!p.closed&&p.points.length===3&&(()=>{
@@ -36379,8 +36394,8 @@ export default function App() {
       /* Tasma ABS wg blatow w projekcie, nie wg blatu zaznaczonej szafki — etykieta zbiorcza zmieniala sie z 33 na 43 po samym
          kliknieciu innej szafki (audyt GPT N331). Blat T → tasma T + 5 (28 → 33, 38 → 43). Plyta grubsza niz 22 mm idzie na tasme
          „od blatow” (uzytkownik 2026-12-06, N261: „obrzeża są 2 rozmiary: 22 i od blatów”) — najgrubszego blatu w projekcie,
-         a bez blatu 43 (blat 38). Jedna szerokosc — klucz ceny jak dotad (`obrzezeBlat`); kilka — osobne wiersze, cena wpisana
-         dawniej zostaje zapasem. */
+         a bez blatu 43 (blat 38). Klucz ceny zależy zawsze od szerokości, nie od liczby szerokości w bieżącym zakresie.
+         Cena z dawnego wspólnego klucza pozostaje zapasem. */
       const maOkl = (p) => ["a1", "a2", "b1", "b2"].some((k) => (p.edges || {})[k]);
       const tBlatu = [...new Set(lakierLista.filter((p) => p.matKey === "worktop" && maOkl(p)).map((p) => grOf(p)))];
       const najgrubszy = tBlatu.length ? Math.max(...tBlatu) : 38;
@@ -36394,8 +36409,7 @@ export default function App() {
         const mbP = tuPlyty.reduce((a, T) => a + krawedzieMb(lakierLista, false, T), 0), bokiP = tuPlyty.reduce((a, T) => a + krawedzieBoki(lakierLista, false, T), 0);
         if (mbB + mbP <= 0) return;
         const czyje = [mbB > 0 ? "blat" : null, mbP > 0 ? `płyta ${listPl(tuPlyty.map(fmt))} mm` : null].filter(Boolean).join(" i ");
-        const wiele = szer.length > 1;
-        add({ key: wiele ? `obrzezeBlat:${W}` : "obrzezeBlat", ...(wiele ? { zapas: "obrzezeBlat" } : {}), label: `Obrzeże ABS ${fmt(W)} × 2 mm — ${czyje}`,
+        add({ key: `obrzezeBlat:${W}`, zapas: "obrzezeBlat", label: `Obrzeże ABS ${fmt(W)} × 2 mm — ${czyje}`,
           spec: [mbB > 0 ? `końce blatu roboczego ${qtyFmt(mbB)} mb (${zapasOpis(bokiB)})` : null,
             mbP > 0 ? `krawędzie płyt grubszych niż ${OBRZEZE_22_MAX} mm (obrzeże od blatów) ${qtyFmt(mbP)} mb (${zapasOpis(bokiP)})` : null].filter(Boolean).join(", ")
             + `; długość z dokładnością do 1 mm + ${OBRZEZE_ZAPAS / 10} cm na każdy oklejany bok`,
