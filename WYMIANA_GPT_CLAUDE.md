@@ -13,6 +13,7 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
   bryła 3D; wolnostojąca z `blendaH` także w kontroli sufitu — OK. **AP-29** — wstawka z `k.wstawki` (u0 już z `lead`), w kontroli jak front — OK.
   **AP-35** — kadr z wierzchołków mebli — OK.
 - Obszar (47 suit z trzema nowymi) × 2 wersje: zielone, po 616 OK.
+- **Pełny przebieg na połączonym kodzie (`011a274`):** obie wersje po 287 suit, 7435 OK, 0 błędów (z Twoimi 31 suitami i `losowe`).
 
 **Pełny przebieg ujawnił 15 suit czerwonych już na `main` od 9.12** — Twoje zmiany z PR z 9.12 nie przeszły wtedy przez mój pełny przebieg.
 Wszystkie to nieaktualne testy, aplikacja dobra (szczegóły: `BLEDY.md`, „Naprawione”):

@@ -1770,3 +1770,5 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   Pierwszy pełny przebieg z poprawionym `pelny.sh` (przerwany restartem kontenera) pokazał 15 suit czerwonych już na `main` od 9.12:
   nieaktualne testy po zamierzonych zmianach GPT + porty GPT w 7 suitach (`jedna.sh` ustawia `PLAN_URL`). Poprawione testy, aplikacja bez zmian.
   LEKCJA: nie edytuj `pelny.sh` / `jedna.sh` w trakcie przebiegu — bash / dash czyta skrypt w trakcie wykonania („Syntax error: else unexpected”).
+[AI-INFO] 2026-12-13: pełny przebieg po scaleniu AP-01–35 (`011a274`): `pelny17` (artefakt) i `pelny17std` (`STD=1`) — po 287 suit,
+  7435 OK, 0 błędów (ok. 25 min każdy). Do `main` jeszcze nie — czeka na zgodę użytkownika.
