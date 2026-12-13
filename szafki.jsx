@@ -31340,6 +31340,14 @@ const mpPlanNormalize = (d) => {
     if (at === null) continue;
     seenM.add(m.runId); p.mounts.push({runId:m.runId,wallId:m.wallId,at,reverse:m.reverse === true});
   }
+  /* AP-13 (uzytkownik 2026-12-13): `pierwszy` — odpowiedz „co powstało pierwsze” dla starego zapisu (rysunek / plan); `sync` — dlugosc
+     sciany (`run.wallW`) ciagow dolnych z ostatniego „Zapisz plan”: zmieniona pozniej na rysunku przechodzi do planu przy otwarciu. */
+  if (d.pierwszy === "rysunek" || d.pierwszy === "plan") p.pierwszy = d.pierwszy;
+  if (d.sync && typeof d.sync === "object" && !Array.isArray(d.sync)) {
+    const sy = {};
+    Object.entries(d.sync).slice(0,200).forEach(([k,v]) => { const n = mpPlanNum(v,1,MP_PLAN_LIMIT); if (k && k.length <= 100 && n !== null) sy[k] = n; });
+    if (Object.keys(sy).length) p.sync = sy;
+  }
   return p;
 };
 // Stary zapis może mieć kotwicę usuniętego ciągu lub ciągu z innego pokoju.
@@ -32062,6 +32070,41 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
    a polozenie wynika z odsuniecia. W oknie planu zmiany sa robocze (`draft`): rysunek i kontrole licza z projektu roboczego, program
    dostaje je dopiero przy „Zapisz plan” (jak sufit). Dlugosc z planu wpisujemy wszystkim ciagom dolnym stojacym przy scianach —
    ciag „od prawej” bez dlugosci sciany nie mialby sie od czego odmierzyc. Kilka przejsc, bo dlugosc zmienia polozenie ciagow w rogu. */
+/* Dlugosc sciany planu jak „Zastosuj nazwę lub długość”: przesuwa koniec odcinka (`wall.b`) wzdluz sciany, polaczony odcinek sie
+   zmienia. Zwraca plan bez zmian, gdy nowy koniec wypada poza zakres. */
+const mpPlanDlugoscNa = (p, wallId, L) => {
+  const w = mpPlanWalls(p).find((x) => x.id === wallId); if (!w || !(w.len > 0)) return p;
+  const x = mpPlanNum(w.a.x + (w.dx * L) / w.len, -MP_PLAN_LIMIT, MP_PLAN_LIMIT), y = mpPlanNum(w.a.y + (w.dy * L) / w.len, -MP_PLAN_LIMIT, MP_PLAN_LIMIT);
+  return x === null || y === null ? p : { ...p, points: p.points.map((q) => (q.id === w.b.id ? { ...q, x, y } : q)) };
+};
+/* Poczatek okna planu — plan i rysunek polaczone w obie strony (AP-13, uzytkownik 2026-12-13: „jeśli w planie pomieszczenia
+   przesuwamy meble na ścianie albo zmieniamy wymiar ścian to na rysunku głównym też te zmiany muszą wchodzić i w drugą stronę”):
+   - odsuniecia ciagow sa jedne (program) — plan je czyta, „Zapisz plan” je zapisuje;
+   - dlugosc sciany: rysunek zmieniony po ostatnim zapisie planu (`run.wallW` ≠ `plan.sync[run]`) → plan bierze ja z rysunku (`zRys`);
+   - stary zapis bez `sync`, w ktorym plan i rysunek sie roznia, albo stara kotwica z `at` ≠ 0 → pytanie „co powstało pierwsze”
+     (`pytanie`); `wybor` „rysunek” — plan bierze dlugosci i polozenie z rysunku, „plan” — rysunek dostaje je z planu po zapisie. */
+const mpPlanPoczatek = (project, roomId, p0, wybor = p0.pierwszy || null) => {
+  const kotwice = p0.mounts.filter((m) => m.at), bezAt = { ...p0, mounts: p0.mounts.map((m) => ({ ...m, at: 0 })) };
+  let uk; try { uk = mpPlanUklad(project, roomId, bezAt); } catch (e) { uk = { ciagi: [] }; }
+  const walls = mpPlanWalls(p0), zRys = [], spor = [];
+  uk.ciagi.filter((c) => !c.gorny && c.wallId).forEach((c) => {
+    const r = (project.runs || []).find((x) => x.id === c.id), w = walls.find((x) => x.id === c.wallId);
+    const rys = r && Number(r.wallW) > 0 ? Math.round(Number(r.wallW)) : null, pl = w ? Math.round(w.len) : null;
+    if (rys == null || pl == null || rys === pl || [...zRys, ...spor].some((q) => q.wallId === c.wallId)) return;
+    const q = { wallId: c.wallId, runId: c.id, nazwa: c.nazwa, sciana: w.label, plan: pl, rys }, sy = p0.sync && p0.sync[c.id];
+    if (sy != null) { if (sy !== rys) zRys.push(q); } else spor.push(q);
+  });
+  const kot = kotwice.map((m) => { const r = (project.runs || []).find((x) => x.id === m.runId);
+    return { runId: m.runId, nazwa: (r && r.name) || "ciąg", at: Math.round(m.at), rys: mpPlanOdsuniecie(r) }; });
+  const pytanie = !wybor && (kot.length || spor.length) ? { kotwice: kot, spor } : null;
+  const doRys = [...zRys, ...(wybor === "rysunek" ? spor : [])];
+  let p1 = p0; doRys.forEach((q) => { p1 = mpPlanDlugoscNa(p1, q.wallId, q.rys); });
+  const d0 = {};
+  if (wybor !== "rysunek") kotwice.forEach((m) => { const r = (project.runs || []).find((x) => x.id === m.runId);
+    d0[m.runId] = { offsetFrom: "left", offset: (r && r.offsetFrom !== "right" ? Math.round(Number(r.offset) || 0) : 0) + m.at }; });
+  p1 = { ...p1, mounts: p1.mounts.map((m) => ({ ...m, at: 0 })), ...(wybor ? { pierwszy: wybor } : {}) };
+  return { p: p1, d: d0, pytanie, zRys: doRys };
+};
 const mpPlanProjektRoboczy = (project, roomId, p, draft = {}, draftOtw = {}) => {
   // otwory w plecach dodane z planu (`draftOtw`: indeks szafki -> lista `cab.otwory`) — tez robocze do „Zapisz plan”
   const itemy = Object.keys(draftOtw || {}).length ? (project.items || []).map((it, i) => (draftOtw[i] ? { ...it, cab: { ...it.cab, otwory: draftOtw[i] } } : it)) : project.items;
@@ -32164,15 +32207,21 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [bazowyTekst,setBazowyTekst]=useState(()=>String(sufitBazowyPokoju(room)??""));
   const zBaza=useMemo(()=>({...project,rooms:roomsOf(project).map(r=>r.id===room.id?{...r,ceilingBase:bazowy}:r)}),[project,room.id,bazowy]);
   // start: plan z zapisu; stare przypiecie z `at` ≠ 0 (wersja przed polaczeniem wymiarow) -> odsuniecie ciagu od lewej
+  // start: plan z zapisu, polaczony z rysunkiem w obie strony (`mpPlanPoczatek`: dlugosci z rysunku, stara kotwica, pytanie AP-13)
   const [start]=useState(()=>{
-    const stary=mpPlanPokoju(project,room.id)||mpPlanEmpty(), d0={};
+    const stary=mpPlanPokoju(project,room.id)||mpPlanEmpty();
     const p0=bazowy===null?stary:{...stary,points:stary.points.map(q=>q.hInherited?{...q,h:bazowy}:q)};
-    p0.mounts.forEach(m=>{if(m.at){const r=(project.runs||[]).find(x=>x.id===m.runId);d0[m.runId]={offsetFrom:"left",offset:(r&&r.offsetFrom!=="right"?Math.round(Number(r.offset)||0):0)+m.at};}});
-    const p1={...p0,mounts:p0.mounts.map(m=>({...m,at:0}))};
-    return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,p1,d0),room.id,p1),d:d0};
+    const s=mpPlanPoczatek(project,room.id,p0);
+    return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p),d:s.d,p0,pytanie:s.pytanie,zRys:s.zRys};
   });
   const [p,setP]=useState(start.p);
   const [draft,setDraft]=useState(start.d);   // robocze odsuniecia ciagow (program dostaje je przy „Zapisz plan”)
+  const [pytPierwszy,setPytPierwszy]=useState(start.pytanie);   // AP-13: stary zapis — co powstało pierwsze
+  const [zRysunku,setZRysunku]=useState(start.zRys);   // dlugosci scian wziete z rysunku przy otwarciu
+  const odpPierwszy=(wybor)=>{
+    const s=mpPlanPoczatek(project,room.id,start.p0,wybor);
+    setP(mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p));setDraft(s.d);setPytPierwszy(null);setZRysunku(s.zRys);
+  };
   const [draftOtw,setDraftOtw]=useState({});   // otwory w plecach dodane z ostrzezenia (indeks szafki -> lista), robocze jak wyzej
   const [zmWys,setZmWys]=useState(()=>new Set());   // sciany, ktorym w tym oknie wpisano wysokosc — ta idzie do programu
   const [wid,setWid]=useState("");
@@ -32631,10 +32680,30 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
         <button type="button" className={MP_PLAN_PRIMARY}
         aria-describedby={band||editFixture||openingPending||fixtureDirty?"mp-plan-niezatwierdzona-edycja":undefined}
-        disabled={issues.errors.length>0||!!(band||editFixture||openingPending||fixtureDirty)}
-        onClick={()=>onSave({...p,mounts:boundRuns},{...zmiany,ceilingBase:bazowy})}>Zapisz plan</button>
+        disabled={issues.errors.length>0||!!pytPierwszy||!!(band||editFixture||openingPending||fixtureDirty)}
+        onClick={()=>{
+          // AP-13: dlugosci scian, ktore po zapisie ma program (`run.wallW`) — przy nastepnym otwarciu zmiana na rysunku przejdzie do planu
+          const sync=Object.fromEntries(uk.ciagi.filter(c=>!c.gorny&&c.wallId).map(c=>[c.id,Math.round((mpPlanWalls(p).find(w=>w.id===c.wallId)||{}).len||0)]).filter(([,v])=>v>0));
+          onSave({...p,mounts:boundRuns,...(Object.keys(sync).length?{sync}:{})},{...zmiany,ceilingBase:bazowy});
+        }}>Zapisz plan</button>
       </div>
     </div>
+    {pytPierwszy&&<div className="mb-3 rounded border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950" role="group" aria-label="Co powstało pierwsze" data-el="plan-pytanie-pierwszy">
+      <p className="font-semibold">Co powstało pierwsze — rysunek czy plan?</p>
+      <p className="text-xs">Ten plan jest zapisany starszą wersją programu i różni się od rysunku:</p>
+      <ul className="ml-4 list-disc text-xs tabular-nums">
+        {pytPierwszy.spor.map(q=><li key={"s"+q.wallId}>{q.sciana} („{q.nazwa}”): na planie {q.plan} mm, na rysunku {q.rys} mm długości ściany</li>)}
+        {pytPierwszy.kotwice.map(q=><li key={"k"+q.runId}>„{q.nazwa}”: na planie {q.at} mm dalej od lewej niż na rysunku ({q.rys})</li>)}
+      </ul>
+      <p className="text-xs">Od teraz plan i rysunek są połączone w obie strony — odpowiedź jest potrzebna tylko raz, zapisze się z planem.</p>
+      <div className="mt-1 flex flex-wrap gap-2">
+        <button type="button" className={MP_PLAN_BUTTON} data-el="plan-pierwszy-rysunek" onClick={()=>odpPierwszy("rysunek")}>Rysunek — plan bierze z rysunku</button>
+        <button type="button" className={MP_PLAN_BUTTON} data-el="plan-pierwszy-plan" onClick={()=>odpPierwszy("plan")}>Plan — rysunek bierze z planu (po „Zapisz plan”)</button>
+      </div>
+    </div>}
+    {!pytPierwszy&&zRysunku.length>0&&<p className="mb-3 rounded border border-teal-300 bg-teal-50 p-2 text-xs text-teal-950" data-el="plan-z-rysunku">
+      {"Z rysunku (zmienione po ostatnim zapisie planu): "+zRysunku.map(q=>q.sciana+" — długość "+q.rys+" mm (na planie było "+q.plan+" mm)").join("; ")+"."}
+    </p>}
     <div className="mb-3 flex flex-wrap items-end gap-2 rounded border border-stone-200 p-2" data-el="plan-sufit-bazowy">
       <MpPlanPole name="Sufit bazowy pomieszczenia (mm)" value={bazowyTekst} onChange={setBazowyTekst} min={100}/>
       <button type="button" className={MP_PLAN_BUTTON} disabled={!!(editFixture||fixtureDirty||band||openingPending)} onClick={()=>{

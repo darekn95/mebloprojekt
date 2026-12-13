@@ -667,7 +667,10 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
   (2) strefa otwierania / przejścia — odpowiedź „Dane drzwi w planie”: skrzydło w otworze (zawiasy z lewej / prawej patrząc z pokoju,
   do pokoju / na zewnątrz, szerokość), kolizja skrzydła z kątem pierwszego styku, przejście przed otworem (zrobione, `plan-drzwi-skrzydlo`);
 - AP-13 stara kotwica — „Jeśli powstał najpierw rysunek później plan to plan wczytuje z rysunku a jak najpierw plan to rysunek powinien
-  czytać z planu i pytać na której ścianie budujemy meble” — **otwarte**: stare zapisy nie pamiętają, co powstało pierwsze (pytanie do użytkownika).
+  czytać z planu i pytać na której ścianie budujemy meble”; dla starych zapisów — „Opcja 1 [zapytać przy otwarciu] ale … wymiary
+  i przesunięcia mebli czy ścian … powinny jedne wpływać na drugie … w drugą stronę to też musi działać” — zrobione: pytanie „co powstało
+  pierwsze” (`plan.pierwszy`), długość ściany zmieniona na rysunku po zapisie planu przechodzi do planu (`plan.sync`),
+  `plan-polaczenie-rysunek`.
 
 **Rozstrzygnięte 2026-12-07 (plan pomieszczenia, sufit):** „docelowo to powinno być połączone … te same wymiary i po prostu zmienialne
 w dwóch miejscach” — wysokość ściany planu = `run.ceiling` (plan bierze przy otwarciu, „Zapisz plan” zapisuje w programie; zrobione).

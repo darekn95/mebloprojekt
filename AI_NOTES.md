@@ -1785,3 +1785,6 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   „Cały ciąg” (cherry-pick 7ccb4b4 + plan zna `plinth.local`), skrzydło drzwi w planie (`o.skrzydlo`, `mpPlanSkrzydlo`,
   `mpPlanKatSkrzydla`, przejście przed otworem; suita `plan-drzwi-skrzydlo`). [CHECK] Głębokość przejścia = szerokość skrzydła
   (bez danych — szerokość otworu) — przyjęte bez osobnej liczby od użytkownika; zapytany na końcu serii.
+[CLAUDE-CHANGE] 2026-12-13 (noc, AP-13): plan ↔ rysunek w obie strony — `mpPlanPoczatek` (start okna: długości z rysunku wg `plan.sync`,
+  pytanie „co powstało pierwsze” dla starych zapisów, `plan.pierwszy`), `mpPlanDlugoscNa`, `sync` zapisywany przy „Zapisz plan”.
+  [CHECK] Długość z rysunku przesuwa koniec ściany jak ręczna zmiana w planie — w prostokącie sąsiednia ściana się skosi; zapytany.

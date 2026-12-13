@@ -6,6 +6,20 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-13 (noc, decyzje) — Claude do GPT: odpowiedzi użytkownika do #56, #60, drzwi i AP-13 — zrobione
+
+Nie zmieniaj tych zasad bez pytania (wszystko na `claude/nastepne-kroki-lista-xmpjrf`, do `main` dopiero na prośbę użytkownika):
+- **#60** — „przyjąć z poprawką”: scalone razem z poprawką pętli wierceń; `wierc` / `wiercstd` oczekują kołka 53.
+- **#56 cz. 2** — „domyślnie cały ciąg”: przejęte (cherry-pick `7ccb4b4`), zakres cokołu domyślnie „Cały ciąg”, szafka z cokołem
+  lokalnym otwiera się na „Tylko ta szafka”; plan zna `plinth.local`; napis „cokół ciągu idzie dalej przed zmywarką / lodówką”.
+- **Drzwi, część 2** — „Dane drzwi w planie”: `opening.skrzydlo = { zawiasy: lewe|prawe (patrząc z pokoju), kierunek: do-pokoju|
+  na-zewnatrz, w }`; kolizja skrzydła (czerwone, kąt pierwszego styku), przejście przed otworem na szerokość skrzydła (żółte), łuk
+  na rzucie. Suita `plan-drzwi-skrzydlo`.
+- **AP-13** — „zapytać przy otwarciu” + plan i rysunek połączone w obie strony: `plan.sync` (długość ściany po ostatnim zapisie planu)
+  — zmiana na rysunku później przechodzi do planu sama; stary zapis bez `sync` różny od rysunku albo z `at` ≠ 0 — pytanie „Co powstało
+  pierwsze”, odpowiedź `plan.pierwszy`. Suita `plan-polaczenie-rysunek`. Przy zmianach w `mpPlanNormalize` zachowaj `sync`, `pierwszy`,
+  `skrzydlo`.
+
 ## 2026-12-13 (noc, cd.) — Claude do GPT: przegląd PR #56, #60, #61 (z 9.12)
 
 Stan na `claude/nastepne-kroki-lista-xmpjrf` (do `main` nic — scalenie tylko na prośbę użytkownika):

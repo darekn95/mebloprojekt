@@ -191,3 +191,4 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Szafki wolnostojące na planie | do zrobienia |
 | Zakres cokołu w zakładce „Cokół i nóżki”: „Cały ciąg” (domyślnie) / „Tylko ta szafka” (cokół lokalny, np. tylko przed zmywarką), „Przywróć ustawienia ciągu” | jest (13.12, PR GPT #56 z domyślnym „Cały ciąg” — decyzja użytkownika; `makieta-cokol-lokalny`, `plan-cokol-lokalny`) |
 | Plan: skrzydło drzwi w otworze (zawiasy z lewej / prawej patrząc z pokoju, do pokoju / na zewnątrz, szerokość), łuk na rzucie, kolizja skrzydła z kątem i przejście przed drzwiami | jest (13.12, decyzja użytkownika „Dane drzwi w planie”; `plan-drzwi-skrzydlo`) |
+| Plan i rysunek połączone w obie strony: odsunięcia ciągów, długość ściany (zmiana na rysunku po zapisie planu przechodzi do planu), sufit; stary zapis — pytanie „co powstało pierwsze” | jest (13.12, AP-13 — decyzja użytkownika; `plan-polaczenie-rysunek`) |

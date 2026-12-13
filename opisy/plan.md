@@ -21,6 +21,15 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   Ramka przypiętego ciągu zaczyna się zawsze w lewym narożniku ściany (`mount.at` = 0), a położenie wynika z odsunięcia.
   W oknie planu zmiany są robocze (`mpPlanProjektRoboczy`): rysunek i kontrole liczą już z nowymi wymiarami,
   a program dostaje je przy „Zapisz plan”. Lista „Po zapisaniu planu w programie zmieni się” mówi, co dokładnie się zmieni.
+- **W obie strony** (AP-13, decyzja użytkownika 2026-12-13: zmiany w planie idą do rysunku „i w drugą stronę to też musi działać”):
+  - odsunięcie ciągu jest jedno (pole programu) — rysunek zmienia plan od razu, plan zmienia rysunek przy „Zapisz plan”;
+  - długość ściany: „Zapisz plan” zapamiętuje w planie, jaką długość ma po nim program (`plan.sync`: ciąg → `run.wallW`). Gdy przy
+    otwarciu `run.wallW` ≠ `sync` — długość zmieniono na rysunku później, plan bierze ją sam (`mpPlanPoczatek`, `mpPlanDlugoscNa`: koniec
+    ściany jak przy „Zastosuj … długość”) i mówi o tym w ramce „Z rysunku (zmienione po ostatnim zapisie planu)” (`plan-z-rysunku`);
+  - **stary zapis** (bez `sync`) różny od rysunku albo ze starą kotwicą (`mount.at` ≠ 0) — pytanie „Co powstało pierwsze — rysunek
+    czy plan?” (`plan-pytanie-pierwszy`), „Zapisz plan” zablokowany do odpowiedzi. „Rysunek” — plan bierze długość i położenie
+    z rysunku (kotwica bez `at`), „Plan” — rysunek dostaje je z planu po zapisie (dawne zachowanie). Odpowiedź (`plan.pierwszy`)
+    zapisuje się z planem; potem rozstrzyga już `sync`.
 - **Szafki górne przesuwają się razem z dolnymi.** Gdy plan przesuwa ciąg dolny (np. dosunięcie do rogu przy dłuższej ścianie),
   ciąg górny tej ściany przesuwa się o tyle samo, bo jego odsunięcie w programie liczy się od końca ściany.
 - **Puste odsunięcie ustawia ciąg samo.** Program próbuje: bez zmiany, od lewej 0, od prawej 0 (dosunięty do prawego rogu).
@@ -32,7 +41,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
 - **Lewa i prawa strona ściany** — tak, jak widzi ją ktoś stojący w pokoju twarzą do niej, jak elewacja w programie.
   Przy obrysie rysowanym w drugą stronę lewa strona to koniec odcinka.
   Otwory i elementy są zapisane od początku odcinka, a `mpPlanLewo` przelicza w obie strony.
-  `mount.at` = 0 (ramka od lewego narożnika). Stare zapisy z `at` ≠ 0 przy otwarciu zamieniają się na odsunięcie ciągu od lewej.
+  `mount.at` = 0 (ramka od lewego narożnika). Stare zapisy z `at` ≠ 0 — pytanie „co powstało pierwsze” (wyżej, „W obie strony”).
 
 ## 2. Co ustawiasz ręcznie
 
@@ -147,6 +156,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
   - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
   - `plan-drzwi-skrzydlo` — skrzydło drzwi: kolizja (kąt ~28° / ~22°), na zewnątrz, bez danych, przejście, łuk na rzucie, zapis, edycja;
+  - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
