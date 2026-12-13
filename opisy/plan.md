@@ -222,3 +222,9 @@ Nie robimy rysunku instalacji.
 ### Walidacja wymiarów obniżenia
 
 Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
+
+## Zmiany do przeglądu (audyt 2026-12-13)
+
+- Rzut Planu oraz kontrola kolizji używają rzeczywistych odcinków wspólnego blatu (`worktopSpans`), odsunięcia jego tylnej krawędzi i osobnych blatów szafek. Przerw między odcinkami nie zapełnia się zastępczą bryłą.
+- Przy okrągłym otworze wentylacyjnym liczy się zachodzenie koła, a nie prostokątnego obrysu.
+- Automat „Dodaj otwór w plecach” wymaga, by cały otwór mieścił się w jednym panelu. Jeśli się nie mieści, ostrzeżenie pozostaje, bez automatycznego wycięcia. To wciąż wskazówka montażowa, nie obróbka w CSV.
