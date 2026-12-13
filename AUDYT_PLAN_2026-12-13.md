@@ -4,7 +4,7 @@
 
 ## Stan do przeglądu
 
-29 odtworzonych przypadków, w tym 24 z kodem i testami na gałęzi (AP-01–11, AP-14–17 i AP-20–28). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
+32 odtworzone przypadki, w tym 27 z kodem i testami na gałęzi (AP-01–11, AP-14–17, AP-20–28 i AP-30–32). AP-12, AP-13, AP-18, AP-19 i AP-29 czekają na decyzję o sposobie naprawy. Pytania o zachowanie produktu wyodrębnione niżej nie wchodzą do licznika. Nie ma jeszcze pełnego przeglądu Claude’a ani wdrożenia.
 
 ## Zakres i kryteria
 
@@ -159,3 +159,15 @@ Stan kontrolny: Pages/main `bc15c508`, poprzedni kandydat `d9772c3`, plik wymian
 - **Do weryfikacji:** przenieść gotową geometrię `k.wstawki` jako osobny element rzutu; uzgodnić udział w kolizjach i sposób pokazania listwy. Nie zmieniono montażu ani eksportu.
 
 **Testy AP-22–28:** kandydat `7118eda`, 15 pakietów × 2 (standalone i lokalny artefakt), po 134 wpisy OK; bez błędu na końcowych przebiegach. W starszym teście obrotu zmieniono porównanie całego znacznika na porównanie jego koła, bo korekta AP-28 celowo zmienia transformację tekstu. Nowy test sprawdza jeszcze normalny obrót geometrii i poziome napisy. Obejrzano też zrzuty widoku bocznego z uciętym AGD i po zmianie; czytelność nakładających się opisów w gęstych widokach pozostaje osobnym kandydatem, nie policzonym w tej serii. `main` i Pages niezmienione.
+
+### AP-30 · Plan cicho gubi niedokończony szkic okna lub przejścia
+- **Odtwórz:** na ścianie 4000 mm wpisz nowy otwór od 2900 mm, szerokość 750 mm. „Zapisz plan” zamknie okno mimo braku trzeciego otworu w zapisie. Wariant tej samej przyczyny: „Edytuj” istniejące okno 800 mm, zmień na 785 mm, wybierz inną ścianę; niedokończona edycja znika.
+- **Zmiana:** zapis i zmiana ściany nie porzucają szkicu; formularz można zatwierdzić lub jawnie porzucić. Ponowny wybór tej samej ściany nie resetuje formularza. Zmiana widoku zachowuje szkic, nie dodaje go automatycznie. Test `testy/plan-otwor-szkic.mjs`.
+
+### AP-31 · Usunięty ciąg nadal blokuje otwarcie obrysu
+- **Odtwórz:** przypnij ciąg do czwartej ściany, zostaw nieprzypiętą komodę, w Technicznym kliknij „× usuń ciąg”. W Planie szafek już nie ma, ale „Otwórz obrys” odpowiada: „Najpierw zdejmij otwory, elementy i ciągi ze ściany zamykającej”. Nie ma czego odpiąć.
+- **Zmiana:** Plan i wybór wolnej ściany używają tylko kotwic ciągów nadal należących do pokoju. Zatwierdzony zapis Planu przepisuje już tylko aktywne kotwice. Prawdziwe przypisania nadal blokują usunięcie ściany. Nie zmieniono reguł ustawiania po przeniesieniu i powrocie do pokoju. Test `testy/plan-stara-kotwica.mjs`.
+
+### AP-32 · „Popraw obniżenie” z innej ściany podstawia ujemny odstęp
+- **Odtwórz:** pokój obrysowany odwrotnie, ściana 2 ma 4000 mm, ściany 1 i 3 po 3000 mm. Stare obniżenie na ścianie 2 jest 200 mm od lewej z pokoju, szerokie 600 mm, z błędną głębokością 7000 mm. Na ścianie 1 albo 3 „Popraw obniżenie” pokazuje ścianę 2, ale w formularzu ustawia −800 mm. Edycja z samej ściany 2 pokazuje poprawne 200 mm.
+- **Zmiana:** przeliczenie wykonuje się po długości ściany wskazanej przez obniżenie, a nie poprzednio otwartej. Zapis po korekcie głębokości do 500 mm trzyma jego położenie, wysokość i szerokość. Test `testy/plan-obnizenie-z-innej-sciany.mjs`.

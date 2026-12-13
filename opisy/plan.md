@@ -158,8 +158,11 @@ Kroki pierwotnego odtworzenia PLAN-U-01–04: `QA_PLAN_SUFIT_U_GPT.md`.
 ### Kolizja blatu, zapis edycji i skosy (PLAN-U-05–07)
 
 Kontrola lokalnej wysokości obejmuje wierzch blatu i podaje różnicę w milimetrach.
-Gdy edycja pasa, pojedynczego obniżenia lub istniejącego otworu jest otwarta, „Zapisz plan”
-jest nieaktywne i pokazuje instrukcję zatwierdzenia lub anulowania formularza.
+Gdy edycja pasa, pojedynczego obniżenia lub otworu jest otwarta (także szkic nowego otworu
+po wpisaniu danych), „Zapisz plan” jest nieaktywne i pokazuje instrukcję zatwierdzenia albo
+porzucenia formularza. Wybranie innej ściany nie porzuca szkicu otworu.
+„Popraw obniżenie” oblicza położenie względem ściany obniżenia także przy odwrotnym obrysie.
+Po usunięciu ciągu jego stara kotwica nie zajmuje ściany ani nie blokuje otwarcia obrysu.
 Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
 rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki
 oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podstawie lokalnego obniżenia.
