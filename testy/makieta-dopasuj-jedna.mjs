@@ -19,8 +19,15 @@ async function test(mode,firstWidth){
   const c=q.getBoundingClientRect(),t=q.getScreenCTM(),v=q.viewBox.baseVal;
   return {x:c.x-r.x,y:c.y-r.y,bx:t.e+t.a*v.x-r.x,by:t.f+t.d*v.y-r.y,bw:t.a*v.width,bh:t.d*v.height,w:c.width,h:c.height};
  })};});
+ // plotno bez zmian przez 3 kolejne sprawdzenia (co ok. 100 ms) — nowy widok po zmianie listy rysuje sie chwile pozniej; bez tego
+ // „Dopasuj” i pomiar lapaly jeszcze poprzedni widok (falszywy alarm pod obciazeniem w pelnym przebiegu, 2026-12-13)
+ const stoi=()=>p.waitForFunction(()=>{const e=document.querySelector('[data-el=mak-plotno]');if(!e)return false;
+  const k=[e.scrollWidth,e.scrollHeight,e.clientWidth,e.clientHeight,...[...e.querySelectorAll('svg:not(svg svg)')].map(q=>{const c=q.getBoundingClientRect();return Math.round(c.width)+'x'+Math.round(c.height);})].join(',');
+  const w=window.__mpStoi||(window.__mpStoi={k:'',n:0});if(w.k===k)w.n++;else{w.k=k;w.n=0;}return w.n>=3;},null,{polling:100});
  const fitCheck=async(v)=>{
+  await p.evaluate(()=>{window.__mpStoi=null;});await stoi();
   await fit.click();
+  await p.evaluate(()=>{window.__mpStoi=null;});await stoi();
   try { await p.waitForFunction(()=>{const e=document.querySelector('[data-el=mak-plotno]');return e&&e.scrollWidth<=e.clientWidth+3&&e.scrollHeight<=e.clientHeight+3&&e.scrollTop<=1&&e.scrollLeft<=1;}); } catch(e) { console.log(JSON.stringify({v,m:await box(),wrap:await plot.locator("[data-el=mak-widok-zoom]").evaluateAll(ns=>ns.map(n=>[n.outerHTML.slice(0,480),n.clientHeight]))})); throw e; }
   const m=await box();
   assert.ok(m.svgs.length,JSON.stringify(m));
