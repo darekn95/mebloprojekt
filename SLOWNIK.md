@@ -748,6 +748,7 @@ pauzy w teście). Nowy test: `import pw from './pw.mjs';`.
 | `plan-instalacje` | punkty G / W / P (GPT): oś od lewej / prawej, edycja z tym samym id, nakładanie elementów i otworów, kolizja fizyczna (1 mm) a zasłonięcie, wysunięcie wymagane, przesunięcie mebli nie rusza punktu |
 | `plan-gniazdka-slupek` | gniazdko za słupkiem (2026-12-08): kolizja z plecami → „Dodaj otwór w plecach”, otwór mieści / za mały, piekarnik i mikrofala z głębokością z instrukcji (113 styk / 114 kolizja) i z wnęki, bok korpusu, bez pleców, karta „Wycięcia” (ta sama lista, poza płytą — błąd), notatka montażowa, formatki bez zmian |
 | `plan-gniazdko-lodowka` | gniazdko za lodówką wolnostojącą (GPT): bryła bez luzów — 53 mm styk, 54 mm kolizja, punkt w luzie z boku — uwaga |
+| audyt GPT AP-01–34 (2026-12-13, `AUDYT_PLAN_2026-12-13.md`) | Plan ↔ rysunek główny: `plan-gniazdka-plecy` (AP-01–02: automat otworu tylko w jednej płycie, oś w komunikacie), `plan-dotyk` (AP-03 drugi palec), `wycena-hdf-tozsamosc` (AP-04), `makieta-szuflada-zmywarka-3d` (AP-05–06), `plan-blat-przez-slupek` / `plan-blat-osobny` (AP-07 / AP-11 odcinki i własny blat), `plan-vent-circle` (AP-08), `plan-cofnij-import` (AP-09–10 Ctrl+Z przy otwartym Planie, import pokoju z wolnostojącą), `plan-wiszaca-wolna` / `makieta-wiszaca-wymiar` (AP-14–15), `audyt-pdf-wycena-zakres` (AP-16–17 numeracja kart PDF, cena okucia w zakresie), `rozkroj-odrzucona-formatka` (AP-20), `plan-gorna-przeswit` (AP-21), `plan-rectangle-deps` (AP-22–23), `wycena-abs-zakres` (AP-24), `rys-bok-cokol` / `rys-bok-agd` (AP-25–26), `plan-bryla-wneka` (AP-27), `plan-obrot-opisy` (AP-28), `plan-otwor-szkic` (AP-30), `plan-stara-kotwica` (AP-31), `plan-obnizenie-z-innej-sciany` (AP-32), `plan-wspolliniowe` (AP-33), `plan-rzut-margines` (AP-34). Odtworzenia otwartych (AP-12, 13, 18, 19): `gpt-notatki/repro-2026-12-13/` (poza suitą) |
 | `plan-wczytaj-wymiary` | „Wczytaj wymiary z projektu” (GPT 2026-12-08): połączone rogiem ściany razem, brakująca wysokość tylko po decyzji, baza z jednej znanej |
 | `plan-wymiary-starszego-projektu` | wymiary ścian ze starszego projektu (`wallW`, sufit) bez zgadywania geometrii; powiązanie przez `sourceRunId`, nie po nazwie |
 | `plan-rysowanie-etapami` | obrys etapami: pierwszy widok rzut, podgląd odcinka i długość, magnes 90°, prowadnica do startu, przeciąganie narożników, bez automatycznej ściany zamykającej |
@@ -892,6 +893,8 @@ cd testy && bash sweep.sh narozn2 okucia3 # wynik: „NN OK, N BLAD"
 # każdej padającej suity „PRAWDZIWY BLAD” (pada też wolno — naprawić) lub
 # „FALSZYWY ALARM” (wolno przechodzi — poprawić czekanie w pw.mjs). Kod wyjścia 1
 # tylko przy prawdziwym błędzie. Logi: <katalog>/<suita>.log i .wolno.log.
+# Suita = plik wypisujący OK: `'  OK   '` (Claude) albo `'OK:'` / `'OK '` (GPT). Zła: kod wyjścia ≠ 0 (`jedna.sh` dopisuje
+# „## kod wyjscia: N” do logu), BLAD / wyjątek w logu albo ani jednego OK (2026-12-13 — wcześniej 31 suit GPT było poza przebiegiem).
 # Długie suity idą w częściach (SHARD przez `jedna.sh`, lista w pelny.sh):
 # macierzszuflad → macierzszuflad@0-4 … @3-4 (w całości ponad 600 s przy 5 naraz).
 cd testy && bash pelny.sh /tmp/pelny            # albo: bash pelny.sh /tmp/p narozn2 zoom

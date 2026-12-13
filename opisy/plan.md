@@ -158,8 +158,11 @@ Kroki pierwotnego odtworzenia PLAN-U-01–04: `QA_PLAN_SUFIT_U_GPT.md`.
 ### Kolizja blatu, zapis edycji i skosy (PLAN-U-05–07)
 
 Kontrola lokalnej wysokości obejmuje wierzch blatu i podaje różnicę w milimetrach.
-Gdy edycja pasa, pojedynczego obniżenia lub istniejącego otworu jest otwarta, „Zapisz plan”
-jest nieaktywne i pokazuje instrukcję zatwierdzenia lub anulowania formularza.
+Gdy edycja pasa, pojedynczego obniżenia lub otworu jest otwarta (także szkic nowego otworu
+po wpisaniu danych), „Zapisz plan” jest nieaktywne i pokazuje instrukcję zatwierdzenia albo
+porzucenia formularza. Wybranie innej ściany nie porzuca szkicu otworu.
+„Popraw obniżenie” oblicza położenie względem ściany obniżenia także przy odwrotnym obrysie.
+Po usunięciu ciągu jego stara kotwica nie zajmuje ściany ani nie blokuje otwarcia obrysu.
 Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
 rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki
 oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podstawie lokalnego obniżenia.
@@ -222,3 +225,9 @@ Nie robimy rysunku instalacji.
 ### Walidacja wymiarów obniżenia
 
 Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
+
+## Zmiany do przeglądu (audyt 2026-12-13)
+
+- Rzut Planu oraz kontrola kolizji używają rzeczywistych odcinków wspólnego blatu (`worktopSpans`), odsunięcia jego tylnej krawędzi i osobnych blatów szafek. Przerw między odcinkami nie zapełnia się zastępczą bryłą.
+- Przy okrągłym otworze wentylacyjnym liczy się zachodzenie koła, a nie prostokątnego obrysu.
+- Automat „Dodaj otwór w plecach” wymaga, by cały otwór mieścił się w jednym panelu. Jeśli się nie mieści, ostrzeżenie pozostaje, bez automatycznego wycięcia. To wciąż wskazówka montażowa, nie obróbka w CSV.

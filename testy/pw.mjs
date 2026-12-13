@@ -80,9 +80,13 @@ const URUCHOMIONA = () => {
 const poStarcie = (page) => {
   if (page.__poStarcie) return page;
   page.__poStarcie = true;
+  /* Samo wczytanie strony dostaje 60 s, gdy suita nie podala wlasnego limitu (2026-12-13): suity z `setDefaultTimeout(5000)`
+     dzielily te 5 s z ladowaniem 2 MB strony — przy pieciu naraz `goto` przekraczal limit (rys-bok-cokol), wolno przechodzil. */
   for (const k of ['goto', 'reload']) {
     const f = page[k].bind(page);
     page[k] = async (...a) => {
+      const i = k === 'goto' ? 1 : 0;
+      a[i] = { timeout: 60000, ...(a[i] || {}) };
       const w = await f(...a);
       await page.waitForFunction(URUCHOMIONA, null, { timeout: 60000 }).catch(() => {});
       return w;

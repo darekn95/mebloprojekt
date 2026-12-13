@@ -8,3 +8,5 @@ if [ "$s" != "$n" ]; then
 else
   timeout "$t" node "$n.mjs" > "$log" 2>&1
 fi
+# kod wyjscia do logu — `pelny.sh` uznaje suite za zla przy kodzie innym niz 0 (124 = przekroczony limit czasu)
+echo "## kod wyjscia: $?" >> "$log"

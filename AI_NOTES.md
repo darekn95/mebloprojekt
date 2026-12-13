@@ -1758,3 +1758,11 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   - 4× wolniejszy: 1,45 → 0,87 → 0,63 / 0,86 s;
   - 6× wolniejszy: 2,11 → 1,40 → 0,97 / 1,24 s.
   Pierwsze wejście (bez pamięci, 20 Mb/s) — pomiar z PR #49: 1,5 → 1,0 s; na żywo 1,37 → 0,85 s.
+
+[AI-INFO] 2026-12-13: audyt Plan ↔ rysunek główny do oceny Claude’a: `AUDYT_PLAN_2026-12-13.md`. Baza `bc15c508`, gałąź GPT bez wdrożenia.
+[CLAUDE-CHANGE] 2026-12-13: przegląd i scalenie `gpt/audyt-plan-2026-12-13` (`b68bcde`, AP-01–34) na gałąź roboczą — `szafki.jsx` bez zmian
+  względem GPT; werdykty w `WYMIANA_GPT_CLAUDE.md` (przyjęte wszystkie z kodem; AP-18 / 19 / 29 do zrobienia przez GPT; AP-12, AP-13,
+  drzwi przy sąsiedniej ścianie i gniazdko za cokołem — pytania do użytkownika). `pelny.sh` / `jedna.sh`: suity GPT z `OK:` / `OK `
+  wchodzą do przebiegu (31 dotąd pomijanych), zła suita = kod wyjścia ≠ 0. `pw.mjs`: `goto` / `reload` 60 s.
+  Nowy kontener: `testy/vendorpkg` odtworzony (`@babel/standalone` 8.1.7, react 18.3.1, tailwindcss 3.4.17, esbuild 0.24.2).
+  Pomiar AP-17 (`$SP/perf/bench.mjs`, szafki.jsx zbudowany esbuildem z dopisanym `export`): 40 / 100 szafek — 3,6 / 4,2 ms na edycję.
