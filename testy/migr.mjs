@@ -1,11 +1,11 @@
 import pw from './pw.mjs';
 const { chromium } = pw;
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
 const ok = (l, c, e = '') => console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : ''));
-await page.goto('http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
+await page.goto(process.env.PLAN_URL || 'http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
 // projekt zapisany poprzednia wersja: ceny netto + jedna zmieniona recznie
 await page.evaluate(() => {
   localStorage.clear();
@@ -40,8 +40,8 @@ console.log('  formatowanie:', JSON.stringify(await row(/Formatowanie/)));
 console.log('  obrzeże:    ', JSON.stringify(await row(/Obrzeże/)));
 console.log('  oklejanie:  ', JSON.stringify(await row(/Oklejanie/)));
 ok('stara cena netto płyty ustąpiła brutto', (await row(/^Płyta /))?.cena === '' && (await row(/^Płyta /))?.ph === '240');
-// od 2026-12-06 formatowanie to stala stawka Korner Go (KORUSLFOR0011, 51,66 brutto) bez pola — stara cena z projektu nie gra roli (N237)
-ok('stare formatowanie ustąpiło — stała stawka 51,66', (await row(/Formatowanie/))?.stala === '51.66', JSON.stringify(await row(/Formatowanie/)));
+// Stara cena z archiwalnego projektu pozostaje nieaktywna, dopóki użytkownik nie wpisze nowej.
+ok('stare formatowanie ustąpiło — domyślna stawka 51,66', (await row(/Formatowanie/))?.cena === '' && (await row(/Formatowanie/))?.ph === '51.66', JSON.stringify(await row(/Formatowanie/)));
 ok('stare obrzeże ustąpiło', (await row(/Obrzeże/))?.cena === '' && (await row(/Obrzeże/))?.ph === '3.38');
 ok('ręcznie zmieniona cena została nietknięta', Number((await row(/Oklejanie/))?.cena) === 9.99, (await row(/Oklejanie/))?.cena);
 // recznie wpisana cena plyty pod stara nazwa ma przejsc na nowa etykiete

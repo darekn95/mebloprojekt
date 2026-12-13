@@ -1,0 +1,48 @@
+import pw from './pw.mjs';
+const {chromium}=pw;
+const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
+const url=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
+const cases=[{id:'tall1',height:2000,cols:1,n:1},{id:'tall3',height:2000,cols:1,n:3},{id:'split',height:2000,cols:2,n:1},{id:'ordinary',height:720,cols:1,n:1}];
+const fixture=({height,cols})=>({name:'QA',active:0,rooms:[{id:'p1',name:'Kuchnia QA'}],runs:[{id:'c1',name:'Ściana 1',roomId:'p1',wallW:3000,gap:0,H:720,D:560,worktop:true,zabudowa:'kuchnia'}],items:[{roomId:'p1',runId:'c1',cab:{name:'Słupek QA',W:800,H:height,D:560,slupek:height>1500,back:'hdf',levels:[{h:null,cols:Array.from({length:cols},()=>({kind:'doors',doors:2,w:null,shelfTargets:[null,null,null]}))}]}}]});
+async function one(x,route){
+ const ctx=await b.newContext({viewport:{width:1600,height:1200}});
+ const p=await ctx.newPage(); p.setDefaultTimeout(7500);
+ const errs=[];p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(j=>{if(!localStorage.getItem('szafki:projekt'))localStorage.setItem('szafki:projekt',JSON.stringify(j));localStorage.setItem('mp-tryb','szczegolowa');},fixture(x));
+ try {
+  await p.goto(url,{waitUntil:'networkidle'});
+  await p.locator('[data-el=makieta] nav [data-zakl=szuflady]').click();
+  const tile=p.locator('[data-el=mak-klocki-karty] [data-el=mak-klocek][data-id="szu-'+x.n+'"]');
+  const picker=p.locator('[data-el=mak-szuflady][data-v="'+x.n+'"]').first();
+  const cabinet=p.locator('[data-el=makieta-rysunek] [data-el=makieta-szafka][data-idx="0"]').last();
+  await cabinet.scrollIntoViewIfNeeded();
+  const pos=await cabinet.evaluate((q)=>{const a=q.ownerSVGElement.createSVGPoint();a.x=200;a.y=310;const v=a.matrixTransform(q.getScreenCTM());return {x:v.x,y:v.y};});
+  if(route==='card') {
+   if(x.cols>1) await p.mouse.click(pos.x,pos.y);
+   await picker.click();
+  } else {
+   if(route==='drop') {
+    const dt=await p.evaluateHandle(()=>new DataTransfer());
+    await tile.dispatchEvent('dragstart',{dataTransfer:dt});
+    const target=await p.evaluateHandle(({x,y})=>document.elementFromPoint(x,y),pos);
+    await target.asElement().dispatchEvent('dragover',{dataTransfer:dt,clientX:pos.x,clientY:pos.y});
+    await target.asElement().dispatchEvent('drop',{dataTransfer:dt,clientX:pos.x,clientY:pos.y});
+   }else {
+    await tile.click(); await p.locator('[data-el=mak-wybrany-teraz]').click();
+   }
+  }
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels.some(l=>l.cols.some(c=>c.kind==='drawers'||c.segmenty?.some(s=>s?.kind==='drawers'))));
+  const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels.map(l=>[l.h,l.cols.map(c=>[c.kind,c.doors,c.shelfTargets,c.drawers?.length||0,c.segmenty?.map(s=>s?[s.kind,s.drawers?.length]:null)])]));
+  if(errs.length) throw Error(errs.join('; '));
+  return result;
+ } finally {await ctx.close();}
+}
+let fail=0;
+try{
+ for(const x of cases){
+  const card=await one(x,'card'), drop=await one(x,'drop'); const eq=JSON.stringify(card)===JSON.stringify(drop);
+  const click=x.id==='tall1' ? await one(x,'click') : card; const same=eq && JSON.stringify(card)===JSON.stringify(click) && (x.cols>1?card[0][1][0][4]?.[0]?.[1]===x.n:x.height<=1500?card[0][1][0][3]===x.n:card[0][0]===x.n*220&&card[1][1][0][1]===2&&card[1][1][0][2]?.length===3);
+  if(!same)fail++; console.log((same?'OK ':'BLAD ')+x.id+' '+JSON.stringify({card,drop,click}));
+ }
+}finally{await b.close()}
+process.exitCode=fail?1:0;

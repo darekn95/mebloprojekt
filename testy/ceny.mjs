@@ -1,13 +1,13 @@
 import pw from './pw.mjs';
 const { chromium } = pw;
 const S = './';
-const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
 const page = await (await browser.newContext({ viewport: { width: 1500, height: 1200 } })).newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push('[pageerror] ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push('[console] ' + m.text()); });
 const ok = (l, c, e = '') => console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : ''));
-await page.goto('http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
+await page.goto(process.env.PLAN_URL || 'http://127.0.0.1:5205/mebloprojekt-app.html', { waitUntil: 'networkidle' });
 await page.evaluate(() => { try { localStorage.clear(); } catch (e) {} });
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
@@ -43,8 +43,8 @@ d.rows.forEach(r => console.log('    ', JSON.stringify(r)));
 const f = (re) => d.rows.find(r => re.test(r.label));
 // domyslny dekor plyty to dab sonoma, wiec cena kolorowa
 ok('płyta laminowana 18 (dekor) → 240 brutto', f(/^Płyta /)?.ph === '240', JSON.stringify(f(/^Płyta /)));
-// stala stawka Korner Go (decyzja uzytkownika 2026-12-06, N237): bez pola, arkusze × 51,66 brutto (42,00 netto, KORUSLFOR0011)
-ok('formatowanie płyty → stała stawka 51,66 brutto bez pola, z kodem i netto w opisie', f(/Formatowanie/)?.ph === null && f(/Formatowanie/)?.cena === '51.66'
+// Domyślna cena Kornera nadal widoczna, teraz także z polem do wpisania własnej.
+ok('formatowanie płyty → domyślna stawka 51,66 brutto, kod i netto w opisie', f(/Formatowanie/)?.ph === '51.66' && f(/Formatowanie/)?.cena === ''
   && /KORUSLFOR0011: 42[.,]00 zł netto/.test(f(/Formatowanie/)?.spec || ''), JSON.stringify(f(/Formatowanie/)));
 ok('formatowanie liczone od arkusza', /ark\./.test(f(/Formatowanie/)?.qty || ''), f(/Formatowanie/)?.qty);
 ok('HDF 3 → 70 zł brutto', f(/HDF/)?.ph === '70', JSON.stringify(f(/HDF/)));

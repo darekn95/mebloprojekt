@@ -83,7 +83,7 @@ try{
  await btn('◇ Podgląd 3D').click();
  ok('docięty pas ma bryłę w 3D',await d.locator('[data-el="plan-3d-soffit"]').count()===1);
  await l('Wybrana ściana').selectOption({index:0});await btn('Edytuj pas').click();await l('Głębokość pasa (mm)').fill('5000');await btn('Zaktualizuj pas').click();
- ok('dopasowanie nie omija walidacji przeciwległej ściany',!await btn('Zapisz plan').isEnabled()&&(await warnings()).some(s=>s.includes('wychodzi poza obrys')));
+ ok('dopasowanie nie omija walidacji przeciwległej ściany',!await btn('Zapisz plan').isEnabled()&&(await d.getByRole('alert').allTextContents()).some(s=>s.includes('wychodzi poza obrys')&&s.includes('3600 mm')));
  ok('brak błędów JS (skos)',!errors.length);await ctx.close();
 }
 {
