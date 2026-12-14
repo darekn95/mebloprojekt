@@ -10,6 +10,10 @@
   albo liczby sprawdź ten plik; użytkownik coś postanowił (odpowiedź na pytanie, wybór opcji, nowa zasada) — dopisz wpis
   na górze rejestru **w tej samej zmianie** (cytat, co znaczy, stan, gdzie w kodzie, kto zapisał). Starszych wpisów nie kasuj,
   zmiana decyzji — nowy wpis z „zastępuje”. Zasady wpisu — na górze `DECYZJE.md`.
+- **Lista kontrolna — `KONTROLA.md`** (ustalone z użytkownikiem 2026-12-14, dla Claude'a i GPT): po każdej zmianie oba buildy,
+  wszystkie suity obszaru na obu buildach i audyty obszaru; przed oddaniem do przeglądu / scalenia — pełny przebieg i losowe edycje,
+  dokumentacja w tej samej zmianie. Nie oddawaj czerwonego, nie osłabiaj testów. Tabela błędów, które już się zdarzyły — sprawdź,
+  czy ich nie powtarzasz, i dopisz nowy.
 - **Nie wiesz albo nie rozumiesz — pytaj, zamiast zgadywać.** Dotyczy to
   zwłaszcza wymiarów, liczby okuć i zasad montażu: lepiej jedno pytanie niż
   poprawka wpisana na wyczucie, która potem wraca jako błąd w zamówieniu.

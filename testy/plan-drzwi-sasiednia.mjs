@@ -39,7 +39,6 @@ const otworz = async (odsun) => {
     await dlg.getByLabel('Szerokość otworu (mm)').fill(String(w));
     await dlg.getByLabel('Wysokość otworu (mm)').fill(String(h));
     if (kind === 'okno') await dlg.getByLabel('Dolna krawędź nad podłogą (mm)').fill(String(z));
-    if (kind !== 'okno') await dlg.getByRole('checkbox',{name:'Opaski przy otworze'}).uncheck();
     await btn('Dodaj otwór').click();
   };
   const usunOtwory = async () => { while (await dlg.getByRole('button', { name: 'Usuń', exact: true }).count()) await dlg.getByRole('button', { name: 'Usuń', exact: true }).first().click(); };

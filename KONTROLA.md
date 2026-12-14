@@ -1,0 +1,74 @@
+# Lista kontrolna przed oddaniem zmian (Claude i GPT)
+
+Ustalone z użytkownikiem 2026-12-14: „żeby od razu wykonywał takie testy … jakie testy trzeba robić za każdym razem i co sprawdzać …
+żeby też wychwytywał te błędy, które Ty znalazłeś, i żeby od razu je poprawiał”. Dotyczy **każdej** zmiany, kogokolwiek: GPT przed
+oddaniem gałęzi do przeglądu, Claude przed zapisem na gałąź i przed scaleniem. Coś nie przechodzi — poprawiasz i puszczasz jeszcze raz,
+aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz w `WYMIANA_GPT_CLAUDE.md` (i `BLEDY.md`), co i dlaczego.
+
+## 1. Zanim zaczniesz
+
+- Gałąź od **świeżego `main`** (`git fetch` i dopiero wtedy nowa gałąź).
+- Przeczytaj: `AGENTS.md`, `DECYZJE.md` (decyzje użytkownika), opis obszaru w `opisy/`, wiersze obszaru w `SLOWNIK.md`, `BLEDY.md`.
+- Zmieniasz **zasadę, domyślną wartość albo liczbę** (wymiar, próg ostrzeżenia, liczbę okuć) — najpierw decyzja użytkownika
+  i wpis w `DECYZJE.md`. Liczba z katalogu — źródło w `instrukcje/` albo link w opisie. Liczbę dobraną samemu (np. próg ostrzeżenia)
+  nazwij tak w opisie („próg dobrał GPT / Claude”) i zapytaj użytkownika.
+
+## 2. Po każdej zmianie kodu — zawsze
+
+1. **Oba buildy:** `node testy/build-artifact.mjs` (ma wypisać „Znakow poza ASCII … 0”) i `node scripts/generate-standalone.mjs`.
+   `standalone.html` buduj **tym skryptem z repozytorium**, nie innym narzędziem — inaczej różni się od builda Claude'a w całym pliku.
+   Serwery testowe (po starcie sesji ich nie ma — wtedy każda suita kończy się bez `OK`): `cd testy && python3 -m http.server 5205`
+   i `python3 -m http.server 5199` w tle; sprawdź `curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5205/mebloprojekt-app.html` → 200.
+2. **Wszystkie suity obszaru, na obu buildach** — nie tylko Twoja nowa:
+   - znajdź je po tym, co zmieniłeś: `cd testy && grep -l "<data-el / napis / nazwa funkcji>" *.mjs`;
+   - plan pomieszczenia: każda suita, która otwiera plan — `grep -lE "Plan pomieszczenia|plan-pomieszczenia-otworz" *.mjs` (ok. 42);
+   - uruchom: `sh jedna.sh <suita> <log> 240` (artefakt) i `STD=1 sh jedna.sh <suita> <log> 240` (standalone).
+     Własny serwer na innym porcie: `PLAN_URL=http://127.0.0.1:<port>/mebloprojekt-app.html`.
+3. **Audyty obszaru** (oprócz suit):
+   - wiercenia, okucia, półki, szuflady, zawiasy: `node audytwierc.mjs`, `node wierc.mjs`, `node wiercstd.mjs`, `node formatki.mjs`;
+   - projekt użytkownika (wysłany do Claude'a): `PROJEKT=<plik> node testy/audytprojektu.mjs`;
+   - zmiana pola w danych (`cab.*`, `run.*`, `plan.*`): `grep -n "<pole>" szafki.jsx` — każde miejsce, które je czyta
+     (makieta, rysunek, plan, 3D, formatki, PDF, zamówienie), musi dalej działać; dopisz test tam, gdzie skutek jest w innym obszarze.
+
+## 3. Nowa albo zmieniona suita
+
+- Wiersz `  OK   …` przy **każdym** sprawdzeniu. `testy/pelny.sh` liczy suitę bez żadnego `OK` jako złą.
+- Adres: `process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html')`.
+  Bez portów z własnego środowiska (5301, 5234 …).
+- Czekaj na warunek, nie na czas: `waitForFunction`. Po zmianie widoku czekaj, aż rysunek przestanie się zmieniać
+  (przykład: `stoi()` w `makieta-dopasuj-jedna.mjs`). Po zapisie planu czekaj na zapis w `localStorage`, nie na `waitForTimeout`.
+- Nagłówek suity: co sprawdza, w punktach, ze słowami użytkownika i datą. Nie skracaj nagłówka cudzej suity.
+- **Nie osłabiaj istniejących testów, żeby przeszły** (wyłączona funkcja, usunięte sprawdzenie, luźniejsze wyrażenie). Test czerwony
+  po zmianie — najpierw sprawdź, czy to nie błąd. Zachowanie zmieniło się z decyzji użytkownika — popraw oczekiwanie, dopisz
+  sprawdzenie nowego zachowania i napisz o tym w opisie zmiany.
+
+## 4. Przed oddaniem do przeglądu / scalenia
+
+- **Pełny przebieg obu buildów i losowe edycje:** `bash testy/pelny.sh <katalog>`, `STD=1 bash testy/pelny.sh <katalog2>`,
+  `cd testy && node losowe.mjs`. Ok. 25 min na build. Wynik (liczba suit, OK, czerwone i dlaczego) wpisz w `WYMIANA_GPT_CLAUDE.md`.
+  `pelny.sh` powtarza czerwone wolno: „FALSZYWY ALARM” — popraw czekanie w teście, „PRAWDZIWY BLAD” — popraw kod.
+- Dokumentacja **w tej samej zmianie**: `opisy/<obszar>.md`, `SLOWNIK.md` (pola, `data-el`, suity), `BLEDY.md` (każdy naprawiony błąd
+  z commitem), `DECYZJE.md` (każda decyzja użytkownika), `makiety/ZALOZENIA.md` (makieta), `AI_NOTES.md` (robocze).
+- Dane od użytkownika albo z internetu (tabele, wymiary) — **zapisane w repozytorium** (opis obszaru albo osobny plik), ze źródłem
+  przy każdej liczbie. Tabela tylko w rozmowie przepada.
+- Napisy w aplikacji — po polsku, poprawna odmiana („przed zmywarką”, nie „przed zmywarkę”).
+- Do `main` nic bez wyraźnej prośby użytkownika.
+
+## 5. Błędy, które już się zdarzyły — sprawdź, czy ich nie powtarzasz
+
+| Kiedy | Co się stało | Jak by to wyszło od razu |
+|---|---|---|
+| 2026-12-09 (PR GPT z 9.12) | 15 suit czerwonych na `main` (napisy, przyciski, nowe pytania) — zmiany bez pełnego przebiegu | pkt 4: pełny przebieg |
+| 2026-12-09 | 7 suit z portem ze środowiska GPT (5301, 5234) — w pełnym przebiegu nie trafiały w build | pkt 3: adres z `PLAN_URL` / `STD` |
+| 2026-12-09 (#60) | Pętla wierceń grupowała kolumny po cofnięciu półek — kolumna bez półek gubiła prowadnice, inne dublowały szuflady | pkt 2.3: `audytwierc`, `wierc` |
+| 2026-12-09 (#60, #56 cz. 2) | Zmiana zasady (półki −3 mm, cokół „Tylko ta szafka” domyślnie) bez decyzji użytkownika | pkt 1: decyzja i `DECYZJE.md` |
+| 2026-12-09 (#56 cz. 2) | Makieta znała `plinth.local`, plan nie — w planie „za cokołem” z cudzego cokołu | pkt 2.3: `grep` pola we wszystkich obszarach |
+| 2026-12-09 (#56 cz. 2) | „przed zmywarkę” zamiast „przed zmywarką” | pkt 4: odmiana |
+| 2026-12-09 (#56 cz. 1) | Suita bez wiersza `OK` — `pelny.sh` liczy ją jako złą | pkt 3 |
+| 2026-12-13 | `makieta-dopasuj-jedna`: pomiar przed narysowaniem nowego widoku — fałszywe alarmy pod obciążeniem | pkt 3: `stoi()` |
+| 2026-12-14 (drzwi) | Formularz czyści szerokość przy zmianie na otwór drzwiowy — `plan-pomieszczenia` czerwona; suita obszaru nie puszczona | pkt 2.2: wszystkie suity planu |
+| 2026-12-14 (drzwi) | W `plan-drzwi-skrzydlo` / `-sasiednia` wyłączone opaski, choć przechodziły bez tego — testy sprawdzały mniej | pkt 3: nie osłabiać |
+| 2026-12-14 (drzwi) | Tabele drzwi (przylgowe / bezprzylgowe) tylko w rozmowie, bez źródeł w repozytorium | pkt 4: dane zapisane, ze źródłem |
+| 2026-12-14 (drzwi) | Próg ostrzeżenia 40 mm dobrany bez pytania; `standalone.html` z innego narzędzia; nagłówek suity skrócony do 1 linii | pkt 1, 2.1, 3 |
+
+Nowy błąd znaleziony w przeglądzie — dopisz wiersz (kto znalazł, jak by to wyszło od razu).

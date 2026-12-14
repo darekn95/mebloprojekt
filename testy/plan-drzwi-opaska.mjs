@@ -1,4 +1,13 @@
-/* Typy i wymiary drzwi (2026-12-14), obrys i regresja opaski w starszych planach. */
+/* Typy i wymiary drzwi oraz opaska w planie (uzytkownik 2026-12-13 / 14, `DECYZJE.md`: „Nie można mieszać drzwi przylgowych
+   z bezprzylgowymi”, „Powinno być ostrzeżenie”, opaska domyslnie 60 mm, opaski mozna wylaczyc):
+   - przylgowe / bezprzylgowe „60”–„100”: szerokosci startowe skrzydlo / otwor / obrys (645/680/750 i 635/695/755 dla „60”, +100 mm
+     na rozmiar), „Przywróć szerokości startowe”;
+   - reczne wymiary maja pierwszenstwo: 720 mm w otworze „60” w tolerancji, w skrzydle — podpowiedz „70”, „Popraw wymiar” wraca do pola,
+     „Zmień rozmiar na …” nie nadpisuje wpisanych liczb; skrzydlo szersze od otworu / obrysu — czerwone, nie zapisuje sie;
+   - obrys z opaskami: zasieg opaski z boku = (obrys − otwor) / 2 (950 / 880 → 35 mm: szafka 20 mm od otworu — kolizja 15 mm);
+   - opaska domyslna 60 (o 40 mm), wylaczona (bez komunikatu, „bez opasek”), 80 (o 60 mm), 300 — blad pola; odstep 60 — bez uwagi;
+   - gorna szafka obok drzwi, dol 20 mm nad otworem — „podnieś szafkę o 40 mm”;
+   - zapis: `skrzydlo.typ`, `rozmiar`, reczne skrzydlo, `obrysW`, `opaska`. */
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
   : 'http://127.0.0.1:5205/mebloprojekt-app.html');

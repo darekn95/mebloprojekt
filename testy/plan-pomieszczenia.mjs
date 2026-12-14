@@ -42,6 +42,10 @@ try {
   ok("nachodzacy otwor nie przechodzi",await dlg.getByRole("alert").getByText("Ten otwór nachodzi na inny.").count()===1);
   await dlg.getByLabel("Wybrana ściana").selectOption({index:1});
   await dlg.getByLabel("Typ otworu").selectOption("przejście");
+  // od 2026-12-14 (GPT, drzwi): zmiana okno → otwor drzwiowy czysci szerokosc i wysokosc (bez wymiarow okna 1000 × 1200)
+  ok("otwor drzwiowy zaczyna od pustej szerokosci i wysokosci",await dlg.getByLabel("Szerokość otworu (mm)",{exact:true}).inputValue()===""
+    &&await dlg.getByLabel("Wysokość otworu (mm)",{exact:true}).inputValue()==="");
+  await dlg.getByLabel("Szerokość otworu (mm)",{exact:true}).fill("1000");
   await dlg.getByLabel("Wysokość otworu (mm)",{exact:true}).fill("2100");
   await button("Dodaj otwór").click();
   ok("przejscie bez drzwi mozna dodac na skosnej scianie",await dlg.getByText(/otwór drzwiowy · 1000 × 2100 mm/).count()===1);

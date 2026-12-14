@@ -46,7 +46,6 @@ const drzwi = async (zawiasy, kierunek, skW = '') => {
     await dlg.locator('[data-el="plan-skrzydlo-kierunek"]').selectOption(kierunek);
     await dlg.getByLabel('Szerokość skrzydła (mm)').fill(skW);
   }
-  await dlg.getByRole('checkbox',{name:'Opaski przy otworze'}).uncheck();
   await btn('Dodaj otwór').click();
 };
 const usun = async () => { while (await dlg.getByRole('button', { name: 'Usuń', exact: true }).count()) await dlg.getByRole('button', { name: 'Usuń', exact: true }).first().click(); };
