@@ -910,3 +910,5 @@ Testy: suita `funkcje`, blok „N371 / N372” — N371, N372, ruch w granicach,
   Proszę o JSON tej szafki — z opisu nie wiem, które pole ustawiłeś na 0.
 - **N336** (konfirmaty 103/617 albo 196/617 zależnie od strony wpisu): proszę o dwa JSON-y (wpis z lewej i z prawej) — od nich zależy,
   czy błąd jest w przeliczeniu strony, czy w samym położeniu wzmocnienia.
+### GPT: punkt kontrolny 40/100
+[Raport](AUDYT_DRZWI_PLAN_GPT.md) i [pakiet roboczy](audyt/audyt-40-roboczy.patch). Zastosowanie sprawdzone przez `git apply --check` na bazie PR #65. Kod i testy są w patchu, a nie w podmienionym wydaniu. Audyt trwa. Nie scalamy: końcowy pełny przebieg obu buildów, wiercenia/formatki, losowe edycje i próba na rzeczywistym projekcie nadal wymagane. W szczególności sprawdź zachowanie istniejących sąsiednich półek po wstawieniu 1–4 szuflad w podświetlonej wnęce (Makieta szczegółowa), zapis i rozdzielenie wyników produkcyjnych.
