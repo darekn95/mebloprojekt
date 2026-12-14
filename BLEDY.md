@@ -17,6 +17,14 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-14 | DR65-23: nowy nieprzypisany ciąg dziedziczył kotwicę usuniętego ciągu | Martwe kotwice i dane synchronizacji usuwa się przy edycji oraz wczytaniu; ponowne użycie ID nie przypisuje starej ściany. Cofnij przywraca przypisanie razem z pierwotnym ciągiem. Obie wersje sprawdzone w Planie, nie tylko w zapisie. | kandydat GPT 48 |
+| 2026-12-14 | KO65-03: ręczny symbol Kornera wspólny dla dwóch arkuszy tego samego dekoru | Rozmiar rozdziela klucze ustawień eksportu, a nie magazynu; dawnego niejednoznacznego wpisu nie kopiujemy na obie płyty. Sprawdzone: projekt, pojedyncza szafka, ponowne otwarcie, stary jednoznaczny kod i brak fałszywego kodu po edycji innego arkusza. | kandydat GPT 47 |
+| 2026-12-14 | KO65-02: CSV podpowiadał kod standardowego arkusza dla innego wymiaru | Sonoma 2400 × 1200 bez własnego ID dostawała domyślny kod Sonoma 2800 × 2100 mimo ostrzeżenia. Sprawdzamy wymiar przed sugestią, zachowujemy ostrzeżenie i ręczny kod. Obie wersje sprawdzone w panelu i CSV. | kandydat GPT 46 |
+| 2026-12-14 | KO65-01: CSV Kornera wysyłał ostatni odcinek listwy 335 mm na użyteczny arkusz 334,2 mm | Pierwsze odcinki zaokrąglano w dół, cała reszta trafiała na ostatni. Jeśli reszta przekracza limit, dzielimy ją między odcinki z zachowaniem łącznej długości, obu warstw i precyzji CSV. Oba buildy: 333 + 334 + 334 na każdą warstwę. | kandydat GPT 45 |
+| 2026-12-14 | WI65-04: cztery wkręty z dwóch przegród trafiały w 1 lub 2 wspólne osie | Porównanie miejsca na płytach niezależnie od opisu od przodu i tyłu; gdy pozycje kolidują, cztery osobne punkty w rozstawie zastępczym. Sprawdzone w PDF obu buildów na trzech wadliwych rozmiarach i kontroli 720 × 560. | kandydat GPT 44 |
+| 2026-12-14 | WI65-03: trójkąt półki miał oś −70 mm na przegrodzie cofniętej o 120 mm | Trójkąty dopasowujemy do realnego lica przegrody przed sprawdzeniem kolizji; jeśli na płycie nie ma miejsca na parę, ostrzeżenie i brak niewykonalnych wierceń. Zweryfikowane w PDF obu buildów przy 0, 120 i 480 mm. | kandydat GPT 43 |
+| 2026-12-14 | WI65-02: kołki po obu stronach cofniętej wspólnej przegrody w tej samej osi (PDF) | Dosunięcie przedniego kołka do cofniętej krawędzi kasowało wyliczone mijanie. Dla pary kołków zwykłej półki liczymy realne osie przed sprawdzeniem odległości; 80 i 120 mm cofnięcia oraz pełna głębokość sprawdzone w obu buildach. | kandydat GPT 42a |
+| 2026-12-14 | WI65-01: kołki i trójkąty przesunięte bez potrzeby przy dwóch odrębnych przegrodach | Wspólny dobór pomija drugą kolumnę, gdy każda z nich ma własną przegrodę; na jednej wspólnej płycie zachowuje przesunięcie. PDF przed/po: `audyt-wiercen-dwie-przegrody`. | kandydat GPT 41 |
 | 2026-12-14 | Drzwi: typy przylgowe / bezprzylgowe, opaski opcjonalne, obrys (gałąź GPT `gpt/drzwi-wymiary-2026-12-14`); `plan-pomieszczenia`, `plan-drzwi-skrzydlo`, `plan-drzwi-sasiednia` | Przegląd Claude: kod zgodny z `DECYZJE.md`, 42 suity planu na obu buildach zielone poza `plan-pomieszczenia` — formularz czyści teraz szerokość i wysokość przy zmianie na otwór drzwiowy, a test dodawał przejście bez szerokości (test poprawiony: sprawdza puste pola i wpisuje 1000). W `plan-drzwi-skrzydlo` / `-sasiednia` GPT wyłączył opaski, choć wersje z `main` przechodziły na jego kodzie — cofnięte (testy sprawdzały mniej). Nagłówek `plan-drzwi-opaska` odtworzony, tabele drzwi w `opisy/plan.md`, `standalone.html` przebudowany skryptem z repozytorium. Lista kontrolna `KONTROLA.md` | ten commit |
 | 2026-12-13 | `makieta-dopasuj-jedna` (test, fałszywy alarm w pełnym przebiegu: „przód i góra” przy 448 px) | Po zmianie widoku z listy test od razu klikał „Dopasuj” i mierzył — warunek łapał jeszcze poprzedni widok (3D), nowy (730 × 1084) rysował się chwilę później. Teraz `stoi()`: płótno i rozmiary SVG bez zmian przez 3 sprawdzenia co 100 ms przed i po „Dopasuj”. Aplikacja bez zmian | ten commit |
 | 2026-12-13 | Cokół lokalny szafki (PR GPT #56 cz. 2, `7ccb4b4`; decyzja użytkownika: domyślnie „Cały ciąg”), `makieta-cokol-lokalny`, `plan-cokol-lokalny` | Przejęte z trzema zmianami Claude: (1) zakres domyślnie „Cały ciąg” (u GPT „Tylko ta szafka” — każda zmiana w karcie robiła cokół lokalny); (2) plan pomieszczenia nie znał `plinth.local` — bryła dalej z cokołem ciągu (`cokWspolny`), a pod szafką bez cokołu lokalnie wychodziło „za cokołem” z cudzego cokołu; (3) napis „przechodzi przed zmywarkę” (biernik) → „cokół ciągu idzie dalej przed zmywarką / lodówką” | ten commit |
@@ -905,3 +913,21 @@ szafką skośną i sprzętami”). Kolejność: **najpierw sprzęty**, szafka sk
   piekarnik, lodówka, zmywarka, mikrofala itd.), a z nią sprzęty wystające poza
   lico i kontrola otwierania przy nich. Do tego czasu sprzętów nie ruszamy
   (decyzja użytkownika 2026-09-27).
+
+| 2026-12-14 | ROZ65-01: zbiorczy Rozkrój i Wycena odrzucają plecy HDF 578 × 2798 mm, które mieszczą się na katalogowym arkuszu 2850 × 2070 | `projectCutList` zachowuje materiał także bez identyfikatora płyty własnej; `audyt-rozkroj-hdf-zakres` porównuje zakresy, PDF i inny kod Kornera | gałąź audytu GPT |
+
+- PDF65-03 — zestawienie zaliczało AGD bez korpusu jako szafki w nagłówkach,
+  choć karty szafek miały już prawidłowe numery. Nagłówki projektu i pokoi
+  korzystają z kryterium kart oraz pokazują oddzielną liczbę pozycji AGD.
+
+- ROZ65-02 — wcześniejszy zapis mógł zawierać format arkusza tylko w materiale szafki.
+  Rozkrój i PDF ignorowały go niezależnie od zakresu. Na arkuszu 1000 × 800
+  układały za długi bok; przy 3100 × 2100 odrzucały prawidłowy.
+  Zapamiętane wymiary są używane razem z dotychczasowym okrawaniem, a grupy
+  o różnych formatach nie są łączone. Test: `audyt-rozkroj-arkusz-z-zapisu`.
+
+- WYC65-01 — nieprawidłowa cena z wczytanego zapisu (np. ujemna albo tekst)
+  nie wchodziła do sumy, ale ukrywała ostrzeżenie „Bez ceny” i była wyświetlana
+  jako wpisana cena. Pole, suma i ostrzeżenie korzystają teraz ze wspólnej
+  walidacji. Świadome 0 nadal nie wymaga ostrzeżenia.
+  Test: `audyt-wycena-cena-nieprawidlowa`.

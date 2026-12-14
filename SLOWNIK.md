@@ -538,7 +538,7 @@ W geometrii wyniki siedzą w `geo.geoCuts` (`onLeft` mówi, który to narożnik)
 
 Widoki: `CabElevation`, `FrontView`, `RearView`, `TopView`, `SideView`,
 `CabTop`, `AssemblyView`, `AssemblyTopView`, `Assembly3D`, `Scene3D`.
-Wydruk: `ReportSheet`, `PrintReport`, `ReportCutPlan`, `ReportProjectSheet`.
+Wydruk: `ReportSheet`, `PrintReport`, `ReportCutPlan`, `ReportProjectSheet`. Licznik kart i nagłówków PDF: `pdfMaKarteSzafki`, `pdfLicznikSzafek`; test `audyt-pdf-licznik-szafki-agd`.
 
 ---
 

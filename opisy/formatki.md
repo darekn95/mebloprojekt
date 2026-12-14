@@ -169,3 +169,12 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 - **Kolidujące opisy CSV** (N360): jeśli różne pełne nazwy skracają się identycznie, Opis zachowuje końcówkę z numerem, a program pokazuje legendę. Nazwa na rysunku i w PDF nie zmienia się.
 - **Nazwa kopii CSV** (`kornerPlik`, N379): projekt ma sam tytuł, a pomieszczenie i szafka dopisek z typem, numerem w projekcie i nazwą. Przy długim tytule program skraca tytuł, nie dopisek. Zawartość CSV jest od tego niezależna.
 - **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
+
+### Licznik w zestawieniu PDF
+Nagłówki rozróżniają szafki mające kartę od osobnych pozycji AGD bez korpusu. Wbudowany sprzęt w szafce nie jest osobną pozycją w tym liczniku. Rozdzielenie liczników nie zmienia formatek sprzętu, np. frontu zmywarki.
+
+CSV Kornera dla listwy dystansowej: po podziale i zaokrągleniu żaden odcinek nie może przekraczać użytecznego wymiaru arkusza. Jeśli powstałaby zbyt długa reszta, jej długość jest rozdzielana na odcinki bez zmiany sumy dla każdej warstwy (KO65-01).
+
+Automatyczny kod Kornera nie jest przypisywany przy jawnym rozmiarze arkusza różnym od katalogowego, nawet gdy kolor i grubość się zgadzają (KO65-02). Ręcznie podany kod jest eksportowany, ale nie potwierdza dostępności.
+
+Gdy w projekcie występuje ten sam materiał w różnych rozmiarach arkusza, ustawienia kodu i eksportu są oddzielne. Jeżeli stary wspólny kod nie pozwala rozpoznać rozmiaru, program prosi o sprawdzenie symboli zamiast samemu przypisywać kod do obu (KO65-03).

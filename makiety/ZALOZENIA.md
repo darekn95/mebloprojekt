@@ -102,6 +102,7 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | **Wysokość każdej szuflady z osobna w karcie** (użytkownik 15.11: „szybka wysokość każdej z osobna”) | dorobione 15.11 (`mak-szufl-fronty`) |
 | „Szuflada + drzwi”: u góry 170 / na dole 200, 1 / 2 drzwi, „Szuflada typowa” | jest |
 | Szuflady w szafie na dole, typowo po 220 mm (Wersja 12, 21) | jest — po 220 też w słupku (decyzja 15.11: „220 wszędzie”, `MAK_SZUFL_SLUPEK`) |
+| Klocki 1–4 w istniejącym świetle (użytkownik 14.12) | kandydat GPT: zielona ramka dokładnego światła; wstawienie nie przenosi sąsiednich półek ani wyposażenia. Pełne lub za małe światło oznacza komunikat bez zmian |
 | Półki po równo, półki w kolumnach przy przegrodzie, „pod drążkiem ↕N”, „↕N od góry” | jest |
 | Drążek 60 mm pod półką (makieta) | jest — oś rury 60 mm pod płytą (decyzja 15.11: „to robimy 60”, `DRAZEK_POD_PLYTA`; było 70) |
 

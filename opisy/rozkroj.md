@@ -116,3 +116,7 @@ Formatka z wycięciem albo otworem (`otwory` w wierszu rozkroju, z formatki) ma 
 ## Formatka dzielona — listwa dystansowa (2026-10-31)
 
 Listwa dystansowa z płyty (szafka wisząca z dala od ściany, `opisy/ciagi.md`) nie musi być z jednego kawałka (użytkownik: „może być z kilku (x/60/18) tak żeby pasowało do odpadów (zrzutów) i jak najmniejsza liczba kawałków”). Rozkrój układa najpierw pozostałe formatki, potem każdą sztukę listwy w wolne pola arkuszy i wolne własne kawałki, także wąskie ścinki, byle szersze niż pasek. Całą listwę wkłada w najmniejsze pole, które ją mieści, a gdy takiego nie ma — w najdłuższe pole, a resztę dalej. Żaden kawałek nie jest krótszy niż 60 mm. Na rysunku arkusza kawałki mają podpis „Listwa dystansowa — kawałek 1/2”. Gdy listwa nie mieści się w zrzutach, plan liczy się od nowa z nią jako zwykłą, całą formatką (`wstawDzielone` w `buildCutPlan`).
+
+Arkusz katalogowy (np. HDF 2850 × 2070 mm) musi zostać zachowany także po zsumowaniu formatek kilku szafek. Rozkrój i Wycena projektu stosują tę samą decyzję o arkuszu co karta pojedynczej szafki i zestawienie PDF. Wpisanie innego kodu Kornera nadal wyłącza przypisanie formatu z katalogu.
+
+W starszym zapisie wymiary arkusza mogą być zachowane tylko w materiale szafki. Gdy nie ma odpowiedniego wpisu na liście płyt projektu, Rozkrój i PDF używają poprawnie zapisanych wymiarów materiału, z normalnym okrawaniem. Nowszy wpis na liście projektu ma pierwszeństwo. Zbiorcze formatki nie łączą w jedną grupę materiałów z różnymi formatami arkusza.

@@ -27,6 +27,10 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-14
 
+- **Makieta szczegółowa — klocek szuflad we wskazanym świetle.** Użytkownik: „mamy na przykład trzy półki i na przykład od dna do pierwszej półki chcemy sobie wrzucić szuflady” oraz „to jest rzecz do zrobienia, do poprawy … i to trzeba wytestować”.
+  **Znaczy:** zwykle miejsce na dole, ale decyduje wskazanie; klocki 1–4 pokazują wolne światło, nie zastępują całej kolumny. Zachować pozostałe półki, podziały i wyposażenie. Jeśli wybrane miejsce jest zajęte albo za małe, podać powód bez zmiany innych miejsc. Akcja karty bez wskazania konkretnego światła zachowuje dotychczasowe znaczenie.
+  **Stan:** w kandydacie roboczym, celowane próby obu buildów zielone, pełny odbiór i przegląd Claude’a przed wdrożeniem. **Gdzie:** `makSzufladyWSwietle`, `audyt-makieta-szuflady-w-swietle`, `makiety/ZALOZENIA.md`. **Zapisał:** GPT (audyt grudniowy, osobna gałąź).
+
 - **Plan: tabela drzwi GPT zostaje, próg 40 mm.** Na pytanie o otwór „80” (880 / 895 w tabeli, 900–920 w sklepach i u Erkado):
   „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko sam typ jak coś jest możliwość poprawy”;
   próg ostrzeżenia — „40 mm (Polecane)”. Znaczy: liczby `MP_PLAN_TYPY_DRZWI` bez zmian, wybór tylko typu i rozmiaru (bez marki),
