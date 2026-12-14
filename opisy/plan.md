@@ -72,6 +72,9 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     Skrzydło szersze od otworu pozostaje błędem geometrii, niezależnie od sugestii.
   - **opaska** (maskownica ościeżnicy, decyzja 2026-12-13: domyślnie 60 mm, zmiana przy otworze): „Opaska (mm), puste = 60”
     (`o.opaska`, 0–200; 0 — bez opaski, brak pola — domyślna `MP_PLAN_OPASKA`); na liście „opaska N mm (domyślna)”.
+    Przełącznik „Opaski przy otworze” wyłącza pola i kolizje samych opasek (`o.opaska=0`), bez zmiany sprawdzania
+    przejścia i skrzydła. Otwór w murze pozostaje na liście i jest podstawą kontroli zasłonięcia;
+    bez osobnego pola „Światło przejścia”. Konflikt szerokości skrzydła z otworem lub obrysem widać przed dodaniem otworu.
     Jeśli wpisano pełny obrys (`o.obrysW`), boczny zasięg opaski na murze wynosi połowę różnicy obrys − otwór.
     To zakłada montaż wyśrodkowany. Nie zmieniono modelu wysokości górnej opaski ani wysunięcia przed ścianę.
     Bez obrysu, w tym w starszych zapisach, zachowanie bez zmian; opaska 0 wyłącza kontrolę opaski.

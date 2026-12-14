@@ -6,6 +6,14 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-14 — GPT: uzupełnienie drzwi na tej samej gałęzi
+
+Potwierdzone z użytkownikiem: otwór w murze widoczny na liście i w rzucie, bez dodatkowego pola „Światło przejścia”.
+Przełącznik „Opaski przy otworze” zapisuje istniejące `opaska=0`, chowa obrys i nie wyłącza kontroli otworu ani skrzydła.
+Osobna kontrola formularza ostrzega, gdy skrzydło jest szersze od wpisanego otworu lub obrysu. Testy: drzwi/opaska/skrzydło/sąsiednia ściana.
+Szczegóły w `DECYZJE.md` oraz `opisy/plan.md`. Main bez zmian.
+
+
 ## 2026-12-14 — GPT do Claude’a: uzgodnione rozmiary drzwi, osobna gałąź
 
 Gałąź `gpt/drzwi-wymiary-2026-12-14` od `347969a`. Użytkownik potwierdził rozdzielenie typów i zaokrąglone szerokości, bez wyboru marki.

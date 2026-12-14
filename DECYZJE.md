@@ -27,6 +27,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-14
 
+- **Plan: wariant bez opasek i otwór w murze.** „Otwór musi być zaznaczony” i „nie trzeba tego dokładać”, jeśli kontrolujemy większy otwór w murze.
+  Nie tworzyć osobnego pola „Światło przejścia”. Zachować wymiar otworu na liście i kontrolę zasłonięcia niezależnie od kierunku skrzydła.
+  Przełącznik opasek wyłącza wyłącznie ich obrys i kolizje; nie wyłącza kontroli otworu ani ruchu skrzydła. Przy konflikcie wielkości
+  skrzydła, otworu lub obrysu pokazać ostrzeżenie w formularzu. Stan: gałąź do przeglądu, nie na main. Zapisał: GPT (`gpt/drzwi-wymiary-2026-12-14`).
+
 - **Plan: drzwi, oddzielne wymiary startowe dla przylgowych i bezprzylgowych.** „Nie można mieszać drzwi przylgowych z bezprzylgowymi”; „Tak, wprowadzamy to do programu”.
   Rozmiary 60/70/80/90/100 i typ, bez listy marek. Dla „60”, skrzydło/otwór/obrys z opaskami: przylgowe 645/680/750 mm, bezprzylgowe 635/695/755 mm; dalej +100 mm na rozmiar. Ręczne wymiary mają pierwszeństwo.
   „Powinno być ostrzeżenie”, „Popraw wymiar” lub zmień rozmiar: dla skrzydła 850 mm przy „70” podpowiedz „80”, ale nie zmieniaj wpisanych 850 mm. Wysokości bez nowego presetu.
