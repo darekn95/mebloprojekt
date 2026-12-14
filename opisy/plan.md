@@ -63,13 +63,49 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - otwór drzwiowy; przy nim **skrzydło drzwi** (decyzja użytkownika 2026-12-13): „bez drzwi / nie wiem”, zawiasy z lewej albo z prawej
     (patrząc z pokoju na ścianę), otwierane do pokoju albo na zewnątrz, szerokość skrzydła (puste = szerokość otworu, nie szersze) —
     `o.skrzydlo = { zawiasy, kierunek, w }`; na rzucie łuk skrzydła (`plan-2d-skrzydlo`), na liście otworów opis skrzydła.
-  - **drzwi standardowe** (decyzja użytkownika 2026-12-13: „zazwyczaj … standardowe … 60 70 80 90 100”): „Rozmiar drzwi” „60”–„100”
-    wpisuje szerokość skrzydła = nominał × 10 + 44 mm (np. „80” → 844 — skrzydło przylgowe z wykazów sklepów i producentów; można
-    zmienić, wtedy rozmiar wraca na „inne”) — `MP_PLAN_DRZWI`, `o.skrzydlo.rozmiar`. Podpowiedź pod polami: otwór w murze zwykle
-    nominał + 100–120 × 2060–2080 mm (ościeżnica stała / regulowana); wpisany otwór poza tym zakresem — „inny niż typowy … sprawdź
-    wymiar”. Liczby do potwierdzenia przez GPT (prośba w `WYMIANA_GPT_CLAUDE.md`) — po odpowiedzi poprawić tabelę.
+  - **drzwi: typ i rozmiar** (decyzja 2026-12-14): przylgowe albo bezprzylgowe, rozmiar 60–100. Dla „60” szerokości
+    skrzydło / otwór / cały obrys: 645/680/750 albo 635/695/755 mm; każde kolejne oznaczenie dodaje 100 mm. To podpowiedzi,
+    nie wymiary montażowe. Wysokość podaje użytkownik. Zapis zachowuje `o.skrzydlo.typ`, `o.skrzydlo.rozmiar` i rzeczywiste wymiary.
+    Ręczny pomiar nie znika po wyborze typu ani rozmiaru. „Przywróć szerokości startowe” świadomie zastępuje trzy szerokości.
+    Odchylenie powyżej 40 mm wywołuje żółtą sugestię w tym samym polu. „Popraw wymiar” wraca do pola;
+    „Zmień rozmiar na …” pojawia się, gdy wymiar pasuje do sąsiedniego rozmiaru, i zachowuje wpis ręczny.
+    Skrzydło szersze od otworu pozostaje błędem geometrii, niezależnie od sugestii.
+    Szerokości startowe (mm; `MP_PLAN_TYPY_DRZWI` → `mpPlanDrzwiStandard`, uzgodnione z użytkownikiem w rozmowie z GPT 2026-12-14,
+    `DECYZJE.md`). Ostrzeżenie, gdy wpis różni się o więcej niż 40 mm (`mpPlanDrzwiOdchylenie`; próg potwierdzony przez użytkownika
+    2026-12-14). Wybiera się tylko typ i rozmiar, bez marki; własny pomiar ma pierwszeństwo:
+
+    **Przylgowe**
+
+    | rozmiar | skrzydło | otwór w murze | obrys z opaskami |
+    |---|---|---|---|
+    | „60” | 645 | 680 | 750 |
+    | „70” | 745 | 780 | 850 |
+    | „80” | 845 | 880 | 950 |
+    | „90” | 945 | 980 | 1050 |
+    | „100” | 1045 | 1080 | 1150 |
+
+    **Bezprzylgowe**
+
+    | rozmiar | skrzydło | otwór w murze | obrys z opaskami |
+    |---|---|---|---|
+    | „60” | 635 | 695 | 755 |
+    | „70” | 735 | 795 | 855 |
+    | „80” | 835 | 895 | 955 |
+    | „90” | 935 | 995 | 1055 |
+    | „100” | 1035 | 1095 | 1155 |
+
+    Tabela zostaje (użytkownik 2026-12-14: „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko
+    sam typ”). Dla porównania (Claude, 2026-12-13): skrzydło przylgowe „80” = 844 mm (Castorama, Fortia, OPP), otwór w murze „80”
+    900–920 mm (Leroy Merlin; Erkado 922 przy ościeżnicy stałej, 914 przy regulowanej) — przy 922 pojawia się ostrzeżenie
+    „Sprawdź wymiar”, wpisany wymiar zostaje.
   - **opaska** (maskownica ościeżnicy, decyzja 2026-12-13: domyślnie 60 mm, zmiana przy otworze): „Opaska (mm), puste = 60”
     (`o.opaska`, 0–200; 0 — bez opaski, brak pola — domyślna `MP_PLAN_OPASKA`); na liście „opaska N mm (domyślna)”.
+    Przełącznik „Opaski przy otworze” wyłącza pola i kolizje samych opasek (`o.opaska=0`), bez zmiany sprawdzania
+    przejścia i skrzydła. Otwór w murze pozostaje na liście i jest podstawą kontroli zasłonięcia;
+    bez osobnego pola „Światło przejścia”. Konflikt szerokości skrzydła z otworem lub obrysem widać przed dodaniem otworu.
+    Jeśli wpisano pełny obrys (`o.obrysW`), boczny zasięg opaski na murze wynosi połowę różnicy obrys − otwór.
+    To zakłada montaż wyśrodkowany. Nie zmieniono modelu wysokości górnej opaski ani wysunięcia przed ścianę.
+    Bez obrysu, w tym w starszych zapisach, zachowanie bez zmian; opaska 0 wyłącza kontrolę opaski.
     Skrzydło leży na środku otworu: oś zawiasów odsunięta od krawędzi otworu o połowę różnicy otwór − skrzydło.
 - **Elementy na ścianie:**
   - ścianka działowa;
@@ -178,7 +214,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-otwor-punkt` — otwór a jego punkt: przenieś / zostaw / usuń, stan w zapisie, notatka montażowa, starszy otwór;
   - `plan-drzwi-sasiednia` — mebel z sąsiedniej ściany w otworze drzwiowym / oknie;
   - `plan-drzwi-skrzydlo` — skrzydło drzwi: kolizja (kąt ~28° / ~22°), na zewnątrz, bez danych, przejście, łuk na rzucie, zapis, edycja;
-  - `plan-drzwi-opaska` — drzwi standardowe („80” → 844, podpowiedź otworu w murze) i opaska (domyślna 60, 0, 80, z boku / nad otworem, zapis);
+  - `plan-drzwi-opaska` — presety obu typów 60–100, edycja i ostrzeżenia, obrys i regresja opaski 60/0/80, zapis;
   - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
     prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.

@@ -1800,3 +1800,8 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   wpisu na górze, najnowsze na górze rejestru, spis starszych decyzji ze wskazaniem `BLEDY.md` / `ZALOZENIA` / `DECYZJE_UZYTKOWNIKA_PLAN_GPT.md`).
   Reguła w `AGENTS.md`; bloki „Rozstrzygnięte 2026-12-13 / 12-07” przeniesione z `BLEDY.md` (zostało wskazanie). Informacja dla GPT
   w WYMIANA (cd. 3). [AI-INFO] Każda odpowiedź użytkownika na pytanie = wpis w `DECYZJE.md` w tej samej zmianie.
+[CLAUDE-CHANGE] 2026-12-14: przegląd `gpt/drzwi-wymiary-2026-12-14` (typy drzwi przylgowe / bezprzylgowe, szerokości startowe, opaski
+  do wyłączenia, `obrysW`) — przyjęte z poprawkami testów (`plan-pomieszczenia` po zmianie formularza, cofnięte osłabienie
+  `plan-drzwi-skrzydlo` / `-sasiednia`, nagłówek `plan-drzwi-opaska`), tabele w `opisy/plan.md`, standalone przebudowany. Nowy
+  `KONTROLA.md` (lista kontrolna dla Claude'a i GPT, tabela powtarzających się błędów), reguła w `AGENTS.md`. Otwór „80” 880 / 895 vs 900–920
+  ze sklepów / Erkado — użytkownik: tabela zostaje; próg 40 mm potwierdzony (DECYZJE.md 2026-12-14).

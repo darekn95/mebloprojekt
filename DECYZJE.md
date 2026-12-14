@@ -25,6 +25,30 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-14
+
+- **Plan: tabela drzwi GPT zostaje, próg 40 mm.** Na pytanie o otwór „80” (880 / 895 w tabeli, 900–920 w sklepach i u Erkado):
+  „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko sam typ jak coś jest możliwość poprawy”;
+  próg ostrzeżenia — „40 mm (Polecane)”. Znaczy: liczby `MP_PLAN_TYPY_DRZWI` bez zmian, wybór tylko typu i rozmiaru (bez marki),
+  własny pomiar ma pierwszeństwo; ostrzeżenie przy różnicy ponad 40 mm (`mpPlanDrzwiOdchylenie`) — potwierdzone. Stan: zrobione
+  (`opisy/plan.md`). Zapisał: Claude.
+- **Lista kontrolna testów i audytów — `KONTROLA.md`.** „Może warto gdzieś zamieścić informację, jakie testy trzeba robić za każdym
+  razem i co sprawdzać, że jak on będzie też szukał błędów i robił poprawki, żeby od razu później też puszczał sobie jakieś testy
+  kontrolne czy audyty … i żeby też od razu je poprawiał”. Znaczy: przed oddaniem zmian każdy agent przechodzi `KONTROLA.md`
+  (buildy, suity obszaru na obu buildach, audyty, pełny przebieg przed oddaniem, dokumentacja), poprawia do zielonego; błędy z przeglądów
+  dopisuje do tabeli w `KONTROLA.md`. Reguła w `AGENTS.md`. Stan: zrobione. Zapisał: Claude.
+- **Plan: wariant bez opasek i otwór w murze.** „Otwór musi być zaznaczony” i „nie trzeba tego dokładać”, jeśli kontrolujemy większy otwór w murze.
+  Nie tworzyć osobnego pola „Światło przejścia”. Zachować wymiar otworu na liście i kontrolę zasłonięcia niezależnie od kierunku skrzydła.
+  Przełącznik opasek wyłącza wyłącznie ich obrys i kolizje; nie wyłącza kontroli otworu ani ruchu skrzydła. Przy konflikcie wielkości
+  skrzydła, otworu lub obrysu pokazać ostrzeżenie w formularzu. Stan: przejrzane przez Claude'a 2026-12-14, na gałęzi
+  `claude/nastepne-kroki-lista-xmpjrf` (do `main` na prośbę użytkownika). Zapisał: GPT (`gpt/drzwi-wymiary-2026-12-14`).
+
+- **Plan: drzwi, oddzielne wymiary startowe dla przylgowych i bezprzylgowych.** „Nie można mieszać drzwi przylgowych z bezprzylgowymi”; „Tak, wprowadzamy to do programu”.
+  Rozmiary 60/70/80/90/100 i typ, bez listy marek. Dla „60”, skrzydło/otwór/obrys z opaskami: przylgowe 645/680/750 mm, bezprzylgowe 635/695/755 mm; dalej +100 mm na rozmiar. Ręczne wymiary mają pierwszeństwo.
+  „Powinno być ostrzeżenie”, „Popraw wymiar” lub zmień rozmiar: dla skrzydła 850 mm przy „70” podpowiedz „80”, ale nie zmieniaj wpisanych 850 mm. Wysokości bez nowego presetu.
+  Zastępuje: 2026-12-13, Plan: drzwi standardowe (reguła szerokości). Stan: przejrzane przez Claude'a 2026-12-14 (tabele w `opisy/plan.md`; tabela i próg 40 mm potwierdzone przez użytkownika), na gałęzi
+  `claude/nastepne-kroki-lista-xmpjrf`. Gdzie: `mpPlanDrzwiStandard`, `mpPlanDrzwiOdchylenie`, `testy/plan-drzwi-opaska.mjs`, `opisy/plan.md`. Zapisał: GPT (`gpt/drzwi-wymiary-2026-12-14`).
+
 ### 2026-12-13
 
 - **Rejestr decyzji — ten plik.** „Może jakiś nowy plik z moimi decyzjami? … żeby GPT też wiedział … on też będzie dopisywał”.
@@ -34,7 +58,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   wpisana w planie i długość z rysunku czekają na pytanie; „Tak” — ściana obok przesuwa się równolegle, kąty proste zostają,
   naprzeciwko ta sama długość; „Nie” — tylko koniec tej ściany; zapis planu zablokowany do odpowiedzi. Stan: zrobione
   (`mpPlanProstokat`, `mpPlanDlugoscNa(…, rownolegle)`, `opisy/plan.md`, `plan-polaczenie-rysunek`). Zapisał: Claude.
-- **Plan: drzwi standardowe.** „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica
+- **Plan: drzwi standardowe.** (ZASTĄPIONE 2026-12-14 w zakresie szerokości.) „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica
   i … opaskę i samo skrzydło … chyba to jest standard plus 25mm ale to musisz poszukać”; na pytanie o szerokość skrzydła: „Narazie 1
   ale też 3”. Znaczy: teraz skrzydło = nominał × 10 + 44 mm („80” → 844, wg sklepów i producentów), do ręcznej zmiany; podpowiedź
   typowego otworu w murze (nominał + 100–120 × 2060–2080); GPT ma wyszukać i podać dane drzwi (prośba w `WYMIANA_GPT_CLAUDE.md`).
