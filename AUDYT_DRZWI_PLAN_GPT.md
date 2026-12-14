@@ -40,3 +40,32 @@ Poniżej kolejne 13 odrębnych odtworzeń w artefakcie i standalone. Znany przyp
 | DR65-13 | Dwa ciągi tej samej ściany zmienione w rysunku z 4000 na 3800 i 4300 mm. Plan pokazuje tylko 3800 mm i pomija drugą wartość. | Pokaż obie wartości i poczekaj na wybór wymiaru ściany, zamiast używać kolejności ciągów. |
 
 **Odbiór:** [testy i audyty końcowe](ODBIOR_AUDYTU_GPT.md); lokalne wyniki kierunkowe nie oznaczają pełnej serii wydania. Main i strona bez zmian.
+
+## Druga partia: 40/100 potwierdzonych
+
+Poniższe 20 przypadków dochodzi do poprzednich 20, bez liczenia pomysłów ulepszeń. Powtórzenie scenariusza w obu buildach nie zwiększa licznika.
+
+| ID | Odtworzenie i kierunek poprawki |
+|---|---|
+| DR65-14 | Szafka 720 z nogami 100 i własnym blatem 38: rysunek główny błędnie mówi 858 zamiast 820. Nie doliczać blatu zawartego w wysokości. |
+| DR65-15 | Blat do 650 w pomieszczeniu o głębokości 625 przechodzi przez ścianę bez zgłoszenia. Sprawdzać nawis niezależnie od korpusu. |
+| DR65-16 | Prowadnica ukośna z poprzedniej ściany blokuje następny odcinek. Rozdzielić przyciąganie od wyboru kierunku. |
+| DR65-17 | Czwarta ściana zamknięta wymiarami traci nazwę, 2435 i podpięty ciąg. Zachować dane istniejącej ściany. |
+| DR65-18 | Tuż po imporcie istniejących ścian edytor podpowiada 0° zamiast 90°. Przeliczać względem ostatniego zaimportowanego odcinka. |
+| DR65-19 | Szafka w osi drzwi daje ten sam błąd nawet 933 mm od ściany. Rozróżnić próg, dojście i wolną przestrzeń. |
+| DR65-20 | Ścianka blokuje dojście do przejścia lub drzwi otwieranych na zewnątrz, a program milczy. Sprawdzić pas dojścia niezależnie od skrzydła. |
+| DR65-21 | Stała ścianka nachodzi na opaskę poza samym otworem. Kontrola rzeczywistej bryły, z warunkiem włączonych opasek. |
+| DR65-22 | Obniżenie 1900 mm nad drzwiami 2050 nie ostrzega, bo ściana ma wysokość 2600. Użyć lokalnego profilu sufitu. |
+| MK65-08 | Klocek szuflad dodany między dno a półkę zmienia położenie pozostałych półek. W Makiecie szczegółowej podświetlić i zmienić tylko wskazane światło; blokada zamiast zgadywania. |
+| MK65-09 | Klocek zmniejsza stałą blendę, choć nie ma wolnej wnęki. Wykluczyć zajętą strefę, nie przesuwać elementów wyżej. |
+| MK65-10 | Po wybraniu klocka zielone cele z elewacji zostają po przejściu do 3D, 45° lub widoku bocznego. Anulować narzędzie po zmianie rzutu. |
+| PDF65-01 | Pierwsza strona fizycznego A4 ucina koniec nieprzerwanego kodu z notatki montażowej. Zawijać tekst bez rozpychania nagłówka. |
+| PDF65-02 | Wąskie szafki, np. 350×2400 i 400×1100, wypychają rzuty na kolejną stronę. Dopasować wysokość z zachowaniem proporcji i czytelności. |
+| PDF65-03 | Nagłówek liczy 3 szafki tam, gdzie są 2 szafki i lodówka bez korpusu. Osobne liczniki; formatki sprzętu bez zmiany. |
+| ROZ65-01 | Na katalogowy HDF 2850×2070 mieści się tył 578×2798, ale zbiorczy Rozkrój i Wycena używają 2800×2100 i odrzucają element. Zachować materiał przy agregowaniu. |
+| ROZ65-02 | Gdy starszy zapis ma rozmiar arkusza tylko w materiale szafki, Rozkrój i PDF go ignorują. Używać zapisanego arkusza, zachowując okrawanie i grupy rozmiarów. |
+| WYC65-01 | Nieprawidłowa cena maskownicy EVO z importu (−125 lub tekst) ukrywa „Bez ceny”. Nie mylić odrzuconej kwoty z celowym zerem. |
+| AGD65-01 | Wyłączenie wyposażenia zostawia daszek i komin na elewacji oraz w 3D. Cała pozycja okapu podporządkowana przełącznikowi. |
+| AGD65-02 | Pozycja okapu 250 mm poniżej szafek z boku jest całkiem ucięta; przy ustawieniu wysoko rzut z przodu i z boku ucina górę. Kadr uwzględnia rzeczywisty zasięg po obu stronach. |
+
+**Pakiet roboczy:** [patch kodu i testów](audyt/audyt-40-roboczy.patch), na bazę `d71fed31f45588c34799068ce27e44a757d007e1`. Zastosowanie najpierw sprawdzić przez `git apply --check audyt/audyt-40-roboczy.patch` w kopii tej bazy. To nie jest wydanie ani polecenie scalenia. Niektóre suity obszarowe przeszły na wcześniejszych migawkach, nie przenosić ich wyniku na obecny kod. Pełny odbiór obu wersji, losowe edycje, niezależne wiercenia/formatki i prywatny projekt użytkownika nadal przed nami.
