@@ -25,6 +25,18 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-14
+
+- **Plan: wariant bez opasek i otwór w murze.** „Otwór musi być zaznaczony” i „nie trzeba tego dokładać”, jeśli kontrolujemy większy otwór w murze.
+  Nie tworzyć osobnego pola „Światło przejścia”. Zachować wymiar otworu na liście i kontrolę zasłonięcia niezależnie od kierunku skrzydła.
+  Przełącznik opasek wyłącza wyłącznie ich obrys i kolizje; nie wyłącza kontroli otworu ani ruchu skrzydła. Przy konflikcie wielkości
+  skrzydła, otworu lub obrysu pokazać ostrzeżenie w formularzu. Stan: gałąź do przeglądu, nie na main. Zapisał: GPT (`gpt/drzwi-wymiary-2026-12-14`).
+
+- **Plan: drzwi, oddzielne wymiary startowe dla przylgowych i bezprzylgowych.** „Nie można mieszać drzwi przylgowych z bezprzylgowymi”; „Tak, wprowadzamy to do programu”.
+  Rozmiary 60/70/80/90/100 i typ, bez listy marek. Dla „60”, skrzydło/otwór/obrys z opaskami: przylgowe 645/680/750 mm, bezprzylgowe 635/695/755 mm; dalej +100 mm na rozmiar. Ręczne wymiary mają pierwszeństwo.
+  „Powinno być ostrzeżenie”, „Popraw wymiar” lub zmień rozmiar: dla skrzydła 850 mm przy „70” podpowiedz „80”, ale nie zmieniaj wpisanych 850 mm. Wysokości bez nowego presetu.
+  Zastępuje: 2026-12-13, Plan: drzwi standardowe (reguła szerokości). Stan: na gałęzi GPT, do sprawdzenia przed scaleniem. Gdzie: `mpPlanDrzwiStandard`, `mpPlanDrzwiOdchylenie`, `testy/plan-drzwi-opaska.mjs`, `opisy/plan.md`. Zapisał: GPT (`gpt/drzwi-wymiary-2026-12-14`).
+
 ### 2026-12-13
 
 - **Rejestr decyzji — ten plik.** „Może jakiś nowy plik z moimi decyzjami? … żeby GPT też wiedział … on też będzie dopisywał”.
@@ -34,7 +46,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   wpisana w planie i długość z rysunku czekają na pytanie; „Tak” — ściana obok przesuwa się równolegle, kąty proste zostają,
   naprzeciwko ta sama długość; „Nie” — tylko koniec tej ściany; zapis planu zablokowany do odpowiedzi. Stan: zrobione
   (`mpPlanProstokat`, `mpPlanDlugoscNa(…, rownolegle)`, `opisy/plan.md`, `plan-polaczenie-rysunek`). Zapisał: Claude.
-- **Plan: drzwi standardowe.** „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica
+- **Plan: drzwi standardowe.** (ZASTĄPIONE 2026-12-14 w zakresie szerokości.) „trzeba patrzeć na standardy drzwi … raczej będą do 60 70 80 90 100 i wtedy kwestia ile ma ościeżnica
   i … opaskę i samo skrzydło … chyba to jest standard plus 25mm ale to musisz poszukać”; na pytanie o szerokość skrzydła: „Narazie 1
   ale też 3”. Znaczy: teraz skrzydło = nominał × 10 + 44 mm („80” → 844, wg sklepów i producentów), do ręcznej zmiany; podpowiedź
   typowego otworu w murze (nominał + 100–120 × 2060–2080); GPT ma wyszukać i podać dane drzwi (prośba w `WYMIANA_GPT_CLAUDE.md`).

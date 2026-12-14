@@ -1,11 +1,4 @@
-/* Drzwi standardowe i opaska w planie (uzytkownik 2026-12-13: „trzeba patrzeć na standardy drzwi … 60 70 80 90 100 … ościeżnica …
-   opaska … samo skrzydło”; odpowiedzi: skrzydlo = nominal + 44 mm z mozliwoscia zmiany, opaska domyslnie 60 mm, zmiana przy otworze):
-   - wybor rozmiaru „80” wpisuje skrzydlo 844 mm, podpowiedz pokazuje typowy otwor w murze 900–920 × 2060–2080 mm,
-     otwor 800 mm — ostrzezenie „inny niż typowy”; wpisana inna szerokosc skrzydla wraca rozmiar na „inne”;
-   - szafka 20 mm od otworu (bez odstepu na opaske 60 mm) — czerwone „wchodzi na opaskę … o 40 mm … odsuń szafkę o 40 mm”,
-     z dopiskiem „domyślna”; opaska 0 — bez komunikatu; opaska 80 — „o 60 mm”, bez dopisku;
-   - gorna szafka obok drzwi, dol 20 mm nad otworem: naroznik opaski nad otworem — „podnieś szafkę o 40 mm”;
-   - zapis: `skrzydlo.rozmiar` 80, `opaska` tylko gdy wpisana; lista „drzwi „80”, skrzydło 844 mm …”, „opaska 60 mm (domyślna)”. */
+/* Typy i wymiary drzwi (2026-12-14), obrys i regresja opaski w starszych planach. */
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
   : 'http://127.0.0.1:5205/mebloprojekt-app.html');
@@ -50,24 +43,67 @@ const drzwi = async ({ at = '620', w = '900', opaska = '', rozmiar = '', zawiasy
   await pole(OPASKA).fill(opaska);
 };
 
-console.log('\n== rozmiar „80”: skrzydło 844, typowy otwór w murze ==');
+console.log('\n== presety dwóch typów oraz ręczne pomiary ==');
 await drzwi({ rozmiar: '80', w: '800' });
-ok('„80” wpisuje skrzydło 844 mm', (await pole('Szerokość skrzydła (mm)').inputValue()) === '844');
-let t = await dlg.locator('[data-el="plan-drzwi-podpowiedz"]').innerText();
-ok('podpowiedź: otwór w murze zwykle 900–920 × 2060–2080 mm', /Drzwi „80”: otwór w murze zwykle 900–920 × 2060–2080 mm\./.test(t), t);
-ok('otwór 800 mm — „inny niż typowy dla „80””', /Wpisany otwór 800 mm — inny niż typowy dla „80”; sprawdź wymiar\./.test(await dlg.locator('[data-el="plan-drzwi-otwor-inny"]').innerText().catch(() => '')));
-await dlg.getByLabel('Szerokość otworu (mm)').fill('910');
-ok('otwór 910 mm — bez ostrzeżenia', (await dlg.locator('[data-el="plan-drzwi-otwor-inny"]').count()) === 0);
-await pole('Szerokość skrzydła (mm)').fill('800');
-ok('wpisane inne skrzydło (800) — rozmiar wraca na „inne”', (await dlg.locator('[data-el="plan-drzwi-rozmiar"]').inputValue()) === '');
-await dlg.locator('[data-el="plan-drzwi-rozmiar"]').selectOption('80');
-await dlg.getByLabel('Szerokość otworu (mm)').fill('900');
+const typ = dlg.locator('[data-el="plan-drzwi-typ"]');
+const rozmiar = dlg.locator('[data-el="plan-drzwi-rozmiar"]');
+const skrzydlo = pole('Szerokość skrzydła (mm)');
+const otwor = pole('Szerokość otworu (mm)');
+const obrys = pole('Szerokość obrysu z opaskami (mm)');
+const ostrz = (pole) => dlg.locator('[data-el="'+pole+'"]');
+for (const [t, values] of [['przylgowe',[645,680,750]],['bezprzylgowe',[635,695,755]]]) {
+  await typ.selectOption(t);
+  for (const n of [60,70,80,90,100]) {
+    await rozmiar.selectOption(String(n));
+    await btn('Przywróć szerokości startowe').click();
+    const actual = await Promise.all([skrzydlo,otwor,obrys].map(q=>q.inputValue()));
+    ok(t+' „'+n+'”: wszystkie trzy szerokości', values.every((v,i)=>actual[i]===String(v+(n-60)*10)), actual.join('/'));
+  }
+}
+await typ.selectOption('przylgowe');
+await rozmiar.selectOption('60');
+await btn('Przywróć szerokości startowe').click();
+await otwor.fill('720');
+ok('720 mm w otworze „60” mieści się w tolerancji', (await ostrz('plan-drzwi-otwor-inny').count())===0);
+await skrzydlo.fill('720');
+ok('720 mm w skrzydle „60” podpowiada 70', /„70”/.test(await ostrz('plan-drzwi-skrzydlo-inne').innerText()));
+await ostrz('plan-drzwi-skrzydlo-inne').getByRole('button',{name:'Popraw wymiar'}).click();
+ok('Popraw wymiar wraca do pola skrzydła', await skrzydlo.evaluate(e=>document.activeElement===e));
+await ostrz('plan-drzwi-skrzydlo-inne').getByRole('button',{name:'Zmień rozmiar na 70'}).click();
+ok('przycisk podpowiedzi zmienia kategorię na 70', (await rozmiar.inputValue())==='70');
+ok('zmiana kategorii nie nadpisuje ręcznego skrzydła i otworu', (await skrzydlo.inputValue())==='720'&&(await otwor.inputValue())==='720');
+await skrzydlo.fill('850');
+ok('850 mm w skrzydle „70” podpowiada 80', /„80”/.test(await ostrz('plan-drzwi-skrzydlo-inne').innerText()));
+await ostrz('plan-drzwi-skrzydlo-inne').getByRole('button',{name:'Zmień rozmiar na 80'}).click();
+ok('850 mm pozostaje po zmianie kategorii na 80', (await skrzydlo.inputValue())==='850'&&(await rozmiar.inputValue())==='80');
+await btn('Przywróć szerokości startowe').click();
+await otwor.fill('800');
+ok('otwór 800 mm dla „80” podpowiada „70”', /„70”/.test(await ostrz('plan-drzwi-otwor-inny').innerText()));
+await obrys.fill('830');
+const wymiary = dlg.locator('[data-el="plan-drzwi-skrzydlo-kolizja-wymiarow"]');
+ok('na żywo: skrzydło 845 szersze od otworu 800 i obrysu 830', /800 mm.*830 mm/.test(await wymiary.innerText()));
+await wymiary.getByRole('button',{name:'Popraw szerokość skrzydła'}).click();
+ok('ostrzeżenie fizyczne kieruje do skrzydła', await skrzydlo.evaluate(e=>document.activeElement===e));
+await obrys.fill('950');
 await btn('Dodaj otwór').click();
-ok('na liście: drzwi „80”, skrzydło 844 mm', /drzwi „80”, skrzydło 844 mm, zawiasy z lewej, na zewnątrz/.test(await dlg.locator('[data-el="plan-otwor-skrzydlo"]').first().innerText().catch(() => '')));
-ok('na liście: opaska 60 mm (domyślna)', /opaska 60 mm \(domyślna\)/.test(await dlg.locator('[data-el="plan-otwor-opaska"]').first().innerText().catch(() => '')));
+ok('fizycznie szersze skrzydło nie zapisuje się', /nie szersze niż otwór/.test(await dlg.innerText()));
+await otwor.fill('880');
+await skrzydlo.fill('850');
+ok('niewielka korekta skrzydła nie usuwa kategorii', (await rozmiar.inputValue())==='80'&&(await ostrz('plan-drzwi-skrzydlo-inne').count())===0);
+await btn('Dodaj otwór').click();
+ok('na liście: typ, rozmiar, ręczny wymiar', /drzwi „80”, przylgowe, skrzydło 850 mm/.test(await dlg.locator('[data-el="plan-otwor-skrzydlo"]').first().innerText().catch(()=>'')));
+let u = await uw();
+ok('obrys 950 i otwór 880: zasięg 35 mm, przy odstępie 20 kolizja 15 mm', /obrys 950 mm\) o 15 mm/.test(u), u);
+await dlg.getByRole('button',{name:'Edytuj',exact:true}).first().click();
+await obrys.fill('920');
+await btn('Zaktualizuj otwór').click();
+ok('obrys 920: styk na 20 mm nie zgłasza kolizji', !/opaskę drzwi/.test(await uw()));
+await dlg.getByRole('button',{name:'Edytuj',exact:true}).first().click();
+await obrys.fill('');
+await btn('Zaktualizuj otwór').click();
 
 console.log('\n== opaska domyślna 60 mm: szafka 20 mm od otworu ==');
-let u = await uw();
+u = await uw();
 const OP = (mm, na, dom) => new RegExp(`Kolizja fizyczna: Ściana 1: szafka „Dolna” \\(Ściana A, 0–720 mm\\) wchodzi na opaskę drzwi \\(${mm} mm${dom ? ', domyślna — zmień przy otworze' : ''}\\) o ${na} mm — odsuń szafkę o ${na} mm od otworu albo przytnij opaskę\\.`);
 ok('czerwone: wchodzi na opaskę (60 mm, domyślna) o 40 mm — odsuń o 40 mm', OP(60, 40, true).test(u), u);
 ok('komunikat na czerwono', await dlg.locator('[aria-live="polite"] p', { hasText: 'opaskę drzwi' }).first()
@@ -75,14 +111,17 @@ ok('komunikat na czerwono', await dlg.locator('[aria-live="polite"] p', { hasTex
 
 console.log('\n== opaska 0 i 80 ==');
 await dlg.getByRole('button', { name: 'Edytuj', exact: true }).first().click();
-ok('edycja wczytuje rozmiar 80 i skrzydło 844', (await dlg.locator('[data-el="plan-drzwi-rozmiar"]').inputValue()) === '80' && (await pole('Szerokość skrzydła (mm)').inputValue()) === '844');
-await pole(OPASKA).fill('0');
+ok('edycja wczytuje rozmiar 80 i skrzydło 850', (await dlg.locator('[data-el="plan-drzwi-rozmiar"]').inputValue()) === '80' && (await pole('Szerokość skrzydła (mm)').inputValue()) === '850');
+const toggle = dlg.getByRole('checkbox',{name:'Opaski przy otworze'});
+await toggle.uncheck();
+ok('bez opasek: pola opaski i obrysu znikają, szerokość otworu pozostaje', !await pole(OPASKA).count()&&!await obrys.count()&&(await otwor.inputValue())==='880');
 await btn('Zaktualizuj otwór').click();
 u = await uw();
 ok('opaska 0 — bez komunikatu o opasce', !/opaskę drzwi/.test(u), u);
-ok('lista: opaska 0 mm (bez dopisku)', /opaska 0 mm$/.test((await dlg.locator('[data-el="plan-otwor-opaska"]').first().innerText().catch(() => '')).trim()));
+ok('lista: bez opasek', /bez opasek$/.test((await dlg.locator('[data-el="plan-otwor-opaska"]').first().innerText().catch(() => '')).trim()));
 await dlg.getByRole('button', { name: 'Edytuj', exact: true }).first().click();
-ok('edycja wczytuje opaskę 0', (await pole(OPASKA).inputValue()) === '0');
+ok('edycja wczytuje wyłączone opaski', !(await toggle.isChecked()));
+await toggle.check();
 await pole(OPASKA).fill('80');
 await btn('Zaktualizuj otwór').click();
 u = await uw();
@@ -103,12 +142,15 @@ ok('odstęp 60 mm = opaska — bez komunikatu', !/opaskę drzwi/.test(u), u);
 console.log('\n== zapis ==');
 await usun();
 await drzwi({ rozmiar: '80', w: '900', opaska: '80', at: '1000' });
+await typ.selectOption('bezprzylgowe');
+await skrzydlo.fill('831');
+await obrys.fill('960');
 await btn('Dodaj otwór').click();
 await btn('Zapisz plan').click();
 await page.waitForFunction(() => (JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan?.openings || []).length === 1, null, { timeout: 5000 }).catch(() => {});
 const plan = await page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms[0].plan);
 const o = plan && plan.openings[0];
-ok('w zapisie: skrzydlo z rozmiarem 80, w 844, opaska 80', !!o && o.skrzydlo?.rozmiar === 80 && o.skrzydlo?.w === 844 && o.opaska === 80, JSON.stringify(o));
+ok('w zapisie: typ, rozmiar 80, własne skrzydło i obrys, opaska 80', !!o && o.skrzydlo?.rozmiar === 80 && o.skrzydlo?.w === 831 && o.skrzydlo?.typ === 'bezprzylgowe' && o.obrysW === 960 && o.opaska === 80, JSON.stringify(o));
 ok('bez błędów JS', !errors.length, errors.join(' / '));
 await ctx.close();
 
