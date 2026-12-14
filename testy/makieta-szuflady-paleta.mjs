@@ -31,7 +31,7 @@ async function one(x,route){
     await tile.click(); await p.locator('[data-el=mak-wybrany-teraz]').click();
    }
   }
-  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels.some(l=>l.cols.some(c=>c.kind==='drawers'||c.segmenty?.some(s=>s?.kind==='drawers'))));
+  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels.some(l=>l.cols.some(c=>c.kind==='drawers'||c.segmenty?.some(s=>s?.kind==='drawers')))||/Za mało miejsca|między płytami/.test(document.querySelector('[data-el=mak-komunikat]')?.innerText||''));
   const result=await p.evaluate(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels.map(l=>[l.h,l.cols.map(c=>[c.kind,c.doors,c.shelfTargets,c.drawers?.length||0,c.segmenty?.map(s=>s?[s.kind,s.drawers?.length]:null)])]));
   if(errs.length) throw Error(errs.join('; '));
   return result;
@@ -40,8 +40,20 @@ async function one(x,route){
 let fail=0;
 try{
  for(const x of cases){
-  const card=await one(x,'card'), drop=await one(x,'drop'); const eq=JSON.stringify(card)===JSON.stringify(drop);
-  const click=x.id==='tall1' ? await one(x,'click') : card; const same=eq && JSON.stringify(card)===JSON.stringify(click) && (x.cols>1?card[0][1][0][4]?.[0]?.[1]===x.n:x.height<=1500?card[0][1][0][3]===x.n:card[0][0]===x.n*220&&card[1][1][0][1]===2&&card[1][1][0][2]?.length===3);
+  const card=await one(x,'card'), drop=await one(x,'drop');
+  // Bez wskazania konkretnego światła semantyka karty i przycisku w palecie
+  // nie zmienia się. Test kliknięcia klocka używa tej samej kolumny co karta.
+  const click=x.cols===1 ? await one(x,'click') : card;
+  const zPalety=JSON.stringify(card)===JSON.stringify(click) && (x.cols>1?card[0][1][0][4]?.[0]?.[1]===x.n:x.height<=1500?card[0][1][0][3]===x.n:card[0][0]===x.n*220&&card[1][1][0][1]===2&&card[1][1][0][2]?.length===3);
+  // Zmiana użytkownika 14.12: przeciągnięcie celuje w konkretną wnękę.
+  // W 2000 mm światło ok. 643 mm mieści 1, nie mieści 3 × 220.
+  // W szafce 720 mm trzy podobne światła mają ~216 mm (mniej niż 220).
+  const c0=drop[0][1][0], inne=drop[0][1].slice(1);
+  const ma=drop.length===1&&c0[0]==='doors'&&c0[1]===2&&c0[2].length===4&&c0[2][2]===220&&c0[4]?.filter(s=>s?.[0]==='drawers')?.length===1
+    &&c0[4]?.some(s=>s?.[0]==='drawers'&&s[1]===x.n);
+  const brak=drop.length===1&&drop[0][1].every(c=>c[0]==='doors'&&c[2].length===3&&!c[4]);
+  const wskazanie=(x.id==='tall1'||x.id==='split') ? ma&&inne.every(c=>c[0]==='doors'&&c[2].length===3&&!c[4]) : brak;
+  const same=zPalety&&wskazanie;
   if(!same)fail++; console.log((same?'OK ':'BLAD ')+x.id+' '+JSON.stringify({card,drop,click}));
  }
 }finally{await b.close()}

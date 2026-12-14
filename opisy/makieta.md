@@ -774,3 +774,6 @@ Testy: `makieta18`, `funkcje`.
   (`mak-gorny-do-sufitu-blenda`). „Do sufitu” zostaje na styk (decyzja użytkownika).
 - **Szuflady dokładane na dół słupka** — po 220 mm (`MAK_SZUFL_SLUPEK`, jak w makiecie; było 180). Piekarnik wysoko — próg 1100 potwierdzony.
 Testy: `makieta18`, `makieta12`.
+
+### Klocek szuflad a istniejące półki (decyzja 2026-12-14)
+W widoku od przodu klocek 1–4 można upuścić albo wskazać dotykiem w konkretnym świetle. W Makiecie obrys zielony opisuje to światło. Jeżeli jest za małe albo zajmuje je sprzęt, drążek lub blenda, program nie edytuje projektu. Standardowy moduł używa dotychczasowych 220 mm na szufladę; gdy w tym samym świetle po odjęciu grubości płyty zostanie użyteczny prześwit, program oddziela go dodatkową półką. W przeciwnym razie kończy moduł na granicy wybranego światła. Pozycje dotychczasowych półek zostają, a istniejąca półka użyta jako granica zachowuje typ mocowania. Granice frontów nadal licują z korpusem zgodnie z osobną regułą. „Do zaznaczonej szafki” bez wskazania na rysunku zachowuje dawny sposób działania.

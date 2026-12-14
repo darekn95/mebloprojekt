@@ -15,6 +15,7 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
   - po dwa na stronę półki, domyślnie 50 mm od przedniej i tylnej krawędzi, jak trójkąty („Otwór od przodu / od tyłu”; do 2026-10-24 było 37 — stare 37 / 37 przy wczytaniu zmienia się na 50 / 50, inne wpisane liczby zostają);
   - wysokość = spód półki, liczona od dolnej krawędzi boku albo od dna („Wysokość otworów liczona od”);
   - półka z wycięciem na element w tylnym rogu (otwory w płytach, wycięcie narożne): tylny kołek z tej strony stoi przed wycięciem, 30 mm od niego (`KOLEK_PRZED_WYCIECIEM`); nie mieści się przed przednim — błąd z „Półki kolumny N na trójkątach”; trójkąty / konfirmaty z tylnym złączem w wycięciu — ostrzeżenie z „… na kołkach” (audyt GPT N175);
+  - dwie odrębne przegrody: rozstaw kołków i trójkątów na każdej płycie jest niezależny od drugiej; regułę mijania stosuje się między licami jednej płyty (WI65-01).
   - na przegrodzie, gdy po obu stronach półki są na tej samej wysokości, otwory jednej strony (od kolumny z prawej) przesuwa się tak, żeby mijały się co najmniej o 10 mm — między sobą i z otworami po drugiej stronie (`KOLEK_PRZESUN`) — i były co najmniej 20 mm od krawędzi półki (`KOLEK_OD_KRAWEDZI`):
     - zwykle o 10 mm: na półce głębszej niż 300 mm do środka (50 → 60), na wąskiej (do 300 mm, `POLKA_WASKA`) na zewnątrz (50 → 40) — tylko w planie wierceń;
     - gdy ten kierunek nie wychodzi — drugi, potem oba w tył / w przód, potem o 20 mm; takie przesunięcie ma informację w Uwagach z „Półki kolumny N na trójkątach”;
@@ -22,8 +23,8 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
     - po drugiej stronie konfirmaty półki sąsiedniej kolumny (⌀7 przez przegrodę w osi półki): kołki i trójkąty omijają je tak samo — ścianka między otworami min. 5 mm (`OTW_SCIANKA`; kołek obok kołka 10 mm między środkami, obok konfirmatu 11); przesuwa się strona z kołkami, także prawa (użytkownik 2026-10-24: „przesuwamy albo trójkąty albo konfirmaty”, przy konfirmatach sprawdzić, czy nie nachodzą).
   - Trójkąty pod półką tak samo (50 mm od krawędzi półki, przesunięcie jak wyżej).
   - na przegrodzie cofniętej od frontu (cofnięcie przegród, np. 120 mm): przedni kołek stoi 50 mm od przedniej krawędzi przegrody, z dopiskiem
-    „(przedni przesunięty na przegrodę cofniętą o X mm)”; za mało miejsca — jeden kołek albo „bez kołków” (`kolkiNaCofnietej`, audyt GPT N225).
-- **Trójkąty meblowe**: półki na trójkątach, wspornik pionowy bez płyty nad sobą (co 300 mm, min. 2), cokół bez nóżek.
+    „przedni przesunięty na przegrodę cofniętą o X mm”. Przy zwykłej parze rozstaw po dosunięciu jest punktem wyjścia kontroli mijania, nie jej późniejszą korektą (WI65-02); za mało miejsca — jeden kołek albo „bez kołków” (`kolkiNaCofnietej`, audyt GPT N225).
+- **Trójkąty meblowe**: półki na trójkątach, wspornik pionowy bez płyty nad sobą (co 300 mm, min. 2), cokół bez nóżek. Przy cofniętej przegrodzie liczymy miejsca względem rzeczywistej krawędzi płyty; brak miejsca na parę oznacza ostrzeżenie bez niewykonalnych wierceń tej strony (WI65-03).
 - **Zawiasy drzwi**: oś zawiasu na boku, przegrodzie albo wsporniku — puszka ⌀35 we froncie, prowadnik na płycie. Wysokości po ominięciu półek i wzmocnień (`opisy/drzwi.md`).
 - **Zawiasy i podnośniki klap**: `opisy/klapy.md` (każda klapa osobną płytą — w kolumnie z poziomami „Klapa — poziom M kolumny N”).
 - **Prowadnice szuflad** (`opisy/szuflady.md`):
@@ -72,3 +73,5 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
 - **Narożnik**: `wierceniaDodatkowe(arm, wstawki)`. Stałe: `KONF_OD_KRAWEDZI`, `KONF_DWA_OD`, `KOLEK_PRZESUN`, `ZAWIESZKA_WKRETY`.
 - **PDF**: kartka „Wiercenia” w `ReportSheet`.
 - **Testy**: `audytwierc` (plan vs rysunek i bryła na 12 konfiguracjach), `wierc`, `wiercstd`, `dxs` (plan DXS), `pins2`, `pins3`, `klapy`.
+
+Dwie przegrody po scaleniu: jeśli pozycje czterech wkrętów liczone od półek, zawiasów lub krawędzi się pokrywają, plan podstawia cztery rozdzielone punkty przy rogach styku (WI65-04). Standardowe poprawne pozycje pozostają bez zmian.

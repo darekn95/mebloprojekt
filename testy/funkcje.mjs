@@ -2351,6 +2351,14 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
   ok('N207: na zwykłym arkuszu — jedna listwa 800 × 60', JSON.stringify(G.kornerOdcinki([lw]).map((w) => [w.a, w.b, w.qty])) === '[[800,60,1]]');
   const od3 = G.kornerOdcinki([{ ...lw, a: 1001, qty: 2, uzytek: { w: 461.2, h: 400 } }]);
   ok('N207: 1001 mm na arkuszu 461 mm — 3 odcinki (333, 333, 335) × 2 warstwy', JSON.stringify(od3.map((w) => [w.a, w.qty])) === '[[333,4],[335,2]]', JSON.stringify(od3.map((w) => [w.a, w.qty])));
+  // KO65-01: milimetry i precyzja do dwóch miejsc muszą przestrzegać rzeczywistego limitu.
+  for (const [L, max, n] of [[1001, 334.2, 3], [1000, 333.35, 3], [1000, 333.335, 4], [1001, 335, 3]]) {
+    const parts = G.kornerOdcinki([{ ...lw, a: L, qty: 2, uzytek: { w: max, h: 300 } }]);
+    ok(`KO65-01: ${L} / ${max} — suma długości, limit i liczba odcinków`, parts.every((p) => p.a <= max && p.a >= 60)
+      && parts.reduce((v, p) => v + p.qty, 0) === 2 * n
+      && Math.abs(parts.reduce((v, p) => v + p.a * p.qty, 0) - 2 * L) < 1e-6,
+      JSON.stringify(parts.map((p) => [p.a, p.qty])));
+  }
   ok('N207: uwaga w panelu Kornera', G.kornerUwagi(od).odcinki.length === 1);
   // N209: szafka z frontami wpuszczanymi, jedyna kolumna — szuflady „na korpusie”; obok drzwi nakladane — „fronty w linii” bez uskoku
   {
