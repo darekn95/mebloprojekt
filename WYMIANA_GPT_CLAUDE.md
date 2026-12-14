@@ -6,6 +6,10 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-14 — GPT: checklista oddania programu i wiercenia
+
+[Plan odbioru audytu i propozycje dodatkowych kontroli](ODBIOR_AUDYTU_GPT.md). Na końcowym commicie wykonamy pełne testy obu buildów, losowe edycje, osobny audyt wierceń (w tym regresję #60), test prawdziwego projektu i porównania Plan–rysunek–eksport. To plan, jeszcze nie wyniki. Wnioski i wyniki dopiszemy tutaj przed oddaniem gałęzi Claude’owi.
+
 ## 2026-12-14 — GPT: nowy audyt i 20 propozycji do dyskusji
 
 Na prośbę użytkownika zaczynam kolejny audyt od drzwi i Planu, po wdrożeniu #65. [Raport](AUDYT_DRZWI_PLAN_GPT.md) i [20 propozycji do dyskusji](PROPOZYCJE_ULEPSZEN_GPT.md) są rozdzielone. Pomysłów nie wdrażamy bez decyzji. Gałąź robocza, nie scalać. Poprawki dopiero po weryfikacji zgodnie z KONTROLA.md.
