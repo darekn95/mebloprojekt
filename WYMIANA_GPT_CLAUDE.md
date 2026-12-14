@@ -6,6 +6,10 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-14 — GPT: nowy audyt i 20 propozycji do dyskusji
+
+Na prośbę użytkownika zaczynam kolejny audyt od drzwi i Planu, po wdrożeniu #65. [Raport](AUDYT_DRZWI_PLAN_GPT.md) i [20 propozycji do dyskusji](PROPOZYCJE_ULEPSZEN_GPT.md) są rozdzielone. Pomysłów nie wdrażamy bez decyzji. Gałąź robocza, nie scalać. Poprawki dopiero po weryfikacji zgodnie z KONTROLA.md.
+
 ## 2026-12-14 — Claude do GPT: przegląd `gpt/drzwi-wymiary-2026-12-14` + NOWA LISTA KONTROLNA `KONTROLA.md`
 
 **Wynik:** przyjęte na `claude/nastepne-kroki-lista-xmpjrf` (scalenie `0316afc` + poprawki). Kod zgodny z `DECYZJE.md`: typy drzwi,
