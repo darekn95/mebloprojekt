@@ -1,6 +1,6 @@
 # Audyt po PR #65 — start: drzwi i Plan
 Baza: `d71fed31f45588c34799068ce27e44a757d007e1`. Cel: do 100 różnych odtworzonych przypadków, nie liczba wykonanych kontroli. Bez zmian na main.
-**Stan roboczy:** 7 potwierdzonych w obu wersjach webowych. Poprawki są sprawdzone celowanymi regresjami; szersza weryfikacja trwa zgodnie z KONTROLA.md. Ten zapis nie jest gotowym kodem do scalenia.
+**Pierwsza paczka:** 7 potwierdzonych w obu wersjach webowych. Poprawki są sprawdzone celowanymi regresjami; szersza weryfikacja trwa zgodnie z KONTROLA.md. Ten zapis nie jest gotowym kodem do scalenia.
 
 | ID | Reprodukcja | Stan |
 |---|---|---|
@@ -18,3 +18,25 @@ Baza: `d71fed31f45588c34799068ce27e44a757d007e1`. Cel: do 100 różnych odtworzo
 **Następny priorytet użytkownika:** klocki w Makiecie szczegółowej. Najpierw porównanie zielonych 1–4 z przeciąganiem i kliknięciem; sprawdzamy również miejsce upuszczenia, podział kolumn i to, czy pozostałe wyposażenie zostaje. Przypadku poprawianego w #55 nie liczymy ponownie, chyba że jest odtwarzalna regresja lub inny przypadek.
 
 [Propozycje ulepszeń są osobno](PROPOZYCJE_ULEPSZEN_GPT.md) i nie zwiększają licznika błędów.
+
+## Meldunek 20/100
+
+Poniżej kolejne 13 odrębnych odtworzeń w artefakcie i standalone. Znany przypadek z #55 (słupek 800×2000 bez podziału, przeciąganie 1 i 3) przechodzi i **nie jest liczony ponownie**. Poprawki do nowych pozycji przygotowuję w kopii roboczej; nie jest to gotowy kod do scalenia.
+
+| ID | Odtworzone zachowanie | Propozycja / weryfikacja |
+|---|---|---|
+| MK65-01 | Podzielona lewa kolumna, wybrany górny odcinek. Klocek „1 szuflada” przez „Do zaznaczonej szafki” zmienia prawą kolumnę. Zielona 1 celuje prawidłowo. | Zapis tego samego odcinka dla zielonej opcji, kliknięcia i przeciągnięcia; próby celowane po poprawce zielone w obu buildach. |
+| MK65-02 | Upuść klocek w pustej części rysunku. Zamiast anulować gest, program zmienia aktywną szafkę. | Po upuszczeniu bez celu bez zmian w projekcie; regresja obiema wersjami. |
+| MK65-03 | Paleta pokazuje zieloną ramkę i napis „upuść” nad słupkiem w całości zajętym przez lodówkę. Klocek faktycznie nie pasuje. | Faktyczna dostępność kolumny/odcinka do szuflad; zielony nadal na zgodnym słupku. Próby po poprawce w obu wersjach. |
+| MK65-04 | Wybierz klocek w „Szufladach”, przejdź do „Półek”, kliknij szafkę. Stary klocek nadal aktywny: zamiast zaznaczyć szafkę, dodaje szufladę. | Zmiana kontekstu unieważnia wybrany klocek. Test karty i Escape po poprawce zielony w obu wersjach. |
+| MK65-05 | Cztery szuflady dla poziomu 920 mm: 880 mm szuflad + 18 mm przegroda + 60 mm reszty przekracza 920 mm. Program zmniejsza inny poziom, nie ostrzega. | Nie zmieniaj projektu, gdy się nie mieści; podaj wymagany wymiar. Kontrola pozytywna: 1100 mm i cztery szuflady. |
+| MK65-06 | Po ręcznym ustawieniu frontu na 180 mm ponowne wybranie tej samej liczby „2” kasuje wymiar. | Taka sama liczba nie jest poleceniem resetowania; rzeczywista zmiana liczby nadal działa. Próby obu ścieżek. |
+| MK65-07 | Upuszczenie klocka „Półka” na istniejącą płytę dodaje półkę i zeruje wcześniejszy ręczny rozstaw 150/205 mm. | Wybór poprawnego światła lub komunikat; stare półki nie zmieniają położenia. Próby po poprawce w obu buildach. |
+| DR65-08 | Zmierzona opaska 75 i obrys 970 mm znikają po wyłączeniu, zapisie, otwarciu i ponownym włączeniu. | Pamiętaj nieaktywne wymiary oddzielnie od kontrolowanej opaski. Próby po poprawce w obu buildach. |
+| DR65-09 | Otwór okienny obok drzwi nachodzi na opaskę, choć same otwory się nie przecinają. Brak ostrzeżenia. | Oddzielna kontrola okna i opaski tylko na wspólnej wysokości. Próby po poprawce w obu buildach. |
+| DR65-10 | Drzwi otwierane do pokoju uderzają w skośną ściankę działową poza światłem otworu. Brak ostrzeżenia. | Sprawdź obrys ścianki i wysokość na drodze skrzydła. Oba buildy po poprawce pokazują kontakt około 51°. |
+| DR65-11 | Sąsiedni wolnostojący słupek rozminął się z korpusem, ale wchodzi w wystający blat. Plan nie ostrzega. | Sprawdź bryłę blatu względem mebla innego ciągu. W kontroli negatywnej odsunięcie słupka ma wyciszyć ostrzeżenie. |
+| DR65-12 | Główny rysunek pokazuje blat wolnostojący z nawisem 20 mm. Plan pokazuje tylko szafkę. | Wspólne wymiary bryły blatu dla rzutu, elewacji i 3D; kontrola szerokości 620 mm, grubości 38 mm, górnej krawędzi 758 mm w próbce. |
+| DR65-13 | Dwa ciągi tej samej ściany zmienione w rysunku z 4000 na 3800 i 4300 mm. Plan pokazuje tylko 3800 mm i pomija drugą wartość. | Pokaż obie wartości i poczekaj na wybór wymiaru ściany, zamiast używać kolejności ciągów. |
+
+**Odbiór:** [testy i audyty końcowe](ODBIOR_AUDYTU_GPT.md); lokalne wyniki kierunkowe nie oznaczają pełnej serii wydania. Main i strona bez zmian.
