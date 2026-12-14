@@ -1,5 +1,5 @@
 # Audyt po PR #65 — start: drzwi i Plan
-Baza: `d71fed31f45588c34799068ce27e44a757d007e1`. Cel: do 100 różnych odtworzonych przypadków, nie liczba wykonanych kontroli. Bez zmian na main.
+Baza: `d71fed31f45588c34799068ce27e44a757d007e1`. Zakres zamknięty na życzenie użytkownika: 48 różnych odtworzonych błędów. Wspólne przypadki obu wersji liczymy raz. Bez zmian na main.
 **Pierwsza paczka:** 7 potwierdzonych w obu wersjach webowych. Poprawki są sprawdzone celowanymi regresjami; szersza weryfikacja trwa zgodnie z KONTROLA.md. Ten zapis nie jest gotowym kodem do scalenia.
 
 | ID | Reprodukcja | Stan |
@@ -19,9 +19,9 @@ Baza: `d71fed31f45588c34799068ce27e44a757d007e1`. Cel: do 100 różnych odtworzo
 
 [Propozycje ulepszeń są osobno](PROPOZYCJE_ULEPSZEN_GPT.md) i nie zwiększają licznika błędów.
 
-## Meldunek 20/100
+## Pierwsza partia: 20
 
-Poniżej kolejne 13 odrębnych odtworzeń w artefakcie i standalone. Znany przypadek z #55 (słupek 800×2000 bez podziału, przeciąganie 1 i 3) przechodzi i **nie jest liczony ponownie**. Poprawki do nowych pozycji przygotowuję w kopii roboczej; nie jest to gotowy kod do scalenia.
+Poniżej kolejne 13 odrębnych odtworzeń w artefakcie i standalone. Znany przypadek z #55 (słupek 800×2000 bez podziału, przeciąganie 1 i 3) przechodzi i **nie jest liczony ponownie**. Poniżej zachowano zapis pierwszej partii z fazy szukania.
 
 | ID | Odtworzone zachowanie | Propozycja / weryfikacja |
 |---|---|---|
@@ -41,7 +41,7 @@ Poniżej kolejne 13 odrębnych odtworzeń w artefakcie i standalone. Znany przyp
 
 **Odbiór:** [testy i audyty końcowe](ODBIOR_AUDYTU_GPT.md); lokalne wyniki kierunkowe nie oznaczają pełnej serii wydania. Main i strona bez zmian.
 
-## Druga partia: 40/100 potwierdzonych
+## Druga partia: do 40
 
 Poniższe 20 przypadków dochodzi do poprzednich 20, bez liczenia pomysłów ulepszeń. Powtórzenie scenariusza w obu buildach nie zwiększa licznika.
 
@@ -68,4 +68,74 @@ Poniższe 20 przypadków dochodzi do poprzednich 20, bez liczenia pomysłów ule
 | AGD65-01 | Wyłączenie wyposażenia zostawia daszek i komin na elewacji oraz w 3D. Cała pozycja okapu podporządkowana przełącznikowi. |
 | AGD65-02 | Pozycja okapu 250 mm poniżej szafek z boku jest całkiem ucięta; przy ustawieniu wysoko rzut z przodu i z boku ucina górę. Kadr uwzględnia rzeczywisty zasięg po obu stronach. |
 
-**Pakiet roboczy:** [patch kodu i testów](audyt/audyt-40-roboczy.patch), na bazę `d71fed31f45588c34799068ce27e44a757d007e1`. Zastosowanie najpierw sprawdzić przez `git apply --check audyt/audyt-40-roboczy.patch` w kopii tej bazy. To nie jest wydanie ani polecenie scalenia. Niektóre suity obszarowe przeszły na wcześniejszych migawkach, nie przenosić ich wyniku na obecny kod. Pełny odbiór obu wersji, losowe edycje, niezależne wiercenia/formatki i prywatny projekt użytkownika nadal przed nami.
+## Zamknięty zakres: 48 potwierdzonych przypadków
+Szukanie zakończone na życzenie użytkownika. Kolejne wyniki dotyczą wyłącznie gotowości tych 48 napraw. Poprzedni raport 1–40 pozostaje podstawą zakresu. Poniżej 41–48, z próbami przed i po.
+
+| ID | Odtworzenie | Poprawka i test |
+|---|---|---|
+| WI65-01 | Półki na tej samej wysokości rozdzielić dwiema płytami: po prawej zostawało bezzasadne przesunięcie 10 mm. | Mijają się otwory jednej wspólnej płyty, nie dwóch odrębnych. audyt-wiercen-dwie-przegrody (także trójkąty). |
+| WI65-02 | Jedna przegroda cofnięta o 80 lub 120 mm: dwie osie kołków 50 mm wypadają naprzeciwko siebie. | Rzeczywiste osie policzone przed mijaniem, w obu próbach 50 i 60 mm. audyt-wiercen-cofnieta-przegroda. |
+| WI65-03 | Półka na trójkątach i przegroda cofnięta o 120 mm: przedni otwór −70 mm poza płytą. | Dodatnie osie na płycie; przy 480 mm ostrzeżenie i brak niewykonalnych wierceń. audyt-wiercen-trojkaty-cofnieta. |
+| WI65-04 | Dwie płyty i szafka 240×140 z półką: cztery wkręty zbiegały się w jedną oś (inne rozmiary: 2 osie). | Rozstaw zastępczy w granicach styku; zwykła szafka zachowuje projektowane pozycje. audyt-wiercen-wkrety-dwie-plyty. |
+| KO65-01 | Listwa 1001×60 mm, arkusz użyteczny 334,2 mm: CSV podaje 335 mm. | Każdy odcinek mieści się na arkuszu, pełna długość obu warstw: 333+334+334. audyt-korner-listwa-odcinki. |
+| KO65-02 | Sonoma 2400×1200 zapisana bez własnego ID dostaje w CSV katalogowy kod 2800×2100. | Kod katalogowy tylko przy zgodności arkusza; ręczny zachowany i ostrzeżenie pozostaje. audyt-korner-kod-wymiar-arkusza. |
+| KO65-03 | Ręczny kod arkusza 2400×1200 trafia także do 2800×2100 przy tej samej nazwie, grubości i dekorze. | Osobne klucze w eksporcie, bez zmiany tożsamości magazynu. Stary wpis bez rozmiaru tylko w jednoznacznym przypadku, inaczej komunikat. audyt-korner-rozne-arkusze. |
+| DR65-23 | Usuń przypięty ciąg, po czym utwórz nowy „bez przypisania”: użyte ponownie ID dostaje starą ścianę i 330 mm. | Czyszczenie kotwic i synchronizacji przy zmianie i wczytaniu; Cofnij przywraca oryginalną. audyt-plan-kotwica-po-usunieciu-ciagu. |
+
+## Zasady odbioru
+Nie scalamy ani nie publikujemy. Nie przenosimy sukcesów wcześniejszych migawek na aktualny snapshot. Dokładne polecenia sprawdzenia według KONTROLA.md i ODBIOR_AUDYTU_GPT.md. Brak lub błąd testu jest jawny.
+
+## Mapa regresji kandydata
+
+Dla kilku programów testowych podane są osobne wyniki w kolejności z kolumny „Test”. To testy celowane, nie wynik całego pakietu odbioru. Kod zmian: [szafki.jsx](szafki.jsx).
+
+| ID | Test | Artefakt | Standalone |
+|---|---|---|---|
+| DR65-01 | [audyt-dr65-drzwi](testy/audyt-dr65-drzwi.mjs) | 4 OK | 4 OK |
+| DR65-02 | [audyt-dr65-drzwi](testy/audyt-dr65-drzwi.mjs) | 4 OK | 4 OK |
+| DR65-03 | [audyt-dr65-preset](testy/audyt-dr65-preset.mjs) | 4 OK | 4 OK |
+| DR65-04 | [audyt-dr65-opaska-sciana](testy/audyt-dr65-opaska-sciana.mjs) | 6 OK | 6 OK |
+| DR65-05 | [audyt-dr65-element-typ](testy/audyt-dr65-element-typ.mjs) | 4 OK | 4 OK |
+| DR65-06 | [audyt-dr65-anuluj-element](testy/audyt-dr65-anuluj-element.mjs) | 3 OK | 3 OK |
+| DR65-07 | [audyt-dr65-wymiar-szkic](testy/audyt-dr65-wymiar-szkic.mjs), [audyt-dr65-nazwa-dlugosc-szkic](testy/audyt-dr65-nazwa-dlugosc-szkic.mjs) | 5 OK / 4 OK | 5 OK / 4 OK |
+| DR65-08 | [audyt-dr65-opaska-wznow](testy/audyt-dr65-opaska-wznow.mjs) | 4 OK | 4 OK |
+| DR65-09 | [audyt-dr65-opaska-okno](testy/audyt-dr65-opaska-okno.mjs) | 3 OK | 3 OK |
+| DR65-10 | [audyt-dr65-skrzydlo-scianka](testy/audyt-dr65-skrzydlo-scianka.mjs) | 2 OK | 2 OK |
+| DR65-11 | [audyt-dr65-blat-poza-ciagiem](testy/audyt-dr65-blat-poza-ciagiem.mjs) | 6 OK | 6 OK |
+| DR65-12 | [audyt-dr65-blat-poza-ciagiem](testy/audyt-dr65-blat-poza-ciagiem.mjs) | 6 OK | 6 OK |
+| DR65-13 | [audyt-dr65-dlugosci-dwa-ciagi](testy/audyt-dr65-dlugosci-dwa-ciagi.mjs) | 5 OK | 5 OK |
+| DR65-14 | [audyt-dr65-wierzch-wlasnego-blatu](testy/audyt-dr65-wierzch-wlasnego-blatu.mjs) | 1 OK | 1 OK |
+| DR65-15 | [audyt-dr65-blat-przez-sciane](testy/audyt-dr65-blat-przez-sciane.mjs) | 3 OK | 3 OK |
+| DR65-16 | [audyt-dr65-przekatna-nastepnej-sciany](testy/audyt-dr65-przekatna-nastepnej-sciany.mjs) | 2 OK | 2 OK |
+| DR65-17 | [audyt-dr65-domkniecie-z-wymiarow](testy/audyt-dr65-domkniecie-z-wymiarow.mjs) | 2 OK | 2 OK |
+| DR65-18 | [audyt-dr65-domyslny-skret-po-imporcie](testy/audyt-dr65-domyslny-skret-po-imporcie.mjs) | 2 OK | 2 OK |
+| DR65-19 | [audyt-dr65-drzwi-odsunieta-szafka](testy/audyt-dr65-drzwi-odsunieta-szafka.mjs) | 3 OK | 3 OK |
+| DR65-20 | [audyt-dr65-przejscie-przeszkoda](testy/audyt-dr65-przejscie-przeszkoda.mjs) | 3 OK | 3 OK |
+| DR65-21 | [audyt-dr65-opaska-scianka](testy/audyt-dr65-opaska-scianka.mjs) | 3 OK | 3 OK |
+| DR65-22 | [audyt-dr65-otwor-niski-sufit](testy/audyt-dr65-otwor-niski-sufit.mjs) | 3 OK | 3 OK |
+| DR65-23 | [audyt-plan-kotwica-po-usunieciu-ciagu](testy/audyt-plan-kotwica-po-usunieciu-ciagu.mjs) | 6 OK | 6 OK |
+| MK65-01 | [audyt-makieta-klocki](testy/audyt-makieta-klocki.mjs) | 8 OK | 8 OK |
+| MK65-02 | [audyt-makieta-klocki](testy/audyt-makieta-klocki.mjs) | 8 OK | 8 OK |
+| MK65-03 | [audyt-makieta-cel-agd](testy/audyt-makieta-cel-agd.mjs) | 4 OK | 4 OK |
+| MK65-04 | [audyt-makieta-klocek-nawigacja](testy/audyt-makieta-klocek-nawigacja.mjs) | 4 OK | 4 OK |
+| MK65-05 | [audyt-makieta-szuflady-miejsce](testy/audyt-makieta-szuflady-miejsce.mjs) | 8 OK | 8 OK |
+| MK65-06 | [audyt-makieta-szuflady-powtorz](testy/audyt-makieta-szuflady-powtorz.mjs) | 4 OK | 4 OK |
+| MK65-07 | [audyt-makieta-polka-cel](testy/audyt-makieta-polka-cel.mjs) | 4 OK | 4 OK |
+| MK65-08 | [audyt-makieta-szuflady-w-swietle](testy/audyt-makieta-szuflady-w-swietle.mjs), [audyt-makieta-klocki](testy/audyt-makieta-klocki.mjs) | 8 OK / 8 OK | 8 OK / 8 OK |
+| MK65-09 | [audyt-makieta-szuflady-zajete](testy/audyt-makieta-szuflady-zajete.mjs) | 4 OK | 4 OK |
+| MK65-10 | [audyt-makieta-ramka-widok](testy/audyt-makieta-ramka-widok.mjs) | 6 OK | 6 OK |
+| PDF65-01 | [audyt-pdf-dluga-notatka](testy/audyt-pdf-dluga-notatka.mjs) | 6 OK | 6 OK |
+| PDF65-02 | [audyt-pdf-cztery-rzuty-a4](testy/audyt-pdf-cztery-rzuty-a4.mjs) | 7 OK | 7 OK |
+| PDF65-03 | [audyt-pdf-licznik-szafki-agd](testy/audyt-pdf-licznik-szafki-agd.mjs) | 4 OK | 4 OK |
+| ROZ65-01 | [audyt-rozkroj-hdf-zakres](testy/audyt-rozkroj-hdf-zakres.mjs) | 9 OK | 9 OK |
+| ROZ65-02 | [audyt-rozkroj-arkusz-z-zapisu](testy/audyt-rozkroj-arkusz-z-zapisu.mjs) | 7 OK | 7 OK |
+| WYC65-01 | [audyt-wycena-cena-nieprawidlowa](testy/audyt-wycena-cena-nieprawidlowa.mjs) | 10 OK | 10 OK |
+| AGD65-01 | [audyt-makieta-okap-wylaczenie](testy/audyt-makieta-okap-wylaczenie.mjs) | 32 OK | 32 OK |
+| AGD65-02 | [audyt-makieta-okap-poza-kadrem](testy/audyt-makieta-okap-poza-kadrem.mjs) | 12 OK | 12 OK |
+| WI65-01 | [audyt-wiercen-dwie-przegrody](testy/audyt-wiercen-dwie-przegrody.mjs) | 17 OK | 17 OK |
+| WI65-02 | [audyt-wiercen-cofnieta-przegroda](testy/audyt-wiercen-cofnieta-przegroda.mjs) | 13 OK | 13 OK |
+| WI65-03 | [audyt-wiercen-trojkaty-cofnieta](testy/audyt-wiercen-trojkaty-cofnieta.mjs) | 9 OK | 9 OK |
+| WI65-04 | [audyt-wiercen-wkrety-dwie-plyty](testy/audyt-wiercen-wkrety-dwie-plyty.mjs) | 9 OK | 9 OK |
+| KO65-01 | [audyt-korner-listwa-odcinki](testy/audyt-korner-listwa-odcinki.mjs) | 10 OK | 10 OK |
+| KO65-02 | [audyt-korner-kod-wymiar-arkusza](testy/audyt-korner-kod-wymiar-arkusza.mjs) | 9 OK | 9 OK |
+| KO65-03 | [audyt-korner-rozne-arkusze](testy/audyt-korner-rozne-arkusze.mjs) | 8 OK | 8 OK |

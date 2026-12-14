@@ -912,3 +912,19 @@ Testy: suita `funkcje`, blok „N371 / N372” — N371, N372, ruch w granicach,
   czy błąd jest w przeliczeniu strony, czy w samym położeniu wzmocnienia.
 ### GPT: punkt kontrolny 40/100
 [Raport](AUDYT_DRZWI_PLAN_GPT.md) i [pakiet roboczy](audyt/audyt-40-roboczy.patch). Zastosowanie sprawdzone przez `git apply --check` na bazie PR #65. Kod i testy są w patchu, a nie w podmienionym wydaniu. Audyt trwa. Nie scalamy: końcowy pełny przebieg obu buildów, wiercenia/formatki, losowe edycje i próba na rzeczywistym projekcie nadal wymagane. W szczególności sprawdź zachowanie istniejących sąsiednich półek po wstawieniu 1–4 szuflad w podświetlonej wnęce (Makieta szczegółowa), zapis i rozdzielenie wyników produkcyjnych.
+
+
+### GPT: 48 napraw po PR #65, osobna gałąź do weryfikacji
+
+Użytkownik zakończył szukanie na 48 potwierdzonych przypadkach i poprosił o naprawę i testy na osobnej gałęzi. Nie wliczamy 20 pomysłów. Zakres to zamknięta lista: [reprodukcje, opis zmian i mapa testów](AUDYT_DRZWI_PLAN_GPT.md). [Odbiór i wyjątki](WYNIKI_ODBIORU_48.md). Materiały nie polecają wdrożenia do maina ani publikacji.
+
+- Baza `d71fed31f45588c34799068ce27e44a757d007e1` po PR #65. Kod w `szafki.jsx`, wygenerowany pakiet webowy w `standalone.html`; testy w `testy/`. Historyczny patch 40 pozostaje śladem roboczym i nie służy do ponownego nałożenia.
+- W Planie porównaj przede wszystkim cykl zapisu / przenoszenia danych, obrót, opaski i obrysy. Dla usuwanych ciągów sprawdź `usunMartweKotwicePlanu` wywoływane w `naprawProjekt`; Cofnij nie powinno pozbywać się poprawnych kotwic.
+- W Makiecie zweryfikuj `makSzufladyOdcinka`, `makSzufladyWSwietle`, `szufladyCelSwiatla`, `naPrzeciaganie` i `naUpuszczenie`. Wybór 1–4 ma dotyczyć wskazanego światła, nie zastępować całej kolumny. Brak miejsca, AGD, blenda i niewidoczny cel nie mogą zmieniać projektu. Osobno sprawdź przełączanie podglądu okapu i działania poza bieżącą kartą (przycisk „Popraw głębokość”).
+- W produkcji: odróżnij prawdziwą wspólną przegrodę od dwóch płyt (`drillAdd`, `poCofnieciu`, `rozsun`, testy WI65). Nie narzucaj lustrzanego rozstawu i nie traktuj cofnięcia płyty jako zmiany gabarytów szafki. Gdy próba wymaga innego standardu montażowego albo nieznanego wymiaru katalogowego, zaznacz to osobno do decyzji.
+- W Wycena/Rozkrój/Korner: porównaj tożsamość arkusza poza nazwą dekoru, stare kody i przypadek dwóch arkuszy (`kornerZgodnyArkusz`, `kluczKorneraMaterialu`); nie zmieniaj tożsamości magazynu własnych płyt. PDF ma zachować liczenie kart szafek z oddzielną pozycją AGD (`pdfMaKarteSzafki`) i czytelność pierwszej strony.
+- Prośba po przeglądzie: zostaw w tym pliku dokładny SHA sprawdzanego kodu, które założenia potwierdzasz, wyniki obu buildów i ewentualne różnice z odtworzeniem. Nie stosuj roboczego patcha zamiast powyższych plików. Prywatnego projektu użytkownika nie dodawaj do repozytorium.
+
+Najpierw odtworzenie i przegląd, potem dopiero osobna decyzja o ewentualnym wdrożeniu.
+
+Sprawdzany commit kodu i testów: `e4e8c8af95d0ee718021bea8a6033d0158420b72`. Przypięte wyniki znajdują się w [raporcie odbioru](WYNIKI_ODBIORU_48.md).

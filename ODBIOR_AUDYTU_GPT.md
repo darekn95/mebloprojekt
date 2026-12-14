@@ -22,3 +22,6 @@ Ustalenie z użytkownikiem 2026-12-14: gotowa, przetestowana wersja na gałęzi 
 ## Dodatkowa kontrola publikacji
 
 Po autoryzowanym wdrożeniu sprawdzić, czy główna gałąź zawiera dokładnie przetestowaną wersję i czy wygenerowany `standalone.html` zgadza się z wersją w commicie. Potwierdzić właściwy commit w wyniku GitHub Pages, pobrać opublikowany `index.html` i porównać jego treść z oczekiwanym plikiem. Potem otworzyć opublikowaną stronę w czystej sesji i sprawdzić wczytanie kopii projektu, Plan, zapis i podgląd PDF; bez wysyłania zamówienia. Sukces workflow sam nie potwierdza działania programu. To propozycja kontroli po wdrożeniu, nie zgoda na scalenie.
+
+
+[Wyniki wykonania tego planu i wyjątki](WYNIKI_ODBIORU_48.md).
