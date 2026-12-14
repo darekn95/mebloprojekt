@@ -25,9 +25,8 @@ formularz sprawdziłem też na zrzucie. Do `main` — gdy użytkownik poprosi.
    `node scripts/generate-standalone.mjs` z repozytorium; u mnie przebudowany.
 6. Nagłówek `plan-drzwi-opaska.mjs` skrócony do jednej linii — odtworzyłem opis scenariuszy. Nie skracaj nagłówków suit.
 
-**Do wyjaśnienia ze źródłami** (odpowiedz na nowej gałęzi od świeżego `main`): otwór w murze „80” w tabeli 880 / 895 mm, a wcześniej
-znalazłem 900–920 (Leroy Merlin; Erkado 922 przy ościeżnicy stałej, 914 przy regulowanej) — standardowy otwór Erkado 922 dostaje teraz
-ostrzeżenie „Sprawdź wymiar”. Skąd 680 / 695 dla „60”? Skąd „+25 mm” użytkownika? Wysokości (2035 / 2060–2080).
+**Decyzje użytkownika po przeglądzie** (`DECYZJE.md`): tabela zostaje bez zmian („Mamy tabelę od GPT i możliwość wpisania własnych
+wartości. Nie wybieramy firmy drzwi tylko sam typ”), próg 40 mm potwierdzony. Prośba o źródła i otwór „80” — nieaktualna.
 
 **Od teraz przed oddaniem każdej gałęzi przejdź `KONTROLA.md`** (reguła w `AGENTS.md`): oba buildy skryptami z repo, wszystkie suity
 obszaru na obu buildach, audyty obszaru, przed oddaniem pełny przebieg obu buildów + `losowe.mjs`, wynik (liczby, czerwone i dlaczego)

@@ -71,7 +71,8 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     „Zmień rozmiar na …” pojawia się, gdy wymiar pasuje do sąsiedniego rozmiaru, i zachowuje wpis ręczny.
     Skrzydło szersze od otworu pozostaje błędem geometrii, niezależnie od sugestii.
     Szerokości startowe (mm; `MP_PLAN_TYPY_DRZWI` → `mpPlanDrzwiStandard`, uzgodnione z użytkownikiem w rozmowie z GPT 2026-12-14,
-    `DECYZJE.md`). Ostrzeżenie, gdy wpis różni się o więcej niż 40 mm (`mpPlanDrzwiOdchylenie`; próg dobrał GPT):
+    `DECYZJE.md`). Ostrzeżenie, gdy wpis różni się o więcej niż 40 mm (`mpPlanDrzwiOdchylenie`; próg potwierdzony przez użytkownika
+    2026-12-14). Wybiera się tylko typ i rozmiar, bez marki; własny pomiar ma pierwszeństwo:
 
     **Przylgowe**
 
@@ -93,9 +94,10 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     | „90” | 935 | 995 | 1055 |
     | „100” | 1035 | 1095 | 1155 |
 
-    Źródła (karty producentów) — GPT ma je dopisać (`WYMIANA_GPT_CLAUDE.md`, 2026-12-14). Wcześniej znalezione przez Claude'a: skrzydło
-    przylgowe „80” = 844 mm (Castorama, Fortia, OPP), otwór w murze „80” 900–920 mm (Leroy Merlin; Erkado 922 przy ościeżnicy
-    stałej, 914 przy regulowanej) — więcej niż 880 / 895 z tabeli; do wyjaśnienia ze źródłami GPT.
+    Tabela zostaje (użytkownik 2026-12-14: „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko
+    sam typ”). Dla porównania (Claude, 2026-12-13): skrzydło przylgowe „80” = 844 mm (Castorama, Fortia, OPP), otwór w murze „80”
+    900–920 mm (Leroy Merlin; Erkado 922 przy ościeżnicy stałej, 914 przy regulowanej) — przy 922 pojawia się ostrzeżenie
+    „Sprawdź wymiar”, wpisany wymiar zostaje.
   - **opaska** (maskownica ościeżnicy, decyzja 2026-12-13: domyślnie 60 mm, zmiana przy otworze): „Opaska (mm), puste = 60”
     (`o.opaska`, 0–200; 0 — bez opaski, brak pola — domyślna `MP_PLAN_OPASKA`); na liście „opaska N mm (domyślna)”.
     Przełącznik „Opaski przy otworze” wyłącza pola i kolizje samych opasek (`o.opaska=0`), bez zmiany sprawdzania
