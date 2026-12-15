@@ -79,8 +79,15 @@ Lodówka do zabudowy **nie stoi w słupku** — ma osobną szafkę, wzór „Zab
 - Stary projekt z lodówką w słupku (słupek albo szafka powyżej 1500 mm, lodówka z frontem) — ostrzeżenie
   „Lodówka w słupku …” z przyciskiem **„Zamień na zabudowę lodówki”** (`lodowkaWSlupku`, poprawka `lodzabud`): szafka
   dostaje budowę zabudowy, lodówka i jej ustawienia zostają. Jest w tym słupku też inny sprzęt (piekarnik, mikrofala…) — ostrzeżenie
-  bez przycisku, z prośbą o przeniesienie go najpierw do innego słupka (`lodowkaSlupkaInne`; zamiana by go zdjęła). Lodówka bez frontu
-  (wolnostojąca) w szafce — bez uwagi.
+  bez przycisku, z prośbą o przeniesienie go najpierw do innego słupka (`lodowkaSlupkaInne`; zamiana by go zdjęła).
+- **Lodówka wolnostojąca w słupku** (bez frontu meblowego, Darek 6 runda: „Ostrzeżenie że nie powinna być w słupku tylko w zabudowie
+  do lodówki i wtedy są opcje że z drzwiami lub bez drzwi ale domyślnie bez drzwi”) — ostrzeżenie „Lodówka wolnostojąca w słupku —
+  lodówka nie powinna stać w słupku …” z tym samym przyciskiem; zabudowa po zamianie **bez drzwi** (lodówka ma swoje), wymiary pod
+  lodówkę z luzami jak we wnęce: szer. lodW + 2 × luzBok + 2 boki, wys. lodH + luzGora + wieniec (lodówka 600 × 1850, płyta 18 —
+  736 × 1968). Tak samo rodzaj „do zabudowy” w karcie wolnostojącej lodówki ze słupka. W karcie zabudowy „Front lodówki”:
+  ślizgowo / na stałe (z drzwiami) — zabudowa wraca do wnęki lodówki do zabudowy (wnętrze 1781, szerokość 600, gdy wnęka nie mieści
+  się w 560–570), „bez frontu (wolnostojąca)” — znowu pod wolnostojącą (`zabLodRozmiar`). Zabudowa z palety (lodówka „Do zabudowy”)
+  — dalej z frontem. Mała lodówka bez frontu w zwykłej szafce (podblatowa w szafce) — bez tej uwagi.
 - Suity: `zabudowa-lodowki`, `funkcje` (blok „zabudowa lodówki”), `makieta8`, `makieta-agd-montaz`.
 
 Lodówka wolnostojąca we wnęce: 600 × 1850 × 650 mm, luz z boków 50, nad nią 100, z tyłu

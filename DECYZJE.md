@@ -27,6 +27,35 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Pod sprzętem w słupku mniej niż 100 mm — ostrzeżenie i dwie propozycje (6 runda).** Zastępuje: przycisk Claude'a „Bez szuflad pod
+  sprzętem” (pod sprzętem drzwi). Pytanie Claude'a: przy przesuwaniu sprzętu w dół pod nim zostaje np. 64 mm — „Bez szuflad” wstawia tam
+  drzwi ok. 80 mm; Darek: „Jeśli przesunięte do dołu to drzwi się nie zmieszczą i półki też tam przecież nie będzie”, potem z przyciskami:
+  „Jeśli tak zostanie to ostrzeżenie że się nic nie zmieści i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła
+  1 szuflada”. Znaczy: (1) przy przesuwaniu w dół pytanie „pod sprzętem nic się nie zmieści” z przyciskami **„Sprzęt na dno słupka”**
+  (wypełnienie pod sprzętem znika, stos stoi na dnie) i **„Sprzęt wyżej — 1 szuflada”** (pod sprzętem 1 szuflada 100 mm); drzwi pod
+  sprzętem już nie wstawiamy; (2) słupek, w którym pod sprzętem zostało mniej niż 100 mm (stary projekt, tryb techniczny) — ostrzeżenie
+  w Uwagach z tymi samymi dwoma przyciskami. Odczyt Claude'a przy wdrożeniu: przy 2 szufladach pod sprzętem (sprzęt stoi na nich)
+  w pytaniu jest też „Zostaw 2 szuflady” (stan bez zmian); gdy pod cienkim wypełnieniem jest jeszcze coś, „na dno” nazywa się
+  „Sprzęt niżej (bez wypełnienia)” i usuwa tylko to wypełnienie. Stan: **zrobione 2026-12-15** (`pytanieSzuflad`,
+  `makSlupekBezWypelnienia`, `makSlupekJednaSzuflada`, `podSprzetemMalo` w `computeGeoLiczy`, poprawki `sprzetdno` / `sprzet1sz`;
+  suity `makieta13`, `slupek-agd-szuflady`, `funkcje`). Zapisał: Claude.
+- **Lodówka wolnostojąca w słupku — ostrzeżenie i zabudowa lodówki, domyślnie bez drzwi (6 runda).** Pytanie Claude'a: lodówka
+  wolnostojąca (bez frontu meblowego) we wnęce słupka — też ostrzeżenie? Darek: „Ostrzeżenie że nie powinna być w słupku tylko
+  w zabudowie do lodówki i wtedy są opcje że z drzwiami lub bez drzwi ale domyślnie bez drzwi”. Znaczy: ostrzeżenie „Lodówka w słupku”
+  także dla lodówki bez frontu, z przyciskiem „Zamień na zabudowę lodówki”; zabudowa po zamianie **bez drzwi** (front „bez frontu
+  (wolnostojąca)”), wnęka pod lodówkę wolnostojącą z jej luzami (szer. lodówka + 2 × luz z boku, wys. lodówka + luz nad nią); w karcie
+  lodówki dalej do wyboru front ślizgowo / na stałe / bez frontu. Zabudowa z palety (lodówka „Do zabudowy”) — dalej z frontem, bo to
+  lodówka do zabudowy. Przy lodówce 600 × 1850 i płycie 18: zabudowa 736 × 1968; w karcie zabudowy „Front lodówki” ślizgowo / na stałe
+  — zabudowa wraca do wnęki lodówki do zabudowy (600 × 1799), „bez frontu” — znowu 736 × 1968; rodzaj „do zabudowy” w karcie
+  wolnostojącej lodówki ze słupka — też bez drzwi. Stan: **zrobione 2026-12-15** (`lodowkaWSlupku`, `zabLodUstaw`, `zabLodRozmiar`;
+  suity `zabudowa-lodowki`, `funkcje`). Zapisał: Claude.
+- **Niska szuflada pod piekarnikiem — potwierdzone (6 runda).** Pytanie Claude'a: 1 niska szuflada pod piekarnikiem (114 mm światła,
+  front 136, V-BOX 80); 1 szuflada pod sprzętem od 100 mm, 2 — od 440 — zostawić? Darek: „Tak, zostaw (Polecane)”. Znaczy: odczyt
+  Claude'a z wpisu „Słupek z dwoma sprzętami” niżej potwierdzony (`MAK_SZUFL_NISKA` 100). Stan: **zrobione**. Zapisał: Claude.
+- **WI65-04: przegroda niska i płytka naraz (240 × 140) — 1 wkręt (6 runda).** Doprecyzowuje wpis „WI65-04: gdzie 2 wkręty” niżej.
+  Pytanie Claude'a: 1 wkręt (z zasady „×2 → po 1”) czy 2? Darek: „1 wkręt”. Znaczy: w przegrodzie jednocześnie niskiej i płytkiej
+  (na `main` 4 wkręty w jednym punkcie) — 1 wkręt. Stan: **do zrobienia — GPT** (WI65-04, suita `audyt-wiercen-wkrety-dwie-plyty`).
+  Zapisał: Claude.
 - **Spis „obszar → zasady → testy” w `KONTROLA.md`.** Pytanie Claude'a (spis z przeglądu GPT): dopisać do `KONTROLA.md` dla każdego
   obszaru, które decyzje z tego pliku go dotyczą i które suity uruchomić? Darek: „Tak, dopisz (Polecane)”. Znaczy: `KONTROLA.md` §6 —
   tabela obszar → opis → decyzje → suity i audyty. Po zmianie w obszarze agent puszcza suity z jego wiersza na obu buildach; nowa
@@ -38,7 +67,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   wkręty w jednym otworze), jest **jeden** wkręt. Niska z półką (300 × 560) — 2 wkręty na wysokości półki, z przodu i z tyłu (50 mm
   od krawędzi). Płytka (720 × 100) — 2 wkręty, 100 mm od dołu i od góry, w jednej osi głębokości. Bez rozstawu zastępczego GPT.
   Przegroda niska i płytka naraz (240 × 140; na `main` 4 wkręty w jednym punkcie) — tego przypadku nie było na rysunku; z tej zasady
-  wychodzi 1 wkręt, a Darek pisał o 2 — **pytanie do Darka**. Kolejność montażu (do sprawdzenia przy wdrożeniu): wkręt na wysokości
+  wychodzi 1 wkręt, a Darek pisał o 2 — **pytanie do Darka** (odpowiedź 6 runda: 1 wkręt, wpis wyżej). Kolejność montażu (do sprawdzenia przy wdrożeniu): wkręt na wysokości
   półki wkręca się przed jej włożeniem. Stan: **do zrobienia — GPT** (WI65-04, `opisy/korpus.md` „Dwie przegrody na styku”,
   suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
 - **Zabudowa lodówki: wnęka z karty lodówki, dół drzwi 10 mm, wzmocnienie 100 mm (4 runda pytań).** Zastępuje: 2026-12-15 „Lodówka:

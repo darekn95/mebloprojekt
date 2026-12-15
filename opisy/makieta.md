@@ -549,9 +549,18 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   rysunku, „dół wnęki”, „Na wysokość blatu”, −50) nie zmniejsza szuflad pod nim poniżej 220 mm na szufladę (1 szuflady —
   poniżej 100 mm, `MAK_SZUFL_NISKA`) i ich nie usuwa —
   sprzęt staje najniżej, jak się da, a w palecie pytanie (`mak-pyt-szuflady`): „1 większa szuflada” (gdy 1 się zmieści —
-  jedna szuflada, sprzęt tam, gdzie go chciano), „Bez szuflad pod sprzętem” (gdy nie zmieści się nawet 1 — pod sprzętem
-  drzwi, jak dawniej) i „Zostaw sprzęt wyżej”. Przy wstawieniu z miejscem na mniej niż 2 szuflady: „Przesuń sprzęt wyżej
-  (2 szuflady)” albo „1 większa szuflada” / „Zostaw drzwi”. Suita `slupek-agd-szuflady`.
+  jedna szuflada, sprzęt tam, gdzie go chciano) i „Zostaw sprzęt wyżej”. Gdy pod sprzętem zostałoby mniej niż 100 mm
+  (Darek, 6 runda: „drzwi się nie zmieszczą i półki też tam przecież nie będzie”, „ostrzeżenie że się nic nie zmieści
+  i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”): „tak nisko pod sprzętem zostałoby N mm —
+  nic się tam nie zmieści” z przyciskami **„Sprzęt na dno słupka”** (`makSlupekBezWypelnienia`: wypełnienie pod stosem znika,
+  stos na dnie; gdy pod szufladami jest jeszcze coś — „Sprzęt niżej (bez szuflad)”), **„Sprzęt wyżej — 1 szuflada”**
+  (`makSlupekJednaSzuflada`: 1 szuflada 100 mm, stos tuż nad nią) i — przy 2 szufladach — „Zostaw 2 szuflady”. Drzwi pod
+  sprzętem już nie wstawiamy (dawny przycisk „Bez szuflad pod sprzętem”). To samo w Uwagach: słupek, w którym pod sprzętem
+  zostało od 1 do 99 mm (stary projekt, wysokości wpisane ręcznie, przesunięcie w górę z dna o mniej niż 100) — ostrzeżenie
+  „Pod sprzętem (…) zostaje N mm — nic się tam nie zmieści” (`podSprzetemMalo`, zamiast ogólnego „Poziom N ma tylko … mm
+  światła”) z tymi samymi dwoma przyciskami (`sprzetdno:<poziom>`, `sprzet1sz:<poziom>`). Przy wstawieniu z miejscem na mniej
+  niż 2 szuflady: „Przesuń sprzęt wyżej (2 szuflady)” albo „1 większa szuflada” / „Zostaw drzwi”. Suity `slupek-agd-szuflady`,
+  `makieta13`, `funkcje`.
 - **Razem bez odstępu** (2026-11-12: „razem to razem — tylko półka między nimi, bez przestrzeni; jak chcę osobno, dodam
   półkę”): w makiecie poziom sprzętu w słupku ma dokładnie wysokość wnęki (`makSlupekNorma`, `makSlupekWneka`), sprzęty
   jeden na drugim jadą razem (przesuwa się dół stosu), linii między poziomami przy sprzęcie nie ma (przeciągnięta robiła

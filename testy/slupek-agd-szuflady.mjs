@@ -4,7 +4,8 @@
 //    jeśli były już szuflady a wrzucamy sprzęt to kwestia przesunięcia po prostu wyżej”.
 // Sprawdza: pierwszy sprzet w slupku (2 szuflady pod nim, 1 drzwi + 1 polka nad nim), ekspres tak samo, drugi sprzet nie psuje
 // ukladu, „dół wnęki” nizej niz pozwalaja szuflady (pytanie, „1 większa szuflada”), przeciagniecie na rysunku na sam dol
-// („Bez szuflad pod sprzętem” / „Zostaw sprzęt wyżej”), wstawienie z miejscem na 1 szuflade (pytanie, „Przesuń sprzęt wyżej”),
+// (6 runda: „nic się tam nie zmieści” — „Sprzęt na dno słupka” / „Sprzęt wyżej — 1 szuflada” / „Zostaw 2 szuflady”; to samo
+// ostrzezenie w Uwagach z przyciskami, gdy pod sprzetem zostalo mniej niz 100 mm), wstawienie z miejscem na 1 szuflade (pytanie, „Przesuń sprzęt wyżej”),
 // sprzet wrzucony nad istniejace szuflady (staje na nich), dwa sprzety — gorny od blatu, pod dolnym 1 niska szuflada („c z 1 szuflada”),
 // lodowka do zabudowy — osobna zabudowa, nie w slupku.
 import pw from './pw.mjs';
@@ -109,27 +110,60 @@ L = await poz();
   ok('pytanie zniknęło', (await ileBtn('mak-pyt-szuflady')) === 0);
 }
 
-console.log('== przeciągnięcie piekarnika na rysunku na sam dół — „Bez szuflad” / „Zostaw sprzęt wyżej” ==');
-await start(SLUPEK());
-await dodajAgd();
-await agd('Piekarnik');
-{ const uch = page.locator('[data-u="sprzetY"]').first();
+console.log('== przeciągnięcie piekarnika na rysunku na sam dół — „nic się nie zmieści”: na dno / wyżej — 1 szuflada / zostaw ==');
+/* Darek 2026-12-15 (6 runda): „Jeśli przesunięte do dołu to drzwi się nie zmieszczą i półki też tam przecież nie będzie”, „ostrzeżenie
+   że się nic nie zmieści i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada” — drzwi pod sprzętem już nie */
+const naDol = async () => { const uch = page.locator('[data-u="sprzetY"]').first();
   const b = await uch.boundingBox();
   const sl = await page.evaluate(() => { const s = [...document.querySelectorAll('[data-el="mak-plotno"] [data-el="makieta-szafka"][data-idx="2"]')].pop(); const r = s && s.getBoundingClientRect(); return r ? { y1: r.bottom } : null; });
-  ok('chwyt piekarnika na rysunku', !!b && !!sl);
   if (b && sl) {
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
     await page.mouse.move(x, y); await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(x, y + ((sl.y1 + 200 - y) * i) / 10);
     await page.mouse.up(); await page.waitForTimeout(800);
   }
+  return !!b && !!sl; };
+await start(SLUPEK());
+await dodajAgd();
+await agd('Piekarnik');
+{ ok('chwyt piekarnika na rysunku', await naDol());
   L = await czekajPoz([[440, 'sz2'], [590, 'piekarnik'], [null, 'd1p1']]);
   ok('po przeciągnięciu: szuflady zostają (2 × 220), piekarnik na nich', L[0][1] === 'sz2' && L[0][0] === 440 && L[1][1] === 'piekarnik', JSON.stringify(L));
-  ok('pytanie: „Bez szuflad pod sprzętem” i „Zostaw sprzęt wyżej” (1 szuflada też się nie mieści)', (await ileBtn('mak-pyt-szuflady-bez')) === 1 && (await ileBtn('mak-pyt-szuflady-zostaw')) === 1
-    && (await ileBtn('mak-pyt-szuflady-jedna')) === 0, await kom());
+  ok('pytanie „nic się tam nie zmieści”: „Sprzęt na dno słupka”, „Sprzęt wyżej — 1 szuflada”, „Zostaw 2 szuflady” (bez „Bez szuflad” i „1 większa”)',
+    (await ileBtn('mak-pyt-szuflady-dno')) === 1 && (await ileBtn('mak-pyt-szuflady-wyzej1')) === 1 && (await ileBtn('mak-pyt-szuflady-zostaw')) === 1
+    && (await ileBtn('mak-pyt-szuflady-bez')) === 0 && (await ileBtn('mak-pyt-szuflady-jedna')) === 0 && /nic się tam nie zmieści \(najniższa szuflada potrzebuje 100 mm\)/.test(await kom())
+    && /Zostaw 2 szuflady/.test(await kom()), await kom());
   await page.locator('[data-el="mak-pyt-szuflady-zostaw"]').click(); await page.waitForTimeout(500);
   L = await poz();
-  ok('„Zostaw sprzęt wyżej”: bez zmian (2 szuflady 440), pytanie zamknięte', L[0][1] === 'sz2' && L[0][0] === 440 && (await ileBtn('mak-pyt-szuflady')) === 0, JSON.stringify(L));
+  ok('„Zostaw 2 szuflady”: bez zmian (2 szuflady 440), pytanie zamknięte', L[0][1] === 'sz2' && L[0][0] === 440 && (await ileBtn('mak-pyt-szuflady')) === 0, JSON.stringify(L));
+  await naDol();
+  await page.locator('[data-el="mak-pyt-szuflady-wyzej1"]').click(); await page.waitForTimeout(700);
+  L = await czekajPoz([[100, 'sz1'], [590, 'piekarnik'], [null, 'd1p1']]);
+  ok('„Sprzęt wyżej — 1 szuflada”: pod piekarnikiem 1 szuflada 100 mm', JSON.stringify(L) === JSON.stringify([[100, 'sz1'], [590, 'piekarnik'], [null, 'd1p1']]), JSON.stringify(L));
+  await naDol();
+  ok('jeszcze raz w dół (1 szuflada 100): pytanie bez „Zostaw”', (await ileBtn('mak-pyt-szuflady-dno')) === 1 && (await ileBtn('mak-pyt-szuflady-wyzej1')) === 1
+    && (await ileBtn('mak-pyt-szuflady-zostaw')) === 0, await kom());
+  await page.locator('[data-el="mak-pyt-szuflady-dno"]').click(); await page.waitForTimeout(700);
+  L = await czekajPoz([[590, 'piekarnik'], [null, 'd1p1']]);
+  ok('„Sprzęt na dno słupka”: szuflada znika, piekarnik na dnie', JSON.stringify(L) === JSON.stringify([[590, 'piekarnik'], [null, 'd1p1']]), JSON.stringify(L));
+}
+
+console.log('== Uwagi: pod piekarnikiem 64 mm (stary projekt) — ostrzeżenie z „Sprzęt na dno słupka” / „Sprzęt wyżej — 1 szuflada” ==');
+const MALO = `const k0 = s.cab.levels[0].cols[0];
+  s.cab.levels = [{ h: 64, cols: [{ ...k0, doors: 1, shelfTargets: [null] }] }, { h: 590, cols: [{ ...k0, doors: 1, shelfTargets: [null], sprzet: { typ: 'piekarnik' } }] },
+    { h: null, cols: [{ ...k0, doors: 1, shelfTargets: [null, null] }] }];`;
+for (const [btn, oczek] of [['Sprzęt wyżej — 1 szuflada', [[100, 'sz1'], [590, 'piekarnik'], [null, 'd1p1']]], ['Sprzęt na dno słupka', [[590, 'piekarnik'], [null, 'd1p1']]]]) {
+  await start(SLUPEK(MALO));
+  const t = (await page.locator('[data-el="makieta-uwagi"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  ok(`Uwagi: „Pod sprzętem (piekarnik) zostaje 64 mm — nic się tam nie zmieści”, bez „Poziom 1 ma tylko” (${btn})`, /Pod sprzętem \(piekarnik\) zostaje 64 mm — nic się tam nie zmieści/.test(t)
+    && !/Poziom 1 ma tylko/.test(t), t.slice(0, 300));
+  const b = page.getByRole('button', { name: btn, exact: true });
+  ok(`przycisk „${btn}”`, (await b.count()) === 1, String(await b.count()));
+  if (await b.count()) { await b.first().click(); await page.waitForTimeout(700); }
+  L = await czekajPoz(oczek);
+  ok(`po „${btn}”: ${JSON.stringify(oczek)}`, JSON.stringify(L) === JSON.stringify(oczek), JSON.stringify(L));
+  const t2 = (await page.locator('[data-el="makieta-uwagi"]').innerText().catch(() => '')).replace(/\s+/g, ' ');
+  ok(`ostrzeżenie „Pod sprzętem” zniknęło (${btn})`, !/Pod sprzętem/.test(t2), t2.slice(0, 300));
 }
 
 console.log('== wstawienie z miejscem na 1 szufladę — pytanie, „Przesuń sprzęt wyżej” ==');

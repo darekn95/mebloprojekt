@@ -4,7 +4,9 @@
 // Sprawdza: kafel „Lodówka” w palecie Makiety — montaz „do zabudowy” wstawia zabudowe lodowki do ciagu (nie do slupka), jej dane
 // (bez dna, plecow, cokolu i nozek, wzmocnienie 100 z tylu na dole, drzwi 10 mm nad podloga), Uwagi bez bledow; karta lodowki —
 // rodzaj „do zabudowy (zabudowa lodówki)”; slupek z lodowka (stary projekt) — ostrzezenie „Lodówka w słupku” z przyciskiem
-// „Zamień na zabudowę lodówki” (ustawienia lodowki zostaja).
+// „Zamień na zabudowę lodówki” (ustawienia lodowki zostaja); lodowka wolnostojaca w slupku (6 runda: „Ostrzeżenie że nie powinna być
+// w słupku tylko w zabudowie do lodówki i wtedy są opcje że z drzwiami lub bez drzwi ale domyślnie bez drzwi”) — zabudowa bez drzwi
+// pod lodowke z luzami, w karcie „Front lodówki” z drzwiami / bez drzwi zmienia wymiary zabudowy.
 import pw from './pw.mjs';
 const { chromium } = pw;
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -115,6 +117,42 @@ await start(SLUPEK(`const k0 = s.cab.levels[0].cols[0];
     JSON.stringify([c.name, c.H, c.levels.length, sp]));
   const t2 = await uwagi();
   ok('ostrzeżenie „Lodówka w słupku” zniknęło', !/Lodówka w słupku/.test(t2), t2.slice(0, 300));
+}
+
+console.log('== lodówka wolnostojąca w słupku — ostrzeżenie, zabudowa domyślnie bez drzwi, w karcie z drzwiami / bez ==');
+await start(SLUPEK(`const k0 = s.cab.levels[0].cols[0];
+  s.cab.levels = [{ h: 1950, cols: [{ ...k0, doors: 1, shelfTargets: [null], sprzet: { typ: 'lodowka', montaz: 'brak' } }] },
+    { h: null, cols: [{ ...k0, doors: 2, shelfTargets: [null] }] }];
+  s.cab.name = 'Słupek lodówka';`));
+{
+  const t = await uwagi();
+  ok('Uwagi słupka: „Lodówka wolnostojąca w słupku — … nie powinna stać w słupku … bez drzwi”', /Lodówka wolnostojąca w słupku — lodówka nie powinna stać w słupku/.test(t)
+    && /bez drzwi \(lodówka ma swoje\), wnęka 700 × 1950 mm/.test(t), t.slice(0, 400));
+  const b = page.getByRole('button', { name: 'Zamień na zabudowę lodówki', exact: true });
+  ok('przycisk „Zamień na zabudowę lodówki”', (await b.count()) === 1);
+  if (await b.count()) { await b.first().click(); await page.waitForTimeout(600); }
+  await czekaj('return p.items[2].cab.zabudowaLodowki;');
+  const c = (await proj()).items[2].cab, sp = c.levels[0].cols[0].sprzet || {};
+  ok('po kliknięciu: zabudowa bez drzwi 736 × 1968 (lodówka 600 × 1850, 50 z boków, 100 nad nią), lodówka dalej bez frontu',
+    !!c.zabudowaLodowki && c.W === 736 && c.H === 1968 && c.levels.length === 1 && sp.montaz === 'brak', JSON.stringify([c.W, c.H, c.levels.length, sp]));
+  const t2 = await uwagi();
+  ok('Uwagi zabudowy: bez „Lodówka … w słupku” i bez uwag o wnęce (luz z boku / nad lodówką)', !/w słupku|wokół lodówki zostaje|nad lodówką zostaje|wnęka na lodówkę/.test(t2), t2.slice(0, 300));
+  // karta lodowki (lista „W projekcie”): „Front lodówki” — ślizgowo (z drzwiami) i z powrotem bez frontu
+  await dodajAgd();
+  await page.locator('[data-el="mak-agd-lista"] [data-el="mak-agd-wybierz"]', { hasText: 'Lodówka' }).first().click(); await page.waitForTimeout(400);
+  const karta = page.locator('[data-el="makieta-karta-agd"]');
+  ok('karta lodówki: „Front lodówki” z „bez frontu (wolnostojąca)” zaznaczonym', (await karta.locator('[data-el="agd-lod-montaz-v"][data-v="brak"]').getAttribute('aria-pressed').catch(() => null)) === 'true',
+    await karta.innerText().catch(() => '—'));
+  await karta.locator('[data-el="agd-lod-montaz-v"][data-v="slizg"]').click(); await page.waitForTimeout(500);
+  await czekaj('return p.items[2].cab.W === 600;');
+  const cD = (await proj()).items[2].cab;
+  ok('„ślizgowo” (z drzwiami): zabudowa 600 × 1799 — wnęka lodówki do zabudowy', cD.W === 600 && cD.H === 1799 && !cD.levels[0].cols[0].sprzet.montaz, JSON.stringify([cD.W, cD.H, cD.levels[0].cols[0].sprzet]));
+  const t3 = await uwagi();
+  ok('Uwagi zabudowy z drzwiami: bez uwag o wnęce lodówki', !/wnęka na lodówkę|wokół lodówki|nad lodówką zostaje/.test(t3), t3.slice(0, 300));
+  await karta.locator('[data-el="agd-lod-montaz-v"][data-v="brak"]').click(); await page.waitForTimeout(500);
+  await czekaj('return p.items[2].cab.W === 736;');
+  const cB = (await proj()).items[2].cab;
+  ok('„bez frontu” z powrotem: 736 × 1968', cB.W === 736 && cB.H === 1968, JSON.stringify([cB.W, cB.H]));
 }
 
 ok('brak błędów strony', errors.length === 0, errors.slice(0, 3).join(' | '));

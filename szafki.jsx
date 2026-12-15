@@ -3768,30 +3768,60 @@ const zabLodWneka = () => Math.round((SPRZETY.lodowka.hMin + SPRZETY.lodowka.hMa
 const zabLodKolumna = (sprzet) => {
   const k = newColumn(1, 0);
   k.shelfTargets = [null];
+  // wolnostojaca (montaz „brak”) zostaje wolnostojaca — zabudowa bez drzwi (6 runda 2026-12-15, `zabLodRozmiar`)
   k.sprzet = sprzet ? { ...sprzet, typ: "lodowka" } : { typ: "lodowka" };
-  if (k.sprzet.montaz === "brak") delete k.sprzet.montaz;   // wolnostojaca we wnece — w zabudowie do zabudowy
   k.rails = [{ ...newRail(), orient: "front", pos: "bottom", h: ZAB_LOD.wzm, fromBack: true }];
   return k;
 };
+/* Wymiary zabudowy wg frontu lodowki (uzytkownik 2026-12-15, 6 runda: „opcje że z drzwiami lub bez drzwi ale domyślnie bez drzwi”):
+   z frontem — wneka z karty lodowki do zabudowy (wnetrze zabLodWneka, szerokosc zostaje, gdy wneka miesci sie w wMin–wMax, inaczej 600);
+   bez frontu (wolnostojaca, wlasne drzwi) — lodowka z luzami jak we wnece (`lodowkaWneki`): szer. lodW + 2 × luzBok + 2 boki,
+   wys. lodH + luzGora + wieniec. */
+const zabLodRozmiar = (c, t = 18) => {
+  const sp = sprzetKolumny((((c.levels || [])[0] || {}).cols || [])[0]);
+  if (sp && sp.typ === "lodowka" && sp.montaz === "brak") {
+    c.W = Math.round(sp.lodW + 2 * sp.luzBok + 2 * t);
+    c.H = Math.round(sp.lodH + sp.luzGora + t);
+  } else {
+    const L = SPRZETY.lodowka, wn = (Number(c.W) || 0) - 2 * t;
+    if (!(wn >= L.wMin && wn <= L.wMax)) c.W = 600;
+    c.H = zabLodWneka() + t;
+  }
+  return c;
+};
 const zabLodUstaw = (c, t = 18, sprzet = null) => {
   c.zabudowaLodowki = true;
-  c.H = zabLodWneka() + t;
   c.joints = { ...(c.joints || {}), topL: "between", topR: "between", botL: "none", botR: "none" };
   c.back = "none";
   c.gaps = { ...(c.gaps || defaultCab.gaps), bottom: ZAB_LOD.dolDrzwi };
   c.plinth = { ...(c.plinth || { height: 100, mode: "under", setback: 0 }), on: false };
   c.legs = { ...(c.legs || { height: 100, color: "#3f3f46", shape: "box" }), on: false };
   c.levels = [{ h: null, cols: [zabLodKolumna(sprzet)] }];
-  return c;
+  return zabLodRozmiar(c, t);
+};
+/* jedna szuflada tuz pod sprzetem w slupku moze byc niska (uzytkownik 2026-12-15: „c z 1 szuflada” — mikrofala od blatu, piekarnik
+   pod nia, pod piekarnikiem 1 szuflada; zostaje ok. 114 mm swiatla; potwierdzone w 6 rundzie): najnizsza skrzynka V-BOX (bok 80: od dolu
+   prowadnicy do gory boku 95 + zapas 5). 1 szuflada pod sprzetem od tej wysokosci, 2 — od 2 × MAK_SZUFL_SLUPEK. */
+const MAK_SZUFL_NISKA = 100;
+/* Pod sprzetem w slupku mniej niz MAK_SZUFL_NISKA (uzytkownik 2026-12-15, 6 runda: „ostrzeżenie że się nic nie zmieści i propozycja
+   sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”): poziomy-wypelnienia (jedna kolumna bez sprzetu) tuz pod
+   poziomem ze sprzetem, ze swiatlem wiekszym od 0 i mniejszym od MAK_SZUFL_NISKA. `hs` — swiatla poziomow (geometria). */
+const podSprzetemMalo = (cab, hs) => {
+  const L = (cab && cab.levels) || [];
+  if (!cab || cab.sprzetCiagu || cab.zabudowaLodowki || !(cab.slupek || cab.H > 1500)) return [];
+  const ze = (lv) => !!lv && (lv.cols || []).length === 1 && !!lv.cols[0].sprzet;
+  return L.map((lv, x) => (x + 1 < L.length && ze(L[x + 1]) && (lv.cols || []).length === 1 && !lv.cols[0].sprzet
+    && hs[x] > 0.5 && hs[x] < MAK_SZUFL_NISKA - 0.5 ? x : -1)).filter((x) => x >= 0);
 };
 // inne sprzety niz lodowka w szafce (nazwy) — zamiana slupka na zabudowe lodowki zdjelaby je, wiec wtedy bez przycisku
 const lodowkaSlupkaInne = (cab) => (cab.levels || []).flatMap((lv) => (lv.cols || []).map(sprzetKolumny).filter((q) => q && q.typ !== "lodowka").map((q) => q.nazwa));
-// lodowka do zabudowy w slupku (stary projekt albo technicznie) — dane lodowki, gdy jest (ostrzezenie „Lodówka w słupku”)
+// lodowka w slupku (stary projekt albo technicznie) — dane lodowki, gdy jest (ostrzezenie „Lodówka w słupku”); takze wolnostojaca
+// we wnece slupka (6 runda 2026-12-15: „nie powinna być w słupku tylko w zabudowie do lodówki … domyślnie bez drzwi”)
 const lodowkaWSlupku = (cab) => {
   if (!cab || cab.zabudowaLodowki || cab.sprzetCiagu || !(cab.slupek || cab.H > 1500)) return null;
   for (const lv of cab.levels || []) for (const k of lv.cols || []) {
     const sp = sprzetKolumny(k);
-    if (sp && sp.typ === "lodowka" && sp.montaz !== "brak") return k.sprzet;
+    if (sp && sp.typ === "lodowka") return k.sprzet;
   }
   return null;
 };
@@ -4392,6 +4422,8 @@ function computeGeoLiczy(cab, mat, ctx) {
      („szuflady w szafie mam V-BOX, jedne z niższych”). `listwyPrz` — boki zabudowy do formatek i rysunkow. */
   const spz = cab.__szuflPrzes || null, listwyPrz = [];
   let cy = interior.y0;
+  // wypelnienie pod sprzetem w slupku za niskie na szuflade — osobna uwaga z poprawkami nizej (6 runda 2026-12-15), bez ogolnej
+  const podSpMalo = podSprzetemMalo(cab, lev.sizes);
   for (let i = 0; i < L; i++) {
     const h = lev.sizes[i];
     levels.push({ i, y0: cy, y1: cy + h, h, cols: [], fixed: num(rawLevels[i].h) !== null });
@@ -4400,7 +4432,7 @@ function computeGeoLiczy(cab, mat, ctx) {
       sepShelves.push({ y: cy });
       cy += t;
     }
-    if (h > 0 && h < 60) add("warn", `Poziom ${i + 1} ma tylko ${fmt(h)} mm światła.`);
+    if (h > 0 && h < 60 && !podSpMalo.includes(i)) add("warn", `Poziom ${i + 1} ma tylko ${fmt(h)} mm światła.`);
     if (h < 0) add("error", `Poziom ${i + 1} ma ujemną wysokość.`);
   }
 
@@ -7077,13 +7109,26 @@ function computeGeoLiczy(cab, mat, ctx) {
         + `albo za wysoko i trudno z niego wygodnie korzystać. Przenieś jeden sprzęt do drugiego słupka.`);
     }
   }
+  /* Pod sprzetem w slupku mniej niz MAK_SZUFL_NISKA (uzytkownik 2026-12-15, 6 runda: „ostrzeżenie że się nic nie zmieści
+     i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”) — stary projekt albo wysokosci wpisane recznie */
+  podSpMalo.forEach((x) => {
+    const sp = sprzetKolumny(rawLevels[x + 1].cols[0]);
+    add("warn", `Pod sprzętem${sp ? ` (${sp.nazwa})` : ""} zostaje ${fmt(Math.round(lev.sizes[x]))} mm — nic się tam nie zmieści (najniższa szuflada `
+      + `potrzebuje ${MAK_SZUFL_NISKA} mm). ${x === 0 ? "Postaw sprzęt na dnie słupka" : "Usuń to wypełnienie (sprzęt zjedzie niżej)"} albo wyżej, `
+      + `tak żeby zmieściła się 1 szuflada.|sprzetdno:${x}|sprzet1sz:${x}`);
+  });
   /* Lodowka do zabudowy w slupku (uzytkownik 2026-12-15: „lodówka nie powinna być nigdy w słupku”, stare projekty —
      „Ostrzeżenie + przycisk”): przycisk przerabia slupek na zabudowe lodowki (`zabLodUstaw`, ustawienia lodowki zostaja) */
   if (lodowkaWSlupku(cab)) {
     // inne sprzety w tym slupku zamiana by zdjela — wtedy bez przycisku, najpierw trzeba je przeniesc
-    const inneSp = lodowkaSlupkaInne(cab);
-    add("warn", `Lodówka w słupku — lodówkę do zabudowy stawiamy w osobnej zabudowie: boki, wieniec i wzmocnienie ${ZAB_LOD.wzm} mm z tyłu na dole, `
-      + `bez dna, pleców i cokołu, drzwi ${ZAB_LOD.dolDrzwi} mm nad podłogą, wnęka z karty lodówki. `
+    const inneSp = lodowkaSlupkaInne(cab), spL = sprzetKolumny({ sprzet: lodowkaWSlupku(cab) });
+    add("warn", (spL && spL.montaz === "brak"
+      // wolnostojaca (6 runda 2026-12-15): zabudowa bez drzwi, wneka pod lodowke z luzami (`zabLodRozmiar`)
+      ? `Lodówka wolnostojąca w słupku — lodówka nie powinna stać w słupku, tylko w osobnej zabudowie lodówki: boki, wieniec i wzmocnienie `
+        + `${ZAB_LOD.wzm} mm z tyłu na dole, bez dna, pleców i cokołu; bez drzwi (lodówka ma swoje), wnęka ${fmt(spL.lodW + 2 * spL.luzBok)} × `
+        + `${fmt(spL.lodH + spL.luzGora)} mm (lodówka z luzem ${fmt(spL.luzBok)} mm z boków i ${fmt(spL.luzGora)} mm nad nią); drzwi meblowe — do wyboru w karcie lodówki. `
+      : `Lodówka w słupku — lodówkę do zabudowy stawiamy w osobnej zabudowie: boki, wieniec i wzmocnienie ${ZAB_LOD.wzm} mm z tyłu na dole, `
+        + `bez dna, pleców i cokołu, drzwi ${ZAB_LOD.dolDrzwi} mm nad podłogą, wnęka z karty lodówki. `)
       + (inneSp.length ? `W słupku jest też ${inneSp.join(", ")} — przenieś ${inneSp.length > 1 ? "je" : "go"} najpierw do innego słupka, potem zamień słupek na zabudowę lodówki.`
         : `Zamień słupek na zabudowę lodówki.|lodzabud`));
   }
@@ -19654,6 +19699,9 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
        szerokosc kolumny (kilka kolumn) albo szafki (jedna); „sprzeth:<poziom>:<wneka>:<wysokosc szafki|>” —
        swiatlo poziomu albo wysokosc szafki przy jednym poziomie */
     if (action === "lodzabud") return { label: "Zamień na zabudowę lodówki", run: () => runFix && runFix(action) };
+    // pod sprzetem w slupku mniej niz MAK_SZUFL_NISKA (6 runda 2026-12-15)
+    if (action.startsWith("sprzetdno:")) return { label: action === "sprzetdno:0" ? "Sprzęt na dno słupka" : "Sprzęt niżej (bez wypełnienia)", run: () => runFix && runFix(action) };
+    if (action.startsWith("sprzet1sz:")) return { label: "Sprzęt wyżej — 1 szuflada", run: () => runFix && runFix(action) };
     if (action.startsWith("sprzetw:")) {
       const [, , , mm, Wn] = action.split(":");
       return { label: Wn ? `Szafka ${fmt(Number(Wn))} mm (wnęka ${fmt(Number(mm))})` : `Kolumna ${fmt(Number(mm))} mm`, run: () => runFix && runFix(action) };
@@ -25885,10 +25933,7 @@ const makZaWysokoscia = (project, ids, stara, bez) => project.items.map((x, i) =
 const MAK_LAP = 40;
 // mocowanie blendy nad szafka (uzytkownik 2026-11-15): domyslnie Blendo, opcja — nozki i klipsy jak cokol
 const MAK_BLENDA_MOC = [["blendo", "złącza Blendo"], ["klipsy", "nóżki i klipsy (jak cokół)"]];
-/* jedna szuflada tuz pod sprzetem w slupku moze byc niska (uzytkownik 2026-12-15: „c z 1 szuflada” — mikrofala od blatu, piekarnik
-   pod nia, pod piekarnikiem 1 szuflada; zostaje ok. 114 mm swiatla): najnizsza skrzynka V-BOX (bok 80: od dolu prowadnicy do gory boku
-   95 + zapas 5). Odczyt Claude'a — 1 szuflada pod sprzetem od tej wysokosci, 2 — od 2 × MAK_SZUFL_SLUPEK. */
-const MAK_SZUFL_NISKA = 100;
+// MAK_SZUFL_NISKA (najnizsza szuflada pod sprzetem w slupku) — wyzej, przy `podSprzetemMalo` (uzywa jej tez computeGeoLiczy)
 const MAK_SZUFL_SLUPEK = 220;   // szuflada dokladana na dol slupka / szafy (makieta „Dodaj”: SZ_H 220; uzytkownik 2026-11-15)   // mm od celu — lapie
 const makOdPodlogi = (project, i) => {
   const it = project.items[i]; if (!it) return null;
@@ -26582,6 +26627,23 @@ const makSlupekUkladAgd = (cab, sys) => {
   if (n) makUstawSzuflady(pod.cols[0], n, sys);
   return n;
 };
+/* Pod sprzetem mniej niz MAK_SZUFL_NISKA (uzytkownik 2026-12-15, 6 runda: „propozycja sprzęt na dno lub sprzęt wyżej tak żeby się
+   zmieściła 1 szuflada”; `podSprzetemMalo`, pytanie w makiecie): `li` — wypelnienie tuz pod stosem sprzetow.
+   „Sprzęt na dno słupka” — wypelnienie znika, stos zjezdza (na dno, gdy to byl poziom 0), najwyzszy poziom bierze reszte;
+   „Sprzęt wyżej — 1 szuflada” — w wypelnieniu 1 szuflada, stos staje tak, zeby miala MAK_SZUFL_NISKA swiatla. */
+const makSlupekBezWypelnienia = (geo, li) => (c) => {
+  const L = c.levels, gl = geo.levels || [];
+  if (!L || L.length !== gl.length || !L[li] || makSlupekSprzet(L, li) || !L[li + 1] || !makSlupekSprzet(L, li + 1)) return;
+  L.forEach((lv, x) => { lv.h = Math.round(gl[x].h); });
+  L.splice(li, 1);
+  makSlupekNorma(L);
+};
+const makSlupekJednaSzuflada = (geo, li, sys) => (c) => {
+  const L = c.levels, gl = geo.levels || [];
+  if (!L || L.length !== gl.length || !L[li] || (L[li].cols || []).length !== 1 || makSlupekSprzet(L, li) || !L[li + 1] || !makSlupekSprzet(L, li + 1)) return;
+  makUstawSzuflady(L[li].cols[0], 1, sys);
+  return makSlupekWneka(geo, li + 1, Math.round(makBaza(c, geo) + gl[li + 1].y0 + MAK_SZUFL_NISKA - gl[li].h))(c);
+};
 /* „Razem” (makieta „Dodaj”: dwa sprzety jeden na drugim, polka miedzy nimi): wypelnienia miedzy nimi znikaja — gorny siada na
    dolnym; gdy miedzy nimi jest inny sprzet, drugi przechodzi obok wybranego */
 const makSlupekRazem = (geo, li, x2) => (c) => {
@@ -26720,7 +26782,9 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
     if (!col || !col.sprzet) return null;
     const sp = sprzetKolumny(col), lod = sp.typ === "lodowka";
     const setSp = (patch) => zmien(sel.i, (c) => { const k = kolumnaW(c.levels, sel.li, sel.j); if (!k) return;
-      const o = { ...(k.sprzet || { typ: sp.typ }), ...patch }; Object.keys(o).forEach((x) => { if (o[x] === "" || o[x] == null) delete o[x]; }); k.sprzet = o; });
+      const o = { ...(k.sprzet || { typ: sp.typ }), ...patch }; Object.keys(o).forEach((x) => { if (o[x] === "" || o[x] == null) delete o[x]; }); k.sprzet = o;
+      // zabudowa lodowki: z drzwiami / bez drzwi (6 runda 2026-12-15) — wymiary zabudowy ida za frontem (`zabLodRozmiar`)
+      if (c.zabudowaLodowki && "montaz" in patch) { const g = geoOf ? geoOf(sel.i) : null; zabLodRozmiar(c, (g && g.t) || 18); } });
     tytul = (SPRZETY[sp.typ] || SPRZETY.piekarnik).pelna;
     const rozm = SPRZET_ROZM[sp.typ];
     // lodowka podblatowa w szafce (2026-11-14): mniejsza, na dnie szafki dolnej (wlasne drzwi, nad nia otwarta wneka)
@@ -30036,10 +30100,13 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const wSzafce = rodzaj === "szafka";
     const tpl = rodzaj === "zabudowa" ? "zabudowa-lodowki" : rodzaj === "ciag" ? "lodowka-pod" : wSzafce ? "stojaca" : "lodowka-wolno";
     // do zabudowy (zabudowa lodowki, 2026-12-15): ustawienia lodowki z kolumny (montaz frontu, fronty, dolny, drzwi) przechodza
-    const k0 = sel.rodz === "kol" ? kolumnaW(it.cab.levels, sel.li, sel.j) : null, spStary = k0 && k0.sprzet && k0.sprzet.montaz !== "brak" ? k0.sprzet : null;
+    // wolnostojaca ze slupka zostaje wolnostojaca — zabudowa bez drzwi, wymiary pod nia (6 runda 2026-12-15, `zabLodRozmiar`);
+    // podblatowa z szafki (mala, bez frontu) — zabudowa z frontem, jak z palety
+    const k0 = sel.rodz === "kol" ? kolumnaW(it.cab.levels, sel.li, sel.j) : null;
+    const spStary = k0 && k0.sprzet && (k0.sprzet.montaz !== "brak" || lodowkaWSlupku(it.cab)) ? k0.sprzet : null;
     const inne = sel.rodz === "kol" && (it.cab.levels || []).some((lv, li) => (lv.cols || []).some((k, j) => k.sprzet && !(li === sel.li && j === sel.j)));
     const zastap = sel.rodz === "ciag" || !inne;
-    const mod = rodzaj === "zabudowa" ? (c) => { if (spStary) c.levels[0].cols[0].sprzet = { ...spStary, typ: "lodowka" }; }
+    const mod = rodzaj === "zabudowa" ? (c) => { if (spStary) { c.levels[0].cols[0].sprzet = { ...spStary, typ: "lodowka" }; zabLodRozmiar(c); } }
       : rodzaj === "rowno" ? (c) => { c.sprzetCiagu = { ...(c.sprzetCiagu || {}), rowno: true }; c.W = LODOWKA_ROWNO.luzL + SPRZETY_CIAGU.lodowka.lodW + LODOWKA_ROWNO.luzP; }
       // w szafce: poziomy przed para pod blat (dodaje ja `dodaj` do najwyzszego poziomu)
       : wSzafce ? lodowkaMalaUstaw : null;
@@ -30116,24 +30183,31 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       makUstawSzuflady(f.cols[0], 1, sys);
       if (Y != null && (g.levels || []).length === c.levels.length) makSlupekWneka(g, k, Y)(c);
     }); };
-    // gdy nie miesci sie nawet 1 szuflada: pod sprzetem drzwi (wypelnienie jak przed szufladami), sprzet tam, gdzie go upuszczono
-    const bez = () => { setKomunikat(null); zmien(idx, (c) => {
-      const g = geoC(c), f = c.levels[li]; if (!g || !f || (f.cols || []).length !== 1) return;
-      makUstawFront(f.cols[0], "drzwi-1"); f.cols[0].shelfTargets = [null];
-      if (Y != null && (g.levels || []).length === c.levels.length) makSlupekWneka(g, k, Y)(c);
-    }); };
+    /* gdy nie miesci sie nawet 1 szuflada (uzytkownik 2026-12-15, 6 runda: „drzwi się nie zmieszczą i półki też tam przecież nie
+       będzie”, „ostrzeżenie że się nic nie zmieści i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”):
+       drzwi pod sprzetem juz nie wstawiamy — sprzet na dno albo wyzej, z 1 szuflada MAK_SZUFL_NISKA */
+    const naDno = () => { setKomunikat(null); zmien(idx, (c) => { const g = geoC(c); if (g) makSlupekBezWypelnienia(g, li)(c); });
+      // karta sprzetu idzie za nim — poziom wypelnienia pod nim zniknal
+      setSelAgd((s) => (s && s.i === idx && s.rodz === "kol" && s.li > li ? { ...s, li: s.li - 1 } : s)); };
+    const wyzej1 = () => { setKomunikat(null); zmien(idx, (c) => { const g = geoC(c); if (g) makSlupekJednaSzuflada(g, li, sys)(c); }); };
     const miesciJedna = h != null && h >= MAK_SZUFL_NISKA;
     const btn = (el, l, fn) => <button key={el} data-el={el} onClick={fn} className="ml-1 rounded border border-amber-400 bg-white px-1.5 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100">{l}</button>;
     const nazwa = it.cab.name || "słupek";
     setKomunikat(<span data-el="mak-pyt-szuflady">
       {wstawiony
         ? `„${nazwa}”: pod sprzętem ${n ? "mieści się tylko 1 szuflada" : "nie mieści się szuflada"} (2 szuflady potrzebują ${2 * MAK_SZUFL_SLUPEK} mm). `
-        : `„${nazwa}”: pod sprzętem nie ${n === 1 ? `zmieści się szuflada (najniższa potrzebuje ${MAK_SZUFL_NISKA} mm)` : `zmieszczą się ${n} szuflady (po ${MAK_SZUFL_SLUPEK} mm)`} — sprzęt stoi najniżej, jak się da. `}
+        : !miesciJedna
+          ? `„${nazwa}”: tak nisko pod sprzętem zostałoby ${fmt(Math.max(0, Math.round(h || 0)))} mm — nic się tam nie zmieści (najniższa szuflada potrzebuje ${MAK_SZUFL_NISKA} mm). `
+            + `Sprzęt stoi najniżej, jak się da${n >= 2 ? ` (pod nim ${n} szuflady)` : ""}. `
+          : `„${nazwa}”: pod sprzętem nie zmieszczą się ${n} szuflady (po ${MAK_SZUFL_SLUPEK} mm) — sprzęt stoi najniżej, jak się da. `}
       {wstawiony
         ? [btn("mak-pyt-szuflady-wyzej", "Przesuń sprzęt wyżej (2 szuflady)", wyzej), btn("mak-pyt-szuflady-zostaw", n ? "1 większa szuflada" : "Zostaw drzwi", () => setKomunikat(null))]
-        : [...(n >= 2 && miesciJedna ? [btn("mak-pyt-szuflady-jedna", "1 większa szuflada", jedna)] : []),
-          ...(!miesciJedna ? [btn("mak-pyt-szuflady-bez", "Bez szuflad pod sprzętem", bez)] : []),
-          btn("mak-pyt-szuflady-zostaw", "Zostaw sprzęt wyżej", () => setKomunikat(null))]}
+        : !miesciJedna
+          ? [btn("mak-pyt-szuflady-dno", li === 0 ? "Sprzęt na dno słupka" : "Sprzęt niżej (bez szuflad)", naDno),
+            btn("mak-pyt-szuflady-wyzej1", "Sprzęt wyżej — 1 szuflada", wyzej1),
+            ...(n >= 2 ? [btn("mak-pyt-szuflady-zostaw", `Zostaw ${n} szuflady`, () => setKomunikat(null))] : [])]
+          : [...(n >= 2 ? [btn("mak-pyt-szuflady-jedna", "1 większa szuflada", jedna)] : []),
+            btn("mak-pyt-szuflady-zostaw", "Zostaw sprzęt wyżej", () => setKomunikat(null))]}
     </span>);
   };
   const wstawAgd = (a, c0, zmienCel = zmien) => {
@@ -35112,6 +35186,18 @@ export default function App() {
         const c = JSON.parse(JSON.stringify(cur));
         if (!c.name || /^słupek/i.test(c.name)) c.name = "Zabudowa lodówki";
         return zabLodUstaw(c, (geo && geo.t) || 18, sp); });
+      return;
+    }
+    /* „sprzetdno:<poziom>” / „sprzet1sz:<poziom>” — pod sprzetem w slupku mniej niz MAK_SZUFL_NISKA (6 runda 2026-12-15): wypelnienie
+       znika (sprzet na dno) albo 1 szuflada MAK_SZUFL_NISKA i sprzet wyzej (`makSlupekBezWypelnienia`, `makSlupekJednaSzuflada`) */
+    if (action.startsWith("sprzetdno:") || action.startsWith("sprzet1sz:")) {
+      const [co, li] = action.split(":"), x = Number(li);
+      if (!geo) return;
+      const sys = systemKontekstu(project, project.active);
+      setCab((cur) => { if ((cur.levels || []).length !== (geo.levels || []).length) return cur;
+        const c = JSON.parse(JSON.stringify(cur));
+        if (co === "sprzetdno") makSlupekBezWypelnienia(geo, x)(c); else makSlupekJednaSzuflada(geo, x, sys)(c);
+        return c; });
       return;
     }
     if (action.startsWith("dosciany:") || action.startsWith("dystans:")) {

@@ -226,18 +226,28 @@ await page.locator('[data-el="agd-slupek-blat"]').click(); await page.waitForTim
 ok('„Na wysokość blatu” przy stosie już od blatu — bez zmian i bez pytania', JSON.stringify(await poz()) === JSON.stringify([[114, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])
   && (await page.locator('[data-el="mak-pyt-szuflady"]').count()) === 0, JSON.stringify(await poz()));
 /* szuflada pod piekarnikiem (2026-12-15): −50 przy mikrofali zepchnęłoby piekarnik tak, że pod nim zostaje 64 mm — szuflada nie maleje
-   poniżej 100 mm i nie znika, sprzęt stoi najniżej, jak się da, i pytanie z przyciskami: „Bez szuflad pod sprzętem” / „Zostaw sprzęt wyżej” */
+   poniżej 100 mm i nie znika, sprzęt stoi najniżej, jak się da, i pytanie (Darek, 6 runda: „ostrzeżenie że się nic nie zmieści
+   i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”; drzwi pod sprzętem już nie wstawiamy) */
 await page.locator('[data-el="agd-slupek-krok"][data-v="-50"]').click(); await page.waitForTimeout(700);
-ok('−50 przy mikrofali: stos zostaje na 1 szufladzie (114) i pytanie', JSON.stringify(await poz()) === JSON.stringify([[114, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])
-  && (await page.locator('[data-el="mak-pyt-szuflady"]').count()) === 1 && (await page.locator('[data-el="mak-pyt-szuflady-jedna"]').count()) === 0
-  && (await page.locator('[data-el="mak-pyt-szuflady-bez"]').count()) === 1 && (await page.locator('[data-el="mak-pyt-szuflady-zostaw"]').count()) === 1,
-  JSON.stringify(await poz()) + ' ' + (await page.locator('[data-el="mak-komunikat"]').textContent().catch(() => '')));
-await page.locator('[data-el="mak-pyt-szuflady-bez"]').click(); await page.waitForTimeout(700);
-ok('„Bez szuflad pod sprzętem”: piekarnik zjeżdża razem z mikrofalą (pod piekarnikiem drzwi 64)', JSON.stringify(await poz([[64, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[64, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])
-  && (await proj()).items[2].cab.levels[0].cols[0].kind !== 'drawers', JSON.stringify(await poz()));
-ok('karta dalej pokazuje mikrofalę, dół 808', /Mikrofala/.test(await page.locator('[data-el="makieta-karta-agd"] b').first().textContent()) && (await page.locator('[data-el="agd-slupek-dol"]').inputValue()) === '808');
+const kom13 = async () => (await page.locator('[data-el="mak-komunikat"]').textContent().catch(() => '')) || '';
+// sprzęt staje najniżej, jak się da: szuflada maleje do 100 (MAK_SZUFL_NISKA), stos zjeżdża o 14 (dół mikrofali 844)
+ok('−50 przy mikrofali: szuflada pod piekarnikiem tylko do 100, stos o 14 niżej, i pytanie „nic się tam nie zmieści”: na dno / wyżej — 1 szuflada', JSON.stringify(await poz([[100, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[100, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])
+  && (await page.locator('[data-el="agd-slupek-dol"]').inputValue()) === '844'
+  && (await page.locator('[data-el="mak-pyt-szuflady"]').count()) === 1 && /zostałoby 64 mm — nic się tam nie zmieści/.test(await kom13())
+  && (await page.locator('[data-el="mak-pyt-szuflady-dno"]').count()) === 1 && (await page.locator('[data-el="mak-pyt-szuflady-wyzej1"]').count()) === 1
+  && (await page.locator('[data-el="mak-pyt-szuflady-bez"], [data-el="mak-pyt-szuflady-jedna"], [data-el="mak-pyt-szuflady-zostaw"]').count()) === 0,
+  JSON.stringify(await poz()) + ' ' + (await kom13()));
+await page.locator('[data-el="mak-pyt-szuflady-wyzej1"]').click(); await page.waitForTimeout(700);
+{ const L = await poz([[100, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']]), k0 = (await proj()).items[2].cab.levels[0].cols[0], dol = await page.locator('[data-el="agd-slupek-dol"]').inputValue().catch(() => '—');
+  ok('„Sprzęt wyżej — 1 szuflada”: pod piekarnikiem 1 szuflada 100, dół mikrofali 844, pytanie zniknęło', JSON.stringify(L) === JSON.stringify([[100, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])
+    && k0.kind === 'drawers' && (k0.drawers || []).length === 1 && dol === '844' && (await page.locator('[data-el="mak-pyt-szuflady"]').count()) === 0, JSON.stringify([L, k0.kind, dol])); }
+await page.locator('[data-el="agd-slupek-krok"][data-v="-50"]').click(); await page.waitForTimeout(700);
+await page.locator('[data-el="mak-pyt-szuflady-dno"]').click(); await page.waitForTimeout(700);
+ok('„Sprzęt na dno słupka”: szuflada znika, piekarnik na dnie, mikrofala na nim', JSON.stringify(await poz([[590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']]), JSON.stringify(await poz()));
+ok('karta dalej pokazuje mikrofalę, dół 726 (nóżki 100 + dno 18 + piekarnik 590 + półka 18)', /Mikrofala/.test(await page.locator('[data-el="makieta-karta-agd"] b').first().textContent({ timeout: 3000 }).catch(() => ''))
+  && (await page.locator('[data-el="agd-slupek-dol"]').inputValue({ timeout: 3000 }).catch(() => '—')) === '726', await page.locator('[data-el="agd-slupek-dol"]').inputValue({ timeout: 1000 }).catch(() => '—'));
 await page.locator('[data-el="agd-slupek-krok"][data-v="50"]').click(); await page.waitForTimeout(700);
-ok('+50 przy mikrofali: piekarnik jedzie razem z nią (bez przerwy między nimi)', JSON.stringify(await poz([[114, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[114, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']]), JSON.stringify(await poz()));
+ok('+50 przy mikrofali: piekarnik jedzie razem z nią (bez przerwy między nimi), pod nim wypełnienie', JSON.stringify(await poz([[60, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']])) === JSON.stringify([[60, 'd'], [590, 'piekarnik'], [373, 'mikrofala'], [null, 'd']]), JSON.stringify(await poz()));
 ok('„Razem ✓” — sprzęty jeden na drugim', /Razem ✓/.test(await page.locator('[data-el="agd-slupek-razem"]').textContent()));
 ok('„Razem ✓”', /Razem ✓/.test(await page.locator('[data-el="agd-slupek-razem"]').textContent()));
 { const g = await page.evaluate(() => { const s = [...document.querySelectorAll('[data-el="mak-plotno"] [data-el="makieta-szafka"][data-idx="2"]')].pop(); return s ? s.getBoundingClientRect().top : null; });
