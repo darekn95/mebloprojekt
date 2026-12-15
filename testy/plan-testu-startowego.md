@@ -110,8 +110,69 @@ kontroli nie piszemy drugi raz.
 
 ## Pomiar czasu i porównanie ze starym sposobem
 
-(pomiar w toku — 3 przebiegi każdej metody na obu buildach, po kolei; wyniki dopiszę tutaj)
-@@POMIAR@@
+Prośba Darka (2026-12-15): ten sam commit i środowisko, próby nie naraz, po trzy przebiegi każdej metody, mediana, różnica
+w sekundach i procentach, z przygotowaniem i powtórkami, różnice w pokryciu; krótkiego testu nie porównywać z pełnym audytem
+jak z równoważnym.
+
+**Warunki.** 2026-12-15, kod z commitu `f7be27a` (później tylko dokumentacja), ta sama maszyna (4 rdzenie, 16 GB), oba buildy
+z tego samego `szafki.jsx`. Wszystko po kolei: jeden proces naraz, bez innych testów w tle. 3 rundy, w każdej obie wersje;
+kolejność metod zmieniana co rundę (start → stare → audyt, stare → audyt → start, audyt → start → stare). Czerwona suita miała
+dostać powtórkę wolną (`PW_WOLNO=1`), wliczoną w czas — nie była potrzebna: 0 powtórek, 0 `BLAD` poza znanymi błędami audytu.
+Surowe dane i skrypt pomiaru — w scratchpadzie sesji (nie w repozytorium).
+
+**Przygotowanie** (wspólne dla obu metod, raz na przebieg): build artefaktu 3,6 s, build standalone 5,0 s, start serwera 0,1 s
+— razem **8,6 s**.
+
+**Stary sposób** = istniejące suity tych samych rodzajów kontroli (tabela „Co już jest”), każda na swoim małym projekcie, po 11 na
+wersję: artefakt — `audytgpt54-import-ciag-id`, `plan-cofnij-import`, `savetest`, `plan-polaczenie-rysunek`, `pdf`, `pname`,
+`audytgpt24-nazwy-csv`, `wierc`, `audytwierc`, `formatki`, `wyslij`; standalone — zamiast `pdf`, `pname`, `wierc` (są tylko dla
+artefaktu): `stdfull`, `stdnew`, `wiercstd`.
+
+| Wersja | Test startowy (3 przebiegi) | Stary sposób (3 przebiegi) | Różnica | Z przygotowaniem (+8,6 s) |
+|---|---|---|---|---|
+| artefakt | **20,8 s** (21,3 / 20,8 / 20,6), 74 OK | **216,0 s** (216,0 / 211,7 / 216,4), 382 OK | −195,2 s (−90 %) | 29,4 s wobec 224,6 s: −195,2 s (−87 %) |
+| standalone | **20,3 s** (20,3 / 20,2 / 20,6), 74 OK | **217,9 s** (217,8 / 217,9 / 219,4), 411 OK | −197,6 s (−91 %) | 28,9 s wobec 226,5 s: −197,6 s (−87 %) |
+| obie wersje | 41,1 s | 433,9 s | −392,8 s (−91 %) | 49,7 s wobec 442,5 s: −392,8 s (−89 %) |
+
+Rozrzut małych: test startowy ±0,5 s, stare suity ±2,5 s. Mediany pojedynczych suit (artefakt / standalone): `formatki` 94 / 92 s,
+`audytwierc` 52 / 50 s, `plan-polaczenie-rysunek` 15 / 15 s, `plan-cofnij-import` 13 / 13 s, `stdnew` 12 s, `stdfull` 11 s,
+`wyslij` 9 / 9 s, `pname` 9 s, `wierc` / `wiercstd` 7 / 7 s, `pdf` 6 s, `savetest` 5 / 5 s, `audytgpt24-nazwy-csv` 2 / 2 s,
+`audytgpt54-import-ciag-id` 2 / 2 s.
+
+**Węziej porównywalne** — stare bez dwóch audytów poprawności (`audytwierc`, `formatki` sprawdzają wiercenia i formatki
+z bryłą na 12–20 konfiguracjach; test startowy tego nie robi): artefakt 9 suit **68,8 s** (107 OK) → test startowy krótszy
+o 48,0 s (−70 %); standalone 9 suit **76,8 s** (136 OK) → o 56,5 s (−74 %). Same dwa audyty: 146,3 / 141,9 s, 275 OK.
+
+**Audyt projektu** (`PROJEKT=testy/dane/start.json node testy/audytprojektu.mjs`) — osobno, **nie równoważny** ani testowi
+startowemu, ani starym suitom: artefakt **44,4 s** (46,0 / 44,4 / 44,2), standalone **43,0 s** (43,2 / 42,0 / 43,0); 40 OK
+i 6 znanych `BLAD` (słupki ze sprzętem, `BLEDY.md` „Do naprawy” 2026-12-15) w każdym przebiegu. Test startowy + audyt:
+65,2 / 63,3 s (z przygotowaniem 73,8 / 71,9 s).
+
+**Kroki testu startowego** (średnia z 6 przebiegów, `CZAS` w logu): otwarcie 0,8 s, import 1,4 s, Uwagi 12 pozycji 10,4 s
+(połowa czasu: przeładowanie strony przy każdej szafce), Plan 1,4 s, PDF 0,25 s, CSV 0,3 s, edycja 2,4 s, zapis i ponowne
+wczytanie 3,4 s. Szacunek z planu (30–40 s bez audytu, 70–80 s z audytem) — wyszło 20–21 s i 63–65 s.
+
+W pełnym przebiegu (`pelny.sh`) stare suity idą po 5 naraz wśród 347 — tam ich czas jest inny; tu każda szła sama, jak test
+startowy.
+
+**Różnice w pokryciu** — metody nie są równoważne:
+
+| Kontrola | Test startowy (jeden projekt, wszystko razem) | Stary sposób (osobne suity, małe projekty) |
+|---|---|---|
+| Import z pliku | cały projekt 3 pomieszczeń, pole po polu jak w pliku | `audytgpt54-import-ciag-id` — powiązania ciągów zapisane liczbą / tekstem / bez ciągu; `plan-cofnij-import` — Ctrl+Z po imporcie przy otwartym Planie. Przypadków brzegowych test startowy nie ma |
+| Zapis, przeładowanie, plik | cały projekt bez zmian po przeładowaniu, w pliku i po ponownym wczytaniu; drzwi i obniżenie w każdym z tych miejsc | `savetest` — jedna szerokość po przeładowaniu; `stdfull` / `stdnew` — standalone: karty, przyciski, montaż półek (55 punktów wyglądu i działania, których test startowy nie ma) |
+| Plan ↔ rysunek | ściany = `wallW` ciągów, kontrole Planu na prawdziwym układzie (narożnik L, słupki, górne, drzwi, obniżenie) | `plan-polaczenie-rysunek` — stare kotwice AP-13, pytania, `sync` w obie strony (31 punktów) |
+| PDF | wiercenia, formatki i okucia 11 szafek wiersz po wierszu, zestawienia, rozkrój | `pdf`, `pname` — przyciski, nazwy pliku, projektu i szafki (34 punkty); tylko artefakt |
+| CSV | liczba wierszy i suma kontrolna całego projektu | `audytgpt24-nazwy-csv` — nazwy plików przy długim tytule i podobnych pokojach |
+| Wiercenia, formatki | **niezmienność** — to samo co zapisane w oczekiwanych | `wierc` / `wiercstd` — zawiasy, kołki, prowadnice po zmianach struktury; `audytwierc`, `formatki` — **poprawność** (wiercenia ↔ rysunek ↔ bryła, każda płyta ma formatkę) |
+| Uwagi | dokładna lista każdej szafki | brak w tych suitach |
+| Edycja | +100 mm: co rośnie, a co nie (inne szafki bez zmian) | w `savetest` jedna zmiana szerokości, bez porównania formatek |
+| „Wyślij do Claude” | brak w buildzie testowym | `wyslij` — także zapis z atrapą magazynu |
+
+Wniosek: test startowy to **szybka straż przed pełnym przebiegiem** — w ok. 50 s (obie wersje z przygotowaniem) mówi, czy coś
+się zmieniło na projekcie podobnym do prawdziwego, wszystkie obszary razem. Nie zastępuje starych suit (zasady i przypadki brzegowe)
+ani audytów (poprawność geometrii). Daje to, czego stary sposób nie ma: Uwagi każdej szafki i kontrole Planu na pełnym układzie —
+dlatego znalazł 2 błędy, których nie złapało 347 suit (`BLEDY.md` 2026-12-15).
 
 ## Czego nie pokrywa (zostaje w pełnym przebiegu)
 
@@ -136,7 +197,7 @@ dać się powtórzyć. W teście startowym nie ma nic losowego.
    budowa daje ten sam projekt — różnią się tylko losowe `id` punktów i otworów Planu.
 2. Oczekiwane wyniki z pierwszego przebiegu, przejrzane ręcznie (wyżej).
 3. `start.mjs` z nagłówkiem (punkty, słowa Darka, data).
-4. Pomiar: niżej. Pełny przebieg — przy następnym oddaniu do przeglądu (`KONTROLA.md` pkt 4).
+4. Pomiar: wyżej. Pełny przebieg — przy następnym oddaniu do przeglądu (`KONTROLA.md` pkt 4).
 5. Dokumentacja: `testy/README.md`, `SLOWNIK.md`, `KONTROLA.md`, `AI_NOTES.md`, `BLEDY.md`, `opisy/plan.md`.
 
 Otwarte, bez decyzji, na razie nie robimy:
