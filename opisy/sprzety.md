@@ -283,6 +283,9 @@ Wpisuj liczby z karty swojego modelu.
   „Drzwi sprzętu (…) nie otworzą się wcale / do końca …”. Przy przeszkodzie z innego
   ciągu rada brzmi: przesuń sprzęt dalej od rogu albo odsuń ciągi. Front i uchwyt
   sprzętu są też przeszkodą dla drzwi i szuflad dookoła.
+- ! **3 i więcej sprzętów w jednym słupku** (użytkownik 2026-12-15: „raczej nie powinno być więcej niż 2 bo to będzie
+  niewygodne”, ostrzeżenie — „Tak, ostrzeżenie”): „W słupku 3 sprzęty (…) — w jednym słupku najwyżej 2 …”. Słupek to szafka
+  oznaczona jako słupek albo wyższa niż 1500 mm. Tylko ostrzeżenie, bez przycisku — rada: przenieś jeden sprzęt do drugiego słupka.
 
 ## Rysunki
 

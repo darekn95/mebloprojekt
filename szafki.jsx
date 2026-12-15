@@ -7019,6 +7019,16 @@ function computeGeoLiczy(cab, mat, ctx) {
           : `postaw ${sp.nazwa === "mikrofala" ? "mikrofalę" : sp.nazwa} w osobnej szafce — w szafce z kolumnami front sprzętu kryje prawie całą przegrodę, na którą nakładają się drzwi obok.`));
     });
   }));
+  /* Slupek z 3 i wiecej sprzetami (uzytkownik 2026-12-15: „raczej nie powinno być więcej niż 2 bo to będzie niewygodne”,
+     ostrzezenie — „Tak, ostrzeżenie”): trzeci sprzet wypada za nisko albo za wysoko. Tylko ostrzezenie, zamowienia nie blokuje. */
+  {
+    const spSlupka = rawLevels.flatMap((lv) => (lv.cols || []).map(sprzetKolumny).filter(Boolean));
+    if (spSlupka.length >= 3 && (cab.slupek || cab.H > 1500)) {
+      const n = spSlupka.length, sl = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "sprzęty" : "sprzętów";
+      add("warn", `W słupku ${n} ${sl} (${spSlupka.map((q) => q.nazwa).join(", ")}) — w jednym słupku najwyżej 2: trzeci wypada za nisko `
+        + `albo za wysoko i trudno z niego wygodnie korzystać. Przenieś jeden sprzęt do drugiego słupka.`);
+    }
+  }
 
   /* --- formatki --- */
   const geoCuts = [];

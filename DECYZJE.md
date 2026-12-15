@@ -55,8 +55,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   na swojej gałęzi (WI65-04; `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
 - **Słupek: ostrzeżenie przy 3 i więcej sprzętach.** Uzupełnia wpis niżej („najwyżej 2 sprzęty”). Pytanie Claude'a: dodać
   ostrzeżenie w Uwagach, gdy w jednym słupku są 3+ sprzęty? Darek: „Tak, ostrzeżenie (Polecane)”. Znaczy: Uwagi szafki — ostrzeżenie
-  (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **do zrobienia — Claude**
-  (`computeGeo` / uwagi słupka). Zapisał: Claude.
+  (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **zrobione 2026-12-15**
+  (`computeGeoLiczy`, blok za „Sprzety w zabudowie”; `opisy/sprzety.md` „Kontrole”; test `funkcje`). Zapisał: Claude.
 - **Lodówka: nigdy w słupku — tylko w zabudowie lodówki.** Przy rysunku słupków z testu startowego Darek: „lodówka nie powinna być
   nigdy w słupku tylko ewentualnie w zabudowie gdzie ma tylko boki i górę i wzmocnienie z tyłu na dole w pionie żeby utrzymać
   szerokość rozstawu płyt i 1 lub 2 drzwi, może powinien powstać nowy szablon zabudowa lodówki? przestrzeń nad lodówką nie może być

@@ -1398,6 +1398,17 @@ console.log('\n== 2026-11-15: przegroda na środek (±15), półka do półki ob
   const pr = G.loadProject({ name: 'P', active: 0, prices: {}, runs: [], items: [{ cab: sl, mat: M0, runId: null }] });
   const mw = G.sprzetWysokoMsgs(pr, 0);
   ok('mikrofala z dołem ponad 1300 — „Mikrofala wysoko”', mw.some((m) => m.level === 'warn' && /Mikrofala wysoko — dół \d+ mm od podłogi/.test(m.text)), JSON.stringify(mw));
+  /* slupek z 3 sprzetami — ostrzezenie (uzytkownik 2026-12-15: „raczej nie powinno być więcej niż 2”, „Tak, ostrzeżenie”);
+     2 sprzety — bez uwagi */
+  const lvSp = (typ, h) => ({ h, cols: [{ kind: 'doors', doors: 0, w: null, shelfTargets: [null], sprzet: { typ } }] });
+  const lvDr = (h) => ({ h, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] });
+  const s3 = G.migrateCab({ name: 'Słupek 3', W: 600, H: 2200, D: 560, slupek: true, legs: { on: true, height: 100 },
+    levels: [lvDr(300), lvSp('piekarnik', 590), lvSp('mikrofala', 373), lvSp('ekspres', 455), lvDr(null)] }, M0);
+  const w3 = geo(s3).msgs.filter((m) => /W słupku \d+ sprzęt/.test(m.text));
+  ok('słupek z 3 sprzętami — ostrzeżenie „W słupku 3 sprzęty … najwyżej 2”', w3.length === 1 && w3[0].level === 'warn'
+    && /W słupku 3 sprzęty \(piekarnik, mikrofala, ekspres\) — w jednym słupku najwyżej 2/.test(w3[0].text), JSON.stringify(w3));
+  const s2 = JSON.parse(JSON.stringify(s3)); s2.levels.splice(3, 1);
+  ok('słupek z 2 sprzętami — bez ostrzeżenia o liczbie', !geo(s2).msgs.some((m) => /W słupku \d+ sprzęt/.test(m.text)));
 }
 
 console.log('\n== 2026-11-15: sufit ściany, blenda i dół szafki górnej ==');
