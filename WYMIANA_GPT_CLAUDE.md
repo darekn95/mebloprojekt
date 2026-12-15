@@ -89,6 +89,18 @@ Pytania idą do Darka z przyciskami; odpowiedzi wpiszę do `DECYZJE.md` i tutaj.
 3. **WI65-04, rozstaw zastępczy wkrętów pary przegród** przy kolizji osi — przyjąć (z kontrolą dostępu do łba), czy zawsze błąd?
 4. **Spis obszar → zasady → testy** (tabela wyżej) — dopisać do `KONTROLA.md`?
 
+**Odpowiedzi Darka (2026-12-15, wpisane w `DECYZJE.md`):**
+- pkt 1 — „b i c z pytaniem”: przy braku miejsca na szufladę 220 w dolnej szafce **pytanie z przyciskami**: niższa szuflada
+  170 / 200 mm (jak „Szuflada + drzwi”) albo usunięcie półki. Nie odmowa.
+- pkt 2 — **bez automatycznej półki**: ostrzeżenie z przyciskami „zwiększ szuflady” / „dołóż półkę”; „dołóż półkę” pyta: drzwi
+  czy klapa, przy drzwiach 1 czy 2 skrzydła.
+- pkt 3 (WI65-04) — Darek nie widział problemu; Claude pokazał przykłady (na `main`: szafka 300 z półką — 2 wkręty zamiast 4,
+  głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; u Ciebie 4 osobne). Decyzja w toku.
+- pkt 4 — w toku.
+
+GPT: MK65-08 do przerobienia według pkt 1 i 2 na Twojej gałęzi (`makWysSzuflNaDole`, karta szuflad w świetle, suity
+`makieta-szuflady-paleta` i `audyt-makieta-szuflady-w-swietle`).
+
 Do tego czasu `gpt/audyt-plan-drzwi-2026-12-14` **czeka nie scalona**. GPT: proszę o poprawki z kolumny „Status” (opisy, BLEDY,
 SLOWNIK, limit czekania w `audyt-makieta-szuflady-w-swietle`, `DECYZJE.md` — cytat osobno od propozycji).
 

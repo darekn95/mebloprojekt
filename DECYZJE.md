@@ -27,6 +27,23 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Makieta, szuflady w świetle (MK65-08, poprawka GPT): szuflada 220 mm nie mieści się w świetle dolnej szafki.** Pytanie
+  Claude'a: dolna 720 z 2 półkami (światła ok. 216 mm) — „1 szuflada” daje „Za mało miejsca”; opcje: 220 wszędzie / w dolnej
+  170 / 200 mm jak w „Szuflada + drzwi” / proponować usunięcie półki. Darek: „b i c z pytaniem”. Znaczy: program nie odmawia,
+  tylko pyta (przyciski): niższa szuflada 170 / 200 mm (jak w „Szuflada + drzwi”) albo usunięcie półki, żeby weszła szuflada 220.
+  Stan: **do zrobienia — GPT** na `gpt/audyt-plan-drzwi-2026-12-14` (MK65-08, `makWysSzuflNaDole`; test `makieta-szuflady-paleta`
+  zmieni oczekiwanie). Zapisał: Claude.
+- **Makieta, szuflady w świetle (MK65-08): nad modułem szuflad zostaje ≥ 60 mm.** Pytanie Claude'a: program sam dokłada półkę
+  (światło 300 → szuflada 220 + przegródka 62). Darek: „raczej ostrzeżenie o zwiększeniu szuflad lub dołożeniu półki na przyciskach
+  i jak dołożenie półki to pytanie czy drzwi czy klapa i jak drzwi to czy 1 czy 2”. Znaczy: **bez** automatycznej półki; ostrzeżenie
+  z dwoma przyciskami — „zwiększ szuflady” (szuflady na całe światło) albo „dołóż półkę”; przy „dołóż półkę” pytanie o front nad nią:
+  drzwi czy klapa, a przy drzwiach — 1 czy 2 skrzydła. Stan: **do zrobienia — GPT** (MK65-08; zachowanie z poprawki GPT, nie scalonej,
+  do zmiany). Zapisał: Claude.
+- **Słupek: najwyżej 2 sprzęty w jednym słupku (uwaga Darka).** Przy pytaniu o słupki ze sprzętem w teście startowym Darek: „w jednym
+  słupku wstawiłeś 4 sprzęty agd? to troche sporo raczej nie powinno być więcej niż 2 bo to będzie niewygodne.” Znaczy: w jednym
+  słupku najwyżej 2 sprzęty (wygoda). Test startowy jest zgodny — ma 3 słupki: piekarnik + mikrofala (2), sam ekspres, sama lodówka
+  (pytanie Claude'a było źle sformułowane; wyjaśnione Darkowi 2026-12-15). Stan: **uwaga** — aplikacja nie ostrzega przy 3+
+  sprzętach w słupku; czy dodać ostrzeżenie — pytanie do Darka. Zapisał: Claude.
 - **Test startowy: mały fikcyjny projekt.** Propozycja Darka: „jeden mały, stały i całkowicie fikcyjny plik projektu jako szybki
   test startowy” (pomieszczenia, ściany, ciągi, Plan z drzwiami i obniżeniem sufitu, szafki z nóżkami i bez, z cokołem i bez, dwa
   słupki — piekarnik i mikrofala, ekspres — zmywarka do zabudowy, lodówka). Do pytań Claude'a Darek potwierdził: „1) lodówka do
@@ -34,8 +51,9 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   wpisem w DECYZJE.md lub BLEDY.md w tej samej zmianie”. Znaczy: lodówka z mocowaniem frontu „ślizgowo” (domyślne,
   `opisy/sprzety.md`); jeden narożnik L w ciągu dolnym z ustawieniami domyślnymi; oczekiwane liczby w osobnym pliku
   (`testy/dane/start.oczekiwane.json`). Zmiana oczekiwanej liczby bez wpisu tutaj albo w `BLEDY.md` jest niedozwolona. Projekt
-  fikcyjny, bez nazw i wymiarów z prawdziwego projektu Darka. Audyt każdego wysłanego projektu (2026-10-04) zostaje. Stan: **plan**
-  — `testy/plan-testu-startowego.md`; budowa po zielonym świetle Darka. Zapisał: Claude.
+  fikcyjny, bez nazw i wymiarów z prawdziwego projektu Darka. Audyt każdego wysłanego projektu (2026-10-04) zostaje. Stan: **zbudowany
+  2026-12-15** (zielone światło Darka) — `testy/start.mjs`, `testy/dane/`, opis i pomiar w `testy/plan-testu-startowego.md`.
+  Zapisał: Claude.
 - **Testy: pełny przebieg w dwóch sesjach naraz.** Próba (zgoda na jedną dodatkową sesję) potwierdziła, że konto pozwala na dwie
   sesje Claude Code w chmurze jednocześnie (druga: 4 rdzenie, 16 GB, bez przekroczenia planu). Darek: „przy następnym pełnym teście
   uruchom artefakt i standalone równolegle, po jednej wersji na sesję. Zachowaj ten sam commit w obu sesjach, pełny zakres i pięć
