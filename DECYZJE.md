@@ -27,6 +27,24 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Słupek ze sprzętem i zabudowa lodówki — doprecyzowanie (3 runda pytań).** Pytania Claude'a z przyciskami:
+  1. zasada „2 szuflady pod sprzętem, 1 półka z 1 drzwiami nad” — w każdym słupku ze sprzętem? Darek: „Każdy słupek ze sprzętem
+     (Polecane)”. Znaczy: także sam piekarnik, ekspres, ekspres z mikrofalą.
+  2. gdy pod sprzętem nie mieszczą się 2 szuflady (po ≥ 220 mm)? Darek: „jeśli przeciągamy klocki i się nie mieści to od razu
+     pytanie czy 1 szuflada większa czy przesunięcie sprzętu domyslnie górny sprzęt zaczyna się na wysokości blatu oczywiście
+     z możliwością zmiany. jeśli były już szuflady a wrzucamy sprzęt to kwestia przesunięcia po prostu wyżej. ale raczej szuflady
+     powinny się zmieścić przy standardowych wymiarach”. Znaczy: przy przeciąganiu w Makiecie, gdy 2 szuflady się nie mieszczą —
+     od razu pytanie z przyciskami: 1 większa szuflada albo przesunięcie sprzętu (wyżej); sprzęt wrzucony nad istniejące szuflady —
+     po prostu staje wyżej, bez pytania; wysokość sprzętu zawsze do zmiany. „Górny sprzęt zaczyna się na wysokości blatu” —
+     przy jednym sprzęcie tak jest dziś (dół na wysokości blatu); przy dwóch dziś dolny stoi na 700 (mikrofala nad nim do 1300,
+     ostrzeżenie „Mikrofala wysoko”) — który odczyt, **pytanie do Darka**.
+  3. co pod drzwiami zabudowy lodówki, przy podłodze? Darek: „Bez cokołu, drzwi nisko”. Znaczy: w zabudowie lodówki nie ma cokołu;
+     drzwi schodzą prawie do podłogi.
+  4. projekty z lodówką w słupku? Darek: „Ostrzeżenie + przycisk (Polecane)”. Znaczy: Uwagi — ostrzeżenie „lodówka w słupku”
+     z przyciskiem „zamień na zabudowę lodówki”; paleta przestaje wstawiać lodówkę do słupka.
+
+  Stan: **do zrobienia — Claude** (słupek: wzór „Słupek” + `wstawAgd` / `makSlupekWneka`; zabudowa lodówki — nowy szablon;
+  test startowy zmieni się razem z tym, wpis w `BLEDY.md`). Zapisał: Claude.
 - **Wiercenia, para przegród na styku (WI65-04): przy niskiej i płytkiej przegrodzie 2 wkręty zamiast 4.** Claude pokazał przykłady
   (rysunek `wkrety-przegrod.png`): na `main` szafka 300 × 560 z półką — 2 wkręty zamiast 4 (dwa wypadają w tym samym miejscu),
   głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; poprawka GPT (`d23157f`) — 4 osobne
