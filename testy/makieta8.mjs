@@ -209,17 +209,20 @@ await karta.locator('[data-el="agd-lod-rodz-v"][data-v="ciag"]').click();
 p = await czekaj(`p.items.length === ${nL} && p.items.some((it) => it.cab.sprzetCiagu && it.cab.sprzetCiagu.typ === "lodowkaP") && !p.items.some((it) => it.cab.sprzetCiagu && it.cab.sprzetCiagu.typ === "lodowka")`);
 ok('→ podblatowa w ciągu: pozycja zastąpiona (lodowkaP), tyle samo pozycji', p.items.length === nL && p.items.some((it) => it.cab.sprzetCiagu && it.cab.sprzetCiagu.typ === 'lodowkaP'));
 ok('karta pokazuje teraz lodówkę podblatową', /Lodówka podblatowa/.test(await karta.innerText()) && (await karta.locator('[data-el="agd-lod-rodz-v"][data-v="ciag"]').getAttribute('aria-pressed')) === 'true');
-await karta.locator('[data-el="agd-lod-rodz-v"][data-v="slupek"]').click();
-p = await czekaj(`p.items.length === ${nL} && p.items.some((it) => (it.cab.levels || [])[0] && it.cab.levels[0].cols[0].sprzet && it.cab.levels[0].cols[0].sprzet.typ === "lodowka" && it.cab.H > 1500)`);
-const sl = p.items.find((it) => it.cab.H > 1500 && it.cab.levels[0].cols[0].sprzet);
-ok('→ do zabudowy: słupek z wnęką 1780 na lodówkę', !!sl && sl.cab.levels[0].h === 1780 && sl.runId === 'r1' && !p.items.some((it) => it.cab.sprzetCiagu && /lodowka/.test(it.cab.sprzetCiagu.typ)), sl && JSON.stringify(sl.cab.levels.map((l) => l.h)));
+// do zabudowy — osobna zabudowa lodowki, nie slupek (uzytkownik 2026-12-15: „lodówka nie powinna być nigdy w słupku”)
+await karta.locator('[data-el="agd-lod-rodz-v"][data-v="zabudowa"]').click();
+p = await czekaj(`p.items.length === ${nL} && p.items.some((it) => it.cab.zabudowaLodowki && it.cab.levels[0].cols[0].sprzet && it.cab.levels[0].cols[0].sprzet.typ === "lodowka")`);
+const sl = p.items.find((it) => it.cab.zabudowaLodowki);
+ok('→ do zabudowy: zabudowa lodówki (1799, jeden poziom, bez dna i pleców) zamiast podblatowej', !!sl && sl.cab.H === 1799 && sl.cab.levels.length === 1 && sl.cab.back === 'none' && sl.runId === 'r1'
+  && !p.items.some((it) => it.cab.sprzetCiagu && /lodowka/.test(it.cab.sprzetCiagu.typ)), sl && JSON.stringify([sl.cab.H, sl.cab.levels.length, sl.cab.back]));
 await page.waitForTimeout(400);
-ok('karta lodówki w słupku (wnęka, zawiasy)', /Lodówka/.test(await karta.innerText()) && (await karta.locator('[data-el="agd-lod-wneka"]').count()) === 1);
+ok('karta lodówki w zabudowie (wnęka, zawiasy), rodzaj „do zabudowy (zabudowa lodówki)” zaznaczony', /Lodówka/.test(await karta.innerText()) && (await karta.locator('[data-el="agd-lod-wneka"]').count()) === 1
+  && (await karta.locator('[data-el="agd-lod-rodz-v"][data-v="zabudowa"]').getAttribute('aria-pressed')) === 'true');
 await karta.locator('[data-el="agd-lod-rodz-v"][data-v="rowno"]').click();
 p = await czekaj(`p.items.some((it) => it.cab.sprzetCiagu && it.cab.sprzetCiagu.rowno)`);
 const ro = p.items.find((it) => it.cab.sprzetCiagu && it.cab.sprzetCiagu.rowno);
-ok('→ na równo z meblami: lodówka wolnostojąca, miejsce 606, słupek zniknął', !!ro && ro.cab.W === 606 && ro.cab.sprzetCiagu.typ === 'lodowka' && p.items.length === nL && !p.items.some((it) => it.cab.H > 1500 && it.cab.levels[0].cols[0].sprzet));
-// jeden kafelek „Lodówka”: na zaznaczony słupek — do zabudowy w jego kolumnie
+ok('→ na równo z meblami: lodówka wolnostojąca, miejsce 606, zabudowa zniknęła', !!ro && ro.cab.W === 606 && ro.cab.sprzetCiagu.typ === 'lodowka' && p.items.length === nL && !p.items.some((it) => it.cab.zabudowaLodowki));
+// jeden kafelek „Lodówka”: przy zaznaczonym słupku do zabudowy — zabudowa lodówki w ciągu, nie w kolumnie słupka (2026-12-15)
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); const wz = p.items.find((it) => it.cab.name === 'Zlew');
   const s2 = JSON.parse(JSON.stringify(wz)); s2.cab.name = 'S2'; s2.cab.H = 2000; s2.cab.W = 600; s2.cab.blatWyciecia = [];
   s2.cab.levels = [{ h: 1790, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null, null, null], handles: [] }] }, { h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null], handles: [] }] }];
@@ -227,9 +230,11 @@ await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:pr
 await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(1000);
 await dodajSek('agd');
 ok('jeden kafelek „Lodówka” (bez osobnych: do zabudowy / podblatowa / wolnostojąca)', (await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"][data-id^="lodowka"]').count()) === 1);
-await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"][data-id="lodowkaM"]').click(); await page.locator('[data-el="mak-agd-montaz-v"][data-v="slupek"]').click(); await page.locator('[data-el="mak-wybrany-teraz"]').click();
-p = await czekaj('p.items[p.items.length - 1].cab.levels[0].cols[0].sprzet && p.items[p.items.length - 1].cab.levels[0].cols[0].sprzet.typ === "lodowka"');
-ok('„Lodówka” na zaznaczony słupek — do zabudowy w jego kolumnie', ((p.items[p.items.length - 1].cab.levels[0].cols[0] || {}).sprzet || {}).typ === 'lodowka');
+const nS = (await proj()).items.length;
+await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"][data-id="lodowkaM"]').click(); await page.locator('[data-el="mak-agd-montaz-v"][data-v="zabudowa"]').click(); await page.locator('[data-el="mak-wybrany-teraz"]').click();
+p = await czekaj(`p.items.length === ${nS} + 1 && p.items.some((it) => it.cab.zabudowaLodowki)`);
+ok('„Lodówka” do zabudowy przy zaznaczonym słupku — nowa zabudowa lodówki, słupek S2 bez lodówki', p.items.length === nS + 1 && p.items.some((it) => it.cab.zabudowaLodowki)
+  && !p.items.find((it) => it.cab.name === 'S2').cab.levels.some((lv) => lv.cols.some((k) => k.sprzet)));
 // jeden kafelek „Mikrofala”: na szafkę pod blatem — na blat; w karcie „do zabudowy” — do najbliższego słupka z wolną kolumną
 ok('jeden kafelek „Mikrofala” i „Ekspres”', (await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"][data-id^="mikrofala"]').count()) === 1 && (await page.locator('[data-el="mak-paleta"] [data-el="mak-agd"][data-id^="ekspres"]').count()) === 1);
 await page.evaluate(() => { const p = JSON.parse(localStorage.getItem('szafki:projekt')); p.active = p.items.findIndex((it) => it.cab.name === 'Płyta'); localStorage.setItem('szafki:projekt', JSON.stringify(p)); });

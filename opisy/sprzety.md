@@ -62,6 +62,25 @@ Przy lodówce z frontem:
   każda poza zakresem to uwaga z przyciskiem („Szafka … / Kolumna …”, „Poziom 1781 mm”,
   „Głębokość szafki …”). W kolumnie lodówki nie ma podpowiedzi rury na wieszaki.
 
+### Zabudowa lodówki (Darek 2026-12-15, `DECYZJE.md`)
+
+Lodówka do zabudowy **nie stoi w słupku** — ma osobną szafkę, wzór „Zabudowa lodówki” (`zabudowa-lodowki`,
+`zabLodUstaw`, stałe `ZAB_LOD`):
+- boki i wieniec górny, **bez dna, bez pleców, bez cokołu i nóżek** — boki do podłogi;
+- z tyłu na dole pionowe **wzmocnienie 100 mm** (`ZAB_LOD.wzm`, listwa stojąca jak front, przy tyle);
+- wnęka z karty lodówki: wysokość środka zakresu 1772–1790 = 1781 mm, szafka 600 × (1781 + wieniec) × 600;
+- drzwi (1 albo 2 fronty jak przy lodówce wyżej) **10 mm nad podłogą** (`ZAB_LOD.dolDrzwi`, odstęp drzwi od dołu
+  `gaps.bottom`);
+- w ciągu stoi na podłodze jak lodówka wolnostojąca (`naPodlodzeCiagu`): cokół ciągu ma pod nią przerwę, wspólna wysokość, cokół
+  i nóżki ciągu jej nie dotyczą, blat kończy się przy jej bokach; głębokość — ciągu, jak słupek (na końcu ciągu przy ścianie + szpara
+  ciągu, własna szpara 0), żeby front był w linii, a blat nie głębszy; luz u dołu 10 mm bez ostrzeżenia „powyżej maksimum” (tylko tu);
+- w palecie Makiety lodówka „Do zabudowy” stawia zabudowę lodówki w ciągu (`MAK_LOD_ZABUD`); w karcie rodzaj
+  „do zabudowy (zabudowa lodówki)” zamienia pozycję na zabudowę, zachowując ustawienia lodówki (fronty, mocowanie).
+- Stary projekt z lodówką w słupku (słupek albo szafka powyżej 1500 mm, lodówka z frontem) — ostrzeżenie
+  „Lodówka w słupku …” z przyciskiem **„Zamień na zabudowę lodówki”** (`lodowkaWSlupku`, poprawka `lodzabud`): szafka
+  dostaje budowę zabudowy, lodówka i jej ustawienia zostają. Lodówka bez frontu (wolnostojąca) w szafce — bez uwagi.
+- Suity: `zabudowa-lodowki`, `funkcje` (blok „zabudowa lodówki”), `makieta8`, `makieta-agd-montaz`.
+
 Lodówka wolnostojąca we wnęce: 600 × 1850 × 650 mm, luz z boków 50, nad nią 100, z tyłu
 50 mm (typowo z instrukcji — model może chcieć inaczej). Za wąska wnęka (mniej niż
 lodówka) — błąd, za mało luzu — ostrzeżenie, oba z przyciskiem szerokości / wysokości.

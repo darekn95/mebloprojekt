@@ -34,7 +34,7 @@ src = src.replace(/export default function App/, 'function App');
 const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'bladPlikuProjektu', 'otwPoza', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
-  'runPlinth', 'runPlinthPanels', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
+  'runPlinth', 'runPlinthPanels', 'lodowkaWSlupku', 'zabLodUstaw', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
   'szczytSciany', 'makWylicz', 'makLapaniePolek', 'makLapanieWys', 'makSzuflWys', 'makSzuflKto', 'sprzetWysokoMsgs', 'sufitSciany', 'ustawSufitSciany', 'gornyBlendaDoSufitu', 'tierMsgs', 'blendaH', 'makLapanieBlendy', 'makLapanieDol', 'makGrupaBlendy', 'blendoIle',
   'przesuwneWymiary', 'przesuwneLiczba', 'przesuwneTor', 'przesuwneOdslania', 'przesuwneOdsun', 'sufitSzafyMsgs', 'szafaMaxH', 'przesuwneKolumny', 'cokolKey', 'kolorCokolu', 'sprzetCiagu', 'przegrodyCofOf', 'wzorBezUwag', 'MAK_PALETA', 'makOdPodlogi', 'makLapaniePion', 'ustawPushSzuflady', 'ustawSystemIPush', 'polkiPozaZawiasami', 'przyciskPolekZawiasy', 'zawiasyGtv', 'MAK_SYSTEMY_SZUF', 'SZUF_PROWADNICE', 'SZUF_NOSNOSC', 'grupaSystemu', 'rodzinaSystemu', 'podstawaSystemu', 'geoZProjektu', 'ramieSzafki', 'grupaLakieru', 'zLakierem', 'lakierGrubosc', 'gruboscGrupyLakieru', 'm2Formatek', 'matLabelOf', 'jestLakier', 'LAKIER_CENA', 'przodMaskownicy', 'tozsamoscPlyty', 'offsetSzafki', 'wyrownanieCiagu', 'naprawProjekt', 'kornerTekst', 'kornerKod', 'kornerCsv', 'kornerUwagi', 'dolaczJakoPomieszczenia', 'kornerDomyslne', 'kornerInfoSzafek', 'slojeFormatki', 'slojeRegula', 'rozdzielWyjatekNazwy', 'groupPanels', 'migrateCab', 'kluczeWiersza', 'kornerOdcinki', 'kornerUwagi', 'etykietySzafek', 'opisZrodel', 'wolneRogiL', 'kopiaLDoRogu', 'bezKopiiL', 'podzielUwage', 'zaWaskaDoPliku', 'maleFormatkiMsgs', 'arkuszKatalogowy', 'arkuszWlasnej', 'matZKawalkami', 'uwagiRozkroju', 'splitMsgs', 'opisCiec', 'packSheets'];
 src += '\nmodule.exports = {' + nazwy.map((n) => `${n}: typeof ${n} !== "undefined" ? ${n} : undefined`).join(',') + '};\n';
@@ -1165,6 +1165,14 @@ console.log('\n== Sprzęt w ciągu bez korpusu: zmywarka i lodówka wolnostojąc
   ok('… lodówka bez uwag zgodności z ciągiem (wysokość 1850, bez cokołu); zmywarka bez uwag o wieszaniu', !c2.length && !c1.some((x) => /zawiesz|wiesza/.test(x.text)),
     [...c2, ...c1].map((x) => x.text).join(' // '));
   ok('… „Scal szafki”: zmywarka się nie scala', /zmywarka i lodówka w ciągu nie mają korpusu/.test(G.scalenieBlad(P1, [0, 1]) || ''), G.scalenieBlad(P1, [0, 1]));
+  // zabudowa lodówki w ciągu (Darek 2026-12-15: „Bez cokołu, drzwi nisko”): stoi na podłodze jak lodówka wolnostojąca — cokół ciągu
+  // ma pod nią przerwę, bez uwag o wysokości / cokole / nóżkach ciągu, blat kończy się przy jej bokach
+  const zbS = () => ({ cab: G.makeFromTemplate('zabudowa-lodowki'), runId: 'c1', offset: 0 });
+  const PZ = projS([szS('A', 600), zbS(), szS('B', 600)]), rpZ = G.runPlinth(PZ, PZ.runs[0]), rtZ = G.runTop(PZ, PZ.runs[0]);
+  ok('zabudowa lodówki w środku ciągu: cokół z przerwą pod nią (0–600 i 1200–1800), blat nad A i B', JSON.stringify(rpZ.segmenty) === '[[0,600],[1200,1800]]'
+    && JSON.stringify(rpZ.luki) === '[[600,1200]]' && JSON.stringify(rtZ.pokryte) === '[0,2]', JSON.stringify([rpZ.segmenty, rpZ.luki, rtZ.pokryte]));
+  const cZ = G.runCabMsgs(PZ.runs[0], PZ.items[1].cab, G.runItems(PZ, 'c1').filter((x) => x.i !== 1).map((x) => x.it.cab));
+  ok('… zabudowa bez uwag zgodności z ciągiem (wysokość 1799, bez cokołu i nóżek)', !cZ.length, cZ.map((x) => x.text).join(' // '));
   const P2 = projS([szS('A', 600), zmS(), szS('B', 600), loS()]);
   const rp2 = G.runPlinth(P2, P2.runs[0]);
   ok('lodówka na końcu ciągu: cokół 1800 w jednym odcinku, uwaga „stoi na końcu ciągu — blat i cokół kończą się przy jej boku”',
@@ -1409,6 +1417,39 @@ console.log('\n== 2026-11-15: przegroda na środek (±15), półka do półki ob
     && /W słupku 3 sprzęty \(piekarnik, mikrofala, ekspres\) — w jednym słupku najwyżej 2/.test(w3[0].text), JSON.stringify(w3));
   const s2 = JSON.parse(JSON.stringify(s3)); s2.levels.splice(3, 1);
   ok('słupek z 2 sprzętami — bez ostrzeżenia o liczbie', !geo(s2).msgs.some((m) => /W słupku \d+ sprzęt/.test(m.text)));
+  /* zabudowa lodowki (uzytkownik 2026-12-15: „tylko boki i górę i wzmocnienie z tyłu na dole w pionie … 1 lub 2 drzwi”, „Bez cokołu,
+     drzwi nisko”, „B: wnęka z karty lodówki”, „10 mm”, „100 mm”); lodowka do zabudowy w slupku — ostrzezenie z przyciskiem `lodzabud` */
+  const zl = G.makeFromTemplate('zabudowa-lodowki'), gZ = geo(zl);
+  ok('zabudowa lodówki: 600 × 1799, bez dna, pleców, cokołu i nóżek, jedna kolumna z lodówką', !!zl.zabudowaLodowki && zl.W === 600 && zl.H === 1799
+    && zl.back === 'none' && zl.joints.botL === 'none' && zl.joints.botR === 'none' && !zl.plinth.on && !zl.legs.on && zl.levels.length === 1
+    && zl.levels[0].cols.length === 1 && zl.levels[0].cols[0].sprzet.typ === 'lodowka', JSON.stringify([zl.W, zl.H, zl.back, zl.joints, zl.plinth.on, zl.legs.on]));
+  const wzZ = (zl.levels[0].cols[0].rails || [])[0];
+  ok('zabudowa lodówki: pionowe wzmocnienie 100 mm z tyłu na dole', !!wzZ && wzZ.orient === 'front' && wzZ.pos === 'bottom' && wzZ.fromBack && wzZ.h === 100, JSON.stringify(wzZ));
+  const uwZ = gZ.msgs.filter((m) => m.level === 'error' || m.level === 'warn');
+  ok('zabudowa lodówki: bez błędów i ostrzeżeń (wnęka 1781 z karty lodówki)', uwZ.length === 0, JSON.stringify(uwZ.map((m) => m.text)));
+  // luz u dołu 10 mm dozwolony tylko w zabudowie lodówki (odstęp od podłogi); więcej — dalej ostrzeżenie, w zwykłej szafce — jak było
+  const luzD = (c, v) => geo({ ...JSON.parse(JSON.stringify(c)), gaps: { ...c.gaps, bottom: v } }).msgs.filter((m) => m.level === 'warn' && /^Luz u dołu/.test(m.text)).map((m) => m.text);
+  ok('zabudowa lodówki: luz u dołu 12 mm — ostrzeżenie (granica 10)', luzD(zl, 12).length === 1 && /maksimum 10 mm/.test(luzD(zl, 12)[0]), JSON.stringify(luzD(zl, 12)));
+  ok('zwykła szafka: luz u dołu 10 mm — ostrzeżenie jak dawniej (granica 5)', luzD(G.makeFromTemplate('stojaca'), 10).length === 1, JSON.stringify(luzD(G.makeFromTemplate('stojaca'), 10)));
+  const drZ = gZ.doors.filter((d) => d.type === 'door');
+  ok('front lodówki: dół 10 mm nad podłogą, góra 3 mm pod górą zabudowy', drZ.length === 1 && Math.round(drZ[0].y) === 10 && Math.round(drZ[0].y + drZ[0].h) === 1799 - 3,
+    JSON.stringify(drZ.map((d) => [d.y, d.h])));
+  const PZ = G.loadProject({ name: 'P', active: 0, prices: {}, runs: [], items: [{ cab: zl, mat: M0, runId: null }] });
+  const fZ = G.projectParts(PZ).flatMap((g) => g.panels.map((x) => x.name));
+  ok('formatki zabudowy: boki, wieniec, wzmocnienie; bez dna i pleców', fZ.some((n) => /^Bok/.test(n)) && fZ.some((n) => /^Wieniec/.test(n))
+    && fZ.some((n) => /zmocnienie/.test(n)) && !fZ.some((n) => /^Dno|^Plecy/.test(n)), JSON.stringify(fZ));
+  const sLod = G.migrateCab({ name: 'Słupek lodówka', W: 600, H: 2000, D: 567, slupek: true, plinth: { on: true, height: 100, mode: 'under' },
+    levels: [lvDr(87), { h: 1781, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null], sprzet: { typ: 'lodowka', fronty: 2, dolny: 700, montaz: 'staly' } }] },
+      { h: null, cols: [{ kind: 'doors', doors: 2, w: null, shelfTargets: [null] }] }] }, M0);
+  const wL = geo(sLod).msgs.filter((m) => /Lodówka w słupku/.test(m.text));
+  ok('lodówka do zabudowy w słupku — ostrzeżenie z przyciskiem „Zamień na zabudowę lodówki”', wL.length === 1 && wL[0].level === 'warn' && /\|lodzabud$/.test(wL[0].text), JSON.stringify(wL));
+  const zS = G.zabLodUstaw(JSON.parse(JSON.stringify(sLod)), 18, G.lodowkaWSlupku(sLod));
+  const spS = zS.levels[0].cols[0].sprzet;
+  ok('„Zamień na zabudowę lodówki”: zabudowa, ustawienia lodówki zostają (2 fronty, dolny 700, na stałe), bez ostrzeżenia',
+    !!zS.zabudowaLodowki && zS.H === 1799 && zS.levels.length === 1 && spS.fronty === 2 && spS.dolny === 700 && spS.montaz === 'staly'
+    && !geo(zS).msgs.some((m) => /Lodówka w słupku/.test(m.text)), JSON.stringify([zS.H, zS.levels.length, spS]));
+  const sWolna = JSON.parse(JSON.stringify(sLod)); sWolna.levels[1].cols[0].sprzet = { typ: 'lodowka', montaz: 'brak' };
+  ok('lodówka wolnostojąca we wnęce słupka — bez tego ostrzeżenia', !geo(sWolna).msgs.some((m) => /Lodówka w słupku/.test(m.text)));
 }
 
 console.log('\n== 2026-11-15: sufit ściany, blenda i dół szafki górnej ==');

@@ -46,7 +46,7 @@ Skład (zbudowany 2026-12-15; 12 pozycji, 11 szafek ze sprzętem w ciągu):
 |---|---|---|
 | A „Kuchnia A” — Plan zapisany | prostokąt 4000 × 3600, sufit 2600; ściana 3: **drzwi** przylgowe „80” (otwór 880 × 2070 od 1600, skrzydło 845, zawiasy lewe, do pokoju, obrys 950) i **lokalne obniżenie sufitu** (od 2700, szer. 1000, sufit 2300 od podłogi, 600 w głąb); ściana 4: okno 1000 × 1200 od 1500, 900 nad podłogą | Plan, kontrole Planu, drzwi i obniżenie po zapisie i ponownym wczytaniu (dodane na prośbę Darka) |
 | A, ściana 1 (ciąg „Ściana 1”) | Dolna 800, **zmywarka do zabudowy**, Szuflady 600, **Narożnik L** (900 + ramię 650 na ścianie 2); nóżki i **cokół** ciągu; blat; nad nimi **ciąg górny**: Górna 1, Górna 2 | cokół, nóżki, zmywarka, narożnik L, górne szafki |
-| A, ściana 2 (ciąg „Ściana 2”, za rogiem) | Dolna 450, **słupek: piekarnik + mikrofala**, **słupek: ekspres**, **słupek: lodówka do zabudowy** (wzór lodówki „w słupku”, mocowanie domyślne — „ślizgowo”, `opisy/sprzety.md`) | sprzęty w słupkach, blat przy słupkach |
+| A, ściana 2 (ciąg „Ściana 2”, za rogiem) | Dolna 450, **słupek: piekarnik + mikrofala**, **słupek: ekspres**, **zabudowa lodówki** (lodówka „Do zabudowy” z palety — osobna zabudowa, nie słupek; mocowanie frontu domyślne — „ślizgowo”, `opisy/sprzety.md`; do 2026-12-15 — „słupek: lodówka do zabudowy”) | sprzęty w słupkach, zabudowa lodówki, blat przy słupkach |
 | B „Łazienka B” | „Dolna bez nóżek” — **bez nóżek i bez cokołu** | wariant bez nóżek i cokołu, pomieszczenie bez Planu z ciągiem |
 | C „Pokój C” | Komoda (wolnostojąca) | pomieszczenie bez Planu i bez ciągu |
 
@@ -84,6 +84,12 @@ Co jest zapisane (pierwszy zapis 2026-12-15 z przebiegu na obu buildach — iden
   pomieszczeń, rozkrój (płyta Dąb sonoma 8 → 7 arkuszy), CSV (67 → 69 wierszy, nowa suma). Znane zostają: „Słupek lodówka”
   (lodówka ma iść do osobnej zabudowy) i ostrzeżenie Narożnika L. Uzasadnienie: `DECYZJE.md` 2026-12-15, `BLEDY.md` „Naprawione”.
   Test: 72 sprawdzenia (2 mniej — dwa słupki bez Uwag nie mają już osobnej listy).
+- 2026-12-15 — „Słupek lodówka” zastąpiony „Zabudową lodówki” z palety, „Słupek piekarnik + mikrofala” zbudowany na nowo (mikrofala
+  od blatu, piekarnik pod nią, pod nim 1 niska szuflada — decyzja Darka „c z 1 szuflada”); w `start.json` podmienione tylko te dwie
+  pozycje (`start-buduj.mjs`: `agd('lodowkaM','zabudowa')`). Uwagi „Słupek lodówka” (8 błędów) → zabudowa bez uwag; formatki, okucia,
+  wiercenia tych dwóch szafek, zestawienie pomieszczenia A (formatki 66 → 68), CSV (69 → 71 wierszy, nowa suma); plan, rozkrój,
+  edycja i reszta szafek bez zmian. Znane zostaje tylko ostrzeżenie Narożnika L. Uzasadnienie: `DECYZJE.md` 2026-12-15 (4 runda,
+  „Słupek z dwoma sprzętami”), `BLEDY.md` „Naprawione”. Test: 71 sprawdzeń.
 
 Nie ma (plan zakładał): najmniejszego pisma w PDF ≥ 2,6 mm (`DRUK_PISMO_MM` skaluje opisy rysunków SVG — do zmierzenia trzeba
 by liczyć skalę każdego rysunku; brak też w starych suitach, por. przegląd GPT PDF65-02).

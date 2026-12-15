@@ -41,7 +41,7 @@ const nazwijAkt=async(nowa)=>{await zakl('szafka'); const f=p.locator('[data-pol
 const usun=async name=>{await szafka(name); await zakl('szafka'); const u=p.getByRole('button',{name:'Usuń szafkę',exact:true}); await u.first().click(); await p.waitForTimeout(400);
   const dl=p.locator('div.fixed.inset-0.z-50'); if(await dl.count()){ const t=dl.getByRole('button',{name:/Usuń/}); if(await t.count()) await t.first().click(); } await czekaj(); };
 await pokaz('start');
-// Kuchnia A, sciana 1: dolne pod blatem, zmywarka, narożnik L na końcu; sciana 2: dolna i trzy słupki (blat na wysokości dolnych)
+// Kuchnia A, sciana 1: dolne pod blatem, zmywarka, narożnik L na końcu; sciana 2: dolna, dwa słupki i zabudowa lodówki (blat na wysokości dolnych)
 await wzor('dolna2'); await nazwijAkt('Dolna 800');
 await agd('zmywarka','zab');
 await wzor('szuflady'); await nazwijAkt('Szuflady 600');
@@ -50,7 +50,8 @@ await pokaz('sciana 1');
 await wybor('mak-ciag','c2'); await wzor('dolna1'); await nazwijAkt('Dolna 450');
 await wzor('slupek'); await nazwijAkt('Słupek piekarnik + mikrofala'); await agd('piekarnik'); await agd('mikrofala','zab');
 await wzor('slupek'); await nazwijAkt('Słupek ekspres'); await agd('ekspres','zab');
-await wzor('slupek'); await nazwijAkt('Słupek lodówka'); await agd('lodowkaM','slupek');
+// lodówka do zabudowy — osobna „Zabudowa lodówki” (Darek 2026-12-15: lodówka nigdy w słupku); nazwa z palety
+await agd('lodowkaM','zabudowa');
 await pokaz('sciana 2');
 await wybor('mak-ciag','c1'); await szafka('Dolna 800'); await wzor('wiszaca'); await nazwijAkt('Górna 1'); await wzor('wiszaca'); await nazwijAkt('Górna 2'); await pokaz('gorne');
 await szafka('Dolna 800'); await zakl('cokol'); await p.locator('[data-el="mak-cokol-zakres"][data-v="ciag"]').click(); await czekaj(); await p.locator('[data-el="mak-cokol"][data-v="under"]').click(); await czekaj();

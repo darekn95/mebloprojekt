@@ -1549,7 +1549,7 @@
         "shelfExtraSetback": "auto",
         "levels": [
           {
-            "h": 556,
+            "h": 114,
             "cols": [
               {
                 "w": null,
@@ -1560,11 +1560,6 @@
                 ],
                 "nl": null,
                 "drawers": [
-                  {
-                    "h": "auto",
-                    "front": null,
-                    "handle": true
-                  },
                   {
                     "h": "auto",
                     "front": null,
@@ -1666,7 +1661,7 @@
                 "kind": "doors",
                 "doors": 1,
                 "shelfTargets": [
-                  null,
+                  344,
                   null
                 ],
                 "nl": null,
@@ -2132,15 +2127,15 @@
     {
       "cab": {
         "version": 6,
-        "name": "Słupek lodówka",
+        "name": "Zabudowa lodówki",
         "W": 600,
-        "H": 2000,
+        "H": 1799,
         "D": 567,
         "bottomMode": "between",
         "topMode": "between",
         "depthIncludesBack": false,
         "depthIncludesFront": false,
-        "back": "hdf",
+        "back": "none",
         "backPos": "inside",
         "backBoardMat": "shelf",
         "backGroove": {
@@ -2155,7 +2150,7 @@
           "edge": 2,
           "between": 2,
           "top": 3,
-          "bottom": 3,
+          "bottom": 10,
           "inset": 2,
           "divOverlay": 7,
           "overBottom": 15,
@@ -2167,7 +2162,7 @@
         "shelfExtraSetback": "auto",
         "levels": [
           {
-            "h": 87,
+            "h": null,
             "cols": [
               {
                 "w": null,
@@ -2182,38 +2177,18 @@
                 "mirrors": [],
                 "handles": [],
                 "hinges": [],
-                "rails": [],
-                "backMode": "inherit",
-                "fix": {
-                  "side": "none",
-                  "w": 60,
-                  "mode": "overlay",
-                  "support": false,
-                  "supportDepth": 100
-                },
-                "blendaMode": "overlay",
-                "drawerMode": "inherit",
-                "hinge": "auto"
-              }
-            ]
-          },
-          {
-            "h": 1781,
-            "cols": [
-              {
-                "w": null,
-                "kind": "doors",
-                "doors": 1,
-                "shelfTargets": [
-                  null
+                "rails": [
+                  {
+                    "orient": "front",
+                    "pos": "bottom",
+                    "side": "left",
+                    "h": 100,
+                    "depth": 70,
+                    "atDepth": 0,
+                    "fromBack": true,
+                    "reducesDoor": false
+                  }
                 ],
-                "nl": null,
-                "drawers": [],
-                "doorWidths": [],
-                "mirrors": [],
-                "handles": [],
-                "hinges": [],
-                "rails": [],
                 "backMode": "inherit",
                 "fix": {
                   "side": "none",
@@ -2230,47 +2205,10 @@
                 }
               }
             ]
-          },
-          {
-            "h": null,
-            "cols": [
-              {
-                "w": null,
-                "kind": "doors",
-                "doors": 2,
-                "shelfTargets": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  null
-                ],
-                "nl": null,
-                "drawers": [],
-                "doorWidths": [],
-                "mirrors": [],
-                "handles": [],
-                "hinges": [],
-                "rails": [],
-                "backMode": "inherit",
-                "fix": {
-                  "side": "none",
-                  "w": 60,
-                  "mode": "overlay",
-                  "support": false,
-                  "supportDepth": 100
-                },
-                "blendaMode": "overlay",
-                "drawerMode": "inherit",
-                "hinge": "auto"
-              }
-            ]
           }
         ],
         "plinth": {
-          "on": true,
+          "on": false,
           "height": 100,
           "mode": "under",
           "setback": 0
@@ -2294,7 +2232,7 @@
         "openAngle": 90,
         "hinge": "auto",
         "legs": {
-          "on": true,
+          "on": false,
           "height": 100,
           "color": "#3f3f46",
           "shape": "box",
@@ -2368,10 +2306,12 @@
           "maskFront": "over"
         },
         "edgeOverrides": {},
-        "slupek": true,
+        "zabudowaLodowki": true,
         "joints": {
           "topL": "between",
-          "topR": "between"
+          "topR": "between",
+          "botL": "none",
+          "botR": "none"
         }
       },
       "mat": {

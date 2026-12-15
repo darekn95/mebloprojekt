@@ -5,7 +5,8 @@
 // Sprawdza: pierwszy sprzet w slupku (2 szuflady pod nim, 1 drzwi + 1 polka nad nim), ekspres tak samo, drugi sprzet nie psuje
 // ukladu, „dół wnęki” nizej niz pozwalaja szuflady (pytanie, „1 większa szuflada”), przeciagniecie na rysunku na sam dol
 // („Bez szuflad pod sprzętem” / „Zostaw sprzęt wyżej”), wstawienie z miejscem na 1 szuflade (pytanie, „Przesuń sprzęt wyżej”),
-// sprzet wrzucony nad istniejace szuflady (staje na nich), lodowka bez zmian.
+// sprzet wrzucony nad istniejace szuflady (staje na nich), dwa sprzety — gorny od blatu, pod dolnym 1 niska szuflada („c z 1 szuflada”),
+// lodowka do zabudowy — osobna zabudowa, nie w slupku.
 import pw from './pw.mjs';
 const { chromium } = pw;
 const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
@@ -78,8 +79,12 @@ ok('bez pytania (2 szuflady się mieszczą)', (await ileBtn('mak-pyt-szuflady'))
 const hSz = L[0][0];
 await agd('Mikrofala', true);
 L = await poz();
-ok('mikrofala na piekarniku: stos niżej (700), szuflady zostają (2, ≥ 440), nad stosem dalej 1 drzwi i 1 półka', L.length === 4 && L[0][1] === 'sz2' && L[0][0] >= 440 && L[0][0] < hSz
-  && L[1][1] === 'piekarnik' && L[2][1] === 'mikrofala' && L[3][1] === 'd1p1', JSON.stringify(L));
+// dwa sprzety (uzytkownik 2026-12-15: „c z 1 szuflada”): gorny (mikrofala) od blatu, piekarnik tuz pod nim, pod piekarnikiem 1 niska szuflada
+ok('mikrofala na piekarniku: mikrofala od blatu, piekarnik pod nią, pod piekarnikiem 1 niska szuflada, nad stosem 1 drzwi i 1 półka', L.length === 4 && L[0][1] === 'sz1'
+  && L[0][0] >= 100 && L[0][0] < 220 && L[0][0] < hSz && L[1][1] === 'piekarnik' && L[2][1] === 'mikrofala' && L[3][1] === 'd1p1', JSON.stringify(L));
+ok('mikrofala: dół na wysokości blatu (karta: „dół wnęki” = 858)', Number(await page.locator('[data-el="agd-slupek-dol"]').inputValue().catch(() => '0')) === 858,
+  await page.locator('[data-el="agd-slupek-dol"]').inputValue().catch(() => '—'));
+ok('bez pytania o szuflady (1 niska szuflada to decyzja)', (await ileBtn('mak-pyt-szuflady')) === 0, await kom());
 // uwagi slupka: bez bledow i ostrzezen o swiatlach / zawiasach (wczesniej 6 polek — swiatla 40 mm, zawiasy na polkach)
 { const t = await page.locator('[data-el="makieta-uwagi"]').innerText().catch(() => '');
   ok('słupek bez uwag o świetle 40 mm i zawiasach na półkach', !/światło \d+: tylko|nachodzi na półk|zawias przesunięty/.test(t), t.replace(/\s+/g, ' ').slice(0, 200)); }
@@ -148,14 +153,16 @@ L = await poz();
 ok('ekspres nad istniejącymi szufladami (bez pytania), nad nim 1 drzwi i 1 półka', L.length === 3 && L[0][1] === 'sz2' && L[0][0] === 440 && L[1][1] === 'ekspres' && L[2][1] === 'd1p1'
   && (await ileBtn('mak-pyt-szuflady')) === 0, JSON.stringify(L));
 
-console.log('== lodówka w słupku — bez zmian (osobna zabudowa, do zrobienia) ==');
+console.log('== lodówka do zabudowy — osobna zabudowa lodówki, słupek bez zmian (2026-12-15, suita `zabudowa-lodowki`) ==');
 await start(SLUPEK());
 await dodajAgd();
 await page.locator('[data-el="mak-agd"][data-id="lodowkaM"]').click(); await page.waitForTimeout(300);
-await page.locator('[data-el="mak-agd-montaz-v"][data-v="slupek"]').click().catch(() => {});
-await page.locator('[data-el="mak-wybrany-teraz"]').click().catch(() => {}); await page.waitForTimeout(400); await czekajSprzet('lodowka');
+await page.locator('[data-el="mak-agd-montaz-v"][data-v="zabudowa"]').click().catch(() => {});
+await page.locator('[data-el="mak-wybrany-teraz"]').click().catch(() => {}); await page.waitForTimeout(400);
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).items.some((it) => it.cab.zabudowaLodowki), null, { timeout: 5000 }).catch(() => {});
 L = await poz();
-ok('lodówka: pod nią bez szuflad, nad nią bez zmian w drzwiach', L.some((q) => q[1] === 'lodowka') && !L.some((q) => /^sz/.test(q[1])), JSON.stringify(L));
+ok('lodówka: osobna zabudowa w ciągu, słupek bez lodówki i bez szuflad', (await proj()).items.some((it) => it.cab.zabudowaLodowki) && !L.some((q) => q[1] === 'lodowka')
+  && !L.some((q) => /^sz/.test(q[1])), JSON.stringify(L));
 
 console.log('== „dopasuj półki” (tryb techniczny) nie wstawia półek we wnękę sprzętu ==');
 await start(SLUPEK(`const k0 = s.cab.levels[0].cols[0];

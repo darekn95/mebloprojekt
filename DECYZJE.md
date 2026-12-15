@@ -49,7 +49,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
      pustego miejsca w środku.
   2. ile nad podłogą kończy się dół drzwi (zabudowa bez cokołu)? Darek: „10 mm (Polecane)”.
   3. wysokość pionowego wzmocnienia z tyłu na dole? Darek: „100 mm (Polecane)” (zostawia miejsce na agregat i przepływ powietrza).
-  Stan: **do zrobienia — Claude** (szablon „Zabudowa lodówki”). Zapisał: Claude.
+  Stan: **zrobione 2026-12-15** — wzór „Zabudowa lodówki” (`zabudowa-lodowki`, `zabLodUstaw`, `ZAB_LOD`): 600 × 1799 (wnęka 1781 —
+  środek 1772–1790 — + wieniec), bez dna, pleców, cokołu i nóżek, wzmocnienie 564 × 100 z tyłu na dole, front 10 mm nad podłogą
+  (luz u dołu 10 mm bez ostrzeżenia tylko w zabudowie); w ciągu stoi na podłodze (cokół ciągu z przerwą, bez uwag o wysokości ciągu),
+  głębokość ciągu jak słupek (na końcu przy ścianie + szpara); w palecie lodówka „Do zabudowy” stawia zabudowę, lodówka z frontem
+  w słupku — ostrzeżenie z „Zamień na zabudowę lodówki”. `opisy/sprzety.md`, suita `zabudowa-lodowki`. Zapisał: Claude.
 - **Słupek z dwoma sprzętami: domyślnie górny sprzęt od blatu, pod dolnym 1 szuflada.** Zastępuje: 2026-12-15 (3 runda, pkt 2)
   „domyślna wysokość dwóch sprzętów bez zmian (dolny na 700)”. Pytanie Claude'a z przyciskami: jak dziś (piekarnik na 700, mikrofala
   ok. 1310, pod nimi 2 szuflady) / dolny od blatu (mikrofala ok. 1470, ostrzeżenie „Mikrofala wysoko”) / C — mikrofala od blatu,
@@ -57,7 +61,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   przy dwóch sprzętach górny (mikrofala) zaczyna się na wysokości blatu, dolny (piekarnik) tuż pod nim; pod piekarnikiem **1 szuflada**
   zamiast drzwi. W słupku z testu startowego (nóżki 100, dno 18) zostaje pod piekarnikiem ok. 114 mm światła — szuflada niska
   (V-BOX z bokiem 80 mm). Odczyt Claude'a do potwierdzenia przez Darka: w tym miejscu nie obowiązuje 220 mm na szufladę
-  z makiety (2026-11-15). Dokładne liczby Claude pokaże po wdrożeniu. Stan: **do zrobienia — Claude**. Zapisał: Claude.
+  z makiety (2026-11-15). Dokładne liczby Claude pokaże po wdrożeniu. Stan: **zrobione 2026-12-15** — słupek 2000 na nóżkach 100
+  w ciągu z blatem 858: pod piekarnikiem 114 mm światła, 1 szuflada z frontem 136 (V-BOX 80 mm, NL 550; bez błędu też w DXS-3D,
+  TANDEM i TANDEMBOX), piekarnik 250–840, mikrofala od 858, nad stosem drzwi 855 i 1 półka (przesunięta poza zawiasy). 1 szuflada pod
+  sprzętem od 100 mm światła (`MAK_SZUFL_NISKA`), 2 — od 2 × 220. Bez blatu w ciągu — jak było (dolny na 700). `opisy/makieta.md`,
+  suity `slupek-agd-szuflady`, `makieta13`. Zapisał: Claude.
 - **Słupek ze sprzętem i zabudowa lodówki — doprecyzowanie (3 runda pytań).** Pytania Claude'a z przyciskami:
   1. zasada „2 szuflady pod sprzętem, 1 półka z 1 drzwiami nad” — w każdym słupku ze sprzętem? Darek: „Każdy słupek ze sprzętem
      (Polecane)”. Znaczy: także sam piekarnik, ekspres, ekspres z mikrofalą.
@@ -103,8 +111,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Nad lodówką pusto **30–100 mm** (60 mm — dobry, domyślny) na wentylację — nie zabudowywać nisko. Propozycja: nowy szablon
   „Zabudowa lodówki” w palecie Makiety. Dziś lodówka do zabudowy wchodzi do słupka (`MAK_LOD_RODZ` „do zabudowy (słupek)”,
   `MAK_LOD_ZAB`) — to do zmiany. Szczegóły (dno / cokół, wieniec górny, co ze słupkiem z lodówką w starych projektach) — pytanie
-  do Darka. Stan: **do zrobienia — Claude** (po odpowiedzi); test startowy (`Słupek lodówka`) zmieni się razem z tym — wpis w
-  `BLEDY.md`. Zapisał: Claude.
+  do Darka. Stan: **zrobione 2026-12-15** (szczegóły w wpisie „Zabudowa lodówki … 4 runda” wyżej; test startowy: „Słupek lodówka”
+  → „Zabudowa lodówki”, wpis w `BLEDY.md` „Naprawione”). Zapisał: Claude.
 - **Słupek z piekarnikiem i mikrofalą: pod sprzętami 2 szuflady, nad nimi 1 półka i 1 drzwi.** Przy rysunku słupków z testu
   startowego (wzór „Słupek” + sprzęty z palety: zostaje 6 półek na resztę wysokości, światła po 40 mm) Darek: „pod mikrofala
   i piekarnikiem raczej 2 szuflady a nad 1 półka z 1 drzwiami.” Znaczy: słupek z piekarnikiem i mikrofalą (sprzęty w środku
