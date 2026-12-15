@@ -44,6 +44,9 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 ## 4. Przed oddaniem do przeglądu / scalenia
 
+- **Najpierw test startowy** (2026-12-15, decyzje Darka): `cd testy && node start.mjs` i `STD=1 node start.mjs` — ok. 20 s na
+  build. Czerwony — pełnego przebiegu nie puszczasz, najpierw poprawka. Oczekiwanych wyników (`testy/dane/start.oczekiwane.json`)
+  nie zmieniasz „do zielonego”: każda zmiana z wpisem w `DECYZJE.md` albo `BLEDY.md` w tej samej zmianie.
 - **Pełny przebieg obu buildów i losowe edycje:** `bash testy/pelny.sh <katalog>`, `STD=1 bash testy/pelny.sh <katalog2>`,
   `cd testy && node losowe.mjs`. Ok. 25 min na build. Wynik (liczba suit, OK, czerwone i dlaczego) wpisz w `WYMIANA_GPT_CLAUDE.md`.
   `pelny.sh` powtarza czerwone wolno: „FALSZYWY ALARM” — popraw czekanie w teście, „PRAWDZIWY BLAD” — popraw kod.
@@ -58,6 +61,8 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 | Kiedy | Co się stało | Jak by to wyszło od razu |
 |---|---|---|
+| 2026-12-15 | Kontrola Planu porównywała szafkę w L z jej własnym „ramieniem” (fałszywe „nachodzi na”) — żadna suita Planu nie miała szafki w L, każda sprawdzała swój mały przypadek | test startowy: wszystkie rodzaje szafek naraz w jednym projekcie z Planem (pkt 4) |
+| 2026-12-15 | Słupek z palety + sprzęt: pozostały poziom zostaje z półkami z całej wysokości (światła 40 mm, zawiasy na półkach) — suity słupków sprawdzały sprzęt, nie Uwagi całej szafki po wstawieniu | test startowy (dokładna lista Uwag każdej szafki); `BLEDY.md` „Do naprawy” |
 | 2026-12-09 (PR GPT z 9.12) | 15 suit czerwonych na `main` (napisy, przyciski, nowe pytania) — zmiany bez pełnego przebiegu | pkt 4: pełny przebieg |
 | 2026-12-09 | 7 suit z portem ze środowiska GPT (5301, 5234) — w pełnym przebiegu nie trafiały w build | pkt 3: adres z `PLAN_URL` / `STD` |
 | 2026-12-09 (#60) | Pętla wierceń grupowała kolumny po cofnięciu półek — kolumna bez półek gubiła prowadnice, inne dublowały szuflady | pkt 2.3: `audytwierc`, `wierc` |

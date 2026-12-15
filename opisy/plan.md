@@ -166,7 +166,9 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - gniazdko / wyłącznik / puszka: czerwony komunikat przy fizycznym wejściu w obrys, zwykła uwaga przy zasłonięciu. Dla lodówki wolnostojącej czerwony komunikat sprawdza jej bryłę, a nie pełny obrys miejsca z luzami; w strefie urządzenia nadal trzeba sprawdzić dostęp i wymagany luz.
   - punkty elektryczne, wodne i wentylacyjne są wyłącznie odniesieniem do projektu mebli. Nie generujemy osobnego rysunku instalacji ani PDF-u.
 - **Między ciągami:**
-  - szafki z różnych ciągów nachodzą na siebie;
+  - szafki z różnych ciągów nachodzą na siebie. Jedna szafka nie nachodzi na samą siebie: szafka w L ma korpus przy jednej
+    ścianie i „ramię” przy drugiej (dwa ciągi, ta sama szafka) — tej pary nie sprawdzamy (2026-12-15, znalezione testem
+    startowym; wcześniej fałszywe „Narożnik L nachodzi na Narożnik L — ramię”);
   - szafka wychodzi poza ściany pomieszczenia.
 - **Sufit:**
   - szafka razem z blendą wyższa niż ściana;

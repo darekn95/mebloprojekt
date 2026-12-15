@@ -97,10 +97,13 @@ wystartowała obok bieżącej (4 rdzenie, 16 087 MB RAM, `isUsingOverage: false`
 5. Trzecia sesja (np. podział artefaktu na dwie połowy) — tylko ocena po pomiarze; uruchomienie wyłącznie po osobnej zgodzie Darka.
    Bez płatnych kredytów, bez scalania i wdrażania.
 
-[AI-TODO] **Test startowy na małym fikcyjnym projekcie** (Darek 2026-12-15) — na razie tylko plan: `testy/plan-testu-startowego.md`
-(skład projektu, oczekiwane wyniki w osobnym pliku, scenariusz na obu wersjach, pomiar czasu, czego nie pokrywa). Decyzje
-(lodówka „ślizgowo”, jeden narożnik L, zmiana oczekiwań tylko z wpisem w `DECYZJE.md` / `BLEDY.md`) — `DECYZJE.md` 2026-12-15.
-Budować dopiero po zielonym świetle Darka.
+[AI-INFO] **Test startowy** (Darek 2026-12-15, zbudowany tego dnia): `testy/start.mjs` na `testy/dane/start.json`, oczekiwane
+w `testy/dane/start.oczekiwane.json`, plan, pokrycie i pomiar — `testy/plan-testu-startowego.md`. Plik projektu budowany przez
+interfejs: `STD=1 node testy/start-buduj.mjs <plik>` (ok. 1 min; różnią się tylko losowe `id` punktów i otworów Planu). Po budowie
+jeden obieg wczytaj → zapisz — aplikacja przy wczytaniu dopisuje pola domyślne (`offset`, `wallGap`), dopiero potem plik jest
+stały. Zmiana oczekiwanych — tylko z wpisem w `DECYZJE.md` / `BLEDY.md`. `ZRZUT=plik node testy/start.mjs` zapisuje, co test
+widział (do przejrzenia), `START_OCZ=plik` — inne oczekiwania (test negatywny). Znane błędy w oczekiwanych: słupki ze sprzętem
+(`BLEDY.md` „Do naprawy”).
 
 ## Kontrola otwierania skrzydeł
 

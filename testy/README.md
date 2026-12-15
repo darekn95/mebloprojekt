@@ -28,6 +28,15 @@ błędach dopisuje pod spodem, które asercje padły.
 
 Pojedynczą suitę odpala się wprost: `node narozn2.mjs`.
 
+## Test startowy (przed pełnym przebiegiem)
+
+`node start.mjs` i `STD=1 node start.mjs` — ok. 20 s na wersję. Mały, stały, fikcyjny projekt `dane/start.json`
+(3 pomieszczenia, narożnik L, zmywarka, słupki ze sprzętem, Plan z drzwiami, obniżeniem sufitu i oknem): import, Uwagi,
+Plan, PDF, CSV, edycja, zapis i ponowne wczytanie. Oczekiwane wyniki są w `dane/start.oczekiwane.json`; zmienia się je
+tylko z wpisem w `DECYZJE.md` albo `BLEDY.md` w tej samej zmianie (decyzja Darka 2026-12-15). Czerwony test startowy —
+pełnego przebiegu nie puszczamy. Nowy plik projektu: `STD=1 node start-buduj.mjs /sciezka.json` (przez interfejs, ok. 1 min).
+Opis, pokrycie i pomiar czasu: `plan-testu-startowego.md`.
+
 ## Wersja standalone
 
 `standalone.html` to build dla GitHub Pages i trzeba go sprawdzać osobno, bo
