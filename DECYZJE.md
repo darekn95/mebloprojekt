@@ -27,6 +27,37 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Spis „obszar → zasady → testy” w `KONTROLA.md`.** Pytanie Claude'a (spis z przeglądu GPT): dopisać do `KONTROLA.md` dla każdego
+  obszaru, które decyzje z tego pliku go dotyczą i które suity uruchomić? Darek: „Tak, dopisz (Polecane)”. Znaczy: `KONTROLA.md` §6 —
+  tabela obszar → opis → decyzje → suity i audyty. Po zmianie w obszarze agent puszcza suity z jego wiersza na obu buildach; nowa
+  suita albo nowa decyzja — dopisuje ją w wierszu obszaru w tej samej zmianie. Stan: **zrobione 2026-12-15**. Zapisał: Claude.
+- **Wiercenia, para przegród na styku (WI65-04): gdzie 2 wkręty.** Doprecyzowuje wpis niżej („2 wkręty zamiast 4”). Pytanie
+  Claude'a z przyciskami: po przekątnej / niska — na jednej wysokości, płytka — w połowie głębokości / rysunek od GPT. Darek: „Tak jak
+  było wtedy na rysunkach gdzie były wkręty X2  Tomasz po prostu po 1” („Tomasz” — najpewniej dyktowanie „to masz”). Znaczy: miejsca
+  wkrętów jak w obecnej wersji (`main`, rysunek `wkrety-przegrod.png`, kolumny „DZIŚ”), ale tam, gdzie rysunek pokazywał „×2” (dwa
+  wkręty w jednym otworze), jest **jeden** wkręt. Niska z półką (300 × 560) — 2 wkręty na wysokości półki, z przodu i z tyłu (50 mm
+  od krawędzi). Płytka (720 × 100) — 2 wkręty, 100 mm od dołu i od góry, w jednej osi głębokości. Bez rozstawu zastępczego GPT.
+  Przegroda niska i płytka naraz (240 × 140; na `main` 4 wkręty w jednym punkcie) — tego przypadku nie było na rysunku; z tej zasady
+  wychodzi 1 wkręt, a Darek pisał o 2 — **pytanie do Darka**. Kolejność montażu (do sprawdzenia przy wdrożeniu): wkręt na wysokości
+  półki wkręca się przed jej włożeniem. Stan: **do zrobienia — GPT** (WI65-04, `opisy/korpus.md` „Dwie przegrody na styku”,
+  suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+- **Zabudowa lodówki: wnęka z karty lodówki, dół drzwi 10 mm, wzmocnienie 100 mm (4 runda pytań).** Zastępuje: 2026-12-15 „Lodówka:
+  nigdy w słupku…” w zakresie „nad lodówką pusto 30–100 mm”. Pytania Claude'a z przyciskami (schemat A/B `zabudowa-lodowki.png`):
+  1. wysokość wnętrza zabudowy: A — lodówka + 60 mm (30–100), B — wnęka z karty lodówki? Darek: „B: wnęka z karty lodówki”. Znaczy:
+     wnętrze zabudowy = wnęka z karty lodówki (dziś 1772–1790 mm przy lodówce 1772 — `SPRZETY.lodowka`, kontrola `lodowkaWneki`),
+     lodówka przykręcona do boków, fronty pasują do jej drzwi. Wentylacja — kratka albo szczelina według instrukcji modelu, bez 60 mm
+     pustego miejsca w środku.
+  2. ile nad podłogą kończy się dół drzwi (zabudowa bez cokołu)? Darek: „10 mm (Polecane)”.
+  3. wysokość pionowego wzmocnienia z tyłu na dole? Darek: „100 mm (Polecane)” (zostawia miejsce na agregat i przepływ powietrza).
+  Stan: **do zrobienia — Claude** (szablon „Zabudowa lodówki”). Zapisał: Claude.
+- **Słupek z dwoma sprzętami: domyślnie górny sprzęt od blatu, pod dolnym 1 szuflada.** Zastępuje: 2026-12-15 (3 runda, pkt 2)
+  „domyślna wysokość dwóch sprzętów bez zmian (dolny na 700)”. Pytanie Claude'a z przyciskami: jak dziś (piekarnik na 700, mikrofala
+  ok. 1310, pod nimi 2 szuflady) / dolny od blatu (mikrofala ok. 1470, ostrzeżenie „Mikrofala wysoko”) / C — mikrofala od blatu,
+  piekarnik pod nią ok. 250 mm od podłogi, na 2 szuflady miejsca nie ma, pod piekarnikiem drzwi. Darek: „c z 1 szuflada”. Znaczy:
+  przy dwóch sprzętach górny (mikrofala) zaczyna się na wysokości blatu, dolny (piekarnik) tuż pod nim; pod piekarnikiem **1 szuflada**
+  zamiast drzwi. W słupku z testu startowego (nóżki 100, dno 18) zostaje pod piekarnikiem ok. 114 mm światła — szuflada niska
+  (V-BOX z bokiem 80 mm). Odczyt Claude'a do potwierdzenia przez Darka: w tym miejscu nie obowiązuje 220 mm na szufladę
+  z makiety (2026-11-15). Dokładne liczby Claude pokaże po wdrożeniu. Stan: **do zrobienia — Claude**. Zapisał: Claude.
 - **Słupek ze sprzętem i zabudowa lodówki — doprecyzowanie (3 runda pytań).** Pytania Claude'a z przyciskami:
   1. zasada „2 szuflady pod sprzętem, 1 półka z 1 drzwiami nad” — w każdym słupku ze sprzętem? Darek: „Każdy słupek ze sprzętem
      (Polecane)”. Znaczy: także sam piekarnik, ekspres, ekspres z mikrofalą.
@@ -46,21 +77,24 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Stan: pkt 1, 2 — **zrobione 2026-12-15** (`makSlupekUkladAgd`, `makSlupekWneka` — szuflady nie maleją poniżej 220 na szufladę,
   pytanie `pytanieSzuflad` w palecie Makiety; opis `opisy/makieta.md` „Układ słupka ze sprzętem”; suita `slupek-agd-szuflady`,
   test startowy). Dodane od Claude'a (bez decyzji Darka, do potwierdzenia): gdy nie mieści się nawet 1 szuflada — przycisk „Bez szuflad
-  pod sprzętem” (drzwi pod sprzętem, jak dawniej); domyślna wysokość dwóch sprzętów bez zmian (dolny na 700) — pytanie do Darka.
-  Pkt 3, 4 — **do zrobienia — Claude** (zabudowa lodówki — nowy szablon, szczegóły — pytania do Darka). Zapisał: Claude.
+  pod sprzętem” (drzwi pod sprzętem, jak dawniej); domyślna wysokość dwóch sprzętów bez zmian (dolny na 700) — pytanie do Darka
+  (→ rozstrzygnięte 2026-12-15, 4 runda, wpis wyżej: górny sprzęt od blatu, pod dolnym 1 szuflada).
+  Pkt 3, 4 — **do zrobienia — Claude** (zabudowa lodówki — nowy szablon; szczegóły — 4 runda, wpis wyżej). Zapisał: Claude.
 - **Wiercenia, para przegród na styku (WI65-04): przy niskiej i płytkiej przegrodzie 2 wkręty zamiast 4.** Claude pokazał przykłady
   (rysunek `wkrety-przegrod.png`): na `main` szafka 300 × 560 z półką — 2 wkręty zamiast 4 (dwa wypadają w tym samym miejscu),
   głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; poprawka GPT (`d23157f`) — 4 osobne
   wkręty z „rozstawem zastępczym” przy rogach. Darek: „przy niskiej i przy płytkiej lepiej dać 2 wkręty zamiast 4”. Znaczy: gdy osie
   4 wkrętów się pokrywają (przegroda niska albo płytka), para dostaje **2 osobne wkręty**, nie 4 ściśnięte przy rogach i nie dwa
   w jednym otworze. Rozstaw zastępczy GPT (4 wkręty) — **nie**. Gdzie dokładnie 2 wkręty (niska: na jednej wysokości z przodu
-  i z tyłu; płytka: w połowie głębokości u dołu i u góry; niska i płytka naraz) — pytanie do Darka. Stan: **do zrobienia — GPT**
+  i z tyłu; płytka: w połowie głębokości u dołu i u góry; niska i płytka naraz) — pytanie do Darka (→ odpowiedź 2026-12-15, wpis
+  wyżej: jak na rysunku, po 1 wkręcie tam, gdzie było „×2”). Stan: **do zrobienia — GPT**
   na swojej gałęzi (WI65-04; `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
 - **Słupek: ostrzeżenie przy 3 i więcej sprzętach.** Uzupełnia wpis niżej („najwyżej 2 sprzęty”). Pytanie Claude'a: dodać
   ostrzeżenie w Uwagach, gdy w jednym słupku są 3+ sprzęty? Darek: „Tak, ostrzeżenie (Polecane)”. Znaczy: Uwagi szafki — ostrzeżenie
   (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **zrobione 2026-12-15**
   (`computeGeoLiczy`, blok za „Sprzety w zabudowie”; `opisy/sprzety.md` „Kontrole”; test `funkcje`). Zapisał: Claude.
-- **Lodówka: nigdy w słupku — tylko w zabudowie lodówki.** Przy rysunku słupków z testu startowego Darek: „lodówka nie powinna być
+- **Lodówka: nigdy w słupku — tylko w zabudowie lodówki.** (ZASTĄPIONE 2026-12-15 w zakresie „nad lodówką pusto 30–100 mm” —
+  wnęka z karty lodówki, wpis wyżej.) Przy rysunku słupków z testu startowego Darek: „lodówka nie powinna być
   nigdy w słupku tylko ewentualnie w zabudowie gdzie ma tylko boki i górę i wzmocnienie z tyłu na dole w pionie żeby utrzymać
   szerokość rozstawu płyt i 1 lub 2 drzwi, może powinien powstać nowy szablon zabudowa lodówki? przestrzeń nad lodówką nie może być
   nisko zabudowana bo lodówka musi mieć wentylacje czyli te 6cm to jest dobry wymiar pusty nad lodówką może być powiedzmy 3-10cm.”

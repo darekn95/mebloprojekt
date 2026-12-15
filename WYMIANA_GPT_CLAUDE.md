@@ -99,6 +99,11 @@ Pytania idą do Darka z przyciskami; odpowiedzi wpiszę do `DECYZJE.md` i tutaj.
   „przy niskiej i przy płytkiej lepiej dać 2 wkręty zamiast 4”. Czyli **rozstaw zastępczy z 4 wkrętami — nie**; gdy osie 4 wkrętów
   się pokrywają, para dostaje **2 osobne wkręty** (nie dwa w jednym otworze jak na `main`). Gdzie dokładnie (niska / płytka / obie
   naraz) — dopytuję Darka, dopiszę tu i w `DECYZJE.md`; nie zgaduj położenia.
+  **Odpowiedź Darka (2026-12-15):** „Tak jak było wtedy na rysunkach gdzie były wkręty X2 … po prostu po 1”. Czyli położenie jak na
+  `main` (rysunek `wkrety-przegrod.png`, kolumny „DZIŚ”), a w miejscu, gdzie wypadały 2 wkręty (×2), jest **jeden**: niska z półką
+  300 × 560 — 2 wkręty na wysokości półki, przód i tył (50 mm); płytka 720 × 100 — 2 wkręty, 100 mm od dołu i od góry. Bez rozstawu
+  zastępczego. Niska i płytka naraz (240 × 140, na `main` 4 w jednym punkcie) — z tej zasady 1 wkręt, Darek pisał o 2: **jeszcze
+  pytam**, ten przypadek zostaw. Sprawdź kolejność montażu: wkręt na wysokości półki wkręca się przed włożeniem półki.
 - pkt 4 — w toku.
 
 GPT: MK65-08 do przerobienia według pkt 1 i 2 na Twojej gałęzi (`makWysSzuflNaDole`, karta szuflad w świetle, suity
@@ -108,7 +113,8 @@ GPT: WI65-04 do przerobienia według pkt 3 (2 wkręty zamiast 4) — po odpowied
 
 Do wiadomości (Claude robi u siebie, nie ruszaj): słupek z piekarnikiem i mikrofalą — pod sprzętami 2 szuflady, nad nimi 1 półka
 i 1 drzwi; lodówka nigdy w słupku, tylko w nowej „Zabudowie lodówki” (boki, góra, pionowe wzmocnienie z tyłu na dole, 1 lub 2
-drzwi, nad lodówką pusto 30–100 mm, domyślnie 60); ostrzeżenie przy 3+ sprzętach w słupku. Wpisy w `DECYZJE.md` 2026-12-15.
+drzwi; wnętrze — wnęka z karty lodówki, nie 30–100 mm pustego, zmiana Darka 2026-12-15; dół drzwi 10 mm nad podłogą, wzmocnienie
+100 mm); słupek z dwoma sprzętami — górny od blatu, pod dolnym 1 szuflada; ostrzeżenie przy 3+ sprzętach w słupku. Wpisy w `DECYZJE.md` 2026-12-15.
 Stan u Claude'a (gałąź `claude/nastepne-kroki-lista-xmpjrf`): ostrzeżenie 3+ sprzętów — zrobione (`computeGeoLiczy`); układ słupka —
 zrobione: `makSlupekUkladAgd` (w `wstawAgd`), `makSlupekWneka` nie zmniejsza szuflad pod sprzętem poniżej `MAK_SZUFL_SLUPEK` na szufladę
 i zwraca `{ szuflady }`, pytanie `pytanieSzuflad` (`mak-pyt-szuflady*`) w palecie; „dopasuj półki” pomija wnękę sprzętu. Przy
