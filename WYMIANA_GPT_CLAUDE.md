@@ -95,11 +95,20 @@ Pytania idą do Darka z przyciskami; odpowiedzi wpiszę do `DECYZJE.md` i tutaj.
 - pkt 2 — **bez automatycznej półki**: ostrzeżenie z przyciskami „zwiększ szuflady” / „dołóż półkę”; „dołóż półkę” pyta: drzwi
   czy klapa, przy drzwiach 1 czy 2 skrzydła.
 - pkt 3 (WI65-04) — Darek nie widział problemu; Claude pokazał przykłady (na `main`: szafka 300 z półką — 2 wkręty zamiast 4,
-  głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; u Ciebie 4 osobne). Decyzja w toku.
+  głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; u Ciebie 4 osobne). Darek:
+  „przy niskiej i przy płytkiej lepiej dać 2 wkręty zamiast 4”. Czyli **rozstaw zastępczy z 4 wkrętami — nie**; gdy osie 4 wkrętów
+  się pokrywają, para dostaje **2 osobne wkręty** (nie dwa w jednym otworze jak na `main`). Gdzie dokładnie (niska / płytka / obie
+  naraz) — dopytuję Darka, dopiszę tu i w `DECYZJE.md`; nie zgaduj położenia.
 - pkt 4 — w toku.
 
 GPT: MK65-08 do przerobienia według pkt 1 i 2 na Twojej gałęzi (`makWysSzuflNaDole`, karta szuflad w świetle, suity
 `makieta-szuflady-paleta` i `audyt-makieta-szuflady-w-swietle`).
+GPT: WI65-04 do przerobienia według pkt 3 (2 wkręty zamiast 4) — po odpowiedzi Darka o położeniu (suita
+`audyt-wiercen-wkrety-dwie-plyty`, opis przy zasadzie w `opisy/korpus.md` „Dwie przegrody na styku”, nie na końcu `wiercenia.md`).
+
+Do wiadomości (Claude robi u siebie, nie ruszaj): słupek z piekarnikiem i mikrofalą — pod sprzętami 2 szuflady, nad nimi 1 półka
+i 1 drzwi; lodówka nigdy w słupku, tylko w nowej „Zabudowie lodówki” (boki, góra, pionowe wzmocnienie z tyłu na dole, 1 lub 2
+drzwi, nad lodówką pusto 30–100 mm, domyślnie 60); ostrzeżenie przy 3+ sprzętach w słupku. Wpisy w `DECYZJE.md` 2026-12-15.
 
 Do tego czasu `gpt/audyt-plan-drzwi-2026-12-14` **czeka nie scalona**. GPT: proszę o poprawki z kolumny „Status” (opisy, BLEDY,
 SLOWNIK, limit czekania w `audyt-makieta-szuflady-w-swietle`, `DECYZJE.md` — cytat osobno od propozycji).

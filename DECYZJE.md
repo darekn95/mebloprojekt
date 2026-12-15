@@ -27,6 +27,36 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Wiercenia, para przegród na styku (WI65-04): przy niskiej i płytkiej przegrodzie 2 wkręty zamiast 4.** Claude pokazał przykłady
+  (rysunek `wkrety-przegrod.png`): na `main` szafka 300 × 560 z półką — 2 wkręty zamiast 4 (dwa wypadają w tym samym miejscu),
+  głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; poprawka GPT (`d23157f`) — 4 osobne
+  wkręty z „rozstawem zastępczym” przy rogach. Darek: „przy niskiej i przy płytkiej lepiej dać 2 wkręty zamiast 4”. Znaczy: gdy osie
+  4 wkrętów się pokrywają (przegroda niska albo płytka), para dostaje **2 osobne wkręty**, nie 4 ściśnięte przy rogach i nie dwa
+  w jednym otworze. Rozstaw zastępczy GPT (4 wkręty) — **nie**. Gdzie dokładnie 2 wkręty (niska: na jednej wysokości z przodu
+  i z tyłu; płytka: w połowie głębokości u dołu i u góry; niska i płytka naraz) — pytanie do Darka. Stan: **do zrobienia — GPT**
+  na swojej gałęzi (WI65-04; `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+- **Słupek: ostrzeżenie przy 3 i więcej sprzętach.** Uzupełnia wpis niżej („najwyżej 2 sprzęty”). Pytanie Claude'a: dodać
+  ostrzeżenie w Uwagach, gdy w jednym słupku są 3+ sprzęty? Darek: „Tak, ostrzeżenie (Polecane)”. Znaczy: Uwagi szafki — ostrzeżenie
+  (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **do zrobienia — Claude**
+  (`computeGeo` / uwagi słupka). Zapisał: Claude.
+- **Lodówka: nigdy w słupku — tylko w zabudowie lodówki.** Przy rysunku słupków z testu startowego Darek: „lodówka nie powinna być
+  nigdy w słupku tylko ewentualnie w zabudowie gdzie ma tylko boki i górę i wzmocnienie z tyłu na dole w pionie żeby utrzymać
+  szerokość rozstawu płyt i 1 lub 2 drzwi, może powinien powstać nowy szablon zabudowa lodówki? przestrzeń nad lodówką nie może być
+  nisko zabudowana bo lodówka musi mieć wentylacje czyli te 6cm to jest dobry wymiar pusty nad lodówką może być powiedzmy 3-10cm.”
+  Znaczy: lodówka do zabudowy stoi w osobnej **zabudowie**: 2 boki + góra + pionowe wzmocnienie z tyłu na dole (trzyma rozstaw
+  boków), bez półek i poziomów pod / nad lodówką w środku, 1 albo 2 drzwi (front na lodówce — mocowanie jak w `opisy/sprzety.md`).
+  Nad lodówką pusto **30–100 mm** (60 mm — dobry, domyślny) na wentylację — nie zabudowywać nisko. Propozycja: nowy szablon
+  „Zabudowa lodówki” w palecie Makiety. Dziś lodówka do zabudowy wchodzi do słupka (`MAK_LOD_RODZ` „do zabudowy (słupek)”,
+  `MAK_LOD_ZAB`) — to do zmiany. Szczegóły (dno / cokół, wieniec górny, co ze słupkiem z lodówką w starych projektach) — pytanie
+  do Darka. Stan: **do zrobienia — Claude** (po odpowiedzi); test startowy (`Słupek lodówka`) zmieni się razem z tym — wpis w
+  `BLEDY.md`. Zapisał: Claude.
+- **Słupek z piekarnikiem i mikrofalą: pod sprzętami 2 szuflady, nad nimi 1 półka i 1 drzwi.** Przy rysunku słupków z testu
+  startowego (wzór „Słupek” + sprzęty z palety: zostaje 6 półek na resztę wysokości, światła po 40 mm) Darek: „pod mikrofala
+  i piekarnikiem raczej 2 szuflady a nad 1 półka z 1 drzwiami.” Znaczy: słupek z piekarnikiem i mikrofalą (sprzęty w środku
+  wysokości) — poziom pod sprzętami: 2 szuflady; poziom nad sprzętami: 1 półka i 1 drzwi; nie 6 półek z wzoru. Czy tak samo przy
+  słupku z innym sprzętem (ekspres, sam piekarnik) i co, gdy pod sprzętem za mało miejsca na 2 szuflady — pytanie do Darka.
+  Stan: **do zrobienia — Claude** (`makSlupekWneka`, wzór „Słupek”; „dopasuj półki” nie może dokładać półek w poziom ze sprzętem —
+  `BLEDY.md`). Zapisał: Claude.
 - **Makieta, szuflady w świetle (MK65-08, poprawka GPT): szuflada 220 mm nie mieści się w świetle dolnej szafki.** Pytanie
   Claude'a: dolna 720 z 2 półkami (światła ok. 216 mm) — „1 szuflada” daje „Za mało miejsca”; opcje: 220 wszędzie / w dolnej
   170 / 200 mm jak w „Szuflada + drzwi” / proponować usunięcie półki. Darek: „b i c z pytaniem”. Znaczy: program nie odmawia,
@@ -43,7 +73,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   słupku wstawiłeś 4 sprzęty agd? to troche sporo raczej nie powinno być więcej niż 2 bo to będzie niewygodne.” Znaczy: w jednym
   słupku najwyżej 2 sprzęty (wygoda). Test startowy jest zgodny — ma 3 słupki: piekarnik + mikrofala (2), sam ekspres, sama lodówka
   (pytanie Claude'a było źle sformułowane; wyjaśnione Darkowi 2026-12-15). Stan: **uwaga** — aplikacja nie ostrzega przy 3+
-  sprzętach w słupku; czy dodać ostrzeżenie — pytanie do Darka. Zapisał: Claude.
+  sprzętach w słupku; czy dodać ostrzeżenie — pytanie do Darka. Zapisał: Claude. → Rozstrzygnięte 2026-12-15: ostrzeżenie (wpis wyżej).
 - **Test startowy: mały fikcyjny projekt.** Propozycja Darka: „jeden mały, stały i całkowicie fikcyjny plik projektu jako szybki
   test startowy” (pomieszczenia, ściany, ciągi, Plan z drzwiami i obniżeniem sufitu, szafki z nóżkami i bez, z cokołem i bez, dwa
   słupki — piekarnik i mikrofala, ekspres — zmywarka do zabudowy, lodówka). Do pytań Claude'a Darek potwierdził: „1) lodówka do
