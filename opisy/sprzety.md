@@ -78,7 +78,9 @@ Lodówka do zabudowy **nie stoi w słupku** — ma osobną szafkę, wzór „Zab
   „do zabudowy (zabudowa lodówki)” zamienia pozycję na zabudowę, zachowując ustawienia lodówki (fronty, mocowanie).
 - Stary projekt z lodówką w słupku (słupek albo szafka powyżej 1500 mm, lodówka z frontem) — ostrzeżenie
   „Lodówka w słupku …” z przyciskiem **„Zamień na zabudowę lodówki”** (`lodowkaWSlupku`, poprawka `lodzabud`): szafka
-  dostaje budowę zabudowy, lodówka i jej ustawienia zostają. Lodówka bez frontu (wolnostojąca) w szafce — bez uwagi.
+  dostaje budowę zabudowy, lodówka i jej ustawienia zostają. Jest w tym słupku też inny sprzęt (piekarnik, mikrofala…) — ostrzeżenie
+  bez przycisku, z prośbą o przeniesienie go najpierw do innego słupka (`lodowkaSlupkaInne`; zamiana by go zdjęła). Lodówka bez frontu
+  (wolnostojąca) w szafce — bez uwagi.
 - Suity: `zabudowa-lodowki`, `funkcje` (blok „zabudowa lodówki”), `makieta8`, `makieta-agd-montaz`.
 
 Lodówka wolnostojąca we wnęce: 600 × 1850 × 650 mm, luz z boków 50, nad nią 100, z tyłu

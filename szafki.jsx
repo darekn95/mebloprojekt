@@ -3784,6 +3784,8 @@ const zabLodUstaw = (c, t = 18, sprzet = null) => {
   c.levels = [{ h: null, cols: [zabLodKolumna(sprzet)] }];
   return c;
 };
+// inne sprzety niz lodowka w szafce (nazwy) — zamiana slupka na zabudowe lodowki zdjelaby je, wiec wtedy bez przycisku
+const lodowkaSlupkaInne = (cab) => (cab.levels || []).flatMap((lv) => (lv.cols || []).map(sprzetKolumny).filter((q) => q && q.typ !== "lodowka").map((q) => q.nazwa));
 // lodowka do zabudowy w slupku (stary projekt albo technicznie) — dane lodowki, gdy jest (ostrzezenie „Lodówka w słupku”)
 const lodowkaWSlupku = (cab) => {
   if (!cab || cab.zabudowaLodowki || cab.sprzetCiagu || !(cab.slupek || cab.H > 1500)) return null;
@@ -7077,9 +7079,14 @@ function computeGeoLiczy(cab, mat, ctx) {
   }
   /* Lodowka do zabudowy w slupku (uzytkownik 2026-12-15: „lodówka nie powinna być nigdy w słupku”, stare projekty —
      „Ostrzeżenie + przycisk”): przycisk przerabia slupek na zabudowe lodowki (`zabLodUstaw`, ustawienia lodowki zostaja) */
-  if (lodowkaWSlupku(cab))
+  if (lodowkaWSlupku(cab)) {
+    // inne sprzety w tym slupku zamiana by zdjela — wtedy bez przycisku, najpierw trzeba je przeniesc
+    const inneSp = lodowkaSlupkaInne(cab);
     add("warn", `Lodówka w słupku — lodówkę do zabudowy stawiamy w osobnej zabudowie: boki, wieniec i wzmocnienie ${ZAB_LOD.wzm} mm z tyłu na dole, `
-      + `bez dna, pleców i cokołu, drzwi ${ZAB_LOD.dolDrzwi} mm nad podłogą, wnęka z karty lodówki. Zamień słupek na zabudowę lodówki.|lodzabud`);
+      + `bez dna, pleców i cokołu, drzwi ${ZAB_LOD.dolDrzwi} mm nad podłogą, wnęka z karty lodówki. `
+      + (inneSp.length ? `W słupku jest też ${inneSp.join(", ")} — przenieś ${inneSp.length > 1 ? "je" : "go"} najpierw do innego słupka, potem zamień słupek na zabudowę lodówki.`
+        : `Zamień słupek na zabudowę lodówki.|lodzabud`));
+  }
 
   /* --- formatki --- */
   const geoCuts = [];
@@ -35101,7 +35108,7 @@ export default function App() {
     // „lodzabud” — slupek z lodowka do zabudowy przerobiony na zabudowe lodowki (uzytkownik 2026-12-15, `zabLodUstaw`); ustawienia
     // lodowki (montaz frontu, 1 / 2 fronty, dolny, drzwi) zostaja, nazwa „Słupek…” → „Zabudowa lodówki”
     if (action === "lodzabud") {
-      setCab((cur) => { const sp = lodowkaWSlupku(cur); if (!sp) return cur;
+      setCab((cur) => { const sp = lodowkaWSlupku(cur); if (!sp || lodowkaSlupkaInne(cur).length) return cur;
         const c = JSON.parse(JSON.stringify(cur));
         if (!c.name || /^słupek/i.test(c.name)) c.name = "Zabudowa lodówki";
         return zabLodUstaw(c, (geo && geo.t) || 18, sp); });

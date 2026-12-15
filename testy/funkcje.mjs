@@ -1450,6 +1450,11 @@ console.log('\n== 2026-11-15: przegroda na środek (±15), półka do półki ob
     && !geo(zS).msgs.some((m) => /Lodówka w słupku/.test(m.text)), JSON.stringify([zS.H, zS.levels.length, spS]));
   const sWolna = JSON.parse(JSON.stringify(sLod)); sWolna.levels[1].cols[0].sprzet = { typ: 'lodowka', montaz: 'brak' };
   ok('lodówka wolnostojąca we wnęce słupka — bez tego ostrzeżenia', !geo(sWolna).msgs.some((m) => /Lodówka w słupku/.test(m.text)));
+  // lodówka i piekarnik w jednym słupku: zamiana zdjęłaby piekarnik — ostrzeżenie bez przycisku, z prośbą o przeniesienie
+  const sDwa = JSON.parse(JSON.stringify(sLod)); sDwa.levels[0] = { h: 590, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null], sprzet: { typ: 'piekarnik' } }] };
+  const wD = geo(sDwa).msgs.filter((m) => /Lodówka w słupku/.test(m.text));
+  ok('lodówka z piekarnikiem w słupku — ostrzeżenie bez przycisku: „przenieś go najpierw do innego słupka”', wD.length === 1 && !/\|lodzabud/.test(wD[0].text)
+    && /W słupku jest też piekarnik — przenieś go najpierw do innego słupka/.test(wD[0].text), JSON.stringify(wD.map((m) => m.text)));
 }
 
 console.log('\n== 2026-11-15: sufit ściany, blenda i dół szafki górnej ==');
