@@ -61,6 +61,7 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 | Kiedy | Co się stało | Jak by to wyszło od razu |
 |---|---|---|
+| 2026-12-15 (#66) | Wdrożenie Pages padło po stronie GitHuba („Fetching artifact metadata failed”), a Claude dał „Re-run failed jobs” — dołożył drugi artefakt `github-pages` i powtórka padła na „Multiple artifacts” (to samo było 2026-12-08, opisane w `AI_NOTES.md`) | `AI_NOTES.md` przed powtórką: nowy przebieg `gh api -X POST …/actions/workflows/deploy-web-preview.yml/dispatches -f ref=main`, nie re-run |
 | 2026-12-15 | Kontrola Planu porównywała szafkę w L z jej własnym „ramieniem” (fałszywe „nachodzi na”) — żadna suita Planu nie miała szafki w L, każda sprawdzała swój mały przypadek | test startowy: wszystkie rodzaje szafek naraz w jednym projekcie z Planem (pkt 4) |
 | 2026-12-15 | Słupek z palety + sprzęt: pozostały poziom zostaje z półkami z całej wysokości (światła 40 mm, zawiasy na półkach) — suity słupków sprawdzały sprzęt, nie Uwagi całej szafki po wstawieniu | test startowy (dokładna lista Uwag każdej szafki); `BLEDY.md` „Do naprawy” |
 | 2026-12-09 (PR GPT z 9.12) | 15 suit czerwonych na `main` (napisy, przyciski, nowe pytania) — zmiany bez pełnego przebiegu | pkt 4: pełny przebieg |
