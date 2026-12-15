@@ -531,8 +531,38 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   sprzętu idzie za nim, gdy dochodzi wypełnienie (zmieniony numer poziomu). W dół: wypełnienia pod nim maleją albo
   znikają od najbliższego — sprzęt pod nim zjeżdża razem (jak w makiecie: sprzęty, które by nachodziły, przesuwają się).
   **Domyślne wysokości jak w makiecie „Dodaj”** (stos jeszcze nieustawiany): sam piekarnik / sama mikrofala — dół na
-  wysokości blatu roboczego (858), dwa sprzęty — dolny na 700 od podłogi, drugi na nim (półka między). Projekt w stanie „w kosmosie” (poziom sprzętu
+  wysokości blatu roboczego (858), dwa sprzęty — **górny od wysokości blatu, dolny pod nim, pod dolnym 1 szuflada**
+  (Darek 2026-12-15: „c z 1 szuflada”; najniższa szuflada od 100 mm światła, `MAK_SZUFL_NISKA` — przy piekarniku pod
+  mikrofalą zostaje ok. 114 mm, szuflada niska, V-BOX 80); bez blatu w ciągu — dolny na 700 od podłogi, drugi na nim (półka między). Projekt w stanie „w kosmosie” (poziom sprzętu
   ponad 60% szafki, a nad nim drugi sprzęt) naprawia się przy wczytaniu i każdej zmianie (`slupkiSprzetNorma`).
+- **Układ słupka ze sprzętem** (użytkownik 2026-12-15: „pod mikrofala i piekarnikiem raczej 2 szuflady a nad 1 półka
+  z 1 drzwiami”, „Każdy słupek ze sprzętem”; `makSlupekUkladAgd`): przy **pierwszym** sprzęcie w słupku wypełnienie pod nim
+  dostaje 2 szuflady (po co najmniej 220 mm, `MAK_SZUFL_SLUPEK`; miejsca na 1 — 1 szuflada, poniżej 220 — zostają drzwi),
+  a reszta poziomu nad sprzętem (z wzoru „Słupek” — kilka półek na całą wysokość, po wstawieniu sprzętu światła po 40 mm)
+  dostaje 1 drzwi i 1 półkę. Drugi sprzęt układu nie zmienia, tylko 2 szuflady pod stosem zamienia na 1 (stos od blatu). Po ustawieniu stosu półka
+  nad nim idzie poza zawiasy (`polkiPozaZawiasami`, jak wzory z palety) — przy dwóch sprzętach od blatu poziom nad nimi ma ok. 830 mm
+  i półka w połowie wypadała na środkowym zawiasie. Lodówka do słupka
+  nie idzie — paleta stawia osobną „Zabudowę lodówki” (`opisy/sprzety.md`). Słupek bez blatu w ciągu: sprzęt na dnie, pod nim nic, nad nim 1 drzwi i 1 półka.
+  Szuflady już w słupku, a potem sprzęt — sprzęt staje na nich, bez pytania („kwestia przesunięcia po prostu wyżej”).
+- **Szuflady pod sprzętem się nie mieszczą — pytanie z przyciskami** (użytkownik 2026-12-15: „jeśli przeciągamy klocki i się
+  nie mieści to od razu pytanie czy 1 szuflada większa czy przesunięcie sprzętu”): przesunięcie sprzętu w dół (uchwyt na
+  rysunku, „dół wnęki”, „Na wysokość blatu”, −50) nie zmniejsza szuflad pod nim poniżej 220 mm na szufladę (1 szuflady —
+  poniżej 100 mm, `MAK_SZUFL_NISKA`) i ich nie usuwa —
+  sprzęt staje najniżej, jak się da, a w palecie pytanie (`mak-pyt-szuflady`): „1 większa szuflada” (gdy 1 się zmieści —
+  jedna szuflada, sprzęt tam, gdzie go chciano) i „Zostaw sprzęt wyżej”. Gdy pod sprzętem zostałoby mniej niż 100 mm
+  (Darek, 6 runda: „drzwi się nie zmieszczą i półki też tam przecież nie będzie”, „ostrzeżenie że się nic nie zmieści
+  i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”): „tak nisko pod sprzętem zostałoby N mm —
+  nic się tam nie zmieści” z przyciskami **„Sprzęt na dno słupka”** (`makSlupekBezWypelnienia`: wypełnienie pod stosem znika,
+  stos na dnie; gdy pod szufladami jest jeszcze coś — „Sprzęt niżej (bez wypełnienia)”), **„Sprzęt wyżej — 1 szuflada”**
+  (`makSlupekJednaSzuflada`: 1 szuflada 100 mm, stos tuż nad nią) i — przy 2 szufladach — „Zostaw 2 szuflady”. Drzwi pod
+  sprzętem już nie wstawiamy (dawny przycisk „Bez szuflad pod sprzętem”). Tak samo przy wstawieniu sprzętu, gdy pod nim od razu
+  zostaje mniej niż 100 mm: „Przesuń sprzęt wyżej (2 szuflady)” / „Sprzęt wyżej — 1 szuflada” / „Sprzęt na dno słupka” (dawne
+  „Zostaw drzwi” usunięte). To samo w Uwagach: słupek, w którym pod sprzętem
+  zostało od 1 do 99 mm (stary projekt, wysokości wpisane ręcznie, przesunięcie w górę z dna o mniej niż 100) — ostrzeżenie
+  „Pod sprzętem (…) zostaje N mm — nic się tam nie zmieści” (`podSprzetemMalo`, zamiast ogólnego „Poziom N ma tylko … mm
+  światła”) z tymi samymi dwoma przyciskami (`sprzetdno:<poziom>`, `sprzet1sz:<poziom>`). Przy wstawieniu z miejscem na mniej
+  niż 2 szuflady: „Przesuń sprzęt wyżej (2 szuflady)” albo „1 większa szuflada” / „Zostaw drzwi”. Suity `slupek-agd-szuflady`,
+  `makieta13`, `funkcje`.
 - **Razem bez odstępu** (2026-11-12: „razem to razem — tylko półka między nimi, bez przestrzeni; jak chcę osobno, dodam
   półkę”): w makiecie poziom sprzętu w słupku ma dokładnie wysokość wnęki (`makSlupekNorma`, `makSlupekWneka`), sprzęty
   jeden na drugim jadą razem (przesuwa się dół stosu), linii między poziomami przy sprzęcie nie ma (przeciągnięta robiła

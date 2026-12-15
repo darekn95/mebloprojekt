@@ -44,6 +44,9 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 ## 4. Przed oddaniem do przeglądu / scalenia
 
+- **Najpierw test startowy** (2026-12-15, decyzje Darka): `cd testy && node start.mjs` i `STD=1 node start.mjs` — ok. 20 s na
+  build. Czerwony — pełnego przebiegu nie puszczasz, najpierw poprawka. Oczekiwanych wyników (`testy/dane/start.oczekiwane.json`)
+  nie zmieniasz „do zielonego”: każda zmiana z wpisem w `DECYZJE.md` albo `BLEDY.md` w tej samej zmianie.
 - **Pełny przebieg obu buildów i losowe edycje:** `bash testy/pelny.sh <katalog>`, `STD=1 bash testy/pelny.sh <katalog2>`,
   `cd testy && node losowe.mjs`. Ok. 25 min na build. Wynik (liczba suit, OK, czerwone i dlaczego) wpisz w `WYMIANA_GPT_CLAUDE.md`.
   `pelny.sh` powtarza czerwone wolno: „FALSZYWY ALARM” — popraw czekanie w teście, „PRAWDZIWY BLAD” — popraw kod.
@@ -58,6 +61,8 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 | Kiedy | Co się stało | Jak by to wyszło od razu |
 |---|---|---|
+| 2026-12-15 | Kontrola Planu porównywała szafkę w L z jej własnym „ramieniem” (fałszywe „nachodzi na”) — żadna suita Planu nie miała szafki w L, każda sprawdzała swój mały przypadek | test startowy: wszystkie rodzaje szafek naraz w jednym projekcie z Planem (pkt 4) |
+| 2026-12-15 | Słupek z palety + sprzęt: pozostały poziom zostaje z półkami z całej wysokości (światła 40 mm, zawiasy na półkach) — suity słupków sprawdzały sprzęt, nie Uwagi całej szafki po wstawieniu | test startowy (dokładna lista Uwag każdej szafki); `BLEDY.md` „Do naprawy” |
 | 2026-12-09 (PR GPT z 9.12) | 15 suit czerwonych na `main` (napisy, przyciski, nowe pytania) — zmiany bez pełnego przebiegu | pkt 4: pełny przebieg |
 | 2026-12-09 | 7 suit z portem ze środowiska GPT (5301, 5234) — w pełnym przebiegu nie trafiały w build | pkt 3: adres z `PLAN_URL` / `STD` |
 | 2026-12-09 (#60) | Pętla wierceń grupowała kolumny po cofnięciu półek — kolumna bez półek gubiła prowadnice, inne dublowały szuflady | pkt 2.3: `audytwierc`, `wierc` |
@@ -70,5 +75,44 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 | 2026-12-14 (drzwi) | W `plan-drzwi-skrzydlo` / `-sasiednia` wyłączone opaski, choć przechodziły bez tego — testy sprawdzały mniej | pkt 3: nie osłabiać |
 | 2026-12-14 (drzwi) | Tabele drzwi (przylgowe / bezprzylgowe) tylko w rozmowie, bez źródeł w repozytorium | pkt 4: dane zapisane, ze źródłem |
 | 2026-12-14 (drzwi) | Próg ostrzeżenia 40 mm dobrany bez pytania; `standalone.html` z innego narzędzia; nagłówek suity skrócony do 1 linii | pkt 1, 2.1, 3 |
+| 2026-12-15 (48 napraw GPT, Claude) | `standalone.html` znów z innym zestawem paczek (pomocnik `Object.assign`, inna suma niż build z repozytorium) — drugi raz | pkt 2.1: skrypt z repozytorium; w `WYMIANA` podaj `npm ls` paczek i SHA-256 `standalone.html` |
+| 2026-12-15 (48 napraw GPT, Claude) | 36 z 48 napraw bez wpisu w `BLEDY.md`; nowe kontrole Planu bez opisu w `opisy/plan.md` §3; 3 nowe `data-el` bez wiersza w `SLOWNIK.md` | pkt 4: dokumentacja w tej samej zmianie |
+| 2026-12-15 (48 napraw GPT, Claude) | Zasady dobrane samemu (minimum 220 mm na szufladę w każdej szafce, dodatkowa półka przy ≥ 60 mm, rozstaw zastępczy wkrętów) wpisane do `DECYZJE.md` jako „znaczy” decyzji, której cytat ich nie zawiera | pkt 1: nazwij „dobrał GPT / Claude” i zapytaj; w `DECYZJE.md` tylko słowa użytkownika |
+| 2026-12-15 (48 napraw GPT, Claude) | Opis i `BLEDY.md` mówią „ostrzeżenie”, kod daje błąd (trójkąty na cofniętej przegrodzie) | pkt 4: opis zgodny z kodem; test sprawdza rodzaj uwagi |
+| 2026-12-15 (48 napraw GPT, Claude) | Raporty robocze w katalogu głównym i nieaktualny patch (3359 linii) w commicie | `AGENTS.md`: robocze do `AI_NOTES.md` / `WYMIANA_GPT_CLAUDE.md` / `audyt/` |
+| 2026-12-15 (Claude) | Claude powiedział z pamięci i z nieaktualnego `testy/README.md`, że Pages ładuje React / Tailwind z CDN — od 9aed3a4 nie ładuje | sprawdzaj w plikach (`sha256sum`, `grep`), nie w opisie; nieaktualny opis popraw od razu |
+| 2026-12-15 (Claude) | Projekt „Kuchnia test 1” bez planu — 23 poprawek Planu nie dało się sprawdzić na prawdziwym projekcie | pkt 2.3: przy zmianach Planu poproś o świeży projekt z planem („Wyślij do Claude”) |
+| 2026-12-15 (Claude) | Serwery testowe puszczone w tle z domyślnym limitem (30 min) zgasły w środku pełnego przebiegu — ok. 100 suit „ERR_CONNECTION_REFUSED”, przebieg do powtórki | pkt 2.1: serwery w tle z limitem dłuższym niż przebieg; przed odczytem wyniku `grep -l ERR_CONNECTION_REFUSED <katalog>/*.log` — ma być pusto |
+| 2026-12-15 (Claude) | Nowy wzór „Zabudowa lodówki” sprawdzony w funkcjach i suicie na ciągu bez głębokości — dopiero test startowy pokazał, że w kuchennym ciągu głębokość ze wzoru (600 zamiast 550 / 567 jak słupek) poszerza blat ciągu do 647 i zwęża front narożnika L na sąsiedniej ścianie; do tego uwaga „wysokość nie zgadza się z ciągiem” | nowa szafka do ciągu: sprawdź ją w ciągu z głębokością, blatem i cokołem (Uwagi szafki i ciągu, blat, cokół, narożnik obok) — najszybciej test startowy (`start`) po przebudowie `start-buduj.mjs` |
+| 2026-12-15 (Claude, 6 runda) | `makieta13` czytał stan słupka zaraz po kliknięciu „−50” (`poz()` bez oczekiwanego wyniku) — zapis jest odroczony, test widział stary stan (szuflada 114) i przechodził, choć aplikacja zmniejszała ją do 100; wyszło dopiero przy nowym przycisku | pkt 3: po akcji czekaj na oczekiwany stan (`poz([...])`, `czekajPoz`, `czekaj`), nie czytaj zapisu od razu |
+| 2026-12-15 (Claude, 6 runda) | Przycisk „Bez szuflad pod sprzętem” wstawiał pod sprzęt drzwi ok. 64–80 mm — Darek: „drzwi się nie zmieszczą i półki też tam przecież nie będzie” | pkt 1: rozwiązanie na wymiar poniżej minimum (szuflada 100 mm) — zapytaj, zanim wstawisz inny element |
 
 Nowy błąd znaleziony w przeglądzie — dopisz wiersz (kto znalazł, jak by to wyszło od razu).
+
+## 6. Spis: obszar → zasady → testy
+
+Ustalone z Darkiem 2026-12-15 („Tak, dopisz (Polecane)”, `DECYZJE.md`). Zmieniasz coś w obszarze — przeczytaj opis i decyzje z wiersza
+i puść jego suity **na obu buildach** (pkt 2.2), do tego test startowy (`start`) i to, co znajdzie `grep` zmienionej funkcji / `data-el`.
+Spis jest punktem wyjścia, nie całą listą: suita, która sprawdza zmienione miejsce, a nie ma jej w wierszu — też ją puszczasz i dopisujesz.
+Nowa suita albo nowa decyzja w obszarze — dopisz ją w wierszu **w tej samej zmianie**. Decyzje: szukaj w `DECYZJE.md` po tytule wpisu
+(w nawiasie data). Co pilnuje każda suita — `SLOWNIK.md` §7.
+
+| Obszar | Opis | Decyzje (`DECYZJE.md`) | Suity (oba buildy) | Audyty |
+|---|---|---|---|---|
+| Plan pomieszczenia | `opisy/plan.md` | „Plan: …” (drzwi standardowe, opaska, przejście, dane drzwi, wariant bez opasek, tabela drzwi GPT — 12-13 / 14); „Plan ↔ rysunek w obie strony (AP-13)”, „otwór a jego punkt (AP-12)”, „gniazdko pod szafką”, „pokój prostokątny” (12-13); „Plan ↔ program: sufit, długość ściany” (12-07) | wszystkie `plan-*` (`grep -lE "Plan pomieszczenia\|plan-pomieszczenia-otworz" *.mjs`, ok. 42), `pomieszczenia`, `audytgpt39-przenies-pokoj`, `audytgpt44-sufit-blenda` | świeży projekt z planem od Darka (pkt 2.3) |
+| Makieta („Dodaj”, szczegółowa) | `opisy/makieta.md`, `makiety/ZALOZENIA.md` | „Makieta, szuflady w świetle (MK65-08)” — 2 wpisy; słupek ze sprzętem (3 i 4 runda, 12-15); cokół lokalny (12-09) | wszystkie `makieta*` (ok. 43), `slupek-agd-szuflady`, `kreator`, `tpl`, `audytgpt36-paleta-kornera` | — |
+| Sprzęty AGD (słupek, zabudowa, lodówka, zmywarka) | `opisy/sprzety.md` | „Słupek: najwyżej 2 sprzęty” + „ostrzeżenie przy 3 i więcej”; „Słupek z piekarnikiem i mikrofalą”; „Słupek z dwoma sprzętami: domyślnie górny od blatu”; „Lodówka: nigdy w słupku” + „Zabudowa lodówki” (12-15); 6 runda: „Pod sprzętem w słupku mniej niż 100 mm”, „Lodówka wolnostojąca w słupku”, „Niska szuflada pod piekarnikiem”; „Cokół lokalny przy zmywarce / lodówce” (12-09) | `sprzety`, `makieta-agd-*`, `makieta-menu-agd-slupek`, `makieta-ekspres-rysunek`, `makieta-usun-wzmocnienie-agd`, `makieta-szuflada-zmywarka-3d`, `slupek-agd-szuflady`, `zabudowa-lodowki`, `makieta8`, `start`, `losowe-zabudowa-agd`, `rys-bok-agd`, `plan-gniazdko-lodowka`, `audytgpt40-cofnij-sprzet`, `funkcje` | `audytzabudowa` |
+| Korpus, przegrody, wieńce, plecy | `opisy/korpus.md` | „Wiercenia, para przegród na styku (WI65-04)” — 2 wpisy (12-15) | `przegroda`, `bezwienca`, `wspolnywieniec`, `plecyprzod`, `rogplecy`, `ramplec`, `nobot`, `zgorywnetrze`, `bryla3d`, `audytgpt37-szczelina-przegrody`, `audytgpt50-wieniec-powrot` | `audyt`, `audyt2d` |
+| Poziomy i półki | `opisy/poziomy.md` | „Półki — cofnięcie 3 mm za frontem (#60)” (12-09) | `polki`, `polkistd`, `polkigr`, `polki-domyslne-cofniecie`, `fit`, `fitstd`, `fitall`, `fitallstd`, `podzial`, `podzialkolumny`, `pietra`, `pins2`, `pins3`, `audytgpt29-swiatlo-polki`, `audytgpt45-polki-drazki` | `audytwierc` |
+| Szuflady | `opisy/szuflady.md` | MK65-08 (2 wpisy); szuflady pod sprzętem w słupku (12-15) | `szuflady`, `bokszuf`, `dxs`, `macierzszuflad` (4 części), `makieta-szuflady-paleta`, `makieta-plyta-nizsza-szuflada`, `audytgpt35-podfrez-szuflady`, `audytgpt41-nl-zero`, `audytgpt48-prowadnica-przegroda` | `audytszuflad`, `audytmacierz` |
+| Drzwi, zawiasy, uchwyty, luzy | `opisy/drzwi.md` | `BLEDY.md` „Ustalone — nie ruszać” | `zawias`, `zawiasy`, `zawpow`, `uchwyt`, `luzy`, `wasdrzwi`, `otwier`, `makieta-kierunki-frontow`, `makieta-uchwyty-poziome`, `makieta-fronty-ponownie` | `audytwierc` |
+| Klapy | `opisy/klapy.md` | — | `klapy`, `audytgpt51-klapa-polka-lokalnie` | `audytwierc` |
+| Drzwi przesuwne | `opisy/przesuwne.md` | `BLEDY.md` „Ustalone — nie ruszać” (GTV NOVO S) | `audytgpt20`, `audytgpt26-tory`, `audytgpt32-grubosc-novo`, `makieta19`, `funkcje` | — |
+| Ciągi, blaty, narożniki, górne | `opisy/ciagi.md`, blat — `opisy/korpus.md` | „Plan ↔ program” (12-07) | `ciag`, `ciag2`–`ciag10`, `ciagarm`, `ciagbok`, `blat*`, `narozn`, `narozn2`, `narozn3`, `narjedne`, `narkat`, `korner`, `rysrog`, `odsuniecie`, `wyrownanie`, `audytgpt22-wymiary-ciagu`, `audytgpt30-krawedzie-kornera`, `audytgpt31-opisy-kornera`, `audytgpt52-nazwa-korner` | `audyt` |
+| Cokół i nóżki | `opisy/cokol.md` | „Cokół lokalny przy zmywarce / lodówce (#56 cz. 2)” (12-09) | `cokol`, `cokolstd`, `nozki`, `nozkistd`, `makieta-cokol-lokalny`, `plan-cokol-lokalny`, `plan-gniazdko-cokol`, `rys-bok-cokol` | — |
+| Wiercenia i okucia | `opisy/wiercenia.md` | WI65-04 (12-15) | `wierc`, `wiercstd`, `okucia3`, `hw2`, `pins2`, `pins3`, `wspornik`, `rura`, `audytgpt42-kolki-krawedz` | `audytwierc`, `wierc`, `wiercstd`, `formatki` (pkt 2.3) |
+| Formatki, rozkrój, słoje | `opisy/formatki.md`, `opisy/rozkroj.md` | — | `formatki`, `cutplan`, `arkusz`, `grain`, `sloje`, `podpisyrozkroju`, `rozkroj-odrzucona-formatka`, `plytywlasne`, `audytgpt27-szkic-kawalka`, `audytgpt34-podpisy-rozkroju`, `audytgpt46-wypelnienie-sloje`, `audytgpt49-jeden-arkusz` | `formatki` |
+| Zamówienie, wycena, PDF | `opisy/zamowienie.md` | — | `pdf`, `pdf-bez-edytora`, `pdfczytelnosc`, `ceny`, `ceny2`, `ceny2std`, `audytwycena`, `audyt-pdf-wycena-zakres`, `wycena-*`, `zakres-wyceny`, `dupquote`, `lakier`, `karty`, `audytgpt24-nazwy-csv`, `audytgpt25-cennik-importu`, `audytgpt33-opis-obrzeza` | `audytwycena` |
+| Start, zapis, wczytywanie | `opisy/start.md` | „Test startowy: mały fikcyjny projekt” (12-15) | `start`, `szkielet`, `savetest`, `reload`, `migr`, `zapis-uszkodzony`, `wyslij`, `stdfull`, `stdnew`, `audytgpt47-start-historia`, `audytgpt54-import-ciag-id` | `audytprojektu` (projekt Darka) |
+| Biurko | `opisy/ciagi.md` | — | `biurko`, `biurkostd` | — |
+| Testy i proces | `KONTROLA.md`, `testy/plan-testu-startowego.md` | „Testy: pełny przebieg w dwóch sesjach naraz”, „Lista kontrolna — `KONTROLA.md`”, ten spis (12-14 / 15) | przed oddaniem: `start`, potem `pelny.sh` na obu buildach i `losowe` (pkt 4) | — |

@@ -8,6 +8,8 @@
 # Wymaga serwerow: python3 -m http.server 5205 i 5199 w katalogu testy/.
 # PW_RAZEM=N — ile suit naraz w szybkim przebiegu (domyslnie 5). Pomiar 2026-12-07 na 4 rdzeniach (30 suit, po 2 proby):
 #   5 -> 160 s, 8 -> 177 s, 12 -> 188 s — wiecej naraz wolniej; na mocniejszej maszynie (GPT) 12 bylo szybsze.
+#   2026-12-15 (30 suit, 4 proby w kolejnosci 6-5-5-6): 6 -> 156 / 154 s, 5 -> 158 / 154 s — roznica ok. 1 s (w granicach rozrzutu),
+#   zostaje 5.
 cd "$(dirname "$0")"
 L=${1:-/tmp/pelny}; shift 2>/dev/null
 rm -rf "$L" && mkdir -p "$L"

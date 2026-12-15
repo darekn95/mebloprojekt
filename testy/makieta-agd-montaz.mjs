@@ -63,8 +63,9 @@ for(const mode of ['szczegolowa','prosta']){
   await q.close();console.log('  OK   '+mode+' zabudowa mikrofalówki i ekspresu obok siebie, bez podmiany sprzętu');
 
   q=await setup(mode,0);
-  await q.open('lodowkaM');assert.deepEqual(await q.opt(),['slupek','szafka','podblat','wolna','rowno']);
-  await q.choose('slupek');assert.equal(await q.paste.count(),0,'niska szafka nie jest słupkiem');
+  // lodowka do zabudowy — osobna zabudowa lodowki w ciagu, nie w slupku (uzytkownik 2026-12-15)
+  await q.open('lodowkaM');assert.deepEqual(await q.opt(),['zabudowa','szafka','podblat','wolna','rowno']);
+  await q.choose('zabudowa');assert.equal(await q.paste.count(),1,'zabudowa lodówki staje w ciągu (także przy niskiej szafce)');
   await q.p.locator('[data-el=mak-wybrany-anuluj]').click();
   await q.run('lodowkaM','podblat');
   await q.wait(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items.some(i=>i.cab.sprzetCiagu?.typ==='lodowkaP'));
@@ -110,10 +111,11 @@ try{
  await q.close();console.log('  OK   przeciągnięcie przed potwierdzeniem nie dodaje okapu, wybrany typ trafia we wskazaną szafkę');
 
  q=await setup('szczegolowa',1);
- await q.run('lodowkaM','slupek');
- await q.wait(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items[1].cab.levels.some(x=>x.cols.some(c=>c.sprzet?.typ==='lodowka')));
- assert.equal((await q.read()).items.length,4);await q.close();
- console.log('  OK   lodówka do zabudowy trafia do istniejącego słupka bez tworzenia osobnego sprzętu');
+ await q.run('lodowkaM','zabudowa');
+ await q.wait(()=>JSON.parse(localStorage.getItem('szafki:projekt')).items.some(i=>i.cab.zabudowaLodowki));
+ {const s=await q.read();assert.equal(s.items.length,5);assert.equal(s.items[1].cab.levels.some(x=>x.cols.some(c=>c.sprzet?.typ==='lodowka')),false,'słupek bez lodówki');}
+ await q.close();
+ console.log('  OK   lodówka do zabudowy — osobna zabudowa lodówki w ciągu, słupek bez lodówki (2026-12-15)');
 
  q=await setup('prosta',0,true);
  await q.open('ekspres');

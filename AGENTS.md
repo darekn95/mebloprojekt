@@ -12,7 +12,8 @@
   zmiana decyzji — nowy wpis z „zastępuje”. Zasady wpisu — na górze `DECYZJE.md`.
 - **Lista kontrolna — `KONTROLA.md`** (ustalone z użytkownikiem 2026-12-14, dla Claude'a i GPT): po każdej zmianie oba buildy,
   wszystkie suity obszaru na obu buildach i audyty obszaru; przed oddaniem do przeglądu / scalenia — pełny przebieg i losowe edycje,
-  dokumentacja w tej samej zmianie. Nie oddawaj czerwonego, nie osłabiaj testów. Tabela błędów, które już się zdarzyły — sprawdź,
+  dokumentacja w tej samej zmianie. Nie oddawaj czerwonego, nie osłabiaj testów. Które suity i decyzje dotyczą obszaru — spis
+  „obszar → zasady → testy” w §6 (2026-12-15). Tabela błędów, które już się zdarzyły — sprawdź,
   czy ich nie powtarzasz, i dopisz nowy.
 - **Nie wiesz albo nie rozumiesz — pytaj, zamiast zgadywać.** Dotyczy to
   zwłaszcza wymiarów, liczby okuć i zasad montażu: lepiej jedno pytanie niż
@@ -78,7 +79,8 @@
 - Gdy coś potrwa dłużej niż ok. 3 minuty (pełny przebieg testów, duży build,
   seria zrzutów), napisz o tym **przed** startem, z przybliżonym czasem —
   np. „Testy lecą (~5 min)” — i co w tym czasie robisz albo na co czekasz.
-  Pełny przebieg obu buildów (141 suit + macierz szuflad w 4 częściach, po 5 naraz; stan 2026-10-24) to ok. 22 min, pojedyncza
+  Pełny przebieg jednego buildu (302 suity, po 5 naraz; stan 2026-12-15) to ok. 25–27 min, obu po kolei ok. 52 min (z losowymi
+  ok. 58), w dwóch sesjach naraz ok. 27 min (`DECYZJE.md`, „pełny przebieg w dwóch sesjach”), pojedyncza
   suita 5–30 s. Czasy sprawdzaj z logów, nie z pamięci.
 - **Kiedy jakie testy i kiedy git** (ustalone z użytkownikiem):
   - po zmianie tylko suity z tego obszaru (2–5 suit, ok. 1 min; spis w `SLOWNIK.md`);
