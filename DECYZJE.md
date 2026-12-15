@@ -36,7 +36,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   sprzętem już nie wstawiamy; (2) słupek, w którym pod sprzętem zostało mniej niż 100 mm (stary projekt, tryb techniczny) — ostrzeżenie
   w Uwagach z tymi samymi dwoma przyciskami. Odczyt Claude'a przy wdrożeniu: przy 2 szufladach pod sprzętem (sprzęt stoi na nich)
   w pytaniu jest też „Zostaw 2 szuflady” (stan bez zmian); gdy pod cienkim wypełnieniem jest jeszcze coś, „na dno” nazywa się
-  „Sprzęt niżej (bez wypełnienia)” i usuwa tylko to wypełnienie. Stan: **zrobione 2026-12-15** (`pytanieSzuflad`,
+  „Sprzęt niżej (bez wypełnienia)” i usuwa tylko to wypełnienie; przy wstawieniu sprzętu, gdy pod nim od razu zostaje mniej niż
+  100 mm — te same propozycje (i „Przesuń sprzęt wyżej (2 szuflady)”) zamiast „Zostaw drzwi”. Stan: **zrobione 2026-12-15** (`pytanieSzuflad`,
   `makSlupekBezWypelnienia`, `makSlupekJednaSzuflada`, `podSprzetemMalo` w `computeGeoLiczy`, poprawki `sprzetdno` / `sprzet1sz`;
   suity `makieta13`, `slupek-agd-szuflady`, `funkcje`). Zapisał: Claude.
 - **Lodówka wolnostojąca w słupku — ostrzeżenie i zabudowa lodówki, domyślnie bez drzwi (6 runda).** Pytanie Claude'a: lodówka

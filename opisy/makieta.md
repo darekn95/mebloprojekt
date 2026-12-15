@@ -553,9 +553,11 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   (Darek, 6 runda: „drzwi się nie zmieszczą i półki też tam przecież nie będzie”, „ostrzeżenie że się nic nie zmieści
   i propozycja sprzęt na dno lub sprzęt wyżej tak żeby się zmieściła 1 szuflada”): „tak nisko pod sprzętem zostałoby N mm —
   nic się tam nie zmieści” z przyciskami **„Sprzęt na dno słupka”** (`makSlupekBezWypelnienia`: wypełnienie pod stosem znika,
-  stos na dnie; gdy pod szufladami jest jeszcze coś — „Sprzęt niżej (bez szuflad)”), **„Sprzęt wyżej — 1 szuflada”**
+  stos na dnie; gdy pod szufladami jest jeszcze coś — „Sprzęt niżej (bez wypełnienia)”), **„Sprzęt wyżej — 1 szuflada”**
   (`makSlupekJednaSzuflada`: 1 szuflada 100 mm, stos tuż nad nią) i — przy 2 szufladach — „Zostaw 2 szuflady”. Drzwi pod
-  sprzętem już nie wstawiamy (dawny przycisk „Bez szuflad pod sprzętem”). To samo w Uwagach: słupek, w którym pod sprzętem
+  sprzętem już nie wstawiamy (dawny przycisk „Bez szuflad pod sprzętem”). Tak samo przy wstawieniu sprzętu, gdy pod nim od razu
+  zostaje mniej niż 100 mm: „Przesuń sprzęt wyżej (2 szuflady)” / „Sprzęt wyżej — 1 szuflada” / „Sprzęt na dno słupka” (dawne
+  „Zostaw drzwi” usunięte). To samo w Uwagach: słupek, w którym pod sprzętem
   zostało od 1 do 99 mm (stary projekt, wysokości wpisane ręcznie, przesunięcie w górę z dna o mniej niż 100) — ostrzeżenie
   „Pod sprzętem (…) zostaje N mm — nic się tam nie zmieści” (`podSprzetemMalo`, zamiast ogólnego „Poziom N ma tylko … mm
   światła”) z tymi samymi dwoma przyciskami (`sprzetdno:<poziom>`, `sprzet1sz:<poziom>`). Przy wstawieniu z miejscem na mniej

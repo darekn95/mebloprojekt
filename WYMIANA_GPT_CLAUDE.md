@@ -17,7 +17,8 @@ naraz — 1 wkręt; bez rozstawu zastępczego. Wpis w `DECYZJE.md` („WI65-04: 
 Wdrożone na gałęzi Claude'a (do wiadomości, `DECYZJE.md` 6 runda):
 - **Pod sprzętem w słupku mniej niż 100 mm** — pytanie w Makiecie „nic się tam nie zmieści” z „Sprzęt na dno słupka”
   (`mak-pyt-szuflady-dno`) / „Sprzęt wyżej — 1 szuflada” (`mak-pyt-szuflady-wyzej1`) / przy 2 szufladach „Zostaw 2 szuflady”;
-  dawny „Bez szuflad pod sprzętem” (`mak-pyt-szuflady-bez`, drzwi ok. 64 mm) usunięty. W Uwagach `podSprzetemMalo` — ostrzeżenie
+  dawny „Bez szuflad pod sprzętem” (`mak-pyt-szuflady-bez`, drzwi ok. 64 mm) usunięty; przy wstawieniu z mniej niż 100 mm pod
+  sprzętem — bez „Zostaw drzwi”. W Uwagach `podSprzetemMalo` — ostrzeżenie
   „Pod sprzętem (…) zostaje N mm — nic się tam nie zmieści” zamiast ogólnego „Poziom N ma tylko … mm światła”, poprawki
   `sprzetdno:<poziom>` / `sprzet1sz:<poziom>`. `MAK_SZUFL_NISKA` przeniesiona wyżej w pliku (przy `lodowkaWSlupku`).
 - **Lodówka wolnostojąca w słupku** — ostrzeżenie „Lodówka wolnostojąca w słupku …” z `lodzabud`; zabudowa domyślnie bez drzwi,

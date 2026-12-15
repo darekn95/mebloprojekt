@@ -30195,15 +30195,18 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     const nazwa = it.cab.name || "słupek";
     setKomunikat(<span data-el="mak-pyt-szuflady">
       {wstawiony
-        ? `„${nazwa}”: pod sprzętem ${n ? "mieści się tylko 1 szuflada" : "nie mieści się szuflada"} (2 szuflady potrzebują ${2 * MAK_SZUFL_SLUPEK} mm). `
+        ? n ? `„${nazwa}”: pod sprzętem mieści się tylko 1 szuflada (2 szuflady potrzebują ${2 * MAK_SZUFL_SLUPEK} mm). `
+          // pod sprzetem mniej niz MAK_SZUFL_NISKA (6 runda 2026-12-15) — drzwi tam nie wejda: na dno albo wyzej
+          : `„${nazwa}”: pod sprzętem zostaje ${fmt(Math.max(0, Math.round(h || 0)))} mm — nic się tam nie zmieści (najniższa szuflada potrzebuje ${MAK_SZUFL_NISKA} mm). `
         : !miesciJedna
           ? `„${nazwa}”: tak nisko pod sprzętem zostałoby ${fmt(Math.max(0, Math.round(h || 0)))} mm — nic się tam nie zmieści (najniższa szuflada potrzebuje ${MAK_SZUFL_NISKA} mm). `
             + `Sprzęt stoi najniżej, jak się da${n >= 2 ? ` (pod nim ${n} szuflady)` : ""}. `
           : `„${nazwa}”: pod sprzętem nie zmieszczą się ${n} szuflady (po ${MAK_SZUFL_SLUPEK} mm) — sprzęt stoi najniżej, jak się da. `}
       {wstawiony
-        ? [btn("mak-pyt-szuflady-wyzej", "Przesuń sprzęt wyżej (2 szuflady)", wyzej), btn("mak-pyt-szuflady-zostaw", n ? "1 większa szuflada" : "Zostaw drzwi", () => setKomunikat(null))]
+        ? [btn("mak-pyt-szuflady-wyzej", "Przesuń sprzęt wyżej (2 szuflady)", wyzej), ...(n ? [btn("mak-pyt-szuflady-zostaw", "1 większa szuflada", () => setKomunikat(null))]
+          : [btn("mak-pyt-szuflady-wyzej1", "Sprzęt wyżej — 1 szuflada", wyzej1), btn("mak-pyt-szuflady-dno", li === 0 ? "Sprzęt na dno słupka" : "Sprzęt niżej (bez wypełnienia)", naDno)])]
         : !miesciJedna
-          ? [btn("mak-pyt-szuflady-dno", li === 0 ? "Sprzęt na dno słupka" : "Sprzęt niżej (bez szuflad)", naDno),
+          ? [btn("mak-pyt-szuflady-dno", li === 0 ? "Sprzęt na dno słupka" : "Sprzęt niżej (bez wypełnienia)", naDno),
             btn("mak-pyt-szuflady-wyzej1", "Sprzęt wyżej — 1 szuflada", wyzej1),
             ...(n >= 2 ? [btn("mak-pyt-szuflady-zostaw", `Zostaw ${n} szuflady`, () => setKomunikat(null))] : [])]
           : [...(n >= 2 ? [btn("mak-pyt-szuflady-jedna", "1 większa szuflada", jedna)] : []),
@@ -30330,7 +30333,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         zmienCel(c.idx, (cab) => { wstaw(cab, false); });
         pokazAgd({ i: c.idx, rodz: "kol", li: liN, j: 0 });
         // pod sprzetem mniej niz na 2 szuflady — od razu pytanie (uzytkownik 2026-12-15): 1 wieksza szuflada albo sprzet wyzej
-        if (zmienCel === zmien && (nSz === 0 || nSz === 1)) pytanieSzuflad({ idx: c.idx, li: 0, k: liN, n: nSz, wstawiony: true });
+        if (zmienCel === zmien && (nSz === 0 || nSz === 1)) pytanieSzuflad({ idx: c.idx, li: 0, k: liN, n: nSz, wstawiony: true, h: ((proba.levels || [])[0] || {}).h });
         return { i: c.idx, rodz: "kol", li: liN, j: 0 };
       }
     }

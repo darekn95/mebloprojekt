@@ -179,6 +179,23 @@ await page.locator('[data-el="mak-pyt-szuflady-wyzej"]').click(); await page.wai
 L = await czekajPoz([[440, 'sz2'], [590, 'piekarnik'], [null, 'd1p1']]);
 ok('„Przesuń sprzęt wyżej”: 2 szuflady po 220 (440), piekarnik nad nimi', L[0][1] === 'sz2' && L[0][0] === 440 && L[1][1] === 'piekarnik', JSON.stringify(L));
 
+console.log('== wstawienie, gdy pod sprzętem zostaje mniej niż 100 mm — bez „Zostaw drzwi”, na dno / wyżej (6 runda) ==');
+// slupek na cokole 790: pod piekarnikiem na wysokosci blatu zostaje ok. 50 mm — nic sie nie zmiesci (drzwi tez nie)
+for (const [el, oczek] of [['mak-pyt-szuflady-wyzej1', [[100, 'sz1'], [590, 'piekarnik'], [null, 'd1p1']]], ['mak-pyt-szuflady-dno', [[590, 'piekarnik'], [null, 'd1p1']]]]) {
+  await start(SLUPEK("s.cab.plinth = { ...(s.cab.plinth || {}), on: true, height: 790, mode: 'under' }; s.cab.legs = { ...(s.cab.legs || {}), on: false };"));
+  await dodajAgd();
+  await agd('Piekarnik');
+  L = await poz();
+  ok(`pod piekarnikiem mniej niż 100 mm, bez szuflad (${el})`, L[0][0] > 0 && L[0][0] < 100 && L[0][1] !== 'sz1' && L[1][1] === 'piekarnik', JSON.stringify(L));
+  ok('pytanie „nic się tam nie zmieści”: wyżej (2 szuflady) / wyżej — 1 szuflada / na dno, bez „Zostaw drzwi”', /pod sprzętem zostaje \d+ mm — nic się tam nie zmieści/.test(await kom())
+    && (await ileBtn('mak-pyt-szuflady-wyzej')) === 1 && (await ileBtn('mak-pyt-szuflady-wyzej1')) === 1 && (await ileBtn('mak-pyt-szuflady-dno')) === 1
+    && (await ileBtn('mak-pyt-szuflady-zostaw')) === 0 && !/Zostaw drzwi/.test(await kom()), await kom());
+  await page.locator(`[data-el="${el}"]`).click(); await page.waitForTimeout(700);
+  L = await czekajPoz(oczek);
+  ok(`po „${el === 'mak-pyt-szuflady-dno' ? 'Sprzęt na dno słupka' : 'Sprzęt wyżej — 1 szuflada'}”: ${JSON.stringify(oczek)}`, JSON.stringify(L) === JSON.stringify(oczek), JSON.stringify(L));
+  ok('karta piekarnika dalej otwarta', /Piekarnik/.test(await page.locator('[data-el="makieta-karta-agd"]').innerText({ timeout: 3000 }).catch(() => '')));
+}
+
 console.log('== szuflady były w słupku, wrzucamy sprzęt — staje na nich ==');
 await start(SLUPEK("s.cab.levels = [{ h: 440, cols: [{ ...s.cab.levels[0].cols[0], kind: 'drawers', drawers: [{ h: 'auto', front: null, handle: true }, { h: 'auto', front: null, handle: true }], shelfTargets: [null] }] }, s.cab.levels[0]];"));
 await dodajAgd();
