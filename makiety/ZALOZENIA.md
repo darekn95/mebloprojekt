@@ -102,6 +102,8 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 | **Wysokość każdej szuflady z osobna w karcie** (użytkownik 15.11: „szybka wysokość każdej z osobna”) | dorobione 15.11 (`mak-szufl-fronty`) |
 | „Szuflada + drzwi”: u góry 170 / na dole 200, 1 / 2 drzwi, „Szuflada typowa” | jest |
 | Szuflady w szafie na dole, typowo po 220 mm (Wersja 12, 21) | jest — po 220 też w słupku (decyzja 15.11: „220 wszędzie”, `MAK_SZUFL_SLUPEK`) |
+| **Słupek ze sprzętem: pod sprzętem 2 szuflady, nad nim 1 drzwi i 1 półka**; pod sprzętem nie mieszczą się szuflady — od razu pytanie z przyciskami („1 większa szuflada” / przesunięcie sprzętu); szuflady już są, a wrzucamy sprzęt — staje wyżej, na nich (Darek 15.12) | jest (15.12, `makSlupekUkladAgd`, `pytanieSzuflad`; dodatkowo „Bez szuflad pod sprzętem”, gdy nie mieści się nawet 1) |
+| Lodówka nigdy w słupku — osobna „Zabudowa lodówki” (boki, góra, pionowe wzmocnienie z tyłu na dole, 1 lub 2 drzwi, bez cokołu, nad lodówką 30–100 mm, domyślnie 60); stare projekty — ostrzeżenie z przyciskiem (Darek 15.12) | do zrobienia (szczegóły — pytania do Darka) |
 | Półki po równo, półki w kolumnach przy przegrodzie, „pod drążkiem ↕N”, „↕N od góry” | jest |
 | Drążek 60 mm pod półką (makieta) | jest — oś rury 60 mm pod płytą (decyzja 15.11: „to robimy 60”, `DRAZEK_POD_PLYTA`; było 70) |
 

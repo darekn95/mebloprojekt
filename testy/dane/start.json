@@ -1553,13 +1553,24 @@
             "cols": [
               {
                 "w": null,
-                "kind": "doors",
+                "kind": "drawers",
                 "doors": 1,
                 "shelfTargets": [
                   null
                 ],
                 "nl": null,
-                "drawers": [],
+                "drawers": [
+                  {
+                    "h": "auto",
+                    "front": null,
+                    "handle": true
+                  },
+                  {
+                    "h": "auto",
+                    "front": null,
+                    "handle": true
+                  }
+                ],
                 "doorWidths": [],
                 "mirrors": [],
                 "handles": [],
@@ -1653,13 +1664,8 @@
               {
                 "w": null,
                 "kind": "doors",
-                "doors": 2,
+                "doors": 1,
                 "shelfTargets": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
                   null,
                   null
                 ],
@@ -1873,13 +1879,24 @@
             "cols": [
               {
                 "w": null,
-                "kind": "doors",
+                "kind": "drawers",
                 "doors": 1,
                 "shelfTargets": [
                   null
                 ],
                 "nl": null,
-                "drawers": [],
+                "drawers": [
+                  {
+                    "h": "auto",
+                    "front": null,
+                    "handle": true
+                  },
+                  {
+                    "h": "auto",
+                    "front": null,
+                    "handle": true
+                  }
+                ],
                 "doorWidths": [],
                 "mirrors": [],
                 "handles": [],
@@ -1939,13 +1956,8 @@
               {
                 "w": null,
                 "kind": "doors",
-                "doors": 2,
+                "doors": 1,
                 "shelfTargets": [
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
                   null,
                   null
                 ],

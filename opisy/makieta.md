@@ -533,6 +533,20 @@ Własnych nie ma — liczy aplikacja, a uwagi (błędy, ostrzeżenia) widać w n
   **Domyślne wysokości jak w makiecie „Dodaj”** (stos jeszcze nieustawiany): sam piekarnik / sama mikrofala — dół na
   wysokości blatu roboczego (858), dwa sprzęty — dolny na 700 od podłogi, drugi na nim (półka między). Projekt w stanie „w kosmosie” (poziom sprzętu
   ponad 60% szafki, a nad nim drugi sprzęt) naprawia się przy wczytaniu i każdej zmianie (`slupkiSprzetNorma`).
+- **Układ słupka ze sprzętem** (użytkownik 2026-12-15: „pod mikrofala i piekarnikiem raczej 2 szuflady a nad 1 półka
+  z 1 drzwiami”, „Każdy słupek ze sprzętem”; `makSlupekUkladAgd`): przy **pierwszym** sprzęcie w słupku wypełnienie pod nim
+  dostaje 2 szuflady (po co najmniej 220 mm, `MAK_SZUFL_SLUPEK`; miejsca na 1 — 1 szuflada, poniżej 220 — zostają drzwi),
+  a reszta poziomu nad sprzętem (z wzoru „Słupek” — kilka półek na całą wysokość, po wstawieniu sprzętu światła po 40 mm)
+  dostaje 1 drzwi i 1 półkę. Drugi sprzęt (stos na 700) układu nie zmienia — szuflady maleją razem ze stosem. Lodówka — bez
+  zmian (ma osobną zabudowę, do zrobienia). Słupek bez blatu w ciągu: sprzęt na dnie, pod nim nic, nad nim 1 drzwi i 1 półka.
+  Szuflady już w słupku, a potem sprzęt — sprzęt staje na nich, bez pytania („kwestia przesunięcia po prostu wyżej”).
+- **Szuflady pod sprzętem się nie mieszczą — pytanie z przyciskami** (użytkownik 2026-12-15: „jeśli przeciągamy klocki i się
+  nie mieści to od razu pytanie czy 1 szuflada większa czy przesunięcie sprzętu”): przesunięcie sprzętu w dół (uchwyt na
+  rysunku, „dół wnęki”, „Na wysokość blatu”, −50) nie zmniejsza szuflad pod nim poniżej 220 mm na szufladę i ich nie usuwa —
+  sprzęt staje najniżej, jak się da, a w palecie pytanie (`mak-pyt-szuflady`): „1 większa szuflada” (gdy 1 się zmieści —
+  jedna szuflada, sprzęt tam, gdzie go chciano), „Bez szuflad pod sprzętem” (gdy nie zmieści się nawet 1 — pod sprzętem
+  drzwi, jak dawniej) i „Zostaw sprzęt wyżej”. Przy wstawieniu z miejscem na mniej niż 2 szuflady: „Przesuń sprzęt wyżej
+  (2 szuflady)” albo „1 większa szuflada” / „Zostaw drzwi”. Suita `slupek-agd-szuflady`.
 - **Razem bez odstępu** (2026-11-12: „razem to razem — tylko półka między nimi, bez przestrzeni; jak chcę osobno, dodam
   półkę”): w makiecie poziom sprzętu w słupku ma dokładnie wysokość wnęki (`makSlupekNorma`, `makSlupekWneka`), sprzęty
   jeden na drugim jadą razem (przesuwa się dół stosu), linii między poziomami przy sprzęcie nie ma (przeciągnięta robiła

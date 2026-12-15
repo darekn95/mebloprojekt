@@ -77,6 +77,14 @@ Co jest zapisane (pierwszy zapis 2026-12-15 z przebiegu na obu buildach — iden
 - edycja: formatki „Dolnej 800” po +100 mm (dno, półka, wzmocnienia, HDF +100; dwoje drzwi po +50; boki bez zmian), ciąg
   2900 → 3000.
 
+**Zmiany oczekiwanych** (lista w polu `zmiany` pliku oczekiwań):
+- 2026-12-15 — „Słupek piekarnik + mikrofala” i „Słupek ekspres” zbudowane z palety na nowo po decyzji Darka (pod sprzętem
+  2 szuflady, nad nim 1 drzwi i 1 półka); w `start.json` podmienione **tylko te dwie szafki** (identyfikatory Planu bez zmian).
+  Ich Uwagi: 4 błędy + 7 ostrzeżeń → brak, 4 ostrzeżenia → brak; formatki, okucia, wiercenia tych słupków, zestawienia
+  pomieszczeń, rozkrój (płyta Dąb sonoma 8 → 7 arkuszy), CSV (67 → 69 wierszy, nowa suma). Znane zostają: „Słupek lodówka”
+  (lodówka ma iść do osobnej zabudowy) i ostrzeżenie Narożnika L. Uzasadnienie: `DECYZJE.md` 2026-12-15, `BLEDY.md` „Naprawione”.
+  Test: 72 sprawdzenia (2 mniej — dwa słupki bez Uwag nie mają już osobnej listy).
+
 Nie ma (plan zakładał): najmniejszego pisma w PDF ≥ 2,6 mm (`DRUK_PISMO_MM` skaluje opisy rysunków SVG — do zmierzenia trzeba
 by liczyć skalę każdego rysunku; brak też w starych suitach, por. przegląd GPT PDF65-02).
 

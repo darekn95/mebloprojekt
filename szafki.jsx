@@ -26456,6 +26456,7 @@ const makSlupekNorma = (L) => {
 const makSlupekWneka = (geo, li, Y) => (c) => {
   const L = c.levels, gl = geo.levels || [], t = geo.t;
   if (!L || L.length !== gl.length || !gl[li]) return;
+  let brak = null;
   const wnetrze = gl.reduce((a, q) => a + q.h, 0) + t * (gl.length - 1);
   L.forEach((lv, x) => { lv.h = Math.round(gl[x].h); });
   L.forEach((lv, x) => { if (makSlupekSprzet(L, x)) { const wn = makWnekaH(lv.cols[0]); if (wn) lv.h = wn; } });
@@ -26476,16 +26477,46 @@ const makSlupekWneka = (geo, li, Y) => (c) => {
     else if (d >= (MAK_MIN + t) / 2 && wolne >= MAK_MIN + t) { L.splice(i, 0, { ...newLevel(1, 0), h: MAK_MIN }); i++; }
   } else if (d < 0) {
     /* w dol: wypelnienia pod nim (od najblizszego) maleja albo znikaja — sprzet pod nim zjezdza razem (jak w makiecie „Dodaj”:
-       sprzety, ktore by nachodzily, przesuwaja sie pod spod); niżej niż dno szafki nie zejdzie */
+       sprzety, ktore by nachodzily, przesuwaja sie pod spod); niżej niż dno szafki nie zejdzie.
+       Szuflady pod sprzetem (uzytkownik 2026-12-15: „jeśli przeciągamy klocki i się nie mieści to od razu pytanie czy 1 szuflada
+       większa czy przesunięcie sprzętu”) nie znikaja i nie maleja ponizej MAK_SZUFL_SLUPEK na szuflade — sprzet staje najnizej,
+       jak sie da, a wywolujacy dostaje `{ szuflady }` (poziom, liczba szuflad, chciany dol) do pytania z przyciskami. */
     let need = -d;
     for (let x = i - 1; x >= 0 && need > 0; x--) {
       if (makSlupekSprzet(L, x)) continue;
-      const f = L[x];
+      const f = L[x], nSz = makSzufladyPoziomu(f);
+      if (nSz) {
+        const dz = Math.min(need, Math.max(0, f.h - Math.max(MAK_MIN, nSz * MAK_SZUFL_SLUPEK)));
+        f.h -= dz; need -= dz;
+        if (need > 0) brak = { li: x, n: nSz, Y, h: Math.round(f.h - need) };
+        break;
+      }
       if (f.h - need >= MAK_MIN) { f.h -= need; need = 0; }
       else { L.splice(x, 1); i--; need = Math.max(0, need - (f.h + t)); }
     }
   }
   L[L.length - 1].h = null;
+  return brak ? { szuflady: brak } : undefined;
+};
+// liczba szuflad poziomu slupka (jedna kolumna z szufladami), inaczej 0
+const makSzufladyPoziomu = (lv) => ((lv && lv.cols) || []).length === 1 && lv.cols[0].kind === "drawers" ? (lv.cols[0].drawers || []).length : 0;
+/* Slupek ze sprzetem (uzytkownik 2026-12-15: „pod mikrofala i piekarnikiem raczej 2 szuflady a nad 1 półka z 1 drzwiami”, „Każdy
+   słupek ze sprzętem”): przy pierwszym sprzecie w slupku wypelnienie pod sprzetem dostaje 2 szuflady (po co najmniej
+   MAK_SZUFL_SLUPEK; mniej miejsca — 1, ponizej 220 — zostaje drzwiami), a reszta poziomu nad sprzetem (z wzoru „Słupek”: kilka polek
+   na cala wysokosc — po wstawieniu sprzetu swiatla po 40 mm) — 1 drzwi i 1 polke. Lodowka — bez zmian (osobna zabudowa).
+   Zwraca liczbe szuflad pod sprzetem (2 / 1 / 0) albo null, gdy pod sprzetem nie ma wypelnienia (sprzet na dnie slupka). */
+const makSlupekUkladAgd = (cab, sys) => {
+  const L = cab.levels || [], sp = L.map((lv, x) => (makSlupekSprzet(L, x) ? x : -1)).filter((x) => x >= 0);
+  if (!sp.length || sp.some((x) => (L[x].cols[0].sprzet || {}).typ === "lodowka")) return null;
+  const prosta = (lv) => !!lv && (lv.cols || []).length === 1 && (lv.cols[0].kind || "doors") === "doors" && !lv.cols[0].sprzet
+    && !lv.cols[0].klapa && makKolumnaProsta(lv.cols[0]) && !(lv.cols[0].drazki || []).length;
+  const top = L[L.length - 1];
+  if (sp[sp.length - 1] === L.length - 2 && prosta(top)) { const k = top.cols[0]; makUstawFront(k, "drzwi-1"); k.w = null; k.shelfTargets = [null, null]; }
+  const pod = sp[0] === 1 ? L[0] : null;
+  if (!pod || !prosta(pod) || !(pod.h > 0)) return null;
+  const n = pod.h >= 2 * MAK_SZUFL_SLUPEK ? 2 : pod.h >= MAK_SZUFL_SLUPEK ? 1 : 0;
+  if (n) makUstawSzuflady(pod.cols[0], n, sys);
+  return n;
 };
 /* „Razem” (makieta „Dodaj”: dwa sprzety jeden na drugim, polka miedzy nimi): wypelnienia miedzy nimi znikaja — gorny siada na
    dolnym; gdy miedzy nimi jest inny sprzet, drugi przechodzi obok wybranego */
@@ -26510,7 +26541,7 @@ const MakBtn = ({ on, onClick, children, el, v }) => (
 /* Karta sprzetu w makiecie (krok 1 planu wyrownania, uzytkownik 2026-11-09): to, co w makiecie „Dodaj” — rozmiar do
    klikniecia, wymiary z karty modelu, polozenie, opcje — zapisane w te same pola co tryb techniczny:
    `cab.blatWyciecia[k]` (wyc), `cab.naBlacie[k]` (nb), `col.sprzet` (kol), `cab.sprzetCiagu` (ciag). `sel`: { i, rodz, k, li, j }. */
-function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ustawSel, lodRodzaj, zamienSprzet, przesun, ustawCiag }) {
+function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ustawSel, lodRodzaj, zamienSprzet, przesun, ustawCiag, pytSzuflad }) {
   const it = project.items[sel.i]; if (!it) return null;
   const cab = it.cab, nazwaSz = cab.name || "szafka";
   const etyk = (t) => <p className="mt-2 text-[11px] font-medium uppercase tracking-wider text-stone-500">{t}</p>;
@@ -26672,10 +26703,13 @@ function MakietaKartaAgd({ project, sel, zmien, usunPozycje, zamknij, geoOf, ust
         // wneka najnizszego poziomu idzie w gore przez nowy poziom pod nia — wybrany sprzet jest wtedy poziom wyzej
         // zmiana poziomow slupka; zaznaczenie idzie za wybranym sprzetem (nowe wypelnienie pod nim przesuwa numer poziomu)
         const poZmianie = (fn) => {
-          const k = JSON.parse(JSON.stringify(cab)); if (k.levels[sel.li]) k.levels[sel.li].__wyb = 1; fn(k);
+          const k = JSON.parse(JSON.stringify(cab)); if (k.levels[sel.li]) k.levels[sel.li].__wyb = 1; const info = fn(k);
           const x = (k.levels || []).findIndex((l) => l.__wyb);
           zmien(sel.i, fn);
           if (x >= 0 && x !== sel.li && ustawSel) ustawSel({ ...sel, li: x });
+          // szuflady pod sprzetem nie pozwolily zejsc nizej — pytanie z przyciskami (uzytkownik 2026-12-15)
+          const sz = info && info.szuflady;
+          if (sz && pytSzuflad && x >= 0) pytSzuflad({ idx: sel.i, li: sz.li, k: x, n: sz.n, Y: sz.Y, h: sz.h });
         };
         const naY = (Y) => poZmianie(makSlupekWneka(geo, sel.li, Y));
         const inne = (cab.levels || []).map((lv, x) => ({ lv, x })).filter(({ lv, x }) => x !== sel.li && makPoziomZeSprzetem(lv));
@@ -27467,7 +27501,7 @@ const makAgdLista = (project, pokoj, zmien) => {
     });
 };
 const makAgdKlucz = (s) => s && [s.i, s.rodz, s.k, s.li, s.j].join(":");
-function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, komunikat, project, pokoj, wybierz, zmien, rodzaj = "kuchnia", selAgd, setSelAgd, listaAgd = [], agdSzafka = null, agdZamknij, usunPozycje, geoOf, lodRodzaj, zamienSprzet, przesun, ustawCiag, szcz = false, wybierzKafel = null, wybranyKafel = null }) {
+function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, komunikat, project, pokoj, wybierz, zmien, rodzaj = "kuchnia", selAgd, setSelAgd, listaAgd = [], agdSzafka = null, agdZamknij, usunPozycje, geoOf, lodRodzaj, zamienSprzet, przesun, ustawCiag, pytSzuflad = null, szcz = false, wybierzKafel = null, wybranyKafel = null }) {
   // zwiniete / rozwiniete grupy „Nowe szafki” na ciag: { [id ciagu | "wolne"]: { [grupa]: true / false } }
   const [grupyOtw, setGrupyOtw] = useState(() => { try { return JSON.parse(localStorage.getItem("mp-mak-grupy") || "{}") || {}; } catch (e) { return {}; } });
   /* klik / dotkniecie kafla (decyzja uzytkownika 2026-11-13, jak makieta „Dodaj”): wybiera go — zielone ramki na rysunku, dotkniecie
@@ -27504,7 +27538,7 @@ function MakietaPaleta({ zakladka, onWzor, onKlocek, onAgd, zacznij, skoncz, kom
             {lokalne.map((q) => <MakBtn key={q.k} el="mak-agd-szafka-wybierz" on={klucz === makAgdKlucz(q.sel)} onClick={() => setSelAgd(q.sel)}>{q.l}</MakBtn>)}
           </div>}
         </div>}
-        {selAgd && <MakietaKartaAgd key={klucz} project={project} sel={selAgd} zmien={zmien} usunPozycje={usunPozycje} zamknij={agdZamknij} geoOf={geoOf} ustawSel={setSelAgd} lodRodzaj={lodRodzaj} zamienSprzet={zamienSprzet} przesun={przesun} ustawCiag={ustawCiag} />}
+        {selAgd && <MakietaKartaAgd key={klucz} project={project} sel={selAgd} zmien={zmien} usunPozycje={usunPozycje} zamknij={agdZamknij} geoOf={geoOf} ustawSel={setSelAgd} lodRodzaj={lodRodzaj} zamienSprzet={zamienSprzet} przesun={przesun} ustawCiag={ustawCiag} pytSzuflad={pytSzuflad} />}
         {naglowek(`W projekcie (${lista.length})`)}
         {lista.length ? (
           <ul className="space-y-1" data-el="mak-agd-lista">
@@ -29736,8 +29770,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       // sprzet w slupku przeciagniety w gore: pod nim moze dojsc wypelnienie — karta sprzetu idzie za nim
       if (d.wynik && d.u === "sprzetY" && d.wynik.zmien) {
         const it = project.items[d.idx], k = it && JSON.parse(JSON.stringify(it.cab));
-        if (k && k.levels[d.k]) { k.levels[d.k].__wyb = 1; d.wynik.zmien(k); const x = k.levels.findIndex((l) => l.__wyb);
-          zmien(d.idx, d.wynik.zmien); if (x >= 0) setSelAgd({ i: d.idx, rodz: "kol", li: x, j: 0 }); return; }
+        if (k && k.levels[d.k]) { k.levels[d.k].__wyb = 1; const info = d.wynik.zmien(k); const x = k.levels.findIndex((l) => l.__wyb);
+          zmien(d.idx, d.wynik.zmien); if (x >= 0) setSelAgd({ i: d.idx, rodz: "kol", li: x, j: 0 });
+          // szuflady pod sprzetem nie pozwolily zejsc nizej — pytanie: 1 wieksza szuflada albo sprzet zostaje wyzej (2026-12-15)
+          const sz = info && info.szuflady;
+          if (sz && x >= 0) pytanieSzuflad({ idx: d.idx, li: sz.li, k: x, n: sz.n, Y: sz.Y, h: sz.h });
+          return; }
       }
       if (d.wynik && d.u === "okapDol" && d.wynik.wartosc) tlumKlikNa();
       if (d.wynik && d.u === "wys") zmienWysRef.current(d.idx, d.wynik.wartosc);
@@ -29985,6 +30023,47 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       pokazAgd({ i: t.i, rodz: "kol", li: t.li, j: t.j });
     }
   };
+  /* Pytanie przy szufladach pod sprzetem w slupku (uzytkownik 2026-12-15: „jeśli przeciągamy klocki i się nie mieści to od razu
+     pytanie czy 1 szuflada większa czy przesunięcie sprzętu”). `li` — poziom szuflad (wypelnienie) pod sprzetem, `k` — poziom sprzetu
+     (dol stosu idzie za nim), `n` — ile szuflad jest teraz; `wstawiony` — sprzet dopiero wstawiony (pod nim mniej niz na 2 szuflady:
+     „przesuń wyżej” podnosi stos tak, zeby weszly 2), inaczej przeciagniety w dol na szuflady (`Y` — chciany dol stosu: „1 większa
+     szuflada” zostawia jedna i stawia sprzet tam, gdzie go upuszczono). */
+  const pytanieSzuflad = ({ idx, li, k, n, wstawiony, Y, h }) => {
+    const it = project.items[idx]; if (!it) return;
+    const stoi = ciagStoi(runOf(it)) && !it.cab.naPodlodze, sys = systemKontekstu(project, idx);
+    const geoC = (c) => makGeoKopii(it.mat, stoi)(c);
+    const wyzej = () => { setKomunikat(null); zmien(idx, (c) => {
+      const g = geoC(c), lv = (g && g.levels) || [];
+      if (!lv[li] || !lv[k] || lv.length !== c.levels.length) return;
+      const Ynowy = Math.round(makBaza(c, g) + lv[k].y0 + 2 * MAK_SZUFL_SLUPEK - lv[li].h);
+      makSlupekWneka(g, k, Ynowy)(c);
+      const f = c.levels[li]; if (f && (f.cols || []).length === 1) makUstawSzuflady(f.cols[0], f.h >= 2 * MAK_SZUFL_SLUPEK ? 2 : 1, sys);
+    }); };
+    const jedna = () => { setKomunikat(null); zmien(idx, (c) => {
+      const g = geoC(c), f = c.levels[li]; if (!g || !f || (f.cols || []).length !== 1) return;
+      makUstawSzuflady(f.cols[0], 1, sys);
+      if (Y != null && (g.levels || []).length === c.levels.length) makSlupekWneka(g, k, Y)(c);
+    }); };
+    // gdy nie miesci sie nawet 1 szuflada: pod sprzetem drzwi (wypelnienie jak przed szufladami), sprzet tam, gdzie go upuszczono
+    const bez = () => { setKomunikat(null); zmien(idx, (c) => {
+      const g = geoC(c), f = c.levels[li]; if (!g || !f || (f.cols || []).length !== 1) return;
+      makUstawFront(f.cols[0], "drzwi-1"); f.cols[0].shelfTargets = [null];
+      if (Y != null && (g.levels || []).length === c.levels.length) makSlupekWneka(g, k, Y)(c);
+    }); };
+    const miesciJedna = h != null && h >= MAK_SZUFL_SLUPEK;
+    const btn = (el, l, fn) => <button key={el} data-el={el} onClick={fn} className="ml-1 rounded border border-amber-400 bg-white px-1.5 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100">{l}</button>;
+    const nazwa = it.cab.name || "słupek";
+    setKomunikat(<span data-el="mak-pyt-szuflady">
+      {wstawiony
+        ? `„${nazwa}”: pod sprzętem ${n ? "mieści się tylko 1 szuflada" : "nie mieści się szuflada"} (2 szuflady potrzebują ${2 * MAK_SZUFL_SLUPEK} mm). `
+        : `„${nazwa}”: pod sprzętem nie ${n === 1 ? "zmieści się szuflada" : `zmieszczą się ${n} szuflady`} (po ${MAK_SZUFL_SLUPEK} mm) — sprzęt stoi najniżej, jak się da. `}
+      {wstawiony
+        ? [btn("mak-pyt-szuflady-wyzej", "Przesuń sprzęt wyżej (2 szuflady)", wyzej), btn("mak-pyt-szuflady-zostaw", n ? "1 większa szuflada" : "Zostaw drzwi", () => setKomunikat(null))]
+        : [...(n >= 2 && miesciJedna ? [btn("mak-pyt-szuflady-jedna", "1 większa szuflada", jedna)] : []),
+          ...(!miesciJedna ? [btn("mak-pyt-szuflady-bez", "Bez szuflad pod sprzętem", bez)] : []),
+          btn("mak-pyt-szuflady-zostaw", "Zostaw sprzęt wyżej", () => setKomunikat(null))]}
+    </span>);
+  };
   const wstawAgd = (a, c0, zmienCel = zmien) => {
     setKomunikat(null);
     if (a.rodz === "brak") { setKomunikat(`„${a.nazwa}” — jeszcze w przygotowaniu.`); return; }
@@ -30081,12 +30160,17 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           const dolStosu = g2 && g2.levels[sp[0]] ? Math.round(makBaza(cab, g2) + g2.levels[sp[0]].y0) : null;
           const domyslny = sp[0] === 0 || (sp.length >= 2 && rtS && rtS.worktop && dolStosu != null && Math.abs(dolStosu - Math.round(rtS.y + rtS.th)) <= 2);
           if (g2 && domyslny) makSlupekWneka(g2, sp[0], Yd)(cab);
+          // pierwszy sprzet w slupku: pod nim 2 szuflady, nad nim 1 polka i 1 drzwi (uzytkownik 2026-12-15)
+          return pierwszy ? makSlupekUkladAgd(cab, sysS) : null;
         };
+        const pierwszy = !(it.cab.levels || []).some(makPoziomZeSprzetem), sysS = systemKontekstu(project, c.idx);
         // numer poziomu nowego sprzetu po wstawieniu (wypelnienie pod stosem przesuwa numery) — z proby na kopii
-        const proba = JSON.parse(JSON.stringify(it.cab)); wstaw(proba, true);
+        const proba = JSON.parse(JSON.stringify(it.cab)); const nSz = wstaw(proba, true);
         const liN = Math.max(0, (proba.levels || []).findIndex((l) => l.__nowy));
-        zmienCel(c.idx, (cab) => wstaw(cab, false));
+        zmienCel(c.idx, (cab) => { wstaw(cab, false); });
         pokazAgd({ i: c.idx, rodz: "kol", li: liN, j: 0 });
+        // pod sprzetem mniej niz na 2 szuflady — od razu pytanie (uzytkownik 2026-12-15): 1 wieksza szuflada albo sprzet wyzej
+        if (zmienCel === zmien && (nSz === 0 || nSz === 1)) pytanieSzuflad({ idx: c.idx, li: 0, k: liN, n: nSz, wstawiony: true });
         return { i: c.idx, rodz: "kol", li: liN, j: 0 };
       }
     }
@@ -30610,7 +30694,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
                   </button>
                   {dodajCo === k && (
                     <div className="border-t border-stone-200 p-2">
-                      <MakietaPaleta wybierzKafel={wybierzKafel} wybranyKafel={wybranyK} zakladka={zak} rodzaj={rodzaj} szcz={tryb === "szczegolowa"} ustawCiag={ciag && ciag.setRun} selAgd={selAgd} setSelAgd={setSelAgd} listaAgd={listaAgd} agdSzafka={agdSzafka} agdZamknij={agdZamknij} usunPozycje={usunPozycje} geoOf={(i) => geoRysunku.current[i]} lodRodzaj={zamienLodowke} zamienSprzet={zamienSprzet} przesun={przesunSel} onWzor={wstawWzor} onKlocek={wstawKlocek} onAgd={wstawAgd} komunikat={komunikat}
+                      <MakietaPaleta wybierzKafel={wybierzKafel} wybranyKafel={wybranyK} zakladka={zak} rodzaj={rodzaj} szcz={tryb === "szczegolowa"} ustawCiag={ciag && ciag.setRun} selAgd={selAgd} setSelAgd={setSelAgd} listaAgd={listaAgd} agdSzafka={agdSzafka} agdZamknij={agdZamknij} usunPozycje={usunPozycje} geoOf={(i) => geoRysunku.current[i]} lodRodzaj={zamienLodowke} zamienSprzet={zamienSprzet} przesun={przesunSel} pytSzuflad={pytanieSzuflad} onWzor={wstawWzor} onKlocek={wstawKlocek} onAgd={wstawAgd} komunikat={komunikat}
                         project={project} pokoj={pokoj} wybierz={wybierz} zmien={zmien}
                         zacznij={(w) => { wlecze.current = w; setKomunikat(null); }} skoncz={() => { wlecze.current = null; setCel(null); setZnacznik(null); }} />
                     </div>
@@ -35674,8 +35758,9 @@ export default function App() {
       geo.levels.forEach((lv) => {
         lv.cols.forEach((c) => {
           const col = L[lv.i] && L[lv.i].cols[c.j];
-          // szuflady i blendy nie maja polek, wiec ich nie ruszamy
-          if (col && col.kind !== "drawers" && col.kind !== "blenda") dopasujPolki(col, c, lv.y1 - lv.y0, geo.ts);
+          // szuflady i blendy nie maja polek, wiec ich nie ruszamy; wneka sprzetu tez nie (test startowy 2026-12-15: piekarnik
+          // dostawal 2 polki, lodowka 6 — w danych, ktore wychodzily po wyjeciu sprzetu)
+          if (col && col.kind !== "drawers" && col.kind !== "blenda" && !col.sprzet) dopasujPolki(col, c, lv.y1 - lv.y0, geo.ts);
         });
       })
     );

@@ -109,6 +109,10 @@ GPT: WI65-04 do przerobienia według pkt 3 (2 wkręty zamiast 4) — po odpowied
 Do wiadomości (Claude robi u siebie, nie ruszaj): słupek z piekarnikiem i mikrofalą — pod sprzętami 2 szuflady, nad nimi 1 półka
 i 1 drzwi; lodówka nigdy w słupku, tylko w nowej „Zabudowie lodówki” (boki, góra, pionowe wzmocnienie z tyłu na dole, 1 lub 2
 drzwi, nad lodówką pusto 30–100 mm, domyślnie 60); ostrzeżenie przy 3+ sprzętach w słupku. Wpisy w `DECYZJE.md` 2026-12-15.
+Stan u Claude'a (gałąź `claude/nastepne-kroki-lista-xmpjrf`): ostrzeżenie 3+ sprzętów — zrobione (`computeGeoLiczy`); układ słupka —
+zrobione: `makSlupekUkladAgd` (w `wstawAgd`), `makSlupekWneka` nie zmniejsza szuflad pod sprzętem poniżej `MAK_SZUFL_SLUPEK` na szufladę
+i zwraca `{ szuflady }`, pytanie `pytanieSzuflad` (`mak-pyt-szuflady*`) w palecie; „dopasuj półki” pomija wnękę sprzętu. Przy
+przeróbce MK65-08 (szuflady w świetle) uważaj na te miejsca przy scalaniu — suita `slupek-agd-szuflady`.
 
 Do tego czasu `gpt/audyt-plan-drzwi-2026-12-14` **czeka nie scalona**. GPT: proszę o poprawki z kolumny „Status” (opisy, BLEDY,
 SLOWNIK, limit czekania w `audyt-makieta-szuflady-w-swietle`, `DECYZJE.md` — cytat osobno od propozycji).

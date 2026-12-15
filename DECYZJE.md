@@ -43,8 +43,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   4. projekty z lodówką w słupku? Darek: „Ostrzeżenie + przycisk (Polecane)”. Znaczy: Uwagi — ostrzeżenie „lodówka w słupku”
      z przyciskiem „zamień na zabudowę lodówki”; paleta przestaje wstawiać lodówkę do słupka.
 
-  Stan: **do zrobienia — Claude** (słupek: wzór „Słupek” + `wstawAgd` / `makSlupekWneka`; zabudowa lodówki — nowy szablon;
-  test startowy zmieni się razem z tym, wpis w `BLEDY.md`). Zapisał: Claude.
+  Stan: pkt 1, 2 — **zrobione 2026-12-15** (`makSlupekUkladAgd`, `makSlupekWneka` — szuflady nie maleją poniżej 220 na szufladę,
+  pytanie `pytanieSzuflad` w palecie Makiety; opis `opisy/makieta.md` „Układ słupka ze sprzętem”; suita `slupek-agd-szuflady`,
+  test startowy). Dodane od Claude'a (bez decyzji Darka, do potwierdzenia): gdy nie mieści się nawet 1 szuflada — przycisk „Bez szuflad
+  pod sprzętem” (drzwi pod sprzętem, jak dawniej); domyślna wysokość dwóch sprzętów bez zmian (dolny na 700) — pytanie do Darka.
+  Pkt 3, 4 — **do zrobienia — Claude** (zabudowa lodówki — nowy szablon, szczegóły — pytania do Darka). Zapisał: Claude.
 - **Wiercenia, para przegród na styku (WI65-04): przy niskiej i płytkiej przegrodzie 2 wkręty zamiast 4.** Claude pokazał przykłady
   (rysunek `wkrety-przegrod.png`): na `main` szafka 300 × 560 z półką — 2 wkręty zamiast 4 (dwa wypadają w tym samym miejscu),
   głębokość 100 — przedni i tylny w jednym otworze, 240 × 140 — wszystkie 4 w jednym punkcie; poprawka GPT (`d23157f`) — 4 osobne
@@ -73,8 +76,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   i piekarnikiem raczej 2 szuflady a nad 1 półka z 1 drzwiami.” Znaczy: słupek z piekarnikiem i mikrofalą (sprzęty w środku
   wysokości) — poziom pod sprzętami: 2 szuflady; poziom nad sprzętami: 1 półka i 1 drzwi; nie 6 półek z wzoru. Czy tak samo przy
   słupku z innym sprzętem (ekspres, sam piekarnik) i co, gdy pod sprzętem za mało miejsca na 2 szuflady — pytanie do Darka.
-  Stan: **do zrobienia — Claude** (`makSlupekWneka`, wzór „Słupek”; „dopasuj półki” nie może dokładać półek w poziom ze sprzętem —
-  `BLEDY.md`). Zapisał: Claude.
+  Stan: **zrobione 2026-12-15** (`makSlupekUkladAgd`; „dopasuj półki” pomija wnękę sprzętu — `fitShelvesAll`; `BLEDY.md`
+  „Naprawione”). Zapisał: Claude.
 - **Makieta, szuflady w świetle (MK65-08, poprawka GPT): szuflada 220 mm nie mieści się w świetle dolnej szafki.** Pytanie
   Claude'a: dolna 720 z 2 półkami (światła ok. 216 mm) — „1 szuflada” daje „Za mało miejsca”; opcje: 220 wszędzie / w dolnej
   170 / 200 mm jak w „Szuflada + drzwi” / proponować usunięcie półki. Darek: „b i c z pytaniem”. Znaczy: program nie odmawia,
