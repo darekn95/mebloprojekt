@@ -12,6 +12,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Suita | Objaw | Przyczyna / stan |
 |---|---|---|
+| `audytprojektu` — projekt użytkownika v56 („Kuchnia test 1”: 20 szafek, 4 pomieszczenia, wysłany z artefaktu 2026-12-04; tylko w scratchpadzie) | 3 × `BLAD` na obu buildach: „Szafka 9” — formatki ≠ bryła (`sprzet-front` 20 × 595 × 595 i 20 × 382 × 594); „Szafka 2” — kaseta 51 × 484 × 554 nachodzi na płytę 18 × 100 × 564 (wzmocnienie) i płyta 5 × 520 × 590 bez formatki | Znalezione 2026-12-15 przy przeglądzie gałęzi GPT: te same 3 błędy na czystym `main` (`d71fed3`) i na gałęzi GPT — sprzed zmian, nie regresja. Przyczyna niezbadana (do sprawdzenia: front sprzętu w formatkach, kaseta płyty we wzmocnieniu, płyta 5 mm). |
 
 ## Naprawione
 

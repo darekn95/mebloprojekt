@@ -37,13 +37,18 @@ powstaje inną drogą niż artefakt testowy.
 node scripts/generate-standalone.mjs    # z katalogu głównego repo
 ```
 
-Generator kompiluje JSX już przy budowaniu (w przeglądarce nie ma Babela) i, gdy jest `vendorpkg`,
-zapisuje też `standalone-local.html` — tę samą stronę z bibliotekami z dysku. Podaje się ją na porcie
-5199 i uruchamia suity z `STD=1`. Różnica z `standalone.html` to **dokładnie osiem linii** —
-trzy tagi `<script>` (Tailwind, React, ReactDOM) razy dwa.
+Generator kompiluje JSX już przy budowaniu (w przeglądarce nie ma Babela) i zapisuje też
+`standalone-local.html`. Podaje się ją na porcie 5199 i uruchamia suity z `STD=1`.
 
-Lokalne biblioteki: `cdn/tailwind.js` (kopia `@tailwindcss/browser/dist/index.global.js`)
-i wprost z `vendorpkg/node_modules`: `react/umd/react.production.min.js`, `react-dom/umd/react-dom.production.min.js`.
+Od 2026-12-08 (commit `9aed3a4`, „Strona Pages bez CDN”) strona nie ładuje nic z sieci: style Tailwind
+są budowane przy budowaniu, React i ReactDOM są w pliku (`scripts/vendor/`). `standalone-local.html`
+jest **bajt w bajt taki sam** jak `standalone.html` — testy `STD=1` sprawdzają dokładnie plik, który
+idzie na Pages (sprawdzenie: `sha256sum standalone.html testy/standalone-local.html`). Wcześniej
+różnica wynosiła osiem linii (tagi `<script>` z CDN); ten opis jest nieaktualny.
+
+Paczki budowania: przypięte w `package.json` (`@babel/standalone` 8.1.1, `esbuild` 0.24.2,
+`tailwindcss` 3.4.17) albo z `vendorpkg`. Ten sam `szafki.jsx` ma dać ten sam `standalone.html`;
+inna suma zwykle znaczy inne wersje paczek w środowisku — podaj je (`npm ls`) przy oddaniu zmian.
 
 ## Suity narożnika
 
