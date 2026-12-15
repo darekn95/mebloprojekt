@@ -184,7 +184,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   uruchamiaj bez osobnej zgody … bez dodatkowych opłat”. Znaczy: następny pełny przebieg — ta sesja robi artefakt, jedna dodatkowa
   sesja standalone (`STD=1`), ten sam SHA, `pelny.sh` bez zmian (`PW_RAZEM` 5, losowe w środku); porównanie z ostatnim przebiegiem
   sekwencyjnym (czas od startu do końca z powtórkami, wyniki, zużycie limitu, jeśli da się odczytać). Trzecia sesja — tylko ocena,
-  uruchomienie po osobnej zgodzie. Stan: do zrobienia przy następnym pełnym teście; procedura w `AI_NOTES.md` („Pełny przebieg
+  uruchomienie po osobnej zgodzie. Stan: **zrobione 2026-12-15** — na `898519c` artefakt tu 1586 s, standalone w drugiej sesji
+  1355 s (po 301 suit, 7700 OK, 0 czerwonych; druga sesja w planie, bez przekroczenia), czyli ok. 26,5 min do końca; po kolei na
+  jednej maszynie (`464897d`, 302 suity) 1601 + 1512 s = ok. 52 min (z losowymi ok. 58 min) — dwie sesje o ok. 25 min (ok. 49 %)
+  szybciej. Trzecia sesja (artefakt na dwie połowy): najwolniejsza zostaje sesja standalone (ok. 1355 s), więc zysk tylko ok. 4 min
+  (ok. 15 %) przy dodatkowym przygotowaniu sesji — Claude nie poleca; nie uruchomiona. Procedura w `AI_NOTES.md` („Pełny przebieg
   w dwóch sesjach”). Zapisał: Claude.
 
 ### 2026-12-14
