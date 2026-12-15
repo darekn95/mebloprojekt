@@ -32078,6 +32078,9 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   for (let i = 0; i < uk.bryly.length; i++) for (let j = i + 1; j < uk.bryly.length; j++) {
     const a = uk.bryly[i], b = uk.bryly[j];
     if (a.runId === b.runId || a.co === "blat" || b.co === "blat") continue;
+    /* jedna szafka nie nachodzi na siebie: korpus szafki w L i jej „ramię” stoją przy dwóch ścianach (dwa ciągi), ale to ta
+       sama szafka (ten sam `index`) — wcześniej fałszywe „Narożnik L nachodzi na Narożnik L — ramię” (test startowy 2026-12-15) */
+    if (a.index != null && a.index === b.index) continue;
     if (zach(a.z0, a.z1, b.z0, b.z1, 2) && mpPlanZachodzi(a.pts, b.pts)) out.push(`„${a.nazwa}” (${a.ciag}) nachodzi na „${b.nazwa}” (${b.ciag}).`);
   }
   if (p.closed) uk.bryly.filter((b) => b.co !== "blat" && !mpPlanPolyWObrysie(p, b.pts, 2)).forEach((b) =>
