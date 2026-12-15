@@ -97,6 +97,11 @@ wystartowała obok bieżącej (4 rdzenie, 16 087 MB RAM, `isUsingOverage: false`
 5. Trzecia sesja (np. podział artefaktu na dwie połowy) — tylko ocena po pomiarze; uruchomienie wyłącznie po osobnej zgodzie Darka.
    Bez płatnych kredytów, bez scalania i wdrażania.
 
+[AI-TODO] **Test startowy na małym fikcyjnym projekcie** (Darek 2026-12-15) — na razie tylko plan: `testy/plan-testu-startowego.md`
+(skład projektu, oczekiwane wyniki w osobnym pliku, scenariusz na obu wersjach, pomiar czasu, czego nie pokrywa). Decyzje
+(lodówka „ślizgowo”, jeden narożnik L, zmiana oczekiwań tylko z wpisem w `DECYZJE.md` / `BLEDY.md`) — `DECYZJE.md` 2026-12-15.
+Budować dopiero po zielonym świetle Darka.
+
 ## Kontrola otwierania skrzydeł
 
 [AI-INFO] `swingBodies` / `openingMsgs` w `szafki.jsx` liczą kolizje otwierania

@@ -27,6 +27,15 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-15
 
+- **Test startowy: mały fikcyjny projekt.** Propozycja Darka: „jeden mały, stały i całkowicie fikcyjny plik projektu jako szybki
+  test startowy” (pomieszczenia, ściany, ciągi, Plan z drzwiami i obniżeniem sufitu, szafki z nóżkami i bez, z cokołem i bez, dwa
+  słupki — piekarnik i mikrofala, ekspres — zmywarka do zabudowy, lodówka). Do pytań Claude'a Darek potwierdził: „1) lodówka do
+  zabudowy z frontem na prowadnicy, 2) jeden narożnik L, 3) oczekiwane wyniki zapisujemy osobno, a każdą ich zmianę uzasadniamy
+  wpisem w DECYZJE.md lub BLEDY.md w tej samej zmianie”. Znaczy: lodówka z mocowaniem frontu „ślizgowo” (domyślne,
+  `opisy/sprzety.md`); jeden narożnik L w ciągu dolnym z ustawieniami domyślnymi; oczekiwane liczby w osobnym pliku
+  (`testy/dane/start.oczekiwane.json`). Zmiana oczekiwanej liczby bez wpisu tutaj albo w `BLEDY.md` jest niedozwolona. Projekt
+  fikcyjny, bez nazw i wymiarów z prawdziwego projektu Darka. Audyt każdego wysłanego projektu (2026-10-04) zostaje. Stan: **plan**
+  — `testy/plan-testu-startowego.md`; budowa po zielonym świetle Darka. Zapisał: Claude.
 - **Testy: pełny przebieg w dwóch sesjach naraz.** Próba (zgoda na jedną dodatkową sesję) potwierdziła, że konto pozwala na dwie
   sesje Claude Code w chmurze jednocześnie (druga: 4 rdzenie, 16 GB, bez przekroczenia planu). Darek: „przy następnym pełnym teście
   uruchom artefakt i standalone równolegle, po jednej wersji na sesję. Zachowaj ten sam commit w obu sesjach, pełny zakres i pięć
