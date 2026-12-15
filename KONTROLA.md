@@ -70,5 +70,12 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 | 2026-12-14 (drzwi) | W `plan-drzwi-skrzydlo` / `-sasiednia` wyłączone opaski, choć przechodziły bez tego — testy sprawdzały mniej | pkt 3: nie osłabiać |
 | 2026-12-14 (drzwi) | Tabele drzwi (przylgowe / bezprzylgowe) tylko w rozmowie, bez źródeł w repozytorium | pkt 4: dane zapisane, ze źródłem |
 | 2026-12-14 (drzwi) | Próg ostrzeżenia 40 mm dobrany bez pytania; `standalone.html` z innego narzędzia; nagłówek suity skrócony do 1 linii | pkt 1, 2.1, 3 |
+| 2026-12-15 (48 napraw GPT, Claude) | `standalone.html` znów z innym zestawem paczek (pomocnik `Object.assign`, inna suma niż build z repozytorium) — drugi raz | pkt 2.1: skrypt z repozytorium; w `WYMIANA` podaj `npm ls` paczek i SHA-256 `standalone.html` |
+| 2026-12-15 (48 napraw GPT, Claude) | 36 z 48 napraw bez wpisu w `BLEDY.md`; nowe kontrole Planu bez opisu w `opisy/plan.md` §3; 3 nowe `data-el` bez wiersza w `SLOWNIK.md` | pkt 4: dokumentacja w tej samej zmianie |
+| 2026-12-15 (48 napraw GPT, Claude) | Zasady dobrane samemu (minimum 220 mm na szufladę w każdej szafce, dodatkowa półka przy ≥ 60 mm, rozstaw zastępczy wkrętów) wpisane do `DECYZJE.md` jako „znaczy” decyzji, której cytat ich nie zawiera | pkt 1: nazwij „dobrał GPT / Claude” i zapytaj; w `DECYZJE.md` tylko słowa użytkownika |
+| 2026-12-15 (48 napraw GPT, Claude) | Opis i `BLEDY.md` mówią „ostrzeżenie”, kod daje błąd (trójkąty na cofniętej przegrodzie) | pkt 4: opis zgodny z kodem; test sprawdza rodzaj uwagi |
+| 2026-12-15 (48 napraw GPT, Claude) | Raporty robocze w katalogu głównym i nieaktualny patch (3359 linii) w commicie | `AGENTS.md`: robocze do `AI_NOTES.md` / `WYMIANA_GPT_CLAUDE.md` / `audyt/` |
+| 2026-12-15 (Claude) | Claude powiedział z pamięci i z nieaktualnego `testy/README.md`, że Pages ładuje React / Tailwind z CDN — od 9aed3a4 nie ładuje | sprawdzaj w plikach (`sha256sum`, `grep`), nie w opisie; nieaktualny opis popraw od razu |
+| 2026-12-15 (Claude) | Projekt „Kuchnia test 1” bez planu — 23 poprawek Planu nie dało się sprawdzić na prawdziwym projekcie | pkt 2.3: przy zmianach Planu poproś o świeży projekt z planem („Wyślij do Claude”) |
 
 Nowy błąd znaleziony w przeglądzie — dopisz wiersz (kto znalazł, jak by to wyszło od razu).

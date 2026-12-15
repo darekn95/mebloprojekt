@@ -80,6 +80,23 @@ co wygląda jak regresja, a jest tylko brakiem hosta. `standalone-local.html` ro
 `node scripts/generate-standalone.mjs` (gdy jest `testy/vendorpkg`) — ta sama strona co `standalone.html`, tylko biblioteki
 z dysku (3 adresy, 8 linii różnicy w diff); po każdej zmianie w `szafki.jsx` uruchom generator.
 
+[AI-INFO] **Pełny przebieg w dwóch sesjach** (decyzja Darka 2026-12-15, `DECYZJE.md`). Próba 2026-12-15: druga sesja w chmurze
+wystartowała obok bieżącej (4 rdzenie, 16 087 MB RAM, `isUsingOverage: false`), więc konto pozwala na dwie naraz. Przy następnym pełnym teście:
+1. Ta sesja — artefakt (`bash testy/pelny.sh <kat>`); druga sesja (`create_session`, `source_url` repozytorium, `source_revision` =
+   **pełny** SHA, ten sam co tutaj) — standalone (`STD=1 bash testy/pelny.sh <kat>`). Bez zmian w `pelny.sh`: `PW_RAZEM` 5, losowe w środku.
+2. Druga sesja zaczyna od zera: `testy/vendorpkg` jak wyżej (te same wersje: `@babel/standalone` 8.1.7, react / react-dom 18.3.1,
+   `@tailwindcss/browser` 4.3.5, tailwindcss 3.4.17, esbuild 0.24.2), **oba** buildy (część suit artefaktu chodzi po 5199 i odwrotnie),
+   oba serwery z `testy`, `curl` → 200. Sprawdza SHA-256 `szafki.jsx`, `mebloprojekt-app.html`, `standalone-local.html` — mają się zgadzać z tą sesją.
+3. Druga sesja nie pushuje i nie zmienia repozytorium. Wynik oddaje w ostatniej odpowiedzi jednym wierszem (czyta go `get_session`,
+   pole `post_turn_summary`): liczba suit, suma OK, czerwone z werdyktem `pelny.sh`, czas od startu `pelny.sh` do końca z powtórkami,
+   czas przygotowania (paczki, buildy), sumy SHA. Ta sesja nie ma narzędzia do czytania całej rozmowy drugiej — w razie potrzeby
+   poprosić ją o krótszy wiersz albo prywatny artefakt z wynikiem (najpierw zapytać Darka). Po odczycie — `archive_session`.
+4. Porównanie z ostatnim przebiegiem sekwencyjnym na jednej maszynie: czas od startu do końca (z powtórkami), wyniki (liczby suit i OK,
+   te same czerwone), zużycie limitu z `get_session` (`external_metadata.usage`, `rate_limit_info.isUsingOverage`) — testy liczą procesor
+   maszyny, limit zużywa głównie rozmowa modelu.
+5. Trzecia sesja (np. podział artefaktu na dwie połowy) — tylko ocena po pomiarze; uruchomienie wyłącznie po osobnej zgodzie Darka.
+   Bez płatnych kredytów, bez scalania i wdrażania.
+
 ## Kontrola otwierania skrzydeł
 
 [AI-INFO] `swingBodies` / `openingMsgs` w `szafki.jsx` liczą kolizje otwierania

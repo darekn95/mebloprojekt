@@ -25,6 +25,18 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-15
+
+- **Testy: pełny przebieg w dwóch sesjach naraz.** Próba (zgoda na jedną dodatkową sesję) potwierdziła, że konto pozwala na dwie
+  sesje Claude Code w chmurze jednocześnie (druga: 4 rdzenie, 16 GB, bez przekroczenia planu). Darek: „przy następnym pełnym teście
+  uruchom artefakt i standalone równolegle, po jednej wersji na sesję. Zachowaj ten sam commit w obu sesjach, pełny zakres i pięć
+  pakietów naraz na sesję. Porównaj z przebiegiem sekwencyjnym … Jeśli zysk będzie wyraźny, oceń podział na trzy sesje … Trzeciej nie
+  uruchamiaj bez osobnej zgody … bez dodatkowych opłat”. Znaczy: następny pełny przebieg — ta sesja robi artefakt, jedna dodatkowa
+  sesja standalone (`STD=1`), ten sam SHA, `pelny.sh` bez zmian (`PW_RAZEM` 5, losowe w środku); porównanie z ostatnim przebiegiem
+  sekwencyjnym (czas od startu do końca z powtórkami, wyniki, zużycie limitu, jeśli da się odczytać). Trzecia sesja — tylko ocena,
+  uruchomienie po osobnej zgodzie. Stan: do zrobienia przy następnym pełnym teście; procedura w `AI_NOTES.md` („Pełny przebieg
+  w dwóch sesjach”). Zapisał: Claude.
+
 ### 2026-12-14
 
 - **Plan: tabela drzwi GPT zostaje, próg 40 mm.** Na pytanie o otwór „80” (880 / 895 w tabeli, 900–920 w sklepach i u Erkado):
