@@ -1,8 +1,9 @@
 # Plan: szybki test startowy na małym fikcyjnym projekcie
 
-**Stan: plan, nic nie zbudowane** (2026-12-15). Propozycja Darka, ocena Claude'a, decyzje Darka — `DECYZJE.md` 2026-12-15
-(„Test startowy: mały fikcyjny projekt”). Ten plik opisuje, co zbudować. Kiedy test powstanie, opis przenosimy do nagłówka suity
-i `testy/README.md`, a krok „test startowy” wpisujemy do `KONTROLA.md`.
+**Stan: zbudowany 2026-12-15** (`testy/start.mjs`, `testy/dane/start.json`, `testy/dane/start.oczekiwane.json`,
+`testy/start-buduj.mjs`). Propozycja Darka, ocena Claude'a, decyzje Darka — `DECYZJE.md` 2026-12-15 („Test startowy: mały
+fikcyjny projekt”). Krok „test startowy” jest w `KONTROLA.md` pkt 4, suita w `SLOWNIK.md` §7, uruchamianie w `testy/README.md`.
+Niżej: co powstało, czym różni się od planu, pomiar czasu i porównanie ze starym sposobem.
 
 ## Po co
 
@@ -39,16 +40,19 @@ Z tych suit bierzemy sposób działania (import przez `setInputFiles`, zapis do 
   zapisu i prawidłowy kształt danych. Migracje starych zapisów sprawdzają osobne suity.
 - Wymiary: domyślne z wzorów aplikacji. Nie dobieramy własnych liczb do okuć ani sprzętu.
 
-Skład (ok. 10–12 szafek):
+Skład (zbudowany 2026-12-15; 12 pozycji, 11 szafek ze sprzętem w ciągu):
 
 | Pomieszczenie | Co jest | Co sprawdza |
 |---|---|---|
-| A — z zapisanym Planem | Plan zamknięty, 4 ściany; drzwi z opaską, okno, **obniżenie sufitu** nad częścią ściany | Plan ↔ rysunek, kontrole Planu, uwaga o obniżeniu („zostaje tylko na planie … o różnicy mówią uwagi”, `opisy/plan.md`) |
-| A, ściana 1 | ciąg dolny **na nóżkach z cokołem**, **zmywarka do zabudowy**, ciąg górny nad nim | cokół, nóżki, zmywarka, górne szafki |
-| A, róg ściany 1 i 2 | **jeden narożnik L** w ciągu dolnym (ustawienia domyślne narożnika) | narożnik: kto wjeżdża w róg, luz, blat w rogu |
-| A, ściana 2 | **słupek 1: piekarnik + mikrofala**, **słupek 2: ekspres**, **lodówka do zabudowy z frontem na prowadnicy** (mocowanie „ślizgowo”, domyślne — `opisy/sprzety.md` „Lodówka”) | sprzęty w słupkach, zawiasy i prowadnica lodówki, wysokość słupków przy suficie |
-| B — z Planem albo bez | ciąg z szafką **bez nóżek i bez cokołu** | wariant bez nóżek i cokołu |
-| C — bez Planu | jedna szafka | pomieszczenie bez planu, jak w prawdziwych zapisach |
+| A „Kuchnia A” — Plan zapisany | prostokąt 4000 × 3600, sufit 2600; ściana 3: **drzwi** przylgowe „80” (otwór 880 × 2070 od 1600, skrzydło 845, zawiasy lewe, do pokoju, obrys 950) i **lokalne obniżenie sufitu** (od 2700, szer. 1000, sufit 2300 od podłogi, 600 w głąb); ściana 4: okno 1000 × 1200 od 1500, 900 nad podłogą | Plan, kontrole Planu, drzwi i obniżenie po zapisie i ponownym wczytaniu (dodane na prośbę Darka) |
+| A, ściana 1 (ciąg „Ściana 1”) | Dolna 800, **zmywarka do zabudowy**, Szuflady 600, **Narożnik L** (900 + ramię 650 na ścianie 2); nóżki i **cokół** ciągu; blat; nad nimi **ciąg górny**: Górna 1, Górna 2 | cokół, nóżki, zmywarka, narożnik L, górne szafki |
+| A, ściana 2 (ciąg „Ściana 2”, za rogiem) | Dolna 450, **słupek: piekarnik + mikrofala**, **słupek: ekspres**, **słupek: lodówka do zabudowy** (wzór lodówki „w słupku”, mocowanie domyślne — „ślizgowo”, `opisy/sprzety.md`) | sprzęty w słupkach, blat przy słupkach |
+| B „Łazienka B” | „Dolna bez nóżek” — **bez nóżek i bez cokołu** | wariant bez nóżek i cokołu, pomieszczenie bez Planu z ciągiem |
+| C „Pokój C” | Komoda (wolnostojąca) | pomieszczenie bez Planu i bez ciągu |
+
+Słupki stoją za „Dolną 450”, nie na początku ciągu: ciąg zaczęty od słupka dostaje wysokość 2000 i każdy następny wzór
+z palety brał tę wysokość, a ciąg z samych słupków stawiał blat na wysokości słupków (kolizje ze sprzętem). Wszystkie wymiary
+domyślne z palety Makiety, sprzęty domyślne z palety AGD; nic nie dobrane ręcznie poza Planem (drzwi, obniżenie, okno).
 
 ## Oczekiwane wyniki — `testy/dane/start.oczekiwane.json`
 
@@ -56,16 +60,25 @@ Zapisane **osobno** od suity. **Każda zmiana tego pliku ma uzasadnienie we wpis
 zmianie** (decyzja Darka 2026-12-15). Bez wpisu nie poprawiamy oczekiwań „do zielonego” (`KONTROLA.md` pkt 3: nie osłabiać testów).
 W opisie zmiany: która liczba, z jakiej na jaką i dlaczego.
 
-Co jest zapisane:
-- liczba pomieszczeń, ciągów i szafek;
-- Uwagi: 0 błędów (×) i dokładna lista ostrzeżeń. Jedno ostrzeżenie **celowe**: obniżenie sufitu na części ściany. Dowodzi, że
-  kontrola działa, a nie że zawsze jest zielono;
-- lista kontroli Planu (czerwone, żółte, informacje);
-- dla każdego ciągu na ścianie planu: długość ściany, przesunięcie, wysokość sufitu, liczba szafek na widoku ściany;
-- PDF: liczba stron, karta każdej szafki, najmniejsze pismo ≥ 2,6 mm (`DRUK_PISMO_MM`);
-- wiercenia: liczby otworów każdego rodzaju (kołki, konfirmaty, prowadnice, zawiasy) na szafkę;
-- formatki i CSV: liczba wierszy, suma m², metry obrzeża, suma kontrolna posortowanego CSV; formatki ↔ bryła — 0 rozbieżności;
-- wynik po edycji (niżej): co ma się zmienić, a co nie.
+Co jest zapisane (pierwszy zapis 2026-12-15 z przebiegu na obu buildach — identycznego — przejrzany ręcznie):
+- liczba pomieszczeń, ciągów i pozycji (3 / 4 / 12);
+- Uwagi: **dokładna lista błędów i ostrzeżeń każdej szafki**. Plan zakładał 0 błędów — wyszło inaczej: słupki ze sprzętem
+  z palety mają błędy zawiasów i świateł (`BLEDY.md` „Do naprawy”, 2026-12-15; pole `znane` w pliku oczekiwań). Zostają
+  w oczekiwanych jako znane; po naprawie aplikacji zmieniają się razem z wpisem w BLEDY. Ostrzeżenia: Narożnik L (zawias
+  przesunięty przez wzmocnienie), Słupek ekspres (4 zawiasy przesunięte przez półki), Słupek piekarnik + mikrofala (7 świateł
+  40–41 mm). Obniżenie sufitu stoi nad drzwiami, nie nad szafkami — nie daje uwagi (zamiast „celowego ostrzeżenia” z planu
+  test ma prawdziwe ostrzeżenia powyżej);
+- kontrole Planu: **pusta lista** (po poprawce fałszywego „Narożnik L nachodzi na Narożnik L — ramię”, `BLEDY.md` 2026-12-15);
+- Plan: ściany 4000 / 3600 / 4000 / 3600; ciągi na ścianach: długość ściany w Planie (`sync`) = `wallW` ciągu (4000, 3600);
+  drzwi, obniżenie i okno — ściana, położenie, wymiary, skrzydło, obrys;
+- PDF: wiercenia, formatki i okucia **każdej** szafki (wiersz po wierszu), zestawienia pomieszczeń (liczba formatek, okucia),
+  rozkrój (płyty, arkusze);
+- CSV Kornera (karta całego projektu): liczba wierszy i suma kontrolna posortowanych wierszy;
+- edycja: formatki „Dolnej 800” po +100 mm (dno, półka, wzmocnienia, HDF +100; dwoje drzwi po +50; boki bez zmian), ciąg
+  2900 → 3000.
+
+Nie ma (plan zakładał): najmniejszego pisma w PDF ≥ 2,6 mm (`DRUK_PISMO_MM` skaluje opisy rysunków SVG — do zmierzenia trzeba
+by liczyć skalę każdego rysunku; brak też w starych suitach, por. przegląd GPT PDF65-02).
 
 ## Scenariusz — suita `testy/start.mjs` (obie wersje: zwykle i `STD=1`)
 
@@ -85,15 +98,20 @@ Co jest zapisane:
 6. **Wiercenia, formatki, CSV**: zgodne z oczekiwanymi.
 7. **Wersje**: na obu te same liczby. „Wyślij do Claude” jest tylko w artefakcie: w buildzie testowym nie ma go wcale, jak w `wyslij.mjs`.
 
+Tak zrobione (74 punkty OK na każdym buildzie). Różnice względem planu: Uwagi czytane dla każdej szafki po przeładowaniu
+strony z aktywną szafką (jak w `audytprojektu`); PDF przechwycony przez podmianę `window.print` — jeden raport całego projektu
+daje wiercenia, formatki i okucia wszystkich szafek naraz; zapis do pliku w obu buildach przez pobranie (build testowy artefaktu
+pobiera plik jak strona; „tekst do skopiowania” działa tylko w prawdziwym artefakcie na claude.ai — tego test nie sprawdza).
+Test negatywny 2026-12-15: zmienione oczekiwania (drzwi +1 mm, obniżenie +1 mm, jeden błąd mniej, jeden wiersz wierceń) —
+10 punktów BLAD, każdy we właściwym miejscu.
+
 Do tego `PROJEKT=testy/dane/start.json node testy/audytprojektu.mjs`: nachodzenie brył, formatki ↔ bryła, wysuw szuflad. Tych
 kontroli nie piszemy drugi raz.
 
-## Pomiar czasu
+## Pomiar czasu i porównanie ze starym sposobem
 
-- Suita wypisuje czas każdego kroku: `CZAS import … ms` i tak dalej.
-- Pomiar: 3 przebiegi każdej wersji osobno, na wolnej maszynie. Liczy się mediana kroków i całość od startu do końca. Potem obie
-  wersje naraz w dwóch sesjach (`DECYZJE.md` 2026-12-15, „pełny przebieg w dwóch sesjach”).
-- Szacunek, do sprawdzenia pomiarem: ok. 30–40 s na wersję bez audytu, ok. 70–80 s z `audytprojektu`.
+(pomiar w toku — 3 przebiegi każdej metody na obu buildach, po kolei; wyniki dopiszę tutaj)
+@@POMIAR@@
 
 ## Czego nie pokrywa (zostaje w pełnym przebiegu)
 
@@ -103,21 +121,23 @@ kontroli nie piszemy drugi raz.
 - Nietypowej geometrii Planu (skosy, pokoje nieprostokątne, instalacje, warianty skrzydeł drzwi): suity `plan-*`.
 - Kornera i jego wariantów, wyceny i cennika, innych narożników niż jeden L z domyślnymi ustawieniami.
 - Wydajności przy dużym projekcie, wyglądu na telefonie, dziwactw prawdziwych danych (stąd audyt każdego wysłanego projektu).
+- Najmniejszego pisma w PDF i wyglądu stron PDF (tylko treść tabel).
+- „Zapisz do pliku” jako tekst do skopiowania w artefakcie na claude.ai (build testowy pobiera plik).
 
 ## Testy losowe — zostają
 
 `losowe` (203 s, 66 OK) i `losowe-zabudowa-agd` (31 s, 99 OK) zostają w pełnym przebiegu, ze stałymi ziarnami. Wynik musi
 dać się powtórzyć. W teście startowym nie ma nic losowego.
 
-## Kolejność budowy (gdy Darek da zielone światło)
+## Budowa (zrobione 2026-12-15)
 
-1. Zbudować projekt w aplikacji (standalone), zapisać do `testy/dane/start.json`.
-2. Zapisać oczekiwane wyniki z pierwszego przebiegu do `start.oczekiwane.json`, po ręcznym przejrzeniu każdej liczby. Wątpliwe
-   liczby — pytanie do Darka, nie wpis na wyczucie.
-3. Napisać `start.mjs` z nagłówkiem: punkty, słowa Darka, data (`KONTROLA.md` pkt 3).
-4. Na obu wersjach zrobić 3 przebiegi do pomiaru czasu, potem pełny przebieg.
-5. Dokumentacja: `testy/README.md`, `SLOWNIK.md` (suita), `KONTROLA.md` (krok „test startowy”), ten plik przenieść albo skrócić
-   do odnośnika.
+1. Projekt zbudowany w aplikacji (standalone) skryptem `testy/start-buduj.mjs`, zapisany „Zapisz do pliku”, potem jeden obieg
+   wczytaj → zapisz (aplikacja dopisuje przy wczytaniu pola domyślne `offset`, `wallGap`; po obiegu plik jest stały). Ponowna
+   budowa daje ten sam projekt — różnią się tylko losowe `id` punktów i otworów Planu.
+2. Oczekiwane wyniki z pierwszego przebiegu, przejrzane ręcznie (wyżej).
+3. `start.mjs` z nagłówkiem (punkty, słowa Darka, data).
+4. Pomiar: niżej. Pełny przebieg — przy następnym oddaniu do przeglądu (`KONTROLA.md` pkt 4).
+5. Dokumentacja: `testy/README.md`, `SLOWNIK.md`, `KONTROLA.md`, `AI_NOTES.md`, `BLEDY.md`, `opisy/plan.md`.
 
 Otwarte, bez decyzji, na razie nie robimy:
 - przebieg scenariusza tylko do odczytu na opublikowanym GitHub Pages po wdrożeniu;
