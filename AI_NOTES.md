@@ -1703,6 +1703,7 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
 [CLAUDE-CHANGE] 2026-12-08 (decyzje użytkownika po przeglądzie GPT): gniazdko za szafką warstwami (plecy → otwór, korpus, sprzęt z `dUrz` / `dMin`),
   „Dodaj otwór w plecach” (robocze do „Zapisz plan”, do `cab.otwory`), karta „Wycięcia” (Tylny narożnik + Otwór w dowolnym miejscu), otwory w notatce
   montażowej / PDF (nie w formatkach i CSV), plan pomieszczenia widoczny we wszystkich wersjach. Scalenie do `main` — po obejrzeniu artefaktu przez użytkownika.
+[AI-INFO] 2026-12-15: 6 naraz zamiast 5 (pytanie Darka) — 30 suit, artefakt, 4 próby w kolejności 6‑5‑5‑6: 6 → 156,1 / 153,6 s (średnio 154,9), 5 → 158,2 / 154,4 s (średnio 156,3); wszędzie 1012 OK, 0 błędów, 0 powtórek. Różnica 1,4 s (ok. 1 %) — w granicach rozrzutu; `PW_RAZEM` zostaje 5. Lista suit i logi w scratchpadzie (`pomiar-lista.txt`, `pomiar/`).
 
 [AI-INFO] 2026-12-08 (po południu): scalona gałąź GPT `gpt/plan-wymiary-i-sufit` (`93630e5`, merge `--no-ff`).
   - Zakres:
