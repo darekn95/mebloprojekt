@@ -159,6 +159,23 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     domyślna — zmień przy otworze) o N mm — odsuń szafkę o N mm od otworu albo przytnij opaskę.” (N — ile trzeba odsunąć, żeby
     szafka wyszła za opaskę). Szafka z dołem nad górą otworu (np. górna obok drzwi) — „— podnieś szafkę o N mm albo przytnij opaskę.”
     Bryła zgłoszona już przy tym otworze — bez drugiego komunikatu.
+  - **Paczka 48 (GPT, przeniesione na gałąź `claude/paczka-48-2026-12-16`; testy `audyt-dr65-*`):**
+    - „zachodzi na otwór drzwiowy” tylko bryła przy samej ścianie (do 3 mm — luz pleców); szafka odsunięta w głąb pokoju nie stoi
+      w progu, tylko ewentualnie w przejściu (DR65-19);
+    - skrzydło do pokoju sprawdza też ściankę działową i wystającą przeszkodę (obrys z kątem i wysokość) — czerwone „skrzydło drzwi …
+      uderza w ściankę działową … przy otwarciu ok. K°” (DR65-10); ścianka / przeszkoda w pasie przejścia — żółte „… stoi w przejściu
+      przed otworem drzwiowym”, także przy drzwiach na zewnątrz (DR65-20);
+    - opaska: wchodzi na ściankę / przeszkodę — czerwone, gdy opaska jest (DR65-21); w `mpPlanIssues` ostrzeżenia (nie blokują zapisu):
+      opaska wychodzi poza lico ściany (narożnik, sufit) — z odcinkiem i brakującym wymiarem (DR65-04), opaska drzwi zachodzi na okno
+      na wspólnej wysokości (DR65-09), opaski dwóch otworów drzwiowych nachodzą na siebie o N mm (DR65-02);
+    - obniżenie sufitu nad otworem drzwiowym niższe niż otwór — czerwone „obniżenie sufitu (H mm) wchodzi w otwór drzwiowy” z lokalnego
+      profilu sufitu (`mpPlanRzutSufitu`), nie z wysokości ściany (DR65-22);
+    - DR65-02, -04, -13 i -22 to nowe zasady GPT bez osobnej decyzji użytkownika (zgodne z decyzjami o drzwiach i opaskach) —
+      do potwierdzenia (pytanie w raporcie paczki 48).
+- **Blat** (DR65-11, -12, -15): własny blat szafki wolnostojącej jest osobną bryłą z nawisem (rzut, elewacja, 3D — te same wymiary);
+  blat nachodzący na szafkę innego ciągu — czerwone „Kolizja fizyczna: blat … nachodzi na szafkę …” (blat z blatem i ten sam ciąg —
+  bez kontroli; szafka w L z ramieniem — bez kontroli, jak niżej); blat wychodzi poza ściany pomieszczenia — „Blat „…” wychodzi poza
+  ściany pomieszczenia”, niezależnie od korpusu.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -175,6 +192,11 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - szafka nie zmieści się pod obniżeniem;
   - obniżenie nad ciągiem, który w programie ma wyższy sufit (blenda i szafki „do sufitu” liczą się do sufitu z programu);
   - przed zapisem: „po zapisaniu planu sufit ciągu w programie zmieni się z X na Y” / „ciąg dostanie w programie sufit Y”.
+- **Zapis zablokowany do odpowiedzi** (paczka 48): dwa ciągi tej samej ściany zmienione na rysunku na różne długości — pytanie
+  „Wybierz wspólną wartość” z przyciskami „Użyj N mm” / „Zostaw N mm z planu” (`plan-sprzeczne-dlugosci`, DR65-13; wcześniej wygrywał
+  pierwszy ciąg); niezatwierdzona wysokość, nazwa albo długość ściany, edycja elementu lub obniżenia — „Zatwierdź lub anuluj zmianę …
+  przed zapisaniem planu” (DR65-07); wybrany rodzaj elementu (np. „Gniazdko”) otwiera szkic, który trzeba dodać albo odrzucić (DR65-05);
+  „Anuluj” edycji punktu czyści formularz (DR65-06); skrzydło drzwi od 100 mm — węższy otwór bez skrzydła (DR65-01).
 - **Błędy obrysu i otworów** (`mpPlanIssues`, GPT) blokują „Zapisz plan”:
   - ściany przecinają się;
   - otwory nachodzą na siebie;
