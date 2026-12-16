@@ -19395,7 +19395,7 @@ const PoleCeny = ({ value, onChange, ...reszta }) => {
       {...reszta} className={(reszta.className || "") + (zle ? " border-red-500" : "")} />
   );
 };
-const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editItemCab, cab, setGap, runFix, setMatDepth, setLegs, setPlinthSb, hdfZakresy }) => {
+const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, editItemCab, cab, setGap, runFix, setMatDepth, setLegs, setPlinthSb, hdfZakresy }) => {
   const [txt, actions] = podzielUwage(text);
   const [potwierdzenie, setPotwierdzenie] = useState(null);
   const btns = actions.map((action) => {
@@ -20396,6 +20396,7 @@ const NoteLine = ({ text, color, icon, przed, editLevels, editItemLevels, editIt
             </button>
           </React.Fragment>
         ))}
+        {po}
       </span>
       {potwierdzenie?.text === text && <OknoModalne onClose={() => setPotwierdzenie(null)} el="uwaga-usun-wzmocnienie" etykieta="Usunąć przednie wzmocnienie?">
         <h3 className="text-sm font-semibold text-stone-900">Usunąć całe przednie wzmocnienie?</h3>
@@ -24051,6 +24052,9 @@ const openingMsgs = (L, project) => {
   /* Sprzet: front zachodzacy na sasiedni front tej samej szafki to juz blad z karty szafki
      (computeGeo) — drzwi sprzetu sprawdzamy tylko przeciw uchwytom swojej szafki i reszcie zabudowy. */
   const obcePrzeszkody = (x) => (b) => b.id !== x.id || /^uchwyt/.test(b.co);
+  /* Ulepszenie 3 (Darek 2026-12-16): kolizja wie, ktorych szafek dotyczy (`cele` — indeksy w `project.items`, `id` bryly to
+     „ciag#indeks”) — w Uwagach przyciski „→ szafka” przechodza do drugiej z nich. Sufit i blat ciagu nie maja szafki. */
+  const celeKolizji = (...ids) => [...new Set(ids.map((id) => { const m = /#(\d+)$/.exec(id || ""); return m ? Number(m[1]) : null; }).filter((i) => i != null))];
   skrzydla.forEach((s) => {
     const g = swingStop(s, s.sprzet ? bryly.filter(obcePrzeszkody(s)) : bryly);
     if (!g) {
@@ -24061,7 +24065,7 @@ const openingMsgs = (L, project) => {
         const szuf = /szuflad/.test(gw.b.co), coW = szuf ? "szuflada" : gw.b.co.replace(/^wysunięty /, "");
         out.push({ level: "info", text: `${s.sprzet ? `Drzwi sprzętu (${s.sprzet}) w szafce „${s.cab}"` : `Skrzydło szafki „${s.cab}"`} i ${coW} ${czyjeW} `
           + `— nie otworzysz ich naraz: gdy ${szuf ? "szuflada jest wysunięta" : `${coW} jest wysunięty`}, ${s.sprzet ? "drzwi otworzą się" : "skrzydło otworzy się"} do ok. ${Math.round(gw.kat)}°. `
-          + `Każde osobno otwiera się do końca — to nie błąd.` });
+          + `Każde osobno otwiera się do końca — to nie błąd.`, cele: celeKolizji(s.id, gw.b.id) });
       }
       return;
     }
@@ -24072,7 +24076,7 @@ const openingMsgs = (L, project) => {
       out.push({ level: "error", text: `Drzwi sprzętu (${s.sprzet}) w szafce „${s.cab}" (ciąg „${s.run}") nie otworzą się `
         + (wcaleS ? `wcale: tuż przed nimi stoi ${g.b.co} ${czyjeS}.` : `do końca: po drodze stoi ${g.b.co} ${czyjeS} — otworzą się tylko do ok. ${Math.round(g.kat)}°.`)
         + (g.b.run !== s.run ? " Przesuń sprzęt dalej od rogu albo odsuń ciągi w rogu (karta ciągu → Narożnik → „Luz w rogu”)."
-          : " Zostaw przed nimi wolne miejsce albo przenieś sprzęt w inną kolumnę (zawias z drugiej strony ma inny model).") });
+          : " Zostaw przed nimi wolne miejsce albo przenieś sprzęt w inną kolumnę (zawias z drugiej strony ma inny model)."), cele: celeKolizji(s.id, g.b.id) });
       return;
     }
     const gdzie = g.b.run === s.run ? "w tym samym ciągu" : `z ciągu „${g.b.run}"`;
@@ -24163,7 +24167,7 @@ const openingMsgs = (L, project) => {
       `${s.ramie ? "Front ramienia" : s.zFrontemRamienia ? "Skrzydło skręcone z frontem ramienia" : "Skrzydło"} szafki „${s.cab}" (ciąg „${s.run}") nie otworzy się `
       + `${wcale ? "wcale: tuż przed nim" : "do końca: po drodze"} stoi ${g.b.co} ${czyje}`
       + (wcale ? ". " : ` — otworzy się tylko do ok. ${Math.round(g.kat)}°. `)
-      + rada.charAt(0).toUpperCase() + rada.slice(1) + "." + akcjaFlip + akcjaFix + akcja });
+      + rada.charAt(0).toUpperCase() + rada.slice(1) + "." + akcjaFlip + akcjaFix + akcja, cele: celeKolizji(s.id, g.b.id) });
   });
   /* Szuflady i klapy (uzytkownik 2026-09-28: kontrola ma objac wszystko, co
      sie otwiera). Kazda sprawdzamy przeciw temu, co stoi — korpusom, frontom
@@ -24192,14 +24196,14 @@ const openingMsgs = (L, project) => {
           : `Szuflada szafki „${m.cab}" (ciąg „${m.run}") nie wysunie się do końca: po drodze stoi `)
         + `${g.b.co} ${czyje} — wysunie się tylko ${fmt(zostaje)} z ${fmt(Math.round(m.szer))} mm${m.sprzet ? "" : " (z uchwytem)"}. `
         + (g.b.run !== m.run ? "Odsuń ciągi w rogu (karta ciągu → Narożnik → „Luz w rogu”) albo przesuń szufladę dalej od rogu."
-          : "Zmień układ tak, żeby przed szufladą było wolne.") });
+          : "Zmień układ tak, żeby przed szufladą było wolne."), cele: celeKolizji(m.id, g.b.id) });
       return;
     }
     if (m.sprzet) {
       out.push({ level: "error", text: `Drzwi sprzętu (${m.sprzet}) w szafce „${m.cab}" (ciąg „${m.run}") `
         + (g.kat < 2 ? `nie otworzą się wcale: tuż przed nimi stoi ${g.b.co} ${czyje}.` : `nie opadną do końca: po drodze stoi ${g.b.co} ${czyje} — otworzą się tylko do ok. ${g.kat}°.`)
         + (g.b.run !== m.run ? " Przesuń sprzęt dalej od rogu albo odsuń ciągi w rogu (karta ciągu → Narożnik → „Luz w rogu”)."
-          : " Zostaw przed sprzętem wolne miejsce albo przenieś go wyżej / niżej.") });
+          : " Zostaw przed sprzętem wolne miejsce albo przenieś go wyżej / niżej."), cele: celeKolizji(m.id, g.b.id) });
       return;
     }
     const rada = g.b.blat ? "Pod blatem klapa do góry się nie otworzy — zrób szufladę albo drzwi."
@@ -24209,7 +24213,7 @@ const openingMsgs = (L, project) => {
       : m.gora ? "Zrób klapę w dół albo drzwi." : "Zrób klapę do góry albo drzwi.";
     out.push({ level: "error", text:
       `Klapa ${m.gora ? "do góry" : "w dół"} szafki „${m.cab}" (ciąg „${m.run}") nie otworzy się `
-      + `na ${m.kat}°: po drodze stoi ${g.b.co} ${czyje} — otworzy się tylko na ok. ${g.kat}°. ${rada}` });
+      + `na ${m.kat}°: po drodze stoi ${g.b.co} ${czyje} — otworzy się tylko na ok. ${g.kat}°. ${rada}`, cele: celeKolizji(m.id, g.b.id) });
   });
   return out;
 };
@@ -32671,11 +32675,20 @@ const mpPlanGniazdkoWarstwy = (f, lab, b, t0, t1, out, akcje, zach, wallLabel) =
 };
 const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   const walls = mpPlanWalls(p), s = mpPlanStrona(p), out = [];
+  /* Ulepszenie 3 (Darek 2026-12-16, „3 też fajne”): kazde ostrzezenie pamieta bryly, przy ktorych powstalo (`wynik.cele`: tekst →
+     bryly) — klikniecie uwagi w Planie podswietla te szafki na rzucie i na scianie, „Edytuj szafkę” przechodzi do niej. Petle po
+     bryłach owiniete `zB` (jedna bryla), po ciagach `zC` (bryly ciagu), para nachodzacych — obie. Tresc ostrzezen bez zmian. */
+  const cele = new Map();
+  let kto = [];
+  const dopisz = out.push.bind(out);
+  out.push = (...t) => { t.forEach((x) => { const l = cele.get(x) || []; kto.forEach((b) => { if (b && !l.includes(b)) l.push(b); }); cele.set(x, l); }); return dopisz(...t); };
+  const zB = (f) => (b, ...r) => { const st = kto; kto = [b]; try { return f(b, ...r); } finally { kto = st; } };
+  const zC = (f) => (c, ...r) => { const st = kto; kto = uk.bryly.filter((b) => b.runId === c.id); try { return f(c, ...r); } finally { kto = st; } };
   const sciana = (id) => walls.find((w) => w.id === id);
-  uk.ciagi.forEach((c) => {
+  uk.ciagi.forEach(zC((c) => {
     if (!c.wallId) out.push(`${c.nazwa}: nie stoi przy żadnej ścianie planu — ${c.kotwica ? "sprawdź odsunięcie i ścianę" : "w programie stoi w rogu pod kątem 90°, sprawdź długości ścian i odsunięcie ciągu przypiętego"}.`);
     else if (c.poza > 0) out.push(`${c.nazwa}: wychodzi poza ${sciana(c.wallId).label.toLowerCase()} o ${c.poza} mm.`);
-  });
+  }));
   uk.rogi.filter((r) => !r.gorny).forEach((r) => {
     const v = p.points.map((q) => ({ q, d: Math.hypot(q.x - r.q.x, q.y - r.q.y) })).sort((a, b) => a.d - b.d)[0];
     if (!v) return;
@@ -32698,20 +32711,20 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
       const d = b.pts.map(q=>mpPlanNaOs(os,q).v);
       return Math.min(...d)<=3.01&&Math.max(...d)>=-0.01;
     };
-    uk.bryly.filter((b) => b.wallId === w.id && (o.kind==="okno"||przyProgu(b)) && zach(b.t0, b.t1, t0, t1) && zach(b.z0, b.z1, o.z, o.z + o.h)).forEach((b) => {
+    uk.bryly.filter((b) => b.wallId === w.id && (o.kind==="okno"||przyProgu(b)) && zach(b.t0, b.t1, t0, t1) && zach(b.z0, b.z1, o.z, o.z + o.h)).forEach(zB((b) => {
       zgl.add(b);
       out.push(`${w.label}: ${opis(b)} zachodzi na ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej).`);
-    });
+    }));
     /* Mebel z sasiedniej sciany w plaszczyznie otworu (uzytkownik 2026-12-13, drzwi przy narozniku): rzut bryly wchodzi w pas otworu
        na linii sciany (do 3 mm w pokoj). Skrzydlo i przejscie — nizej. */
     const PT = (t, v) => ({ x: os.o.x + t * os.ux + v * os.nx, y: os.o.y + t * os.uy + v * os.ny });
     const pas = [PT(t0, -50), PT(t1, -50), PT(t1, 3), PT(t0, 3)];
-    uk.bryly.filter((b) => b.wallId !== w.id && zach(b.z0, b.z1, o.z, o.z + o.h) && mpPlanZachodzi(pas, b.pts, 1)).forEach((b) => {
+    uk.bryly.filter((b) => b.wallId !== w.id && zach(b.z0, b.z1, o.z, o.z + o.h) && mpPlanZachodzi(pas, b.pts, 1)).forEach(zB((b) => {
       const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), na = Math.round(Math.min(t1, Math.max(...ts)) - Math.max(t0, Math.min(...ts)));
       const skad = b.wallId ? sciana(b.wallId)?.label : null;
       zgl.add(b);
       out.push(`${w.label}: ${opis(b)} — ${skad ? "z sąsiedniej ściany (" + skad + ")" : "nie stoi przy tej ścianie"} — wchodzi w ${MP_PLAN_OTWOR(o)} (${o.kind === "okno" ? "parapet " + o.z + " mm" : "od podłogi"}, ${t0}–${t1} mm od lewej) na ${na} mm jego szerokości — zasłania go.`);
-    });
+    }));
     if (o.kind === "okno") return;
     if(!sufityPrzyOtworach.has(w.id))sufityPrzyOtworach.set(w.id,mpPlanRzutSufitu(p,w,s));
     const lokalne=sufityPrzyOtworach.get(w.id).filter(q=>zach(q.od,q.doX,t0,t1)&&q.h<o.h);
@@ -32724,11 +32737,11 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
        - przejscie: pas szerokosci otworu, w glab pokoju na szerokosc skrzydla (bez danych — na szerokosc otworu) — zolta uwaga.
        Bryla juz zgloszona przy tym otworze (zachodzi na otwor / z sasiedniej sciany) — bez drugiego komunikatu. */
     const g = mpPlanSkrzydlo(w, s, o), dz = (b) => zach(b.z0, b.z1, 0, o.h);
-    if (g && g.doPokoju) uk.bryly.filter((b) => !zgl.has(b) && dz(b)).forEach((b) => {
+    if (g && g.doPokoju) uk.bryly.filter((b) => !zgl.has(b) && dz(b)).forEach(zB((b) => {
       const kat = mpPlanKatSkrzydla(g, b.pts); if (kat == null) return;
       zgl.add(b);
       out.push(`Kolizja fizyczna: ${w.label}: skrzydło drzwi (${g.r} mm, ${g.opis}) uderza w ${opis(b)} przy otwarciu ok. ${kat}° — drzwi nie otworzą się do 90°.`);
-    });
+    }));
     const D = g ? g.r : o.w;
     const przejscie = [PT(t0, 0), PT(t1, 0), PT(t1, D), PT(t0, D)];
     for (const f of p.fixtures) {
@@ -32745,11 +32758,11 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
         out.push(`${w.label}: ${element} (${podstawa.label}) stoi w przejściu przed otworem drzwiowym (${t0}–${t1} mm od lewej, pas ${D} mm w głąb pokoju).`);
       }
     }
-    uk.bryly.filter((b) => !zgl.has(b) && dz(b) && mpPlanZachodzi(przejscie, b.pts, 1)).forEach((b) => {
+    uk.bryly.filter((b) => !zgl.has(b) && dz(b) && mpPlanZachodzi(przejscie, b.pts, 1)).forEach(zB((b) => {
       const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), na = Math.round(Math.min(t1, Math.max(...ts)) - Math.max(t0, Math.min(...ts)));
       out.push(`${w.label}: ${opis(b)} stoi w przejściu przed otworem drzwiowym (${t0}–${t1} mm od lewej, pas ${D} mm w głąb pokoju) — zajmuje ${na} mm jego szerokości.`
         + (g ? "" : " Podaj skrzydło drzwi (zawiasy, kierunek), żeby sprawdzić otwieranie."));
-    });
+    }));
     /* Opaska (maskownica) wokol otworu drzwiowego (uzytkownik 2026-12-13, domyslnie 60 mm): pas na licu sciany (20 mm w pokoj) z boku
        otworu od podlogi do gory opaski i nad otworem. Szafka, ktora na nia wchodzi — czerwone, z tym, o ile odsunac. */
     const op = o.opaska ?? MP_PLAN_OPASKA, Lw = Math.round(w.len);
@@ -32760,7 +32773,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
       const pas = (a0, a1) => [PT(a0, 0), PT(a1, 0), PT(a1, 20), PT(a0, 20)];
       const boki = [[Math.max(0, t0 - bokOp), t0], [t1, Math.min(Lw, t1 + bokOp)]].filter(([a0, a1]) => a1 - a0 > 1);
       const gora = [Math.max(0, t0 - bokOp), Math.min(Lw, t1 + bokOp)];
-      uk.bryly.filter((b) => !zgl.has(b)).forEach((b) => {
+      uk.bryly.filter((b) => !zgl.has(b)).forEach(zB((b) => {
         const ts = b.pts.map((q) => mpPlanNaOs(os, q).t), b0 = Math.min(...ts), b1 = Math.max(...ts);
         // dol szafki nad gora otworu — pas nad otworem („podnieś”); nizej — pas z boku („odsuń”: tyle, zeby wyszla za opaske)
         const nadOtw = b.z0 >= o.h - 1;
@@ -32771,7 +32784,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
         const na = bok.length ? Math.round(Math.max(...bok.map(([a0, a1]) => (a1 <= t0 ? b1 - a0 : a1 - b0)))) : Math.round(o.h + op - b.z0);
         out.push(`Kolizja fizyczna: ${w.label}: ${opis(b)} wchodzi na opaskę drzwi (${o.obrysW == null ? op+" mm"+(o.opaska == null ? ", domyślna — zmień przy otworze" : "") : "obrys "+o.obrysW+" mm"}) o ${na} mm`
           + (bok.length ? ` — odsuń szafkę o ${na} mm od otworu albo przytnij opaskę.` : ` — podnieś szafkę o ${na} mm albo przytnij opaskę.`));
-      });
+      }));
       // Opaska może uderzyć także w stałą przeszkodę, np. ściankę działową, nie tylko w mebel.
       for(const f of p.fixtures){
         if((f.kind!=="partition"&&f.kind!=="obstacle")||!(f.depth>0))continue;
@@ -32792,7 +32805,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     const lab = mpPlanFixName(f), t0 = mpPlanLewo(w, s, f.at, f.w), t1 = t0 + f.w;
     const electric = mpPlanElectric(f.kind);
     const poly = f.depth > 0 ? mpPlanPoly(w, f.at, f.w, f.depth, s, f.angle) : null;
-    uk.bryly.forEach((b) => {
+    uk.bryly.forEach(zB((b) => {
       if (electric && b.warstwy && b.wallId === w.id && mpPlanGniazdkoWarstwy(f, lab, b, t0, t1, out, akcje, zach, w.label)) return;
       const touch = electric ? .01 : 1;
       const obj = electric && b.lodowka ? b.lodowka : b;
@@ -32806,19 +32819,20 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
           electric&&b.lodowka ? `${lab}: w strefie „${b.nazwa}” (${b.ciag}) — sprawdź dostęp i wymagany luz.` :
           `${lab}: ${b.co==="blat"?"na wysokości blatu "+b.ciag:"za „"+b.nazwa+"” ("+b.ciag+")"} — sprawdź dostęp.`);
       }
-    });
+    }));
   });
-  uk.bryly.forEach((b) => (b.warstwy?.otwory || []).forEach((o) => {
+  uk.bryly.forEach(zB((b) => (b.warstwy?.otwory || []).forEach((o) => {
     const st = mpPlanOtworStan(walls, s, p, b, o);
     if (st) out.push(`„${b.nazwa}” (${b.ciag}): otwór ${o.w} × ${o.h} mm w „${o.el}”${o.opis ? " (" + o.opis + ")" : ""} — punkt ${st === "usuniety" ? "usunięty" : "przesunięty"} w planie. `
       + `Otwór zostaje (mógł być już wycięty); niepotrzebny usuń w karcie „Wycięcia”.`);
-  }));
+  })));
   for (let i = 0; i < uk.bryly.length; i++) for (let j = i + 1; j < uk.bryly.length; j++) {
     const a = uk.bryly[i], b = uk.bryly[j];
     if (a.runId === b.runId || (a.co === "blat" && b.co === "blat")) continue;
     /* jedna szafka nie nachodzi na siebie: korpus szafki w L i jej „ramię” stoją przy dwóch ścianach (dwa ciągi), ale to ta
        sama szafka (ten sam `index`) — wcześniej fałszywe „Narożnik L nachodzi na Narożnik L — ramię” (test startowy 2026-12-15) */
     if (a.index != null && a.index === b.index) continue;
+    kto = [a, b];
     if (zach(a.z0, a.z1, b.z0, b.z1, 2) && mpPlanZachodzi(a.pts, b.pts)) {
       if (a.co === "blat" || b.co === "blat") {
         const [blat,cel] = a.co === "blat" ? [a,b] : [b,a];
@@ -32828,7 +32842,8 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
       } else out.push(`„${a.nazwa}” (${a.ciag}) nachodzi na „${b.nazwa}” (${b.ciag}).`);
     }
   }
-  if (p.closed) uk.bryly.forEach((b) => {
+  kto = [];
+  if (p.closed) uk.bryly.forEach(zB((b) => {
     let obrys = b.pts;
     if (b.co === "blat" && b.run) {
       // Ujemny uskok na tylnej ścianie (tył blatu na jego wysokości) jest
@@ -32845,19 +32860,19 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     if (mpPlanPolyWObrysie(p, obrys, 2)) return;
     if (b.co === "blat") out.push(`Blat „${b.ciag}” wychodzi poza ściany pomieszczenia.`);
     else out.push(`„${b.nazwa}” (${b.ciag}) wychodzi poza ściany pomieszczenia.`);
-  });
+  }));
   /* Sufit (uzytkownik 2026-12-07): kazda sciana ma swoja wysokosc, na czesci sciany sufit moze byc obnizony. Szafka z blenda sprawdzana
      do gory blendy. Sufit ciagu w programie (`sufitSciany`) tylko porownujemy — plan go nie zmienia (blendy i formatki zostaja). */
   const gora = (b) => b.z1 + (b.blenda || 0);
-  uk.bryly.forEach((b) => { const w = sciana(b.wallId);
-    if (w && b.co !== "blat" && gora(b) > w.h + 1) out.push(`${w.label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""}, a ściana ma ${w.h} mm.`); });
+  uk.bryly.forEach(zB((b) => { const w = sciana(b.wallId);
+    if (w && b.co !== "blat" && gora(b) > w.h + 1) out.push(`${w.label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""}, a ściana ma ${w.h} mm.`); }));
   const obnizenia=p.fixtures.filter(f=>f.kind==="soffit").flatMap(f=>{
     const w=sciana(f.wallId);
     if(!w||f.depth<=0||f.z<=0||f.z>=w.h||f.at+f.w>Math.round(w.len))return [];
     const poly=mpPlanSoffitPoly(p,walls,w,f,s);
     return poly.length&&(!p.closed||mpPlanPolyWObrysie(p,poly))?[{f,w,poly}]:[];
   });
-  uk.bryly.forEach(b=>{
+  uk.bryly.forEach(zB(b=>{
     const trafione=obnizenia.filter(q=>mpPlanZachodzi(q.poly,b.pts,0.01)).sort((a,c)=>a.f.z-c.f.z);
     const q=trafione[0];
     if(!q)return;
@@ -32869,8 +32884,10 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
     if(gora(b)>q.f.z+1)out.push(`${label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda?" z blendą":""} — nie zmieści się pod obniżeniem.`);
     const suf=uk.project?sufitSciany(uk.project,b.run):null;
     if(suf!=null&&suf>q.f.z+1)out.push(`${label} nad ciągiem „${b.ciag}” — w programie sufit tego ciągu to ${suf} mm (blenda i szafki „do sufitu” liczą się do ${suf} mm).`);
-  });
-  return [...new Set(out)];
+  }));
+  const wynik = [...new Set(out)];
+  wynik.cele = cele;
+  return wynik;
 };
 /* Dlugosc sciany i odsuniecie ciagu = te same wymiary w planie i w programie (uzytkownik 2026-12-07: „Tak, połącz oba”):
    `run.wallW` (dlugosc sciany ciagu) = dlugosc sciany planu, przy ktorej stoi; `run.offset` / `run.offsetFrom` (odsuniecie od lewej /
@@ -33035,7 +33052,7 @@ function MpPlanPole({ name,value,onChange,min,max,step=1,inputRef }) {
       onChange={e=>onChange(e.target.value)} />
   </label>;
 }
-function MpPlanEditor({ project, room, onClose, onSave }) {
+function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
   const [bazowy,setBazowy]=useState(()=>sufitBazowyPokoju(room));
   const [bazowyTekst,setBazowyTekst]=useState(()=>String(sufitBazowyPokoju(room)??""));
@@ -33163,6 +33180,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const [height,setHeight]=useState("");
   const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
+  const [wskazana,setWskazana]=useState(null);   // tekst uwagi wskazanej w liscie (ulepszenie 3)
+  const [startJson]=useState(()=>JSON.stringify([start.p,start.d,{},sufitBazowyPokoju(room),[]]));
   const [obrotRzutu,setObrotRzutu]=useState(0);
   const rzutWarstwa=useRef(null);
   const show3d=view==="3d";
@@ -33181,7 +33200,19 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
   const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
-  const issues=(()=>{const g=mpPlanIssues(p,[]);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...mpPlanKontrole(p,uk,zmWys,akcjeOtw)])]};})();
+  const issues=(()=>{const g=mpPlanIssues(p,[]),k=mpPlanKontrole(p,uk,zmWys,akcjeOtw);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...k])],cele:k.cele};})();
+  /* Ulepszenie 3 (Darek 2026-12-16): uwaga z celem (szafka, blat, ciag) — „Pokaż” podswietla go na rzucie i na scianie,
+     „◀ / ▶” przechodzi po kolejnych, „Edytuj szafkę” zapisuje plan (gdy zmieniony) i otwiera te szafke w programie. */
+  const celeUwagi=(v)=>(issues.cele&&issues.cele.get(v))||[];
+  const zCelem=issues.warnings.filter(v=>celeUwagi(v).length>0);
+  const nrWsk=zCelem.indexOf(wskazana), wsk=nrWsk>=0?celeUwagi(wskazana):[];
+  const pokazUwage=(v)=>{
+    setWskazana(v);
+    const bs=celeUwagi(v);
+    if(view==="3d"){setView("top");return;}
+    if(view==="wall"&&!(wall&&bs.some(b=>b.wallId===wall.id))){const b=bs.find(q=>q.wallId);if(b)pickWall(b.wallId);else setView("top");}
+  };
+  const krokUwagi=(d)=>{if(!zCelem.length)return;pokazUwage(zCelem[nrWsk<0?(d>0?0:zCelem.length-1):(nrWsk+d+zCelem.length)%zCelem.length]);};
   const nowyOtwor=(a)=>({id:"otw-"+mpPlanId().slice(0,8),el:a.el,nr:a.nr,x:a.x,y:a.y,w:a.w,h:a.h,zrodlo:"gniazdko",opis:a.opis,...(a.punkt?{punkt:a.punkt}:{})});
   const dodajOtwor=(a)=>{const it=projektP.items[a.index];if(!it)return;
     setDraftOtw({...draftOtw,[a.index]:[...otworyKorpusu(it.cab),nowyOtwor(a)]});setMessage("");};
@@ -33594,6 +33625,14 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
   const b3=box3.reduce(([a,b,c,d],[x,y])=>[Math.min(a,x),Math.min(b,y),Math.max(c,x),Math.max(d,y)],[0,0,1000,700]);
   const [lo3X,lo3Y,width3,height3]=[b3[0]-300,b3[1]-300,b3[2]-b3[0]+600,b3[3]-b3[1]+600];
   const summary=wall ? Math.round(wall.len)+" mm, wysokość "+wall.h+" mm" : "";
+  const moznaZapisac=!(issues.errors.length>0||!!pytPierwszy||pytDl.length>0||pytSprzeczne.length>0||!!(band||editFixture||openingPending||fixtureDirty||draftPending));
+  const zapiszPlan=()=>{
+    // AP-13: dlugosci scian, ktore po zapisie ma program (`run.wallW`) — przy nastepnym otwarciu zmiana na rysunku przejdzie do planu
+    const sync=Object.fromEntries(uk.ciagi.filter(c=>!c.gorny&&c.wallId).map(c=>[c.id,Math.round((mpPlanWalls(p).find(w=>w.id===c.wallId)||{}).len||0)]).filter(([,v])=>v>0));
+    onSave({...p,mounts:boundRuns,...(Object.keys(sync).length?{sync}:{})},{...zmiany,ceilingBase:bazowy});
+  };
+  // plan zmieniony w tym oknie (ulepszenie 3: „Edytuj szafkę” najpierw go zapisuje, bez zmian — tylko zamyka okno)
+  const planZmieniony=startJson!==JSON.stringify([p,draft,draftOtw,bazowy,[...zmWys]]);
   return <OknoModalne onClose={onClose} etykieta="Plan pomieszczenia" el="plan-pomieszczenia-okno" szer="max-w-6xl">
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
       <h2 className="text-xl font-semibold">Plan pomieszczenia · {room.name}</h2>
@@ -33601,12 +33640,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
         <button className={MP_PLAN_BUTTON} type="button" onClick={onClose}>Zamknij bez zapisu</button>
         <button type="button" className={MP_PLAN_PRIMARY}
         aria-describedby={band||editFixture||openingPending||fixtureDirty||draftPending?"mp-plan-niezatwierdzona-edycja":undefined}
-        disabled={issues.errors.length>0||!!pytPierwszy||pytDl.length>0||pytSprzeczne.length>0||!!(band||editFixture||openingPending||fixtureDirty||draftPending)}
-        onClick={()=>{
-          // AP-13: dlugosci scian, ktore po zapisie ma program (`run.wallW`) — przy nastepnym otwarciu zmiana na rysunku przejdzie do planu
-          const sync=Object.fromEntries(uk.ciagi.filter(c=>!c.gorny&&c.wallId).map(c=>[c.id,Math.round((mpPlanWalls(p).find(w=>w.id===c.wallId)||{}).len||0)]).filter(([,v])=>v>0));
-          onSave({...p,mounts:boundRuns,...(Object.keys(sync).length?{sync}:{})},{...zmiany,ceilingBase:bazowy});
-        }}>Zapisz plan</button>
+        disabled={!moznaZapisac}
+        onClick={zapiszPlan}>Zapisz plan</button>
       </div>
     </div>
     {pytPierwszy&&<div className="mb-3 rounded border border-amber-400 bg-amber-50 p-2 text-sm text-amber-950" role="group" aria-label="Co powstało pierwsze" data-el="plan-pytanie-pierwszy">
@@ -33701,6 +33736,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.co!=="wstawka"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
+          {wsk.filter(b=>b.wallId===wall.id&&b.t1-b.t0>1).map((b,i)=><rect key={"wsk"+i} data-el="plan-elewacja-wskazana" data-ciag={b.runId} data-indeks={b.index??undefined} pointerEvents="none"
+            x={b.t0-25} y={wall.h-b.z1-(b.blenda||0)-25} width={b.t1-b.t0+50} height={b.z1+(b.blenda||0)-b.z0+50} fill="#ef4444" fillOpacity=".12" stroke="#dc2626" strokeWidth="30"/>)}
           {p.fixtures.filter(f=>f.wallId===wall.id&&f.kind!=="soffit").map(f=><g key={f.id} data-el="plan-elewacja-element">
             <title>{mpPlanFixName(f)+" · "+(mpPlanElectric(f.kind)?"oś "+(f.z+Math.floor(f.h/2)):f.z)+" mm nad podłogą"}</title>
             {f.shape==="round" ? <circle cx={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} cy={wall.h-f.z-f.h/2} r={f.w/2} fill="#6366f1" stroke="#3730a3" strokeWidth="10"/>:
@@ -33790,6 +33827,8 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
                   <polyline points={Array.from({length:19},(_,i)=>g.luk(i*5)).map(q=>q.x+","+q.y).join(" ")} strokeWidth={10*scale} strokeDasharray={`${40*scale} ${30*scale}`}/>
                 </g>}</React.Fragment>;})}
           </g>)}
+          {wsk.map((b,i)=><polygon key={"wsk"+i} data-el="plan-2d-wskazana" data-ciag={b.runId} data-indeks={b.index??undefined} pointerEvents="none"
+            points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill="#ef4444" fillOpacity=".2" stroke="#dc2626" strokeWidth={34*scale}/>)}
           {celRysunku&&<g data-el="plan-podglad-odcinka" pointerEvents="none">
             {celRysunku.gid?walls.filter(w=>w.a.id===celRysunku.gid||w.b.id===celRysunku.gid).map(w=>{
               const a=w.a.id===celRysunku.gid?w.b:w.a;
@@ -34121,10 +34160,23 @@ function MpPlanEditor({ project, room, onClose, onSave }) {
           if(!f.band&&!pickWall(f.wallId))return;
           editPlanFixture(f);setView("wall");setFocusSoffit({band:!!f.band});
         }}>{f.band?"Popraw pas sufitu":"Popraw obniżenie"}</button>}</p>)}
+      {zCelem.length>0&&<div className="mb-1 flex flex-wrap items-center gap-2 text-xs text-stone-700" role="group" aria-label="Przegląd uwag" data-el="plan-uwagi-nawigacja">
+        <button type="button" className={MP_PLAN_BUTTON} data-el="plan-uwaga-poprzednia" onClick={()=>krokUwagi(-1)}>◀ Poprzednia</button>
+        <span data-el="plan-uwaga-licznik">{nrWsk>=0?"Uwaga "+(nrWsk+1)+" z "+zCelem.length:"Uwagi ze wskazaniem na rysunku: "+zCelem.length}</span>
+        <button type="button" className={MP_PLAN_BUTTON} data-el="plan-uwaga-nastepna" onClick={()=>krokUwagi(1)}>Następna ▶</button>
+        {nrWsk>=0&&<><span data-el="plan-uwaga-cel">{"Wskazane: "+[...new Set(wsk.map(b=>(b.co==="blat"?"blat „"+b.ciag+"”":"„"+b.nazwa+"” ("+b.ciag+")")+(b.wallId?" — "+(walls.find(w=>w.id===b.wallId)?.label||""):" — poza ścianą")))].join(", ")}</span>
+          <button type="button" className={MP_PLAN_BUTTON} data-el="plan-uwaga-ukryj" onClick={()=>setWskazana(null)}>Ukryj wskazanie</button></>}
+      </div>}
       {issues.warnings.map(v=>{
         const physical=v.startsWith("Kolizja fizyczna:")||v.startsWith("Kolizja z plecami:");
-        const a=akcjeOtw.find(q=>q.tekst===v);
-        return <p className={physical?"text-sm font-semibold text-red-800":"text-sm text-amber-900"} data-el={physical?"plan-kolizja-fizyczna":undefined} key={v}>{v}
+        const a=akcjeOtw.find(q=>q.tekst===v), cel=celeUwagi(v).length>0, ta=cel&&v===wskazana;
+        const doEdycji=ta?[...new Set(wsk.filter(b=>b.index!=null&&projektP.items[b.index]).map(b=>b.index))]:[];
+        return <p className={(physical?"text-sm font-semibold text-red-800":"text-sm text-amber-900")+(ta?" rounded bg-amber-50 px-1 ring-2 ring-red-500":"")} data-el={physical?"plan-kolizja-fizyczna":undefined} data-wskazana={ta?"1":undefined} key={v}>{v}
+          {cel&&<>{" "}<button type="button" data-el="plan-uwaga-pokaz" className={MP_PLAN_BUTTON+" font-normal text-stone-800"} aria-pressed={ta} onClick={()=>pokazUwage(v)}>Pokaż</button></>}
+          {doEdycji.map(i=><React.Fragment key={"ed"+i}>{" "}<button type="button" data-el="plan-uwaga-edytuj" data-indeks={i} className={MP_PLAN_BUTTON+" font-normal text-stone-800"}
+            disabled={!onEdytujSzafke||(planZmieniony&&!moznaZapisac)}
+            title={planZmieniony?(moznaZapisac?"Zapisze plan i otworzy szafkę w programie":"Najpierw zatwierdź edycję albo popraw błędy planu — wtedy plan zapisze się przed przejściem"):"Zamknie plan (bez zmian) i otworzy szafkę w programie"}
+            onClick={()=>{if(planZmieniony)zapiszPlan();onEdytujSzafke(i);}}>{(planZmieniony?"Zapisz plan i edytuj „":"Edytuj szafkę „")+((projektP.items[i].cab.name||"").trim()||"Szafka "+(i+1))+"”"}</button></React.Fragment>)}
           {a&&<>{" "}<button type="button" data-el="plan-dodaj-otwor" className={MP_PLAN_BUTTON+" font-normal text-stone-800"} onClick={()=>dodajOtwor(a)}>Dodaj otwór w plecach</button></>}</p>;
       })}
     </div>
@@ -38011,17 +38063,46 @@ export default function App() {
   /* Karta „Uwagi” (bledy, ostrzezenia z przyciskami poprawek, podpowiedzi, inne szafki i pomieszczenia) — w trybie
      technicznym pod ustawieniami, w makiecie pod rysunkiem (zgloszenie 2026-11-09: „brak w prostym wyświetlanych na dole
      ostrzeżeń i błędów i podpowiedzi”). Dotyczy aktywnej szafki projektu. `zRef` — tylko jedna kopia ma ref do przewijania. */
+  /* Ulepszenie 3 (Darek 2026-12-16, „3 też fajne”): kolizja z `cele` (szafki, ktorych dotyczy) — przycisk „→ „Nazwa”” przechodzi
+     do drugiej szafki (zaznaczona na rysunku); „◀ / ▶” nad uwagami — poprzednia / nastepna szafka tego pomieszczenia z bledami
+     albo ostrzezeniami (kolejnosc jak w projekcie). */
+  const doSzafek = (m) => {
+    const lista = (m.cele || []).filter((i) => i !== project.active && project.items[i]);
+    return lista.length ? lista.map((i) => (
+      <button key={"do" + i} data-el="uwaga-do-szafki" data-indeks={i} onClick={() => switchCabinet(i)}
+        title="Przejdź do tej szafki (zaznaczy się na rysunku)"
+        className="ml-2 rounded border border-stone-300 bg-white px-2 py-0.5 text-xs font-medium text-stone-700 hover:border-stone-500">
+        → „{(project.items[i].cab.name || "").trim() || "Szafka " + (i + 1)}”
+      </button>)) : null;
+  };
+  const zUwagami = projectNotes.filter((n) => (n.err > 0 || n.warn > 0) && roomOfItem(project, project.items[n.i]) === pokoj).map((n) => n.i).sort((a, b) => a - b);
+  const krokSzafki = (d) => {
+    if (!zUwagami.length) return;
+    const k = zUwagami.indexOf(project.active);
+    const nast = k >= 0 ? zUwagami[(k + d + zUwagami.length) % zUwagami.length]
+      : (d > 0 ? (zUwagami.find((i) => i > project.active) ?? zUwagami[0]) : ([...zUwagami].reverse().find((i) => i < project.active) ?? zUwagami[zUwagami.length - 1]));
+    switchCabinet(nast);
+  };
   const uwagiKarta = (zRef) => ((errors.length > 0 || warns.length > 0 || infos.length > 0 || otherNotes.length > 0 || rozkrojTu.length > 0 || rozkrojUwagi.inne.length > 0) && (
             <div ref={zRef ? notesRef : undefined} className="scroll-mt-24" data-el={zRef ? undefined : "makieta-uwagi"}>
             {/* uwagi zawsze na wierzchu — bez zwijania (uzytkownik 2026-09-29) */}
             <Card title="Uwagi" collapsible={false}>
+              {zUwagami.some((i) => i !== project.active) && (
+                <div className="-mt-1 mb-2 flex flex-wrap items-center gap-2 text-xs text-stone-600" role="group" aria-label="Przegląd szafek z uwagami" data-el="uwagi-nawigacja">
+                  <button data-el="uwagi-poprzednia" onClick={() => krokSzafki(-1)} className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:border-stone-500">◀ Poprzednia</button>
+                  <span data-el="uwagi-licznik">{zUwagami.includes(project.active)
+                    ? `Szafka ${zUwagami.indexOf(project.active) + 1} z ${zUwagami.length} z uwagami w tym pomieszczeniu`
+                    : `Szafki z uwagami w tym pomieszczeniu: ${zUwagami.length}`}</span>
+                  <button data-el="uwagi-nastepna" onClick={() => krokSzafki(1)} className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:border-stone-500">Następna ▶</button>
+                </div>
+              )}
               {(errors.length > 0 || warns.length > 0) && (() => {
                 /* Ostrzezenie mozna odhaczyc tak samo jak podpowiedz: odhaczone
                    schodzi pod zwijany naglowek i przestaje sie liczyc u gory.
                    Bledow sie nie odhacza — to nie jest cos, co da sie odklikac. */
                 const stare = warns.filter((m) => !m.staly && przeczytane.has(m.text));
                 const linia = (m, i, czyt) => (
-                  <NoteLine key={(czyt ? "wp" : "w") + i} text={m.text} color={WARNC} icon="!"
+                  <NoteLine key={(czyt ? "wp" : "w") + i} text={m.text} color={WARNC} icon="!" po={doSzafek(m)}
                     przed={m.staly ? <span data-el="uwaga-stala" title="Tego ostrzeżenia nie da się odhaczyć" className="mt-0.5 shrink-0 rounded border border-amber-400 px-1 text-[10px] leading-4 text-amber-600">!</span> : znacznik(m.text, czyt)}
                     editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab}
                     cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
@@ -38031,7 +38112,7 @@ export default function App() {
                     {(errors.length > 0 || warnsNowe.length > 0) && (
                       <ul className="space-y-2">
                         {errors.map((m, i) => (
-                          <NoteLine key={"e" + i} text={m.text} color={ERRC} icon="×" editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab} cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
+                          <NoteLine key={"e" + i} text={m.text} color={ERRC} icon="×" po={doSzafek(m)} editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab} cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
                         ))}
                         {warnsNowe.map((m, i) => linia(m, i, false))}
                       </ul>
@@ -38058,7 +38139,7 @@ export default function App() {
                 /* Znacznik idzie do srodka wiersza uwagi, a nie w osobne <li> —
                    zagniezdzone listy dublowaly kazda podpowiedz. */
                 const linia = (m, i, czyt) => (
-                  <NoteLine key={(czyt ? "p" : "i") + i} text={m.text} color="#78716c" icon="i"
+                  <NoteLine key={(czyt ? "p" : "i") + i} text={m.text} color="#78716c" icon="i" po={doSzafek(m)}
                     przed={znacznik(m.text, czyt)}
                     editLevels={editLevels} editItemLevels={editItemLevels} editItemCab={editItemCab}
                     cab={cab} setGap={setGap} runFix={runFix} hdfZakresy={hdfZakresy} setMatDepth={setMatDepth} setLegs={setLegs} setPlinthSb={setPlinthSb} />
@@ -42235,7 +42316,7 @@ export default function App() {
       })()}
 
       {mpPlanSelected&&<MpPlanEditor key={mpPlanSelected.id} room={mpPlanSelected} project={project}
-            onClose={()=>setMpPlanRoom(null)} onSave={(plan,zm={})=>{
+            onClose={()=>setMpPlanRoom(null)} onEdytujSzafke={(i)=>{setMpPlanRoom(null);switchCabinet(i);}} onSave={(plan,zm={})=>{
               // te same wymiary w planie i w programie: dlugosc sciany, odsuniecie i sufit ciagow — razem z planem, jeden krok Cofnij
               setProject(p=>{const rs0=(p.runs||[]).map(r=>{const z=(zm.ciagi||[]).find(([id])=>id===r.id);return z?{...r,...z[1]}:r;});
                 const rus=rs0.map(r=>zm.ceilingBase!=null&&r.ceilingInherited&&roomOfRun(p,r)===mpPlanSelected.id?{...r,ceiling:zm.ceilingBase}:r);

@@ -27,6 +27,16 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-16
 
+- **Ulepszenia z propozycji GPT: 18, 3, 19, 14, 1, 8 — do zrobienia; 17 — nie.** Claude opisał Darkowi siedem z 20 propozycji GPT
+  (`PROPOZYCJE_ULEPSZEN_GPT.md`). Darek: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł,
+  1 też fajny pomysł, 8 super, rób wszytskie naraz albo po kolei ale tak czy inaczej do skutku.” Znaczy: robimy — **3** z ostrzeżenia
+  do szafki (Plan i Uwagi, poprzednia / następna), **14** notatka montażowa wskazująca element na rysunku, **19** etykiety montażowe ze
+  stałym ID formatki, **18** różnice zamówień między rewizjami, **1** tryb pomiaru w Planie, **8** blokada pomierzonych ścian;
+  **17** (wymiary kontrolne po złożeniu w PDF) — nie. Sprawy szczegółowe (np. zmieniona formatka: nowa czy przycięta stara; etykiety:
+  rozmiar arkusza, ID w pliku Kornera; notatki w Kornerze czy tylko PDF; minimum pomiaru przed zamówieniem; blokada automatyczna czy
+  ręczna) — rozsądne domyślne, pytania do Darka na końcu serii. Stan: **3 zrobione 2026-12-16** (`mpPlanKontrole` → `cele`, okno Planu
+  „Pokaż” / „◀ ▶” / „Edytuj szafkę”, `openingMsgs` → `cele`, Uwagi „→ szafka” i „◀ ▶”; `opisy/plan.md` §3, `opisy/ciagi.md`; suita
+  `audyt-uwaga-do-szafki`); 14, 19, 18, 1, 8 — w toku na `claude/ulepszenia-2026-12-16`. Zapisał: Claude.
 - **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
   (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne
   długości, DR65-22 niski sufit nad drzwiami”. Znaczy: opaski dwóch otworów nachodzą na siebie — żółte ostrzeżenie; opaska wychodzi

@@ -197,6 +197,14 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   pierwszy ciąg); niezatwierdzona wysokość, nazwa albo długość ściany, edycja elementu lub obniżenia — „Zatwierdź lub anuluj zmianę …
   przed zapisaniem planu” (DR65-07); wybrany rodzaj elementu (np. „Gniazdko”) otwiera szkic, który trzeba dodać albo odrzucić (DR65-05);
   „Anuluj” edycji punktu czyści formularz (DR65-06); skrzydło drzwi od 100 mm — węższy otwór bez skrzydła (DR65-01).
+- **Z ostrzeżenia do szafki** (ulepszenie 3, Darek 2026-12-16): ostrzeżenie, które dotyczy szafki, blatu albo ciągu, ma „Pokaż” —
+  wskazane bryły dostają czerwoną obwódkę na ścianie (`plan-elewacja-wskazana`) i na rzucie (`plan-2d-wskazana`); ostrzeżenie o dwóch
+  (nachodzą na siebie, ciąg poza ścianą — wszystkie szafki ciągu) wskazuje wszystkie. Nad listą „◀ Poprzednia / Następna ▶” (w kółko,
+  licznik „Uwaga N z M”), opis „Wskazane: „Dolna 1” (Ściana A) — Ściana 1” i „Ukryj wskazanie”. Na widoku ściany, gdy wskazana stoi
+  przy innej — przechodzi na tamtą ścianę (jak kliknięcie ściany; z niezatwierdzoną edycją zostaje i mówi dlaczego), w 3D — na rzut.
+  Przy wskazanym ostrzeżeniu „Edytuj szafkę „X”” zamyka plan i otwiera tę szafkę w programie; plan zmieniony w tym oknie — „Zapisz plan
+  i edytuj „X”” (najpierw zapis; nieaktywne, gdy zapis zablokowany). Cel ostrzeżenia: `mpPlanKontrole` zapamiętuje bryły, przy których
+  powstało (`wynik.cele`, pętle `zB` / `zC`) — treść ostrzeżeń bez zmian. Suita `audyt-uwaga-do-szafki`.
 - **Błędy obrysu i otworów** (`mpPlanIssues`, GPT) blokują „Zapisz plan”:
   - ściany przecinają się;
   - otwory nachodzą na siebie;
