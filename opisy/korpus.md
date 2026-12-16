@@ -140,6 +140,13 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   krawędzi; tak samo działa otwór dodany z planu pomieszczenia przy gniazdku za plecami. Wycina się przy montażu: formatka zostaje pełna,
   otwór idzie do notatki montażowej i do PDF. Ten sam panel jest w Makiecie szczegółowej („Wycięcia i kolizje”), lista jest jedna.
   Szczegóły: `opisy/plan.md`, sekcja 7.
+- **Notatki na rysunku** (ulepszenie 14, Darek 2026-12-16). Karta „Notatka montażowa” → „+ Dodaj notatkę na rysunku” → klik na
+  rysunku szafki z przodu (tryb techniczny). Na rysunku staje żółte kółko z numerem (numer = miejsce na liście). Przy notatce: tekst
+  (zapis po wyjściu z pola albo Enter, Esc cofa), „dotyczy formatki” (lista formatek tej szafki albo „—”), „przenieś znacznik” (następny
+  klik przenosi), „usuń”. Formatka z notatką ma w karcie formatek znaczek z numerem. Dane: `cab.notatki = [{ id, x, y, tekst, formatka }]`
+  — x od lewego boku, y od spodu korpusu (mm), cofanie jak każda zmiana szafki. Zwykła notatka montażowa (`cab.note`) zostaje bez zmian.
+  W PDF: znaczniki na obu widokach z przodu, lista „Notatki montażowe” nad formatkami, „(notatka N)” przy formatce, zbiorcza lista na
+  stronie projektu. Do pliku Kornera notatki nie idą (pytanie do Darka na koniec serii). Notatki na ścianie pomieszczenia — `opisy/plan.md` §2.
 
 ## Kontrole i przyciski
 

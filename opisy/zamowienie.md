@@ -86,6 +86,10 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 - **Okucia szafki**: `computeGeo`, koniec (`hardware.push`); narożnik — `cornerArmParts`; ciąg — `projectParts`, `runTopZlacza`.
 - **Zestawienie**: `scalOkucia`, `projectHardware`; wycena — `useMemo` z `rows` w `App` (`DEFAULT_PRICES`, `DEFAULT_HW_PRICES`, `SLIDE_PRICES`, `WORKTOP_PRICES`, `OBRZEZE_ZAPAS`, `priceOf`).
 - **Testy**: `ceny`, `ceny2`, `ceny2std`, `audytwycena`, `hw`, `hw2`, `projhw`, `okucia3`, `audyt`.
+- **Notatki na rysunku w PDF** (ulepszenie 14, 2026-12-16): strona szafki — znaczniki na widokach z przodu (`FrontView` prop `notatki`,
+  `NotatkiZnaczniki`), lista nad „Formatki do zamówienia” (`NotatkiLista`), „(notatka N)” przy formatce (`nrNotatekFormatki`); strona
+  projektu — notatki szafek (`pdf-notatki-projektu`) i ścian z planu (`pdf-notatki-scian`). Opis: `opisy/korpus.md`, `opisy/plan.md` §2.
+  Suita `audyt-notatki-rysunek`.
 
 ## Karty zamówienia (2026-10-24)
 

@@ -14953,7 +14953,35 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   );
 }
 
-function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false, agdSzafki = null }) {
+/* Ulepszenie 14 (Darek 2026-12-16, „14 fajny pomysł”): notatka montazowa wskazujaca miejsce na rysunku szafki z przodu —
+   `cab.notatki = [{ id, x, y, tekst, formatka }]` (x od lewego boku, y od spodu korpusu, mm; `formatka` — nazwa formatki tej
+   szafki albo ""). Numer = miejsce na liscie (1, 2, …). Znacznik na widoku z przodu (program i oba widoki z przodu w PDF), lista
+   notatek na stronie formatek w PDF, numer przy formatce, zbiorcza lista na stronie projektu. Do pliku Kornera nie idzie
+   (domyslne — pytanie do Darka na koniec serii). */
+const notatkiSzafki = (cab) => (Array.isArray(cab && cab.notatki) ? cab.notatki : [])
+  .filter((n) => n && Number.isFinite(Number(n.x)) && Number.isFinite(Number(n.y)));
+const nrNotatekFormatki = (cab, nazwa) => notatkiSzafki(cab).map((n, k) => (n.formatka && n.formatka === nazwa ? k + 1 : null)).filter(Boolean);
+const NotatkiZnaczniki = ({ notatki, H }) => (notatki || []).map((n, k) => (
+  <g key={n.id || k} data-el="notatka-znacznik" data-nr={k + 1} transform={`translate(${Number(n.x)} ${H - Number(n.y)})`} style={{ pointerEvents: "none" }}>
+    <title>{`Notatka ${k + 1}${n.tekst ? ": " + n.tekst : ""}${n.formatka ? " (" + n.formatka + ")" : ""}`}</title>
+    <circle r="44" fill="#fef08a" stroke="#a16207" strokeWidth="6" />
+    <text y="19" textAnchor="middle" fontSize="54" fontWeight="700" fill="#713f12" fontFamily="ui-sans-serif, sans-serif">{k + 1}</text>
+  </g>
+));
+const NotatkiLista = ({ cab, styl = {} }) => {
+  const lista = notatkiSzafki(cab);
+  if (!lista.length) return null;
+  return (
+    <div data-el="pdf-notatki" style={{ fontSize: "9pt", margin: "4px 0 6px", ...styl }}>
+      <strong>Notatki montażowe</strong> (numery na widokach z przodu):
+      <ol style={{ margin: "2px 0 0 18px", padding: 0 }}>
+        {lista.map((n, k) => <li key={n.id || k}>{(n.tekst || "").trim() || "(bez treści)"}{n.formatka ? ` — dotyczy: ${n.formatka}` : ""}</li>)}
+      </ol>
+    </div>
+  );
+};
+
+function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false, agdSzafki = null, notatki = null }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="przod" />;
   const wsL = wstawkiSzafki(wstawki, geo);
   const matR = matRysunku(cab, matIn);
@@ -16183,6 +16211,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
             );
           })
         )}
+      {notatki && <NotatkiZnaczniki notatki={notatki} H={H} />}
     </svg>
   );
 }
@@ -20409,6 +20438,16 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
       </OknoModalne>}
     </li>
   );
+};
+
+/* pole notatki (ulepszenie 14): szkic w polu, do projektu raz — przy Enter / wyjsciu z pola (jak nazwa szafki, N240: bez kroku
+   Cofnij na kazda litere); Esc wraca do zapisanego tekstu */
+const PoleNotatki = ({ value, onZapisz, ...rest }) => {
+  const [v, setV] = useState(value || "");
+  useEffect(() => { setV(value || ""); }, [value]);
+  return <input {...rest} value={v} onChange={(e) => setV(e.target.value)}
+    onBlur={() => { if (v !== (value || "")) onZapisz(v); }}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); if (e.key === "Escape") setV(value || ""); }} />;
 };
 
 const MiniBtn = ({ onClick, children, tone = "plain", title }) => (
@@ -25096,10 +25135,10 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {box("Widok zamknięty — wymiary, szczeliny, kolory",
             <FrontView cab={realCab} geo={geo} mat={mat} open={false} showDims showGaps szczelinyNietypowe
-              showLabels={false} showHardware={false} arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} />)}
+              showLabels={false} showHardware={false} arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} />)}
           {box("Widok otwarty — wymiary i okucia",
             <FrontView cab={cab} geo={geo} mat={mat} open showDims showGaps={false}
-              showLabels={false} showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} />)}
+              showLabels={false} showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} />)}
           {box("Widok z góry — wymiary i okucia",
             <TopView cab={cab} geo={geo} mat={mat} showDims showShelves showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} />)}
           {box("Widok z tyłu — wymiary",
@@ -25109,6 +25148,7 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
 
       <section className="rp-page">
         {head}
+        <NotatkiLista cab={cab} />
         <div style={{ fontSize: "10pt", fontWeight: 600, margin: "6px 0 4px" }}>
           Formatki do zamówienia
         </div>
@@ -25127,7 +25167,7 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
           <tbody>
             {plytowe.map((p, i) => (
               <tr key={i}>
-                <td>{p.name}</td>
+                <td>{p.name}{nrNotatekFormatki(cab, p.name).length > 0 && <span data-el="pdf-formatka-notatka"> (notatka {nrNotatekFormatki(cab, p.name).join(", ")})</span>}</td>
                 <td>{matLabelOf(plytaFormatki(p, mat), p.matKey, ambig)}</td>
                 <td className="num">{fmt(p.a)}</td>
                 <td className="num">{fmt(p.b)}</td>
@@ -25476,6 +25516,38 @@ function ReportProjectSheet({ project, projectName, tytul = null, tytulProduktow
           {tytul || `Formatki całego projektu — ${pdfLicznikSzafek(project.items)}`}
         </div>
       </div>
+      {/* ulepszenie 14: wszystkie notatki montazowe przy rysunkach — jedna lista dla ekipy */}
+      {project.items.some((it) => notatkiSzafki(it.cab).length > 0) && (
+        <div data-el="pdf-notatki-projektu" style={{ fontSize: "9pt", margin: "0 0 6px" }}>
+          <strong>Notatki montażowe</strong> (numery na widokach z przodu szafek):
+          {project.items.map((it, i) => notatkiSzafki(it.cab).length > 0 && (
+            <div key={i} style={{ marginTop: 2 }}>
+              <span style={{ fontWeight: 600 }}>{(it.cab.name || "").trim() || `Szafka ${i + 1}`}:</span>{" "}
+              {notatkiSzafki(it.cab).map((n, k) => `${k + 1}) ${(n.tekst || "").trim() || "(bez treści)"}${n.formatka ? " — " + n.formatka : ""}`).join("; ")}
+            </div>
+          ))}
+        </div>
+      )}
+      {/* ulepszenie 14: notatki na scianach z planu pomieszczenia (plan nie idzie do PDF — sama lista z polozeniem) */}
+      {(() => {
+        const sciany = roomsOf(project).flatMap((r) => {
+          let pl = null; try { pl = mpPlanPokoju(project, r.id); } catch (e) { pl = null; }
+          if (!pl || !(pl.notatki || []).length) return [];
+          const ws = mpPlanWalls(pl);
+          return [{ r, wpisy: pl.notatki.map((n, k) => ({ n, k, w: ws.find((w) => w.id === n.wallId) })).filter((q) => q.w) }];
+        }).filter((q) => q.wpisy.length);
+        return sciany.length > 0 && (
+          <div data-el="pdf-notatki-scian" style={{ fontSize: "9pt", margin: "0 0 6px" }}>
+            <strong>Notatki na ścianach</strong> (plan pomieszczenia):
+            {sciany.map(({ r, wpisy }) => (
+              <div key={r.id} style={{ marginTop: 2 }}>
+                <span style={{ fontWeight: 600 }}>{r.name}:</span>{" "}
+                {wpisy.map(({ n, k, w }) => `${k + 1}) ${w.label} — ${(n.tekst || "").trim() || "(bez treści)"} (${n.t} mm od lewej, ${n.z} mm nad podłogą)`).join("; ")}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <table className="rp-tbl">
         <thead>
           <tr>
@@ -32018,6 +32090,17 @@ const mpPlanNormalize = (d) => {
     Object.entries(d.sync).slice(0,200).forEach(([k,v]) => { const n = mpPlanNum(v,1,MP_PLAN_LIMIT); if (k && k.length <= 100 && n !== null) sy[k] = n; });
     if (Object.keys(sy).length) p.sync = sy;
   }
+  // ulepszenie 14 (Darek 2026-12-16): notatki na scianach — { id, wallId, t (od lewej, jak widac z pokoju), z (nad podloga), tekst }
+  if (Array.isArray(d.notatki)) {
+    const nt = [];
+    for (const n of d.notatki.slice(0, 200)) {
+      if (!n || !walls.has(n.wallId)) continue;
+      const t = mpPlanNum(n.t, 0, MP_PLAN_LIMIT), z = mpPlanNum(n.z, 0, MP_PLAN_LIMIT);
+      if (t === null || z === null) continue;
+      nt.push({ id: typeof n.id === "string" && n.id && n.id.length <= 40 ? n.id : "pn" + nt.length, wallId: n.wallId, t, z, tekst: String(n.tekst || "").slice(0, 500) });
+    }
+    if (nt.length) p.notatki = nt;
+  }
   return p;
 };
 // Usuń kotwicę w tej samej zmianie co ciąg. Samo ukrycie w edytorze nie wystarcza,
@@ -33181,6 +33264,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
   const [wskazana,setWskazana]=useState(null);   // tekst uwagi wskazanej w liscie (ulepszenie 3)
+  const [wstawNotPl,setWstawNotPl]=useState(null);   // ulepszenie 14: null, "nowa" albo id notatki ściany do przeniesienia
   const [startJson]=useState(()=>JSON.stringify([start.p,start.d,{},sufitBazowyPokoju(room),[]]));
   const [obrotRzutu,setObrotRzutu]=useState(0);
   const rzutWarstwa=useRef(null);
@@ -33716,7 +33800,18 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setZbiorczy(null);setMessage("");}}>Anuluj wczytywanie</button></div>
         </section>}
         {view==="wall"&&wall ? <svg className="block h-auto w-full rounded border bg-slate-50"
-          viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja">
+          viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja"
+          data-wstaw={wstawNotPl?"1":undefined} style={wstawNotPl?{cursor:"crosshair"}:undefined}
+          onClick={wstawNotPl?(e)=>{
+            // ulepszenie 14: klik na scianie → notatka (t od lewej, z nad podloga; w obrysie sciany)
+            const svg=e.currentTarget,m=svg.getScreenCTM&&svg.getScreenCTM();if(!m)return;
+            const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(m.inverse());
+            const t=Math.max(0,Math.min(Math.round(wall.len),Math.round(q.x))),z=Math.max(0,Math.min(wall.h,Math.round(wall.h-q.y)));
+            const lista=p.notatki||[];
+            setP({...p,notatki:wstawNotPl==="nowa"?[...lista,{id:"pn"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),wallId:wall.id,t,z,tekst:""}]
+              :lista.map(n=>n.id===wstawNotPl?{...n,wallId:wall.id,t,z}:n)});
+            setWstawNotPl(null);
+          }:undefined}>
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
           <rect x="0" y="0" width={wall.len} height={wall.h} fill="#e2e8f0" stroke="#334155" strokeWidth="18"/>
           {p.openings.filter(o=>o.wallId===wall.id).map(o=><g key={o.id} data-el="plan-elewacja-otwor">
@@ -33736,6 +33831,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.co!=="wstawka"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
           </g>)}
+          {(p.notatki||[]).map((n,k)=>n.wallId===wall.id&&<g key={n.id} data-el="plan-notatka-znacznik" data-nr={k+1} transform={`translate(${n.t} ${wall.h-n.z})`} pointerEvents="none">
+            <title>{"Notatka "+(k+1)+(n.tekst?": "+n.tekst:"")}</title>
+            <circle r="60" fill="#fef08a" stroke="#a16207" strokeWidth="8"/><text y="26" textAnchor="middle" fontSize="72" fontWeight="700" fill="#713f12">{k+1}</text></g>)}
           {wsk.filter(b=>b.wallId===wall.id&&b.t1-b.t0>1).map((b,i)=><rect key={"wsk"+i} data-el="plan-elewacja-wskazana" data-ciag={b.runId} data-indeks={b.index??undefined} pointerEvents="none"
             x={b.t0-25} y={wall.h-b.z1-(b.blenda||0)-25} width={b.t1-b.t0+50} height={b.z1+(b.blenda||0)-b.z0+50} fill="#ef4444" fillOpacity=".12" stroke="#dc2626" strokeWidth="30"/>)}
           {p.fixtures.filter(f=>f.wallId===wall.id&&f.kind!=="soffit").map(f=><g key={f.id} data-el="plan-elewacja-element">
@@ -33827,6 +33925,11 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
                   <polyline points={Array.from({length:19},(_,i)=>g.luk(i*5)).map(q=>q.x+","+q.y).join(" ")} strokeWidth={10*scale} strokeDasharray={`${40*scale} ${30*scale}`}/>
                 </g>}</React.Fragment>;})}
           </g>)}
+          {(p.notatki||[]).map((n,k)=>{const w=walls.find(q=>q.id===n.wallId);if(!w)return null;const [x,y]=xy(w,mpPlanLewo(w,sign,n.t,0));
+            return <g key={n.id} data-el="plan-2d-notatka" data-nr={k+1} pointerEvents="none" transform={`translate(${x} ${y})`}>
+              <title>{"Notatka "+(k+1)+" · "+w.label+(n.tekst?": "+n.tekst:"")}</title>
+              <circle r={75*scale} fill="#fef08a" stroke="#a16207" strokeWidth={10*scale}/>
+              <text y={32*scale} transform={obrotRzutu?`rotate(${-katRzutu})`:undefined} textAnchor="middle" fontSize={90*scale} fontWeight="700" fill="#713f12">{k+1}</text></g>;})}
           {wsk.map((b,i)=><polygon key={"wsk"+i} data-el="plan-2d-wskazana" data-ciag={b.runId} data-indeks={b.index??undefined} pointerEvents="none"
             points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill="#ef4444" fillOpacity=".2" stroke="#dc2626" strokeWidth={34*scale}/>)}
           {celRysunku&&<g data-el="plan-podglad-odcinka" pointerEvents="none">
@@ -34149,6 +34252,22 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               return <li key={m.runId} data-el="plan-przypiety">{(project.runs||[]).find(r=>r.id===m.runId)?.name} · {walls.find(w=>w.id===m.wallId)?.label} · {mpPlanOdsuniecie(projektP.runs.find(x=>x.id===m.runId))}
                 {z.length>0&&<span className="text-xs text-stone-600">{" · razem z: "+z.map(c=>c.nazwa+(c.gorny?" (góra)":"")+(c.wallId?" — "+walls.find(w=>w.id===c.wallId)?.label:" — poza ścianą")).join(", ")}</span>}
                 {" "}<button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,mounts:p.mounts.filter(q=>q.runId!==m.runId)})}>Odepnij</button></li>;})}</ul></>}
+        </fieldset>}
+        {p.closed&&view==="wall"&&wall&&<fieldset className="rounded border p-2" data-el="plan-notatki"><legend className="px-1 text-sm font-semibold">Notatki na ścianie</legend>
+          <p className="text-xs text-stone-600">Znacznik z numerem na widoku ściany i na rzucie; lista idzie do PDF (strona projektu). Zapisuje się z planem.</p>
+          {(p.notatki||[]).map((n,k)=>n.wallId===wall.id&&<div key={n.id} data-el="plan-notatka" data-nr={k+1} className="mt-1 flex flex-wrap items-center gap-1">
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-yellow-700 bg-yellow-200 text-[11px] font-bold text-yellow-900">{k+1}</span>
+            <PoleNotatki data-el="plan-notatka-tekst" aria-label={"Notatka "+(k+1)} value={n.tekst} placeholder="np. rura w ścianie, krzywy narożnik"
+              onZapisz={tx=>setP(old=>({...old,notatki:(old.notatki||[]).map(q=>q.id===n.id?{...q,tekst:tx}:q)}))}
+              className={MP_PLAN_INPUT+" min-w-[10rem] flex-1"}/>
+            <span className="text-xs text-stone-600">{n.t} mm od lewej, {n.z} mm nad podłogą</span>
+            <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setWstawNotPl(n.id)}>Przenieś</button>
+            <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,notatki:(p.notatki||[]).filter(q=>q.id!==n.id)})}>Usuń</button>
+          </div>)}
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <button type="button" className={MP_PLAN_BUTTON} data-el="plan-notatka-dodaj" onClick={()=>setWstawNotPl("nowa")}>+ Notatka na ścianie</button>
+            {wstawNotPl&&<span className="text-xs text-amber-900" data-el="plan-notatka-wskazowka">Kliknij na widoku ściany, gdzie ma stać znacznik. <button type="button" className="underline" onClick={()=>setWstawNotPl(null)}>Anuluj</button></span>}
+          </div>
         </fieldset>}
       </div>
     </div>
@@ -35143,6 +35262,10 @@ export default function App() {
   // formatka kliknieta w liscie — podswietlona na rysunku 3D (komentarz uzytkownika 2026-10-17)
   const [podswietl, setPodswietl] = useState(null);
   const [scope, setScope] = useState("cab"); // "cab" | "run" | "all"
+  // ulepszenie 14: wstawianie znacznika notatki — null, "nowa" albo id notatki do przeniesienia; `nowaNotatka` — fokus w jej polu
+  const [wstawNotatke, setWstawNotatke] = useState(null);
+  const [nowaNotatka, setNowaNotatka] = useState(null);
+  useEffect(() => { setWstawNotatke(null); }, [project.active]);
   const [showDims, setShowDims] = useState(true);
   const [showGaps, setShowGaps] = useState(false);
   const [showLabels, setShowLabels] = useState(false);
@@ -38308,6 +38431,12 @@ export default function App() {
                           className={"text-left hover:underline " + (podswietl === p.name ? "font-semibold text-blue-700" : "")}>
                           {p.name}
                         </button>}
+                        {nrNotatekFormatki(cab, p.name).length > 0 && (
+                          <span data-el="formatka-notatka" title="Notatka montażowa przy tej formatce (numer na rysunku z przodu)"
+                            className="ml-1 rounded-full border border-yellow-700 bg-yellow-200 px-1.5 text-[10px] font-bold text-yellow-900">
+                            {nrNotatekFormatki(cab, p.name).join(", ")}
+                          </span>
+                        )}
                       </td>
                       <td className="py-2 pr-3 font-sans text-stone-500">{matLabelOf(plytaFormatki(p, mat), p.matKey, ambig)}</td>
                       <td className="py-2 pr-3 text-right">{fmt(p.a)}</td>
@@ -42052,9 +42181,24 @@ export default function App() {
               ) : view === "rear" ? (
                 <RearView cab={cab} geo={geo} mat={mat} showDims={showDims} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki} />
               ) : (
+                <div data-el="rysunek-szafki-przod" data-wstaw={wstawNotatke ? "1" : undefined} style={wstawNotatke ? { cursor: "crosshair" } : undefined}
+                  onClick={wstawNotatke ? (e) => {
+                    // klikniecie na rysunku z przodu → polozenie znacznika w mm (x od lewego boku, y od spodu korpusu)
+                    const svg = e.currentTarget.querySelector("svg"), m = svg && svg.getScreenCTM && svg.getScreenCTM();
+                    if (!m) return;
+                    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+                    const q = pt.matrixTransform(m.inverse()), x = Math.round(q.x), y = Math.round(Number(cab.H) - q.y);
+                    const lista = Array.isArray(cab.notatki) ? cab.notatki : [];
+                    if (wstawNotatke === "nowa") {
+                      const id = "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+                      set({ notatki: [...lista, { id, x, y, tekst: "", formatka: "" }] }); setNowaNotatka(id);
+                    } else set({ notatki: lista.map((n) => (n.id === wstawNotatke ? { ...n, x, y } : n)) });
+                    setWstawNotatke(null);
+                  } : undefined}>
                 <FrontView cab={cab} geo={geo} mat={mat} open={view === "open"} showDims={showDims}
                   showGaps={showGaps} showLabels={showLabels} showHardware={showHardware}
-                  arm={cornerNode && cornerNode.arm} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki} />
+                  arm={cornerNode && cornerNode.arm} wstawki={wstawkiAktywnej} blat={blatSzafki} agdSzafki={agdSzafki} notatki={notatkiSzafki(cab)} />
+                </div>
               )}
             </ZoomBox>
             {/* Podpis pod rysunkiem: co za blat na nim widac. W rogu to nigdy
@@ -42095,6 +42239,39 @@ export default function App() {
               placeholder="np. idzie pod okno, uważać na rurę przy prawym boku"
               onChange={(e) => set({ note: e.target.value })}
               className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none" />
+            {/* ulepszenie 14 (Darek 2026-12-16): notatki ze znacznikiem na rysunku z przodu — numer na rysunku i w PDF */}
+            <div data-el="notatki-rysunku" className="mt-3 border-t border-stone-100 pt-2">
+              <div className="text-xs font-medium text-stone-700">Notatki przy miejscu na rysunku</div>
+              <p className="text-xs text-stone-500">Znacznik z numerem stoi na widoku z przodu (tu i w PDF); notatka może wskazać formatkę — jej numer stanie przy niej w liście formatek.</p>
+              {notatkiSzafki(cab).map((n, k) => (
+                <div key={n.id || k} data-el="notatka" data-nr={k + 1} className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-yellow-700 bg-yellow-200 text-[11px] font-bold text-yellow-900">{k + 1}</span>
+                  <PoleNotatki data-el="notatka-tekst" aria-label={`Notatka ${k + 1}`} value={n.tekst} autoFocus={nowaNotatka === n.id}
+                    placeholder="co zrobić w tym miejscu" onZapisz={(t) => set({ notatki: cab.notatki.map((q) => (q.id === n.id ? { ...q, tekst: t } : q)) })}
+                    className="min-w-[12rem] flex-1 rounded border border-stone-300 bg-white px-2 py-1 text-sm focus:border-teal-600 focus:outline-none" />
+                  <select data-el="notatka-formatka" aria-label={`Notatka ${k + 1} dotyczy formatki`} value={n.formatka || ""}
+                    onChange={(e) => set({ notatki: cab.notatki.map((q) => (q.id === n.id ? { ...q, formatka: e.target.value } : q)) })}
+                    className="rounded border border-stone-300 bg-white px-1 py-1 text-xs">
+                    <option value="">dotyczy formatki: —</option>
+                    {[...new Set([...cutList.map((p) => p.name), ...(n.formatka ? [n.formatka] : [])])].map((nm) => <option key={nm} value={nm}>{nm}</option>)}
+                  </select>
+                  <MiniBtn onClick={() => { setWstawNotatke(n.id); setScope("cab"); if (view !== "open") setView("closed");
+                    const r = document.getElementById("rysunek"); if (r && r.scrollIntoView) r.scrollIntoView({ block: "nearest" }); }}>przenieś znacznik</MiniBtn>
+                  <MiniBtn onClick={() => set({ notatki: cab.notatki.filter((q) => q.id !== n.id) })}>usuń</MiniBtn>
+                </div>
+              ))}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <button data-el="notatka-dodaj" onClick={() => { setWstawNotatke("nowa"); setScope("cab"); if (view !== "open") setView("closed");
+                  const r = document.getElementById("rysunek"); if (r && r.scrollIntoView) r.scrollIntoView({ block: "nearest" }); }}
+                  className="rounded border border-stone-300 bg-white px-2 py-1 text-xs font-medium text-stone-700 hover:border-stone-500">+ Dodaj notatkę na rysunku</button>
+                {wstawNotatke && (
+                  <span data-el="notatka-wskazowka" className="text-xs text-amber-800">
+                    Kliknij na rysunku szafki z przodu (karta wyżej), gdzie ma stać znacznik.{" "}
+                    <button onClick={() => setWstawNotatke(null)} className="underline">Anuluj</button>
+                  </span>
+                )}
+              </div>
+            </div>
             {/* zawiasy przesuniete przez polke / wzmocnienie — same ida do PDF; widac je i tu (uzytkownik 2026-11-26: ostrzezenie
                 zostaje, „o ile od razu dopisuje do notatki montażowej”) */}
             {(geo.zawiasyMontaz || []).length > 0 && (

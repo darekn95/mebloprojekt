@@ -132,6 +132,12 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   ciąg dostaje `ceilingInherited` (sufit z bazy, nie własny). Zmiana bazy w planie zmienia sufit tylko u ciągów z
   `ceilingInherited`. Ściana z własnym sufitem go zachowuje. Na jednej ścianie może być kilka niezależnych obniżeń.
   Kontrola bierze najniższe obniżenie faktycznie nad szafką. Formatek nie przycina.
+- **Notatki na ścianie** (ulepszenie 14, Darek 2026-12-16): na widoku ściany „Notatki na ścianie” → „+ Notatka na ścianie” → klik na
+  ścianie (kursor krzyżyk). Notatka ma numer (kolejność w całym planie), tekst, położenie „t mm od lewej, z mm nad podłogą” (patrząc
+  z pokoju, przycięte do ściany), „Przenieś” i „Usuń”. Znacznik — żółte kółko na widoku ściany (`plan-notatka-znacznik`) i na rzucie
+  przy ścianie (`plan-2d-notatka`). Zapis razem z planem („Zapisz plan”): `plan.notatki = [{ id, wallId, t, z, tekst }]`
+  (`mpPlanNormalize` odrzuca notatkę bez ściany albo z wymiarem poza zakresem). PDF projektu: „Notatki na ścianach (plan
+  pomieszczenia)” — „Kuchnia: 1) Ściana 1 — tekst (t mm od lewej, z mm nad podłogą)”. Suita `audyt-notatki-rysunek`.
 
 ## 3. Kontrole (ostrzeżenia pod planem, `mpPlanKontrole`)
 
@@ -250,6 +256,7 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
     prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
+  - `audyt-uwaga-do-szafki` — z ostrzeżenia do szafki (ulepszenie 3); `audyt-notatki-rysunek` — notatki na ścianie (ulepszenie 14).
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
   - `plan-sufit-u`, `plan-sufit-skosy`, `plan-instalacje`, `plan-gniazdko-lodowka` — pas sufitu i punkty elektryczne (GPT);

@@ -36,7 +36,10 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   rozmiar arkusza, ID w pliku Kornera; notatki w Kornerze czy tylko PDF; minimum pomiaru przed zamówieniem; blokada automatyczna czy
   ręczna) — rozsądne domyślne, pytania do Darka na końcu serii. Stan: **3 zrobione 2026-12-16** (`mpPlanKontrole` → `cele`, okno Planu
   „Pokaż” / „◀ ▶” / „Edytuj szafkę”, `openingMsgs` → `cele`, Uwagi „→ szafka” i „◀ ▶”; `opisy/plan.md` §3, `opisy/ciagi.md`; suita
-  `audyt-uwaga-do-szafki`); 14, 19, 18, 1, 8 — w toku na `claude/ulepszenia-2026-12-16`. Zapisał: Claude.
+  `audyt-uwaga-do-szafki`); **14 zrobione 2026-12-16** (notatki z numerem na widoku szafki z przodu `cab.notatki`, z formatką,
+  w PDF na widokach, liście i przy formatce; notatki na ścianie w Planie `plan.notatki`, w PDF projektu; do Kornera nie idą — pytanie
+  na koniec; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); 19, 18, 1, 8 — w toku na
+  `claude/ulepszenia-2026-12-16`. Zapisał: Claude.
 - **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
   (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne
   długości, DR65-22 niski sufit nad drzwiami”. Znaczy: opaski dwóch otworów nachodzą na siebie — żółte ostrzeżenie; opaska wychodzi
