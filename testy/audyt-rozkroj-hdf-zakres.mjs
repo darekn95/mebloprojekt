@@ -1,4 +1,12 @@
 // 2026-12-14: ten sam katalogowy arkusz w Rozkroju szafki, projektu, Wyceny i PDF.
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: ROZ65-01 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - katalogowy HDF 2850×2070: szafka i projekt — jeden zakup, bez utraty pleców
+   - Wycena (szafki i projektu) i PDF zgodne z Rozkrojem
+   - inny kod nie dostaje arkusza katalogowego
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

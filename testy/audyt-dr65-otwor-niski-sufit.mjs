@@ -1,5 +1,13 @@
 /* DR65-22: lokalne obniżenie nad otworem, odrębne od wysokości całej ściany.
    Nie myl blokady przejścia z kolizją ruchu skrzydła. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-22 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - lokalne obniżenie sufitu (1900 mm) nad otworem drzwi — „Kolizja fizyczna … wchodzi w otwór”
+   - obniżenie obok otworu i obniżenie 2100 mm — bez kolizji
+   - brak błędów JS
+   Słowa / decyzja użytkownika: reguła do potwierdzenia przez Darka (paczka 48, pytanie 2026-12-16) — do odpowiedzi oczekiwanie bez zmian.
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

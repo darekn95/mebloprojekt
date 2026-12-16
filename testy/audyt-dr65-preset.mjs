@@ -1,4 +1,13 @@
 /* DR65-03 — po zapisaniu otworu zachowaj rozróżnienie wymiaru startowego i pomiaru. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-03 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - start nowych drzwi 70 — szerokości 745 / 780 / 850
+   - po ponownym otwarciu zmiana na 80 przelicza domyślne szerokości (845 / 880 / 950)
+   - zmierzone skrzydło 834 zostaje, a otwór i obrys idą na 90 (980 / 1050)
+   - brak błędów JS
+   Słowa / decyzja użytkownika: rozmiary drzwi standardowych (`DECYZJE.md` 2026-12-14, GPT).
+*/
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
   : 'http://127.0.0.1:5205/mebloprojekt-app.html');

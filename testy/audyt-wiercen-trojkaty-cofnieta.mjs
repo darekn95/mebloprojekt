@@ -1,4 +1,11 @@
 /* Trójkąty z jednej strony muszą trafić w cofniętą płytę. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: WI65-03 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - przegroda cofnięta o 0 i 120 mm: półka po jednej stronie, dwa trójkąty, wszystkie otwory na płycie
+   - 480 mm cofnięcia: żadnych niewykonalnych wierceń i widoczna uwaga o braku miejsca (rodzaj — błąd — sprawdza `funkcje.mjs`)
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

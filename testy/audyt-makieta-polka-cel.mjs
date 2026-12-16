@@ -1,5 +1,13 @@
 /* MK65-07 — upuszczenie klocka Półka w istniejącą płytę nie może zostać
    odczytane jako ogólna zmiana liczby półek i wyzerować rozstawu z pomiaru. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: MK65-07 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - półka upuszczona na istniejącą płytę nie rusza rozstawu
+   - kontrola: w świetle da się dodać półkę
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

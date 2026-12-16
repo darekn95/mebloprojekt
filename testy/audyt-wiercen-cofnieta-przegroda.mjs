@@ -1,4 +1,12 @@
 /* Kołki w cofniętej wspólnej przegrodzie na tej samej wysokości muszą się mijać w fizycznej płycie. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: WI65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - przegroda cofnięta o 0 i 80 mm: obie strony na tej samej wysokości, po dwa kołki z każdej strony
+   - wszystkie otwory na płycie
+   - kołki z przeciwnych lic odległe o co najmniej 10 mm (mijanie)
+   Słowa / decyzja użytkownika: mijanie kołków po obu stronach przegrody (`opisy/wiercenia.md`, `BLEDY.md` „Ustalone”).
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

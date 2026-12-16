@@ -1,5 +1,14 @@
 /* MK65-03 — Makieta szczegółowa: ramka i napis upuszczenia nie mogą obiecywać
    dodania szuflady do zajętej przez urządzenie szafki. Obok wolna szafka to poprawny cel. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: MK65-03 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - ramka upuszczenia tylko na słupku, który przyjmie klocek
+   - przy słupku zajętym przez urządzenie — bez napisu „upuść”
+   - przeciąganie do wolnego słupka nadal z podpowiedzią
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||'/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

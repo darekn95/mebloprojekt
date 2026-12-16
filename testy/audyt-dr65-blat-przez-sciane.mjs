@@ -1,4 +1,12 @@
 /* Nawis blatu wychodzący poza obrys, korpus wewnątrz. Styk z licem dozwolony. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-15 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - blat głębszy niż pomieszczenie (nawis poza obrys, korpus w środku) — komunikat „Blat … wychodzi poza ściany pomieszczenia”
+   - styk blatu z licem ściany i większa głębokość pokoju — bez komunikatu
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

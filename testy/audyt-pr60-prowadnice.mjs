@@ -1,6 +1,15 @@
 /* PR #60: brak półek nie gubi prowadnic, a różne cofnięcia nie dublują ich w PDF. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: PR #60 (półki −3 mm), punkt 4 `audyt/paczka-48/ODBIOR_AUDYTU_GPT.md` — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - kolumna bez półek — 2 prowadnice na zewnętrznym boku
+   - kolumna z różnymi cofnięciami — 1 prowadnica na zewnętrznym boku; trzy szuflady łącznie — 6 prowadnic
+   - osobne rzędy kołków dla półek 0 i 3 mm (50 / 53 i 510 mm od przedniej krawędzi)
+   - brak błędów JS
+   Słowa / decyzja użytkownika: półki −3 mm (`DECYZJE.md` 2026-12-13, #60).
+*/
 import pw from './pw.mjs';
-const app=process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html';
+const app=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const p=await b.newPage({viewport:{width:1450,height:1000}});
 p.setDefaultTimeout(20000);

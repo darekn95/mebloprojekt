@@ -1,4 +1,12 @@
 // 2026-12-14: otwórz zapis, w którym wymiary arkusza zachowały się w materiale, a nie w spisie płyt.
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: ROZ65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - Rozkrój zachowuje arkusz ze starszego zapisu (1000×800 ze starym ID, 3100×2100 z ID i bez)
+   - PDF pokazuje ten sam arkusz
+   - projekt nie skleja formatek z dwóch jawnie różnych formatów płyty
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

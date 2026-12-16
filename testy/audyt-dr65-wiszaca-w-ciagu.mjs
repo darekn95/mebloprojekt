@@ -1,5 +1,13 @@
 /* Szafka RTV wisząca w ciągu dolnym: okno ma się zderzać z korpusem,
    nie z pustym prześwitem pod nim. Bez zmiany wymiarów formatek. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: Plan, szafka RTV wisząca w ciągu dolnym (paczka 48, bez osobnego numeru) — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - okno na 620 mm (na wysokości korpusu 550–900) — ostrzeżenie „zachodzi na okno”
+   - okno na 100 mm (w prześwicie pod szafką) — bez ostrzeżenia
+   - jedna bryła szafki na elewacji; brak błędów JS
+   Słowa / decyzja użytkownika: wzór „Szafka RTV wisząca” (`opisy/ciagi.md`, 2026-11-22).
+*/
 import pw from './pw.mjs';
 import assert from 'node:assert/strict';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

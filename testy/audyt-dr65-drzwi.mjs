@@ -1,5 +1,14 @@
 /* Audyt po PR #65, 2026-12-14: stabilny zapis skrzydła oraz niedopuszczalne przecięcie dwóch opasek.
    Użytkownik: „Otwór musi być zaznaczony” i „opaskę tylko wtedy, gdy jest włączona”. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-01, DR65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - DR65-01: skrzydło węższe niż 100 mm nie przechodzi w trybie automatycznym
+   - DR65-02: dwa otwory ze szczeliną 30 mm i opaskami 60 mm — ostrzeżenie o nachodzących opaskach
+   - kontrola: z jedną opaską wyłączoną — bez tej kolizji
+   - brak błędów JS
+   Słowa / decyzja użytkownika: „60 mm (Polecane)” (`DECYZJE.md` 2026-12-13, „Plan: opaska drzwi”); reguła nachodzących opasek (DR65-02) — reguła do potwierdzenia przez Darka (paczka 48, pytanie 2026-12-16) — do odpowiedzi oczekiwanie bez zmian.
+*/
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'
   : 'http://127.0.0.1:5205/mebloprojekt-app.html');

@@ -1,4 +1,12 @@
 // 2026-12-14: zestawienie PDF rozróżnia karty szafek i pozycje AGD bez korpusu.
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: PDF65-03 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - nagłówek zestawienia liczy szafki, a AGD bez korpusu podaje osobno
+   - same szafki — licznik bez dopisku AGD
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const b=await chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

@@ -1,5 +1,12 @@
 /* DR65-16: przekątna dotyczy poprzedniej i właśnie dodawanej ściany.
    Po dodaniu nie może wpływać na wymiary trzeciej ściany. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-16 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - przekątna 5000 mm ustala drugi odcinek 3000 mm
+   - trzeci odcinek ma 1500 mm i 90°, nie dziedziczy przekątnej
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 import assert from 'node:assert/strict';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

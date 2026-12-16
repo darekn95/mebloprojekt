@@ -1,4 +1,13 @@
 // 2026-12-14: cena odrzucona po wczytaniu nie może maskować braku wyceny.
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: WYC65-01 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - kontrola: element bez ceny domyślnej ma ostrzeżenie
+   - edycja celuje w cenę maskownicy
+   - po wczytaniu −125 albo tekstu cena liczy się jako brakująca, a pole nie udaje poprawnej ceny
+   - 0 zł nie jest brakiem ceny
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import {chromium} from './pw.mjs';
 import assert from 'node:assert/strict';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

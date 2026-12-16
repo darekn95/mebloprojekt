@@ -1,4 +1,13 @@
 /* Ramka klocka z rzutu od przodu nie może zostać na widoku bez celu 2D. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: MK65-10 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - ramki celu są na rysunku od przodu
+   - bez ramek z przodu w widokach 3D, bok, iso
+   - rysunek od przodu nadal pozwala użyć klocka
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 import assert from 'node:assert/strict';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||'/opt/pw-browsers/chromium'});

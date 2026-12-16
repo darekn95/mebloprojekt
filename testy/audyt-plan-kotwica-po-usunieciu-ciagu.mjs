@@ -1,4 +1,14 @@
 /* Usunięty ciąg nie może przekazać przypisania nowemu ciągowi o tym samym ID. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-23 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - usunięcie ciągu usuwa jego kotwicę i długość synchronizacji
+   - Cofnij odtwarza oryginalną kotwicę
+   - nowy ciąg z tym samym ID i „bez przypisania” nie dziedziczy ściany; Plan pokazuje tylko zachowaną kotwicę
+   - stary zapis z osieroconą kotwicą też nie przypisuje nowego ciągu
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const URL=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 const b=await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium'});

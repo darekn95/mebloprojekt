@@ -1,5 +1,14 @@
 /* Makieta szczegółowa — na prośbę użytkownika 2026-12-14:
    klocek i wybór 1–4 mają trafić we właściwe miejsce; nie zmieniaj innej kolumny ani upuszczenia poza szafką. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: MK65-01, MK65-02 (i MK65-08 — pozostałe półki) — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - kliknięcie klocka zmienia ten sam odcinek co zielona „1”
+   - upuszczenie trafia w lewą kolumnę, nie w prawą, i zostawia pozostałe półki
+   - upuszczenie poza szafką nie zmienia aktywnej szafki
+   - brak błędów JS w każdej drodze (karta, klik, upuszczenie, poza)
+   Słowa / decyzja użytkownika: prośba użytkownika 2026-12-14 (cytat w pierwszym akapicie).
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||'/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

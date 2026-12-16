@@ -1,5 +1,13 @@
 /* DR65-20: ścianka działowa w pasie przejścia przy drzwiach otwieranych na zewnątrz lub bez skrzydła.
    Nie myl blokady przejścia z kolizją ruchu skrzydła. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-20 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - ścianka działowa w pasie przejścia przy drzwiach (głębokość 1750) — ostrzeżenie
+   - ścianka dalej niż pas (900) — bez ostrzeżenia
+   - to samo przy samym przejściu (bez skrzydła)
+   Słowa / decyzja użytkownika: „Szerokość skrzydła (Polecane)” (`DECYZJE.md` 2026-12-13, „Plan: przejście przed drzwiami”).
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

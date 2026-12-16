@@ -1,4 +1,12 @@
 /* Taki sam kolor nie pozwala zastąpić arkusza kodem innego rozmiaru. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: KO65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - kod domyślny dekoru tylko przy zgodnym wymiarze arkusza (2800 i 2400)
+   - inny wymiar — ostrzeżenie, a formatka nie dostaje kodu większej płyty
+   - ręczny kod zachowany w pliku; sam ręczny kod nie ukrywa ostrzeżenia
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const URL=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 const b=await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium'});

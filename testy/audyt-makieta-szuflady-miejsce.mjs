@@ -1,5 +1,13 @@
 /* MK65-05 — standardowe dolne szuflady słupka nie mogą po cichu zabrać
    wysokości sąsiedniego poziomu. 220 mm na szufladę, wcześniej ustalone. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: MK65-05 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - 4 × 220 w poziomie 920 mm słupka — reszta słupka bez zmian i podpowiedź (karta i klocek)
+   - przy 1100 mm — 4 szuflady i zostaje reszta poziomu
+   - brak błędów JS
+   Słowa / decyzja użytkownika: 220 mm na szufladę w słupku (`MAK_SZUFL_SLUPEK`, `DECYZJE.md` 2026-12-15).
+*/
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM||'/opt/pw-browsers/chromium'});
 const url=process.env.PLAN_URL||(process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');

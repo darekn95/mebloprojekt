@@ -31,7 +31,7 @@ let src = fs.readFileSync(path.join(DIR, '..', 'szafki.jsx'), 'utf8');
 src = src.replace(/^import React[^\n]*\n/, 'const React = { createElement: () => null, Fragment: "f" };\n'
   + 'const useState=()=>[null,()=>{}],useEffect=()=>{},useMemo=(f)=>f(),useCallback=(f)=>f,useRef=()=>({current:null});\n');
 src = src.replace(/export default function App/, 'function App');
-const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
+const nazwy = ['makSzufladyWSwietle', 'runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'bladPlikuProjektu', 'otwPoza', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'lodowkaWSlupku', 'zabLodUstaw', 'zabLodRozmiar', 'makSlupekBezWypelnienia', 'makSlupekJednaSzuflada', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
@@ -522,6 +522,22 @@ console.log('\n== Scalanie „dwie przegrody” (użytkownik 2026-10-29) ==');
     ok('WI65-03: przegroda cofnięta 480 — trójkąty się nie mieszczą: błąd (nie ostrzeżenie), z przyciskiem mocowania, bez wierceń w przegrodzie',
       m.length > 0 && m.every((x) => x.level === 'error' && /\|polkimont:/.test(x.text))
       && !g.drillPlan.some((p) => p.panel === 'Przegroda 1' && p.rows.some((r) => r.kind === 'trójkąt meblowy')), m.map((x) => x.level + ' ' + x.text.slice(0, 60)).join(' / '));
+  }
+  /* MK65-08 (decyzje użytkownika 2026-12-14/15, `DECYZJE.md`): granice klocka szuflad w świetle — 1 szuflada = 220 mm, półka 18 mm,
+     `MAK_MIN` 60 mm. Nad modułem zostaje 59 mm — szuflady na całe światło bez pytania; 60 mm — pytanie „Zwiększ szuflady” /
+     „Dołóż półkę”; światło niższe niż 220 — pytanie „Niższa szuflada” (od 100 mm na szufladę) / „Usuń półkę”; nic nie pasuje — komunikat.
+     Uzupełnienie przeglądu paczki 48 (Claude 2026-12-16: brakowało sprawdzenia granicy 59 / 61 mm). */
+  {
+    const sw = (H, nast = 500, n = 1) => G.makSzufladyWSwietle({ kind: 'doors', doors: 1, shelfTargets: [H, null] },
+      { openings: [{ h: H }, { h: nast }], shelves: [] }, {}, 18, 0, n, 'blum');
+    const r59 = sw(297), r60 = sw(298), r61 = sw(299);
+    ok('MK65-08: nad szufladą zostaje 59 mm — bez pytania, szuflada na całe światło', !!r59 && typeof r59.zmien === 'function' && !r59.pytanie, JSON.stringify(r59 && { p: r59.pytanie }));
+    ok('MK65-08: zostaje 60 i 61 mm — pytanie „duzo” (zwiększ szuflady / dołóż półkę)', r60?.pytanie === 'duzo' && r60.zostaje === 60 && r61?.pytanie === 'duzo' && r61.zostaje === 61,
+      JSON.stringify([r60, r61]));
+    const m219 = sw(219), m99 = sw(99, 100), m100 = sw(100, 100);
+    ok('MK65-08: światło 219 mm — pytanie „malo”: niższa szuflada i usunięcie półki nad światłem', m219?.pytanie === 'malo' && m219.nizsza && m219.usun === 0 && m219.nad, JSON.stringify(m219));
+    ok('MK65-08: światło 100 mm (następne 100) — tylko niższa szuflada (100 mm na szufladę), bez usuwania półki', m100?.pytanie === 'malo' && m100.nizsza && m100.usun == null, JSON.stringify(m100));
+    ok('MK65-08: światło 99 mm (następne 100) — nic się nie zmieści: komunikat, bez zmiany', !!m99?.blad && /Nic się tu nie zmieści/.test(m99.blad) && !m99.zmien, JSON.stringify(m99));
   }
   // przy lacznej szczelinie miedzy korpusami (luz ciagu 2 mm) — luz idzie na kolumny, przegrody dalej obok siebie
   const g4 =scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), { ...RUN, gap: 2 }).g;

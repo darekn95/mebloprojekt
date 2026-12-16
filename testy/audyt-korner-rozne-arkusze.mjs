@@ -1,4 +1,14 @@
 /* Dwa arkusze tej samej grubości i dekoru, niezależne kody CSV. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: KO65-03 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - osobne ustawienia eksportu dla dwóch arkuszy tego samego dekoru
+   - wieloznaczny kod historyczny nie trafia do pliku; ostrzeżenie dla obu wariantów
+   - kod mniejszego arkusza nie przechodzi na większy; po ponownym otwarciu oba kody na swoich rozmiarach
+   - zakres jednej szafki: kod standardu bez przecieku; jednoznaczny stary kod zostaje
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const URL=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 const b=await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium'});

@@ -1,4 +1,13 @@
 /* PDF: dla krótkiej i wysokiej wąskiej szafki pierwsza kartka zawiera cztery widoki. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: PDF65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - dla szafek 600×720, 350×2400, 450×2400, 300×1950, 400×1100, 351×1380, 301×1200 pierwsza kartka A4 ma cztery widoki
+   - (zamknięty, otwarty, z góry, z tyłu)
+   - najmniejsze pismo w rzutach co najmniej 2,2 mm na papierze — nie mniej niż na zwykłej szafce 600×720 na `main` (pomiar Claude
+     2026-12-16; przegląd paczki 48: rzuty wysokich szafek zmniejszone do 108 mm, a brakowało kontroli pisma)
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -20,6 +29,10 @@ try{
    await p.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
    await p.locator('.rp-page').first().waitFor();
    const info=await p.locator('.rp-page').first().evaluate(s=>({h:s.getBoundingClientRect().height,views:[...s.querySelectorAll('.rp-widok')].map(e=>[e.firstElementChild.textContent,Math.round(e.getBoundingClientRect().height)])}));
+   // pomiar pisma przed zapisem PDF (po p.pdf strona wraca z trybu druku)
+   const pismo=await p.locator('.rp-page').first().evaluate(s=>{const mm=190/s.getBoundingClientRect().width;let m=null;
+     for(const t of s.querySelectorAll('.rp-widok svg text')){if(!t.textContent.trim())continue;const v=t.getBoundingClientRect().height/1.16*mm;if(m===null||v<m.mm)m={mm:+v.toFixed(2),t:t.textContent.trim().slice(0,20)};}
+     return m;});
    const file=path.join(process.env.PDF_AUDIT_DIR||tmp,'szafka-'+W+'.pdf');
    await p.pdf({path:file,preferCSSPageSize:true,printBackground:true});
    const txt=execFileSync('pdftotext',['-f','1','-l','1','-layout',file,'-'],{encoding:'utf8'});
@@ -27,6 +40,12 @@ try{
    const ok=got.length===wanted.length;
    if(!ok)bad++;
    console.log((ok?'  OK  ':'  BLAD ')+W+'×'+H+' '+JSON.stringify({got,...info}));
+   // pismo w zmniejszonych rzutach (108 mm) nie mniejsze niż na zwykłej szafce: wysokość napisu w mm papieru
+   // (pole napisu / 1,16, strona A4 z marginesami 10 mm = 190 mm treści). Pomiar Claude 2026-12-16: na `main` szafka 600×720
+   // ma najmniejsze pismo ok. 2,3 mm (opisy „100”, „widok od tyłu”); cel `DRUK_PISMO_MM` 2,6 dotyczy podstawowych opisów
+   const okP=!!pismo&&pismo.mm>=2.2;
+   if(!okP)bad++;
+   console.log((okP?'  OK  ':'  BLAD ')+W+'×'+H+' najmniejsze pismo w rzutach ≥ 2,2 mm (jak zwykła szafka na main) '+JSON.stringify(pismo));
   } finally {await p.close();}
  }
 } finally {await b.close();await fs.rm(tmp,{recursive:true,force:true});}

@@ -1,3 +1,11 @@
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; GPT nie dał nagłówka]
+   Zgłoszenie: PDF65-01 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - krótka i długa notatka (nieprzerwany kod) w całości na pierwszej stronie PDF
+   - cztery widoki w HTML wydruku, bez błędów JS
+   - nagłówek bez poziomego przepełnienia
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs/promises';

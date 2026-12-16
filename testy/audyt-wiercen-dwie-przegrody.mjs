@@ -1,4 +1,11 @@
 /* Dwie odrębne płyty nie są dwoma licami jednej płyty (plan wierceń PDF). */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: WI65-01 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - wspólna płyta: równa wysokość półek, przedni i tylny otwór, przesunięcie (mijanie) 10 mm
+   - dwie odrębne płyty (lewa / prawa): bez przesunięcia — to nie dwa lica jednej płyty
+   Słowa / decyzja użytkownika: mijanie tylko na licach jednej płyty (`opisy/wiercenia.md`).
+*/
 import assert from 'node:assert/strict';
 import {chromium} from './pw.mjs';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

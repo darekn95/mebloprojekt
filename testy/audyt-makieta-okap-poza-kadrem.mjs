@@ -1,4 +1,11 @@
 // 2026-12-14: okap nisko i wysoko pozostaje wewnątrz kadru pojedynczej pozycji.
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: AGD65-02 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - okap 250 mm poniżej i 150 mm powyżej szafek — geometria na zadanej wysokości, z przodu i z boku
+   - nic nie jest pionowo ucięte w kadrze pojedynczej pozycji
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import {chromium} from './pw.mjs';
 import assert from 'node:assert/strict';
 const app=process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html');

@@ -1,4 +1,13 @@
 /* Reszta po podziale nie może wyjść poza użyteczny arkusz. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: KO65-01 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - dla arkuszy 825 / 373 / 500 mm każdy odcinek listwy mieści się po okrawaniu
+   - pełna długość obu warstw
+   - najmniejsza liczba kawałków
+   - brak błędów JS
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import pw from './pw.mjs';
 const URL=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
 const b=await pw.chromium.launch({executablePath:'/opt/pw-browsers/chromium'});

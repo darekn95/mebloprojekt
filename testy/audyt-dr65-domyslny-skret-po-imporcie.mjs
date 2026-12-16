@@ -1,4 +1,11 @@
 /* DR65-18: domyślny skręt po imporcie zapisanych wymiarów nie może być 0° pierwszej ściany. */
+/* [Uzupełnienie nagłówka — Claude 2026-12-16, paczka 48, `KONTROLA.md` pkt 3; tekst GPT powyżej bez zmian]
+   Zgłoszenie: DR65-18 — audyt GPT po PR #65 (2026-12-14; `audyt/paczka-48/AUDYT_DRZWI_PLAN_GPT.md`); wiersz w `BLEDY.md` „Naprawione”. Suita GPT z 2026-12-14.
+   Sprawdza:
+   - import tworzy dwa zapisane odcinki
+   - trzeci odcinek dostaje domyślne 90° (nie 0° pierwszej ściany) i trafia w oś startu
+   Słowa / decyzja użytkownika: zgłoszenie z audytu, bez osobnej wypowiedzi użytkownika — zasada z opisu obszaru.
+*/
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(new URL('./vendorpkg/package.json',import.meta.url))('playwright');
