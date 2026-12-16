@@ -24,7 +24,7 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
   - Trójkąty pod półką tak samo (50 mm od krawędzi półki, przesunięcie jak wyżej).
   - na przegrodzie cofniętej od frontu (cofnięcie przegród, np. 120 mm): przedni kołek stoi 50 mm od przedniej krawędzi przegrody, z dopiskiem
     „przedni przesunięty na przegrodę cofniętą o X mm”. Przy zwykłej parze rozstaw po dosunięciu jest punktem wyjścia kontroli mijania, nie jej późniejszą korektą (WI65-02); za mało miejsca — jeden kołek albo „bez kołków” (`kolkiNaCofnietej`, audyt GPT N225).
-- **Trójkąty meblowe**: półki na trójkątach, wspornik pionowy bez płyty nad sobą (co 300 mm, min. 2), cokół bez nóżek. Przy cofniętej przegrodzie liczymy miejsca względem rzeczywistej krawędzi płyty; brak miejsca na parę oznacza ostrzeżenie bez niewykonalnych wierceń tej strony (WI65-03).
+- **Trójkąty meblowe**: półki na trójkątach, wspornik pionowy bez płyty nad sobą (co 300 mm, min. 2), cokół bez nóżek. Przy cofniętej przegrodzie liczymy miejsca względem rzeczywistej krawędzi płyty; brak miejsca na parę oznacza **błąd** w Uwagach („trójkąty półki … nie mieszczą się na cofniętej przegrodzie”, z odnośnikiem do mocowania półek) i brak niewykonalnych wierceń tej strony (WI65-03) — błąd, bo półki tej strony nie da się zamocować.
 - **Zawiasy drzwi**: oś zawiasu na boku, przegrodzie albo wsporniku — puszka ⌀35 we froncie, prowadnik na płycie. Wysokości po ominięciu półek i wzmocnień (`opisy/drzwi.md`).
 - **Zawiasy i podnośniki klap**: `opisy/klapy.md` (każda klapa osobną płytą — w kolumnie z poziomami „Klapa — poziom M kolumny N”).
 - **Prowadnice szuflad** (`opisy/szuflady.md`):
@@ -74,4 +74,4 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
 - **PDF**: kartka „Wiercenia” w `ReportSheet`.
 - **Testy**: `audytwierc` (plan vs rysunek i bryła na 12 konfiguracjach), `wierc`, `wiercstd`, `dxs` (plan DXS), `pins2`, `pins3`, `klapy`.
 
-Dwie przegrody po scaleniu: jeśli pozycje czterech wkrętów liczone od półek, zawiasów lub krawędzi się pokrywają, plan podstawia cztery rozdzielone punkty przy rogach styku (WI65-04). Standardowe poprawne pozycje pozostają bez zmian.
+Dwie przegrody po scaleniu: wkręty, które wypadają w tym samym miejscu płyty (liczone od półek, zawiasów lub krawędzi), są jednym wkrętem — niska z półką 2, płytka 2, niska i płytka naraz 1 (WI65-04, decyzja użytkownika 2026-12-15; bez rozstawu zastępczego). Szczegóły — `opisy/korpus.md`, „Dwie przegrody na styku”. Pozostałe pozycje bez zmian.

@@ -55,8 +55,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Claude'a z wpisu „Słupek z dwoma sprzętami” niżej potwierdzony (`MAK_SZUFL_NISKA` 100). Stan: **zrobione**. Zapisał: Claude.
 - **WI65-04: przegroda niska i płytka naraz (240 × 140) — 1 wkręt (6 runda).** Doprecyzowuje wpis „WI65-04: gdzie 2 wkręty” niżej.
   Pytanie Claude'a: 1 wkręt (z zasady „×2 → po 1”) czy 2? Darek: „1 wkręt”. Znaczy: w przegrodzie jednocześnie niskiej i płytkiej
-  (na `main` 4 wkręty w jednym punkcie) — 1 wkręt. Stan: **do zrobienia — GPT** (WI65-04, suita `audyt-wiercen-wkrety-dwie-plyty`).
-  Zapisał: Claude.
+  (na `main` 4 wkręty w jednym punkcie) — 1 wkręt. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16`
+  (WI65-04, suita `audyt-wiercen-wkrety-dwie-plyty`, `funkcje`). Zapisał: Claude.
 - **Spis „obszar → zasady → testy” w `KONTROLA.md`.** Pytanie Claude'a (spis z przeglądu GPT): dopisać do `KONTROLA.md` dla każdego
   obszaru, które decyzje z tego pliku go dotyczą i które suity uruchomić? Darek: „Tak, dopisz (Polecane)”. Znaczy: `KONTROLA.md` §6 —
   tabela obszar → opis → decyzje → suity i audyty. Po zmianie w obszarze agent puszcza suity z jego wiersza na obu buildach; nowa
@@ -69,8 +69,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   od krawędzi). Płytka (720 × 100) — 2 wkręty, 100 mm od dołu i od góry, w jednej osi głębokości. Bez rozstawu zastępczego GPT.
   Przegroda niska i płytka naraz (240 × 140; na `main` 4 wkręty w jednym punkcie) — tego przypadku nie było na rysunku; z tej zasady
   wychodzi 1 wkręt, a Darek pisał o 2 — **pytanie do Darka** (odpowiedź 6 runda: 1 wkręt, wpis wyżej). Kolejność montażu (do sprawdzenia przy wdrożeniu): wkręt na wysokości
-  półki wkręca się przed jej włożeniem. Stan: **do zrobienia — GPT** (WI65-04, `opisy/korpus.md` „Dwie przegrody na styku”,
-  suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+  półki wkręca się przed jej włożeniem. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (WI65-04,
+  `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`): wkręty o tej samej osi na płycie — jeden,
+  dopisek „jeden wkręt zamiast N” i „wkręcić przed włożeniem półki”. Poprawka odczytu: przy niskiej z półką wkręty stoją
+  70 mm od krawędzi (`PARA_PRZY_POLCE`, jak na `main` — „tak jak było”), a nie 50 mm, jak omyłkowo zapisał wyżej Claude.
+  Zapisał: Claude.
 - **Zabudowa lodówki: wnęka z karty lodówki, dół drzwi 10 mm, wzmocnienie 100 mm (4 runda pytań).** Zastępuje: 2026-12-15 „Lodówka:
   nigdy w słupku…” w zakresie „nad lodówką pusto 30–100 mm”. Pytania Claude'a z przyciskami (schemat A/B `zabudowa-lodowki.png`):
   1. wysokość wnętrza zabudowy: A — lodówka + 60 mm (30–100), B — wnęka z karty lodówki? Darek: „B: wnęka z karty lodówki”. Znaczy:
@@ -125,8 +128,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   4 wkrętów się pokrywają (przegroda niska albo płytka), para dostaje **2 osobne wkręty**, nie 4 ściśnięte przy rogach i nie dwa
   w jednym otworze. Rozstaw zastępczy GPT (4 wkręty) — **nie**. Gdzie dokładnie 2 wkręty (niska: na jednej wysokości z przodu
   i z tyłu; płytka: w połowie głębokości u dołu i u góry; niska i płytka naraz) — pytanie do Darka (→ odpowiedź 2026-12-15, wpis
-  wyżej: jak na rysunku, po 1 wkręcie tam, gdzie było „×2”). Stan: **do zrobienia — GPT**
-  na swojej gałęzi (WI65-04; `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+  wyżej: jak na rysunku, po 1 wkręcie tam, gdzie było „×2”). Stan: **zrobione 2026-12-16 — Claude** na
+  `claude/paczka-48-2026-12-16` (wpis wyżej). Zapisał: Claude.
 - **Słupek: ostrzeżenie przy 3 i więcej sprzętach.** Uzupełnia wpis niżej („najwyżej 2 sprzęty”). Pytanie Claude'a: dodać
   ostrzeżenie w Uwagach, gdy w jednym słupku są 3+ sprzęty? Darek: „Tak, ostrzeżenie (Polecane)”. Znaczy: Uwagi szafki — ostrzeżenie
   (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **zrobione 2026-12-15**
@@ -154,14 +157,16 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Claude'a: dolna 720 z 2 półkami (światła ok. 216 mm) — „1 szuflada” daje „Za mało miejsca”; opcje: 220 wszędzie / w dolnej
   170 / 200 mm jak w „Szuflada + drzwi” / proponować usunięcie półki. Darek: „b i c z pytaniem”. Znaczy: program nie odmawia,
   tylko pyta (przyciski): niższa szuflada 170 / 200 mm (jak w „Szuflada + drzwi”) albo usunięcie półki, żeby weszła szuflada 220.
-  Stan: **do zrobienia — GPT** na `gpt/audyt-plan-drzwi-2026-12-14` (MK65-08, `makWysSzuflNaDole`; test `makieta-szuflady-paleta`
-  zmieni oczekiwanie). Zapisał: Claude.
+  Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (zamiast GPT): przyciski „Niższa szuflada — na całe
+  światło” i „Usuń półkę nad / pod światłem — szuflada 220” (`makSzufladyWSwietle`, `pytanieSwiatla`; testy
+  `audyt-makieta-szuflady-w-swietle`, `makieta-szuflady-paleta`). Zapisał: Claude.
 - **Makieta, szuflady w świetle (MK65-08): nad modułem szuflad zostaje ≥ 60 mm.** Pytanie Claude'a: program sam dokłada półkę
   (światło 300 → szuflada 220 + przegródka 62). Darek: „raczej ostrzeżenie o zwiększeniu szuflad lub dołożeniu półki na przyciskach
   i jak dołożenie półki to pytanie czy drzwi czy klapa i jak drzwi to czy 1 czy 2”. Znaczy: **bez** automatycznej półki; ostrzeżenie
   z dwoma przyciskami — „zwiększ szuflady” (szuflady na całe światło) albo „dołóż półkę”; przy „dołóż półkę” pytanie o front nad nią:
-  drzwi czy klapa, a przy drzwiach — 1 czy 2 skrzydła. Stan: **do zrobienia — GPT** (MK65-08; zachowanie z poprawki GPT, nie scalonej,
-  do zmiany). Zapisał: Claude.
+  drzwi czy klapa, a przy drzwiach — 1 czy 2 skrzydła. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16`:
+  „Zwiększ szuflady — na całe światło” / „Dołóż półkę nad szufladami” → „Drzwi” (→ „1 skrzydło” / „2 skrzydła”), „Klapa ↑”,
+  „Klapa ↓” (kierunek klapy jako dwa przyciski — bez osobnego pytania). Zapisał: Claude.
 - **Słupek: najwyżej 2 sprzęty w jednym słupku (uwaga Darka).** Przy pytaniu o słupki ze sprzętem w teście startowym Darek: „w jednym
   słupku wstawiłeś 4 sprzęty agd? to troche sporo raczej nie powinno być więcej niż 2 bo to będzie niewygodne.” Znaczy: w jednym
   słupku najwyżej 2 sprzęty (wygoda). Test startowy jest zgodny — ma 3 słupki: piekarnik + mikrofala (2), sam ekspres, sama lodówka
@@ -196,6 +201,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 - **Makieta szczegółowa — klocek szuflad we wskazanym świetle.** Użytkownik: „mamy na przykład trzy półki i na przykład od dna do pierwszej półki chcemy sobie wrzucić szuflady” oraz „to jest rzecz do zrobienia, do poprawy … i to trzeba wytestować”.
   **Znaczy:** zwykle miejsce na dole, ale decyduje wskazanie; klocki 1–4 pokazują wolne światło, nie zastępują całej kolumny. Zachować pozostałe półki, podziały i wyposażenie. Jeśli wybrane miejsce jest zajęte albo za małe, podać powód bez zmiany innych miejsc. Akcja karty bez wskazania konkretnego światła zachowuje dotychczasowe znaczenie.
   **Stan:** w kandydacie roboczym, celowane próby obu buildów zielone, pełny odbiór i przegląd Claude’a przed wdrożeniem. **Gdzie:** `makSzufladyWSwietle`, `audyt-makieta-szuflady-w-swietle`, `makiety/ZALOZENIA.md`. **Zapisał:** GPT (audyt grudniowy, osobna gałąź).
+  **Uwaga Claude'a (przegląd paczki 48, 2026-12-16):** słowa użytkownika to tylko dwa cytaty wyżej; reszta „Znaczy” to odczyt GPT. Zdanie „jeśli … za małe, podać powód bez zmiany” i automatyczna półka nad modułem są **zastąpione** decyzjami MK65-08 niżej (2026-12-14 „b i c z pytaniem”, 2026-12-15 „raczej ostrzeżenie … na przyciskach”). Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (`makSzufladyWSwietle`, `pytanieSwiatla`).
 
 - **Plan: tabela drzwi GPT zostaje, próg 40 mm.** Na pytanie o otwór „80” (880 / 895 w tabeli, 900–920 w sklepach i u Erkado):
   „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko sam typ jak coś jest możliwość poprawy”;

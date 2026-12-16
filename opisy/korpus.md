@@ -105,6 +105,14 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   1. nad kołkiem półki, w jej grubości (łeb zasłania półka), gdy półka jest do 300 mm od dołu / od góry poziomu, 70 mm od krawędzi — wkręcany od strony tej półki;
   2. inaczej (tylko przedni) 20 mm pod dolnym / nad górnym zawiasem na tej parze, w osi zawiasu — w połowie części przykręcanej do boku (80 mm, więc 40 mm od przedniej krawędzi);
   3. inaczej 100 mm od dołu / od góry poziomu, 50 mm od krawędzi.
+  Wkręty, które wypadają w tym samym miejscu płyty, są jednym wkrętem (decyzja użytkownika 2026-12-15, WI65-04: „tak jak było
+  na rysunkach, gdzie były wkręty ×2 — po prostu po 1”; bez rozstawu zastępczego): niska z półką (np. 300 × 560) — 2 wkręty
+  na wysokości półki, z przodu i z tyłu (dolny i górny trafiają w tę samą półkę); płytka (np. 720 × 100) — 2 wkręty, u dołu
+  i u góry, w jednej osi głębokości; niska i płytka naraz (240 × 140 z półką) — 1 wkręt. W planie wierceń dopisek „jeden wkręt
+  zamiast 2 / 4”, w zamówieniu prawdziwa liczba („dwie przegrody na styku 1×2”, przy kilku parach „1×4 + 1×2”). Kolejność
+  montażu: wkręt w grubości półki — wkręcić przed włożeniem półki (łeb zasłania półka). Położenie porównywane na płycie
+  (od przodu: `z`, od tyłu: głębokość przegrody − `z`), z dokładnością do 1 mm; osie bliskie, ale nie wspólne (np. przegroda
+  110 mm: 50 od przodu i 50 od tyłu, 10 mm od siebie) zostają dwoma wkrętami — pytanie do użytkownika (`DECYZJE.md`).
 - **Osobne dna / osobne wieńce** przy dwóch przegrodach na styku (użytkownik 2026-11-08: „jak dwie szafki
   skręcone razem”; przycisk „Dwie przegrody, osobne dna” przy przegrodzie pod blatem i wybór w scalaniu):
   dno (wieniec) w kawałkach „Dno lewe / prawe” („Wieniec lewy / prawy”, przy trzech i więcej — „Dno 1, 2…”).

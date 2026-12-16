@@ -8252,6 +8252,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   // dwie przegrody na styku: dlugosc wkretu (nie wychodzi z drugiej plyty) i licznik do zamowienia
   const wkretPary = WKRET_FRONTU_DLUGOSCI.find((l) => l <= 2 * t - WKRET_FRONTU_ZAPAS) ?? WKRET_FRONTU_DLUGOSCI[WKRET_FRONTU_DLUGOSCI.length - 1];
   let wkretyParyN = 0;
+  const wkretyNaPare = [];   // liczba wkretow kazdej pary przegrod na styku (4, przy pokrywajacych sie osiach 2 albo 1)
   // przegrody cofniete (drzwi przesuwne `__przegrodyCof`, recznie `przegrodyCof`) — odleglosci od przedniej krawedzi przegrody
   const cofPrzegrod = przegrodyCofOf(cab);
   /* Kolki polki na przegrodzie cofnietej: odleglosci liczone od przodu korpusu wypadaly przed jej krawedzia („−70 i 390 mm”,
@@ -9081,30 +9082,28 @@ function computeGeoLiczy(cab, mat, ctx) {
           return { y: yZ, z: ZAWIAS_OS_OD_PRZODU, nazwa: zw.nazwa, why: `${PARA_OD_ZAWIASU} mm ${dol ? "pod dolnym" : "nad górnym"} zawiasem, w jego osi` };
         return { y: dol ? lv.y0 + PARA_OD_DNA : lv.y1 - PARA_OD_DNA, z: PARA_OD_KRAWEDZI, nazwa: nL, why: `${PARA_OD_DNA} mm ${dol ? "nad dołem" : "pod górą"} poziomu` };
       };
-      const punkty = [true, false].flatMap((dol) => [true, false].map((przod) => ({ ...wkret(dol, przod), dol, przod })));
-      // Porównuj w jednym układzie rzeczywistej płyty (obie strony wiercą przez ten sam styk).
-      const osZ = (w) => w.przod ? w.z - przegrodyCofG : dividerDepth - w.z;
-      const blisko = (a, b) => Math.hypot(a.y - b.y, osZ(a) - osZ(b)) < PARA_OD_ZAWIASU;
-      const zaBlisko = punkty.some((w, i) => punkty.slice(0, i).some((p) => blisko(w, p)));
-      if (zaBlisko) {
-        const h = lv.y1 - lv.y0, odsY = Math.min(PARA_OD_DNA, Math.floor(h / 4));
-        const odsZ = Math.min(PARA_OD_KRAWEDZI, Math.floor(dividerDepth / 4));
-        const rozsuniete = punkty.map((w) => ({ ...w, nazwa: nL,
-          y: w.dol ? lv.y0 + odsY : lv.y1 - odsY,
-          z: w.przod ? przegrodyCofG + odsZ : odsZ,
-          why: `${fmt(odsY)} mm ${w.dol ? "nad dołem" : "pod górą"} poziomu — rozstaw zastępczy, pierwotne osie się pokrywały lub leżały za blisko` }));
-        if (odsY < PARA_OD_ZAWIASU || odsZ < PARA_OD_ZAWIASU || rozsuniete.some((w, i) => rozsuniete.slice(0, i).some((p) => blisko(w, p)))) {
-          add("error", `Poziom ${lv.i + 1}: para przegród ${dv.j + 1} ma za mało miejsca na cztery oddzielne wkręty. Zmień wymiary lub sposób łączenia. Nie podano wierceń tej pary.`);
-          return;
-        }
-        punkty.splice(0, punkty.length, ...rozsuniete);
-      }
+      /* Osie, ktore wypadaja w tym samym miejscu plyty (niska z polka: dolny i gorny w grubosci tej samej polki;
+         plytka: przedni i tylny w jednej osi glebokosci; niska i plytka naraz: wszystkie cztery) — jeden wkret, nie dwa
+         w jednym otworze (uzytkownik 2026-12-15, WI65-04: „tak jak bylo na rysunkach, gdzie byly wkrety ×2 — po prostu
+         po 1”; bez rozstawu zastepczego). Polozenie liczone na plycie: od przodu `z`, od tylu `dividerDepth - z`. */
+      const punkty = [];
+      [true, false].forEach((dol) => [true, false].forEach((przod) => {
+        const w = { ...wkret(dol, przod), dol, przod };
+        const naPlycie = Math.round(przod ? w.z : dividerDepth - w.z), y = Math.round(w.y);
+        const ten = punkty.find((q) => q.y === y && q.naPlycie === naPlycie);
+        if (ten) ten.razy += 1;
+        else punkty.push({ ...w, y, naPlycie, razy: 1 });
+      }));
       punkty.forEach((w) => {
         // wysokosc od dolnej krawedzi przegrody (przy osobnych dnach para idzie do spodu dna)
         drillAdd(lv.i, w.nazwa, dv.y0, "wkręt łączący przegrody", w.y,
-          `${fmt(w.z)} mm od ${w.przod ? "przedniej" : "tylnej"} krawędzi płyty; ${w.why}; wkręt 4 × ${fmt(wkretPary)} od tej strony przez obie przegrody`);
+          `${fmt(w.z)} mm od ${w.przod ? "przedniej" : "tylnej"} krawędzi płyty; ${w.why}`
+          + (w.razy > 1 ? `; jeden wkręt zamiast ${w.razy} — ich osie wypadają w tym samym miejscu` : "")
+          + (/w grubości półki/.test(w.why) ? "; wkręcić przed włożeniem półki" : "")
+          + `; wkręt 4 × ${fmt(wkretPary)} od tej strony przez obie przegrody`);
         wkretyParyN += 1;
       });
+      wkretyNaPare.push(punkty.length);
     });
     levels.forEach((lv) => lv.cols.forEach((c) => {
       if (!c.support || !c.fix) return;
@@ -9990,14 +9989,17 @@ function computeGeoLiczy(cab, mat, ctx) {
     wkretyPlyt += ZAWIESZKA_WKRETY * zawieszki.n; wkretyOpis.push(`zawieszki ${zawieszki.n}×${ZAWIESZKA_WKRETY}`);
     wkretyCzesci.push({ use: `zawieszki, ${ZAWIESZKA_WKRETY} na zawieszkę`, qty: ZAWIESZKA_WKRETY * zawieszki.n });
   }
-  // dwie przegrody na styku — po 4 wkrety na pare (krotsze przy cienkiej plycie — osobna pozycja)
+  // dwie przegrody na styku — po 4 wkrety na pare, mniej, gdy osie sie pokrywaja (WI65-04); krotsze przy cienkiej plycie — osobna pozycja
+  const naPareIle = [...new Set(wkretyNaPare)].sort((a, b) => b - a);
+  const paryOpis = naPareIle.map((k) => `${wkretyNaPare.filter((q) => q === k).length}×${k}`).join(" + ");
+  const naPare = `${naPareIle.join(" / ")} na parę`;
   if (wkretyParyN && wkretPary === 30) {
-    wkretyPlyt += wkretyParyN; wkretyOpis.push(`dwie przegrody na styku ${wkretyParyN / 4}×4`);
-    wkretyCzesci.push({ use: "dwie przegrody na styku, 4 na parę", qty: wkretyParyN });
+    wkretyPlyt += wkretyParyN; wkretyOpis.push(`dwie przegrody na styku ${paryOpis}`);
+    wkretyCzesci.push({ use: `dwie przegrody na styku, ${naPare}`, qty: wkretyParyN });
   }
   else if (wkretyParyN)
-    hardware.push({ name: `Wkręt 4 × ${wkretPary}`, use: "dwie przegrody na styku — 4 na parę, przez obie płyty",
-      spec: `dwie przegrody na styku ${wkretyParyN / 4}×4 szt. (płyta ${fmt(t)} mm — 4 × 30 wyszedłby z drugiej)`, qty: wkretyParyN, unit: "szt." });
+    hardware.push({ name: `Wkręt 4 × ${wkretPary}`, use: `dwie przegrody na styku — ${naPare}, przez obie płyty`,
+      spec: `dwie przegrody na styku ${paryOpis} szt. (płyta ${fmt(t)} mm — 4 × 30 wyszedłby z drugiej)`, qty: wkretyParyN, unit: "szt." });
   if (wkretyPlyt)
     hardware.push({
       name: "Wkręt 4 × 30",
@@ -27356,10 +27358,17 @@ const makWstawPolke = (raw, o, gy, ts) => {
   if ((raw.drazki || []).length) raw.drazki = raw.drazki.map(Number).map((x) => (x >= k ? x + 1 : x));
   return true;
 };
-/* Klocek szuflad w świetle wybranym na rysunku (użytkownik 2026-12-14).
-   Wykorzystujemy istniejące półki jako granice; dodatkową wstawiamy tylko
-   we wskazane światło, jeśli nad standardowym modułem ma zostać użyteczne miejsce. */
-const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys) => {
+/* Klocek szuflad w świetle wybranym na rysunku (użytkownik 2026-12-14, MK65-08). Istniejące półki są granicami; reszta kolumny
+   bez zmian. Standardowy moduł: `makWysSzuflNaDole` (220 mm na szufladę). Decyzje użytkownika (DECYZJE.md, MK65-08):
+   - moduł się nie mieści (światło < moduł) — nie odmawiamy, tylko pytanie z przyciskami („b i c z pytaniem”): niższa szuflada
+     na całe światło (jak 170 / 200 mm w „Szuflada + drzwi”; od `MAK_SZUFL_NISKA` na szufladę) albo usunięcie półki nad / pod
+     światłem, żeby weszła szuflada 220 (`usun` — numer półki); nic nie pasuje — komunikat bez zmian;
+   - nad modułem zostaje co najmniej `MAK_MIN` — BEZ automatycznej półki: pytanie „zwiększ szuflady” (na całe światło) albo
+     „dołóż półkę” (a nad nią front: drzwi 1 / 2 albo klapa);
+   - inaczej szuflady wypełniają światło od razu.
+   `opcja`: null — rozpoznanie (wynik `pytanie`), „swiatlo” — szuflady na całe światło, { front } — moduł, nowa półka nad nim
+   i front odcinka nad półką („drzwi-1”, „drzwi-2”, „klapa-gora”, „klapa-dol”). */
+const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys,opcja=null) => {
   const o=gc?.openings||[], src=o[k];
   if(!src||o.length<2)return null;
   const gr=[...(raw.podzial||[])].map(Number).sort((a,b)=>a-b);
@@ -27367,10 +27376,8 @@ const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys) => {
   const seg={...raw,...raw.segmenty?.[oldNr(k)]};
   if(raw.sprzet||seg.sprzet||seg.kind==="blenda"||(raw.drazki||[]).map(Number).includes(k))
     return {blad:"To światło zajmuje sprzęt, blenda albo drążek. Wybierz inne miejsce."};
-  const H=Math.round(src.h), cel=makWysSzuflNaDole(cab,n);
-  if(H<cel)return {blad:"Za mało miejsca: wybrane światło ma "+H+" mm, moduł szuflad potrzebuje "+cel+" mm."};
-  const nowa=seg.kind!=="drawers"&&H-cel-ts>=MAK_MIN;
-  return {zmien(col){
+  const H=Math.round(src.h), cel=makWysSzuflNaDole(cab,n), zostaje=H-cel-Math.round(ts);
+  const zmien=(nowa,front)=>({zmien(col){
     const shift=i=>nowa&&i>=k?i+1:i;
     const boundaries=new Map(gr.map((i,nr)=>[shift(i),col.podzialMount?.[nr]??null]));
     // Dotychczasowa półka, która zostaje granicą, nie dostaje nowych
@@ -27383,7 +27390,7 @@ const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys) => {
     // światło można rozbić na dwa. Ostatnie „auto” nadal liczy ten sam wymiar.
     if(nowa){
       const h=o.map(q=>Math.round(q.h));
-      h.splice(k,1,cel,H-cel-ts);
+      h.splice(k,1,cel,H-cel-Math.round(ts));
       if(h.length)h[h.length-1]=null;
       col.shelfTargets=h;
       if(col.drazki)col.drazki=col.drazki.map(Number).map(i=>i>k?i+1:i);
@@ -27391,6 +27398,7 @@ const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys) => {
     const poczatki=[0,...dst.map(i=>i+1)];
     col.segmenty=poczatki.map(i=>{
       const st=stare[oldNr(nowa&&i>k?i-1:i)];
+      if(nowa&&front&&i===k+1){ const sg=st?{...st}:{}; makUstawFront(sg,front); return sg; }
       if(i!==k)return st?{...st}:null;
       const sz=st?{...st}:{};
       makUstawSzuflady(sz,n,sys);
@@ -27398,7 +27406,21 @@ const makSzufladyWSwietle = (raw,gc,cab,ts,k,n,sys) => {
     });
     col.podzial=dst;
     col.podzialMount=dst.map(i=>boundaries.get(i));
-  }};
+  }});
+  if(opcja==="swiatlo")return zmien(false);
+  if(opcja?.front)return zostaje>=MAK_MIN&&seg.kind!=="drawers"?zmien(true,opcja.front):zmien(false);
+  if(H<cel){
+    // półka do usunięcia: najpierw nad światłem, potem pod nim — nie granica poziomu kolumny (`podzial`) i nie z drążkiem w sąsiednim
+    const moze=(p,sasiad)=>p>=0&&p<o.length-1&&!gr.includes(p)&&o[sasiad]&&!(raw.drazki||[]).map(Number).includes(sasiad)
+      &&Math.round(H+ts+o[sasiad].h)>=cel;
+    const usun=moze(k,k+1)?k:moze(k-1,k-1)?k-1:null;
+    const nizsza=H>=n*MAK_SZUFL_NISKA;
+    if(!nizsza&&usun==null)return {blad:"Za mało miejsca: wybrane światło ma "+H+" mm, a "+(n===1?"szuflada potrzebuje":n+" szuflady potrzebują")+
+      " co najmniej "+(n*MAK_SZUFL_NISKA)+" mm (zwykle "+cel+"). Nic się tu nie zmieści — wybierz większe światło albo mniej szuflad."};
+    return {pytanie:"malo",H,cel,n,nizsza,usun,nad:usun===k};
+  }
+  if(seg.kind!=="drawers"&&zostaje>=MAK_MIN)return {pytanie:"duzo",H,cel,n,zostaje};
+  return zmien(false);
 };
 // swiatlo kolumny pod punktem `gy` i rodzaj poziomu kolumny, w ktorym lezy (segment z `podzial` / `segmenty`)
 const makSwiatloPod = (raw, o, gy) => {
@@ -29880,7 +29902,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
             if(!(q.openings?.length>1))return;
             q.openings.forEach(o=>{
               const sw=szufladyCelSwiatla({idx:i,li:l.i,j:q.j,gx:q.x0+q.w/2,gy:(o.from+o.to)/2},co.n);
-              if(!sw?.zmien)return;
+              if(!sw?.zmien&&!sw?.pytanie)return;
               const a=svg.createSVGPoint(),b=svg.createSVGPoint();
               a.x=sw.x;a.y=sw.y;b.x=sw.x+sw.w;b.y=sw.y+sw.h;
               const A=a.matrixTransform(m),B=b.matrixTransform(m);
@@ -30256,6 +30278,60 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     return {...makSzufladyWSwietle(raw,gc,it.cab,geo.ts,sw.k,n,systemKontekstu(project,cel.idx)),
       k:sw.k,x:gc.x0,w:gc.w,y:it.cab.H-gc.openings[sw.k].to,h:gc.openings[sw.k].h};
   };
+  /* Pytanie przy szufladach w świetle (MK65-08, decyzje użytkownika 2026-12-14/15 — `makSzufladyWSwietle`). Zmiana idzie dopiero
+     po przycisku i liczy się na bieżącej szafce (`zmien`): geometria kopii, ta sama kolumna i to samo światło `k`; „usuń półkę”
+     zdejmuje półkę `usun` w tej samej zmianie, w której wchodzą szuflady (nic nie zostaje w połowie po „Anuluj”). */
+  const pytanieSwiatla = (c0, n, sw, usunieta = null) => {
+    const it = project.items[c0.idx]; if (!it) return;
+    const stoi = ciagStoi(runOf(it)) && !it.cab.naPodlodze, sys = systemKontekstu(project, c0.idx);
+    const geoC = makGeoKopii(it.mat, stoi);
+    const kolumna = (c) => { const g = geoC(c); return { g, gc: g && makLv(g, c0.li)?.cols.find((q) => q.j === c0.j), raw: kolumnaW(c.levels, c0.li, c0.j) }; };
+    // zdjęcie półki `usun` na kopii `c`; światło z szufladami po zdjęciu półki pod nim schodzi o jeden numer
+    const zdejmij = (c, usun) => { const { g, gc, raw } = kolumna(c); return g && gc && raw && makUsunPolke(raw, gc.openings || [], usun, g.ts) ? (usun < sw.k ? sw.k - 1 : sw.k) : null; };
+    const zastosuj = (opcja, usun = usunieta) => { setKomunikat(null); zmien(c0.idx, (c) => {
+      let k = sw.k;
+      if (usun != null) { k = zdejmij(c, usun); if (k == null) return; }
+      const { g, gc, raw } = kolumna(c); if (!g || !gc || !raw) return;
+      const r = makSzufladyWSwietle(raw, gc, c, g.ts, k, n, sys, opcja); if (r && r.zmien) r.zmien(raw);
+    }); };
+    const btn = (el, l, fn, v) => <button key={el + (v || "")} type="button" data-el={el} data-v={v} onClick={fn} className="ml-1 rounded border border-amber-400 bg-white px-1.5 py-0.5 text-[11px] font-medium text-amber-900 hover:bg-amber-100">{l}</button>;
+    const anuluj = btn("mak-pyt-swiatlo-anuluj", "Anuluj", () => setKomunikat(null));
+    const nazwa = it.cab.name || "szafka", szt = n === 1 ? "szuflada" : `${n} szuflady`;
+    if (sw.pytanie === "malo") {
+      // „usuń półkę”: po zdjęciu półki światło jest większe — szuflady 220 od razu albo pytanie „zwiększ / dołóż półkę”
+      const poUsunieciu = () => {
+        const c2 = JSON.parse(JSON.stringify(it.cab)), k2 = zdejmij(c2, sw.usun);
+        const { g, gc, raw } = k2 == null ? {} : kolumna(c2);
+        const r = g && gc && raw ? makSzufladyWSwietle(raw, gc, c2, g.ts, k2, n, sys) : null;
+        if (r && r.pytanie === "duzo") { pytanieSwiatla(c0, n, { ...r, k: sw.k }, sw.usun); return; }   // `k` — światło sprzed zdjęcia półki (`zastosuj` zdejmuje ją jeszcze raz)
+        zastosuj(null, sw.usun);
+      };
+      setKomunikat(<span data-el="mak-pyt-swiatlo" data-v="malo">
+        {`„${nazwa}”: w tym świetle (${fmt(sw.H)} mm) nie zmieści się ${szt} po ${MAK_SZUFL_SLUPEK} mm (potrzeba ${fmt(sw.cel)} mm). `}
+        {[...(sw.nizsza ? [btn("mak-pyt-swiatlo-nizsza", n === 1 ? `Niższa szuflada — na całe światło ${fmt(sw.H)} mm` : `Niższe szuflady — ${n} na całe światło ${fmt(sw.H)} mm`, () => zastosuj("swiatlo"))] : []),
+          ...(sw.usun != null ? [btn("mak-pyt-swiatlo-usun", `Usuń półkę ${sw.nad ? "nad" : "pod"} światłem — ${n === 1 ? "szuflada" : "szuflady po"} ${MAK_SZUFL_SLUPEK} mm`, poUsunieciu)] : []),
+          anuluj]}
+      </span>);
+      return;
+    }
+    // nad modułem zostaje ≥ MAK_MIN: bez automatycznej półki — „zwiększ szuflady” albo „dołóż półkę” (front: drzwi 1 / 2, klapa)
+    const skrzydla = () => setKomunikat(<span data-el="mak-pyt-swiatlo" data-v="skrzydla">
+      {`„${nazwa}”: drzwi nad półką — ile skrzydeł? `}
+      {[btn("mak-pyt-swiatlo-skrzydla", "1 skrzydło", () => zastosuj({ front: "drzwi-1" }), "1"),
+        btn("mak-pyt-swiatlo-skrzydla", "2 skrzydła", () => zastosuj({ front: "drzwi-2" }), "2"), anuluj]}
+    </span>);
+    const front = () => setKomunikat(<span data-el="mak-pyt-swiatlo" data-v="front">
+      {`„${nazwa}”: nad półką ${fmt(sw.zostaje)} mm — jaki front? `}
+      {[btn("mak-pyt-swiatlo-front", "Drzwi", skrzydla, "drzwi"),
+        btn("mak-pyt-swiatlo-front", "Klapa ↑", () => zastosuj({ front: "klapa-gora" }), "klapa-gora"),
+        btn("mak-pyt-swiatlo-front", "Klapa ↓", () => zastosuj({ front: "klapa-dol" }), "klapa-dol"), anuluj]}
+    </span>);
+    setKomunikat(<span data-el="mak-pyt-swiatlo" data-v="duzo">
+      {`„${nazwa}”: nad ${n === 1 ? "szufladą" : "szufladami"} (${fmt(sw.cel)} mm) zostaje ${fmt(sw.zostaje)} mm${usunieta != null ? " (po usunięciu półki)" : ""}. `}
+      {[btn("mak-pyt-swiatlo-zwieksz", n === 1 ? `Zwiększ szufladę — na całe światło ${fmt(sw.H)} mm` : `Zwiększ szuflady — na całe światło ${fmt(sw.H)} mm`, () => zastosuj("swiatlo")),
+        btn("mak-pyt-swiatlo-polka", "Dołóż półkę nad szufladami", front), anuluj]}
+    </span>);
+  };
   const wstawKlocek = (kl, c0) => {
     setKomunikat(null);
     if (!c0 && !zaznM) { setKomunikat(`„${kl.nazwa}” przeciągnij na szafkę na rysunku — żadna nie jest zaznaczona.`); return; }
@@ -30283,6 +30359,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
     if(ileSzuflad&&c0){
       const sw=szufladyCelSwiatla(c0,Number(ileSzuflad[1]));
       if(sw?.blad){setKomunikat(sw.blad);return;}
+      if(sw?.pytanie){pytanieSwiatla(c0,Number(ileSzuflad[1]),sw);return;}
       if(sw?.zmien){zmien(c0.idx,c=>sw.zmien(kolumnaW(c.levels,c0.li,c0.j)));return;}
     }
     // Przeciąganie wskazuje odcinek wysokością kursora; klik korzysta z zaznaczenia w karcie.
@@ -30759,7 +30836,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       else {
         const sw=szufladyCelSwiatla(c,Number(wlecze.current.id.slice(-1)));
         if(sw?.blad)c=null;
-        else if(sw?.zmien)c={...c,swiatlo:sw};
+        else if(sw?.zmien||sw?.pytanie)c={...c,swiatlo:sw};
       }
       if(c&&!c.swiatlo&&raw&&!makKolumnaProsta(raw)) {
         const g = geoSzafki(c.idx), col = g && makLv(g,c.li)?.cols.find(q=>q.j===c.j);
@@ -31305,7 +31382,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         </>)}
         {widokiZw && !panelZw && <div className="mb-1 flex flex-wrap items-center gap-2">{zwinWidoki}{zoomUI}</div>}
         {!widokiZw && (
-        <div className="mb-1 flex flex-wrap items-center gap-1.5" data-el="mak-przel">
+        <div className="relative mb-1 flex flex-wrap items-center gap-1.5" data-el="mak-przel">
           <button data-el="mak-widoki-zwin" aria-expanded="true" onClick={przelaczWidoki} title="Zwiń widoki — więcej miejsca na rysunek"
             className="flex h-6 w-6 items-center justify-center rounded text-stone-500 hover:bg-stone-100 hover:text-stone-800"><span className="text-[10px]">▼</span></button>
           {MAK_PRZEL.filter(([k]) => (maPietra || (k !== "gorny" && k !== "dolny")) && ((k !== "kolory" && k !== "wymiary") || tryb === "szczegolowa")
@@ -31323,7 +31400,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
               { v: "3d", l: "3D", opis: "przeciągnij, żeby obrócić" }, ...(maWidok45 ? [{ v: "iso", l: "45°", opis: "cała zabudowa, stały widok" }] : [])]}
             onWybierz={setWidokM} />
           {widokM !== "przod" && widokRys !== widok && <span className="text-[11px] text-stone-500">wnętrze — w tej zakładce zawsze</span>}
-          {celOpis && <span className="rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-medium text-white" data-el="mak-cel">upuść: {celOpis}</span>}
+          {/* nad rysunkiem, bez miejsca w wierszu: dłuższy opis („w światło 2 (300 mm) w …”, MK65-08) zawijał wiersz w trakcie przeciągania,
+              rysunek malał i kursor trafiał w półkę zamiast w podświetlone światło (przegląd paczki 48, 2026-12-16) */}
+          {celOpis && <span className="pointer-events-none absolute right-0 top-full z-20 mt-0.5 max-w-full truncate rounded bg-teal-700 px-1.5 py-0.5 text-[11px] font-medium text-white shadow" data-el="mak-cel">upuść: {celOpis}</span>}
           {zoomUI}
         </div>)}
         {przel.agd === false && <style>{"[data-el=mak-plotno] [data-okap=kominowy], [data-el=mak-plotno] [data-el=okap], [data-el=mak-plotno] [data-el=mak-okap-rozmiar], [data-el=mak-plotno] [data-el=mak-okap-blat], [data-el=mak-plotno] [data-el=mak-okap-plyta], [data-el=mak-plotno] [data-el=sprzet-front], [data-el=mak-plotno] [data-el=agd-3d-zmywarka], [data-el=mak-plotno] [data-el=wyciecie-front], [data-el=mak-plotno] [data-el=na-blacie], [data-el=mak-plotno] [data-el=rant-blatu], [data-el=mak-plotno] [data-el=pola-grzewcze], [data-el=mak-plotno] [data-el=komory], [data-el=mak-plotno] [data-el=ociekacz] { display: none; } [data-el=mak-plotno] [data-el=wyciecie-blatu] text { fill: #44403c; }"}</style>}

@@ -775,5 +775,20 @@ Testy: `makieta18`, `funkcje`.
 - **Szuflady dokładane na dół słupka** — po 220 mm (`MAK_SZUFL_SLUPEK`, jak w makiecie; było 180). Piekarnik wysoko — próg 1100 potwierdzony.
 Testy: `makieta18`, `makieta12`.
 
-### Klocek szuflad a istniejące półki (decyzja 2026-12-14)
-W widoku od przodu klocek 1–4 można upuścić albo wskazać dotykiem w konkretnym świetle. W Makiecie obrys zielony opisuje to światło. Jeżeli jest za małe albo zajmuje je sprzęt, drążek lub blenda, program nie edytuje projektu. Standardowy moduł używa dotychczasowych 220 mm na szufladę; gdy w tym samym świetle po odjęciu grubości płyty zostanie użyteczny prześwit, program oddziela go dodatkową półką. W przeciwnym razie kończy moduł na granicy wybranego światła. Pozycje dotychczasowych półek zostają, a istniejąca półka użyta jako granica zachowuje typ mocowania. Granice frontów nadal licują z korpusem zgodnie z osobną regułą. „Do zaznaczonej szafki” bez wskazania na rysunku zachowuje dawny sposób działania.
+### Klocek szuflad a istniejące półki (MK65-08; decyzje użytkownika 2026-12-14 i 2026-12-15)
+W widoku od przodu (Makieta szczegółowa) klocek 1–4 można upuścić albo wskazać dotykiem w konkretnym świetle między płytami;
+zielony obrys pokazuje to światło (`mak-cel-swiatlo`), a etykieta „upuść: w światło N (X mm) …” leży nad rysunkiem i nie przesuwa
+go w trakcie przeciągania. Reszta kolumny zostaje: pozycje innych półek, drążek, a półka użyta jako granica zachowuje mocowanie
+(funkcja `makSzufladyWSwietle`, pytania — `pytanieSwiatla`). Standardowy moduł: 220 mm na szufladę (`makWysSzuflNaDole`).
+- **Moduł mieści się, a nad nim zostaje mniej niż 60 mm** (`MAK_MIN` z płytą) — szuflady od razu wypełniają światło.
+- **Nad modułem zostaje co najmniej 60 mm** — program **nie** dokłada półki sam (decyzja 2026-12-15): ostrzeżenie z przyciskami
+  „Zwiększ szuflady — na całe światło” albo „Dołóż półkę nad szufladami”; przy półce pytanie o front nad nią: „Drzwi” (potem
+  „1 skrzydło” / „2 skrzydła”), „Klapa ↑” albo „Klapa ↓”. Do kliknięcia projekt się nie zmienia („Anuluj” — bez zmian).
+- **Moduł się nie mieści** (światło < n × 220) — program nie odmawia, tylko pyta (decyzja 2026-12-14, „b i c z pytaniem”):
+  „Niższa szuflada — na całe światło X mm” (jak niższe 170 / 200 mm w „Szuflada + drzwi”; od 100 mm na szufladę) albo „Usuń półkę
+  nad / pod światłem — szuflada 220 mm” (najpierw półka nad światłem; nie granica poziomu kolumny i nie przy drążku). Po zdjęciu
+  półki, gdy nad szufladami zostaje ≥ 60 mm — znowu pytanie „zwiększ / dołóż półkę”; półka i szuflady zmieniają się dopiero
+  po ostatnim przycisku. Nic nie pasuje — komunikat „Za mało miejsca … Nic się tu nie zmieści” bez zmian.
+- Światło ze sprzętem, blendą albo drążkiem — komunikat bez zmian.
+„Do zaznaczonej szafki” bez wskazania na rysunku (karta, kafel bez celu) działa po staremu — cała kolumna, w słupku szuflady
+po 220 na dole. Testy: `audyt-makieta-szuflady-w-swietle`, `makieta-szuflady-paleta`.

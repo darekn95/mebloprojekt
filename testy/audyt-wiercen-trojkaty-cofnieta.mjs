@@ -37,7 +37,7 @@ try {
     const tag=cof+' mm cofnięcia';
     if (cof === 480) {
       check(tag+' — brak niewykonalnych wierceń przegrody', rows.length, 0);
-      check(tag+' — widoczne ostrzeżenie o braku miejsca', /trójkąty półki na .{1,20} mm nie mieszczą się na cofniętej przegrodzie/.test(await p.locator('body').innerText()), true);
+      check(tag+' — widoczny błąd o braku miejsca (rodzaj błędu sprawdza funkcje.mjs)', /trójkąty półki na .{1,20} mm nie mieszczą się na cofniętej przegrodzie/.test(await p.locator('body').innerText()), true);
       await p.close(); continue;
     }
     check(tag+' — półka tylko po jednej stronie',rows.length===1,true);

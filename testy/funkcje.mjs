@@ -499,8 +499,32 @@ console.log('\n== Scalanie „dwie przegrody” (użytkownik 2026-10-29) ==');
   const g3 = scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), RUN, M16).g;
   ok('płyta 16: wkręt 4 × 25 (osobna pozycja), w planie „4 × 25”', G.okuciaSzafki(g3, {}).some((h) => h.name === 'Wkręt 4 × 25' && h.qty === 4) && wk(g3).every((r) => /4 × 25/.test(r.note)),
     G.okuciaSzafki(g3, {}).filter((h) => /Wkręt/.test(h.name)).map((h) => h.name + ' ' + h.qty).join(', '));
+  /* WI65-04 (decyzja użytkownika 2026-12-15): gdzie dwa wkręty wypadały w jednym miejscu — jeden wkręt; zamówienie liczy
+     prawdziwą liczbę (niska z półką 1×2, niska i płytka 1×1, a przy dwóch parach różnych — „1×4 + 1×2”) */
+  {
+    const para = (H, D, shelf) => { const col = { kind: 'open', w: null, doors: 0, shelfTargets: shelf ? [null, null] : [null] };
+      const P = G.loadProject({ name: 'P', runs: [], items: [{ cab: { name: 'S', W: 900, H, D, shelfMount: 'pins', levels: [{ h: null, cols: [{ ...col, przegrodaPodw: true }, { ...col, shelfTargets: [null] }] }] } }] });
+      const it = P.items[0]; return G.computeGeo(G.cabDoGeo(P, it), it.mat); };
+    const wkSpec = (g) => G.okuciaSzafki(g, {}).filter((h) => h.name === 'Wkręt 4 × 30').map((h) => h.spec).join(' / ');
+    const n1 = para(300, 560, true), n2 = para(240, 140, true), n3 = para(720, 100, false);
+    ok('WI65-04: niska 300 × 560 z półką — 2 wkręty, zamówienie „dwie przegrody na styku 1×2”', wk(n1).length === 2 && /dwie przegrody na styku 1×2/.test(wkSpec(n1)), wkSpec(n1));
+    ok('WI65-04: niska i płytka 240 × 140 — 1 wkręt, „1×1”', wk(n2).length === 1 && /dwie przegrody na styku 1×1/.test(wkSpec(n2)), wkSpec(n2));
+    ok('WI65-04: płytka 720 × 100 — 2 wkręty w jednej osi głębokości', wk(n3).length === 2 && new Set(wk(n3).map((r) => r.note.split(';')[0])).size === 1, wk(n3).map((r) => r.ys + ' ' + r.note.split(';')[0]).join(' / '));
+    ok('WI65-04: bez błędu „za mało miejsca na cztery wkręty”', ![n1, n2, n3].some((g) => g.msgs.some((x) => /wkręt/.test(x.text || ''))), '');
+  }
+  /* WI65-03: trójkąty półki nie mieszczą się na przegrodzie cofniętej o 480 mm — w Uwagach BŁĄD (nie ostrzeżenie; półki tej
+     strony nie da się zamocować), z przyciskiem zmiany mocowania; bez wierceń trójkątów w przegrodzie */
+  {
+    const col = { kind: 'doors', w: null, doors: 1, shelfTargets: [null, null] };
+    const P = G.loadProject({ name: 'P', runs: [], items: [{ cab: { name: 'D', W: 900, H: 720, D: 560, shelfMount: 'trojkaty', przegrodyCof: 480, levels: [{ h: null, cols: [col, { ...col, shelfTargets: [null], hinge: 'right' }] }] } }] });
+    const it = P.items[0], g = G.computeGeo(G.cabDoGeo(P, it), it.mat);
+    const m = g.msgs.filter((x) => /trójkąty półki na .{1,20} mm nie mieszczą się na cofniętej przegrodzie/.test(x.text || ''));
+    ok('WI65-03: przegroda cofnięta 480 — trójkąty się nie mieszczą: błąd (nie ostrzeżenie), z przyciskiem mocowania, bez wierceń w przegrodzie',
+      m.length > 0 && m.every((x) => x.level === 'error' && /\|polkimont:/.test(x.text))
+      && !g.drillPlan.some((p) => p.panel === 'Przegroda 1' && p.rows.some((r) => r.kind === 'trójkąt meblowy')), m.map((x) => x.level + ' ' + x.text.slice(0, 60)).join(' / '));
+  }
   // przy lacznej szczelinie miedzy korpusami (luz ciagu 2 mm) — luz idzie na kolumny, przegrody dalej obok siebie
-  const g4 = scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), { ...RUN, gap: 2 }).g;
+  const g4 =scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), { ...RUN, gap: 2 }).g;
   ok('luz ciągu 2 mm: szafka 1202, kolumny 565 / 565, bez błędów', g4.W === 1202 && g4.levels[0].cols.map((c) => Math.round(c.w)).join() === '565,565' && !g4.msgs.some((x) => x.level === 'error'),
     g4.W + ' ' + g4.levels[0].cols.map((c) => Math.round(c.w)).join());
   // osobne dna i wieńce (użytkownik 2026-11-08): dno i góra do wyboru przy scalaniu
