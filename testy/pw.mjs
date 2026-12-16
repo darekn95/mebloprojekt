@@ -103,12 +103,16 @@ const przyspiesz = (page) => {
      klatka trafiala przed nastepnym krokiem aplikacji — efekt po przeliczonym rozkroju
      (`plytywlasne`), bryla 3D (`audytmacierz`), poczatek plynnego przewijania (`wyslij`) —
      i test czytal stary stan; wolno przechodzily. */
+  /* Bez stalych pauz w potwierdzaniu ciszy (proba A/B 2026-12-16): pauza 40 ms na start i 30 ms miedzy dwoma
+     cichymi sprawdzeniami to byl najwiekszy potwierdzony narzut czekania (5 najwolniejszych suit: 424 s z 1684 s,
+     autozapis sam < 1 %). Kazde sprawdzenie i tak czeka dwie klatki rysowania, wiec dwa ciche z rzedu dalej
+     sa rozdzielone w czasie; przy zajetej stronie odstep 30 ms miedzy sprawdzeniami zostaje bez zmian. */
   page.waitForTimeout = async (ms) => {
     const t0 = Date.now();
-    await pauza(Math.min(ms, 40));
     let cicho = 0;
     while (Date.now() - t0 < ms) {
-      if (!(await zajeta(page))) { if (++cicho >= 2) return; } else cicho = 0;
+      if (!(await zajeta(page))) { if (++cicho >= 2) return; continue; }
+      cicho = 0;
       await pauza(Math.min(30, Math.max(0, ms - (Date.now() - t0))));
     }
   };
