@@ -97,6 +97,24 @@ wystartowała obok bieżącej (4 rdzenie, 16 087 MB RAM, `isUsingOverage: false`
 5. Trzecia sesja (np. podział artefaktu na dwie połowy) — tylko ocena po pomiarze; uruchomienie wyłącznie po osobnej zgodzie Darka.
    Bez płatnych kredytów, bez scalania i wdrażania.
 
+[AI-INFO] **Próba A/B przyspieszenia pełnego przebiegu** (Darek 2026-12-16; dwie sesje po 5 naraz, artefakt tu, standalone w drugiej;
+program `ff61fc…` i buildy z tymi samymi SHA-256 w A i B; ten sam zestaw 302 suit):
+- **A** (`1a73cc8`): artefakt 1753 s (302 suity, 7765 OK, 0 czerwonych, 0 powtórek, losowe 66/0), standalone 1372 s (sesja od założenia
+  1420 s); całość od startu z przygotowaniem 1791 s.
+- **Rozbicie 5 najwolniejszych** (`audytszuflad`, `audytmacierz`, `macierzszuflad@0-4`, `audyt`, `losowe`, po 5 naraz, dwa razy, 0 błędów;
+  narzędzie: kopia `pw.mjs` z licznikiem `PW_PROFIL`, trzymana poza repozytorium): razem 1684 s = start przeglądarki ok. 1 s, ładowanie
+  strony 339 s (474 razy, ok. 0,7 s), czekanie po krokach 748 s (3053 pauzy), same kontrole 592 s. W czekaniu: stały narzut potwierdzania
+  ciszy (pauza 40 ms + 30 ms + dwa sprawdzenia) 424 s, zegar rozkroju `ROZKROJ_ZWLOKA` 1000 ms 292 s (autozapis 800 ms chowa się pod nim),
+  sam autozapis 12,6 s (< 1 %), praca Reacta 20 s. **Autozapis nie jest wąskim gardłem.**
+- **B** (`9ce03aa`: w `waitForTimeout` bez pauzy 40 ms na start i bez 30 ms między dwoma cichymi sprawdzeniami): 5 najwolniejszych
+  szybciej (np. `audytmacierz` 376 → 328 s), ale 165 suit wolniej i 59 szybciej; artefakt 1794 s (szybko 1773 s + powtórka),
+  standalone 1374 s (sesja 1428 s), całość 1828 s; **`niskieokno` czerwone w szybkim przebiegu na obu buildach** („po powiększeniu wraca
+  rozwinięty”, wolno przechodzi — fałszywy alarm). Zmiana cofnięta. Pauzy 40/30 ms w `pw.mjs` zostają — nie usuwać bez nowego pomiaru.
+- Rozrzut między dniami jest duży (ten sam kod: artefakt 1594 s 12-15, 1753 s 12-16) — różnica kilku procent z jednej pary A/B
+  to szum. Kolejny kandydat: zegar rozkroju 1 s (292 s), ale wymaga czekania na policzony rozkrój tam, gdzie test go czyta.
+- Koszt: druga sesja A 0,75 USD, B 0,73 USD (z `get_session`); limit 5 h „allowed”, bez nadwyżki; koszt tej sesji w metadanych się nie
+  zmieniał (widać tylko tokeny).
+
 [AI-INFO] **Test startowy** (Darek 2026-12-15, zbudowany tego dnia): `testy/start.mjs` na `testy/dane/start.json`, oczekiwane
 w `testy/dane/start.oczekiwane.json`, plan, pokrycie i pomiar — `testy/plan-testu-startowego.md`. Plik projektu budowany przez
 interfejs: `STD=1 node testy/start-buduj.mjs <plik>` (ok. 1 min; różnią się tylko losowe `id` punktów i otworów Planu). Po budowie

@@ -102,7 +102,9 @@ const przyspiesz = (page) => {
   /* Bezczynna dwa razy z rzedu (2026-11-04): pod obciazeniem (5 suit naraz) pierwsza „cicha”
      klatka trafiala przed nastepnym krokiem aplikacji — efekt po przeliczonym rozkroju
      (`plytywlasne`), bryla 3D (`audytmacierz`), poczatek plynnego przewijania (`wyslij`) —
-     i test czytal stary stan; wolno przechodzily. */
+     i test czytal stary stan; wolno przechodzily.
+     Proba A/B 2026-12-16: bez pauzy 40 ms i 30 ms miedzy cichymi sprawdzeniami — pelny przebieg nie
+     szybszy, a `niskieokno` czerwone na obu buildach (wolno przechodzi). Cofniete; szczegoly w AI_NOTES. */
   page.waitForTimeout = async (ms) => {
     const t0 = Date.now();
     await pauza(Math.min(ms, 40));
