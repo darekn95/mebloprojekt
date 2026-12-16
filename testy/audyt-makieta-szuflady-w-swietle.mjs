@@ -7,7 +7,8 @@
    - światło z drążkiem — komunikat bez zmian.
    Przypadki [n, światło k, droga]: przeciąganie (drag) i dotknięcie (click); „+polka” — dołóż półkę, drzwi 2 skrzydła;
    „+zwieksz” — szuflady na całe światło (bez nowej półki). Sprawdza dane po zmianie, ramkę światła przy przeciąganiu,
-   liczbę półek na rysunku, zapis po przeładowaniu (click), to, że rysunek nie przesuwa się w trakcie przeciągania, i brak błędów JS. Słupek 850 × 2600, światła 920 / 300 / 450 / reszta,
+   liczbę półek na rysunku, zapis po przeładowaniu (click), to, że rysunek nie zmienia skali w trakcie przeciągania (etykieta „upuść”
+   zawijała pasek), i brak błędów JS. Słupek 850 × 2600, światła 920 / 300 / 450 / reszta,
    drążek w ostatnim. */
 import pw from './pw.mjs';
 import assert from 'node:assert/strict';
@@ -25,6 +26,10 @@ try{
  await p.addInitScript(j=>{if(!localStorage.getItem('szafki:projekt'))localStorage.setItem('szafki:projekt',JSON.stringify(j));localStorage.setItem('mp-tryb','szczegolowa');},fixture);
  try{
  await p.goto(url,{waitUntil:'networkidle'});
+ // autozapis po wczytaniu (800 ms; pod obciążeniem później) zamienia długi napis „wczytano i zaktualizowano starszy projekt”
+ // na „zapisano …” i nagłówek traci jedną linię (71 → 43 px przy 1600 px) — czekamy na niego, żeby kontrola „rysunek stoi
+ // w trakcie przeciągania” nie łapała zmiany nagłówka, tylko samo przeciąganie
+ await p.locator('[data-el=naglowek]').getByText(/^zapisano /).first().waitFor({timeout:15000});
  const card=key=>p.locator('[data-el=makieta] nav [data-zakl="'+key+'"]');
  const widoczna=p.locator('[data-el=makieta-rysunek] [data-el=makieta-szafka][data-idx="0"]').last();
  const plakietki=()=>widoczna.locator('[data-u=polka]').evaluateAll(rs=>rs.map(r=>[Number(r.getAttribute('y')),Number(r.getAttribute('width'))]));
@@ -36,10 +41,16 @@ try{
  const cabinet=p.locator('[data-el=makieta-rysunek] [data-el=makieta-szafka][data-idx="0"]').last();
  await cabinet.scrollIntoViewIfNeeded();
  const gy=[450,1000,1400,2100][k];
- const pos=await cabinet.evaluate((q,gy)=>{const a=q.ownerSVGElement.createSVGPoint();a.x=400;a.y=2600-gy;const v=a.matrixTransform(q.getScreenCTM());return {x:v.x,y:v.y};},gy);
+ // położenie światła na ekranie — dopiero gdy strona przestanie się przesuwać (dwa jednakowe odczyty co 100 ms; po przewinięciu
+ // i pod obciążeniem układ dochodzi chwilę), żeby kontrola „rysunek stoi w trakcie przeciągania” mierzyła tylko samo przeciąganie
+ const gdzie=()=>cabinet.evaluate((q,gy)=>{const a=q.ownerSVGElement.createSVGPoint();a.x=400;a.y=2600-gy;const v=a.matrixTransform(q.getScreenCTM());return {x:v.x,y:v.y};},gy);
+ const ustalone=async()=>{let a=await gdzie();for(let i=0;i<30;i++){await p.waitForTimeout(100);const b2=await gdzie();if(Math.abs(b2.x-a.x)<0.5&&Math.abs(b2.y-a.y)<0.5)return b2;a=b2;}return a;};
+ const pos=await ustalone();
+ const rozmiar=()=>cabinet.evaluate(q=>{const r=q.ownerSVGElement.getBoundingClientRect();return {w:r.width,h:r.height};});
+ const roz=await rozmiar();
  const target=await p.evaluateHandle(({x,y})=>document.elementFromPoint(x,y),pos);
  assert.ok(await target.asElement()?.evaluate(el=>!!el.closest('[data-el=makieta-szafka]')),'cel rzeczywiście jest na widoku szafki');
- let highlight=null, dotyk=true, stoi=true;
+ let highlight=null, dotyk=true, stoi=true, ruch=null;
  if(route==='click'){
   await tile.click();await p.locator('[data-el=mak-ramka][data-swiatlo="1"]').first().waitFor();
   dotyk=await p.locator('[data-el=mak-ramka][data-swiatlo="3"]').count()===0&&await p.locator('[data-el=mak-ramka]:not([data-swiatlo])').count()===0;
@@ -50,8 +61,10 @@ try{
   await tile.dispatchEvent('dragstart',{dataTransfer:dt});
   await target.asElement().dispatchEvent('dragover',{dataTransfer:dt,clientX:pos.x,clientY:pos.y});
   // rysunek nie może się przesunąć w trakcie przeciągania (etykieta „upuść: …” zawijała pasek — kursor trafiał w półkę)
-  const pos2=await cabinet.evaluate((q,gy)=>{const a=q.ownerSVGElement.createSVGPoint();a.x=400;a.y=2600-gy;const v=a.matrixTransform(q.getScreenCTM());return {x:v.x,y:v.y};},gy);
-  stoi=Math.abs(pos2.x-pos.x)<1&&Math.abs(pos2.y-pos.y)<1;
+  // rozmiar rysunku (skala) przed i po — przewinięcie strony pod obciążeniem nie jest błędem, zmiana skali (zawinięty pasek) tak
+  const pos2=await ustalone(), roz2=await rozmiar();
+  stoi=Math.abs(roz2.w-roz.w)<1&&Math.abs(roz2.h-roz.h)<1;
+  ruch={dx:Math.round(pos2.x-pos.x),dy:Math.round(pos2.y-pos.y),dw:Math.round(roz2.w-roz.w),dh:Math.round(roz2.h-roz.h)};
   highlight=await p.locator('[data-el=mak-cel-swiatlo]').evaluateAll(rs=>rs.map(r=>[r.dataset.swiatlo,Number(r.getAttribute('y')),Number(r.getAttribute('height'))]));
   await target.asElement().dispatchEvent('drop',{dataTransfer:dt,clientX:pos.x,clientY:pos.y});
  }
@@ -93,7 +106,7 @@ try{
  const pytanieMalo=k===1&&n===4?/Usuń półkę pod światłem/.test(komunikat)&&!/Niższe szuflady/.test(komunikat):true;
  const match=(valid ? after.length===1&&col.kind==='doors'&&col.doors===2&&same&&JSON.stringify(col.podzial)===JSON.stringify(marks)&&dx===k&&saved===n&&frontOk : JSON.stringify(after)===JSON.stringify(before)&&warned&&pytanieMalo)&&ramkaOk&&okRys&&okReopen&&dotyk&&stoi;
  if(!match||js.length)failures++;
- console.log((match&&!js.length?'  OK   ':'  BLAD ')+JSON.stringify({n,k,route,odp,pytanie,stoi,before,after,highlight,dx,saved,warned,frontOk,polekPrzed,polekPo,okReopen,dotyk,js}));
+ console.log((match&&!js.length?'  OK   ':'  BLAD ')+JSON.stringify({n,k,route,odp,pytanie,stoi,ruch,before,after,highlight,dx,saved,warned,frontOk,polekPrzed,polekPo,okReopen,dotyk,js}));
  } catch(e){failures++;console.log('  BLAD '+e.message);} finally{await c.close();}
  }
 } finally{await b.close();}
