@@ -1371,6 +1371,8 @@ const KLAPA_POLKA_ZA_FRONTEM = 50, KLAPA_PLYTKA_R = 15, KLAPA_MOC_ZAPAS = 10;
    przykrecanej do boku (rysujemy ja na `HINGE_D` = 80, wiec 40 mm od przedniej krawedzi);
    inaczej 100 mm od dolu / gory i 50 mm od krawedzi; najblizej 30 mm od dolu / gory. */
 const PARA_POLKA_DO = 300, PARA_PRZY_POLCE = 70, PARA_OD_ZAWIASU = 20, PARA_OD_DNA = 100, PARA_OD_KRAWEDZI = 50, PARA_MIN = 30;
+// wkrety pary przegrod blizej siebie niz tyle (mm) — jeden wkret posrodku (uzytkownik 2026-12-16, WI65-04: „Połącz bliskie w 1”)
+const PARA_BLISKO = 20;
 const ZAWIAS_OS_OD_PRZODU = 40;   // polowa `HINGE_D` (80, stala nizej w pliku)
 /* Sam podnosnik na rysunkach (PD-G00 s. 3, „Wymiary produktu”): silownik ⌀15, dlugosc
    z koncowka 28 + 122 = 150 mm, tloczysko ⌀6; kulka mocowania frontu ok. 17,5 mm
@@ -9085,20 +9087,28 @@ function computeGeoLiczy(cab, mat, ctx) {
       /* Osie, ktore wypadaja w tym samym miejscu plyty (niska z polka: dolny i gorny w grubosci tej samej polki;
          plytka: przedni i tylny w jednej osi glebokosci; niska i plytka naraz: wszystkie cztery) — jeden wkret, nie dwa
          w jednym otworze (uzytkownik 2026-12-15, WI65-04: „tak jak bylo na rysunkach, gdzie byly wkrety ×2 — po prostu
-         po 1”; bez rozstawu zastepczego). Polozenie liczone na plycie: od przodu `z`, od tylu `dividerDepth - z`. */
+         po 1”; bez rozstawu zastepczego). Polozenie liczone na plycie: od przodu `z`, od tylu `dividerDepth - z`.
+         Osie blizej siebie niz `PARA_BLISKO` (np. przegroda 110 mm gleboka: przedni i tylny 10 mm od siebie) — tez jeden
+         wkret, w srodku miedzy nimi (uzytkownik 2026-12-16: „Połącz bliskie w 1”). */
       const punkty = [];
       [true, false].forEach((dol) => [true, false].forEach((przod) => {
         const w = { ...wkret(dol, przod), dol, przod };
-        const naPlycie = Math.round(przod ? w.z : dividerDepth - w.z), y = Math.round(w.y);
-        const ten = punkty.find((q) => q.y === y && q.naPlycie === naPlycie);
-        if (ten) ten.razy += 1;
-        else punkty.push({ ...w, y, naPlycie, razy: 1 });
+        const naPlycie = przod ? w.z : dividerDepth - w.z;
+        const ten = punkty.find((q) => Math.hypot(q.y - w.y, q.naPlycie - naPlycie) < PARA_BLISKO);
+        if (!ten) { punkty.push({ ...w, naPlycie, razy: 1, osie: [[w.y, naPlycie]] }); return; }
+        ten.osie.push([w.y, naPlycie]);
+        ten.razy = ten.osie.length;
+        ten.y = ten.osie.reduce((a, o) => a + o[0], 0) / ten.razy;
+        ten.naPlycie = ten.osie.reduce((a, o) => a + o[1], 0) / ten.razy;
+        if (ten.przod !== przod) ten.przod = true;
+        ten.z = ten.przod ? ten.naPlycie : dividerDepth - ten.naPlycie;
       }));
       punkty.forEach((w) => {
+        const rozrzut = Math.round(Math.max(...w.osie.flatMap((a) => w.osie.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1])))));
         // wysokosc od dolnej krawedzi przegrody (przy osobnych dnach para idzie do spodu dna)
-        drillAdd(lv.i, w.nazwa, dv.y0, "wkręt łączący przegrody", w.y,
-          `${fmt(w.z)} mm od ${w.przod ? "przedniej" : "tylnej"} krawędzi płyty; ${w.why}`
-          + (w.razy > 1 ? `; jeden wkręt zamiast ${w.razy} — ich osie wypadają w tym samym miejscu` : "")
+        drillAdd(lv.i, w.nazwa, dv.y0, "wkręt łączący przegrody", Math.round(w.y),
+          `${fmt(Math.round(w.z))} mm od ${w.przod ? "przedniej" : "tylnej"} krawędzi płyty; ${w.why}`
+          + (w.razy > 1 ? `; jeden wkręt zamiast ${w.razy} — ${rozrzut ? `ich osie wypadają ${rozrzut} mm od siebie, wkręt w środku między nimi` : "ich osie wypadają w tym samym miejscu"}` : "")
           + (/w grubości półki/.test(w.why) ? "; wkręcić przed włożeniem półki" : "")
           + `; wkręt 4 × ${fmt(wkretPary)} od tej strony przez obie przegrody`);
         wkretyParyN += 1;

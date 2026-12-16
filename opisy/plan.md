@@ -170,8 +170,8 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
       na wspólnej wysokości (DR65-09), opaski dwóch otworów drzwiowych nachodzą na siebie o N mm (DR65-02);
     - obniżenie sufitu nad otworem drzwiowym niższe niż otwór — czerwone „obniżenie sufitu (H mm) wchodzi w otwór drzwiowy” z lokalnego
       profilu sufitu (`mpPlanRzutSufitu`), nie z wysokości ściany (DR65-22);
-    - DR65-02, -04, -13 i -22 to nowe zasady GPT bez osobnej decyzji użytkownika (zgodne z decyzjami o drzwiach i opaskach) —
-      do potwierdzenia (pytanie w raporcie paczki 48).
+    - DR65-02, -04, -13 i -22 — zasady zaproponowane przez GPT, potwierdzone przez użytkownika 2026-12-16 (`DECYZJE.md`: wszystkie
+      cztery zostają).
 - **Blat** (DR65-11, -12, -15): własny blat szafki wolnostojącej jest osobną bryłą z nawisem (rzut, elewacja, 3D — te same wymiary);
   blat nachodzący na szafkę innego ciągu — czerwone „Kolizja fizyczna: blat … nachodzi na szafkę …” (blat z blatem i ten sam ciąg —
   bez kontroli; szafka w L z ramieniem — bez kontroli, jak niżej); blat wychodzi poza ściany pomieszczenia — „Blat „…” wychodzi poza

@@ -1844,4 +1844,5 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   przegród: punkty w tym samym miejscu łączone w jeden, `wkretyNaPare`, zamówienie „1×4 + 1×2”), WI65-03 (opis: błąd). Etykieta
   „upuść: …” leży nad rysunkiem (`absolute`) — dłuższy napis GPT zawijał pasek w trakcie przeciągania. Raporty GPT — `audyt/paczka-48/`,
   bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha. Nagłówki 46 suit GPT uzupełnione blokiem Claude'a (tekst GPT bez zmian).
-  [CHECK] DR65-02 / 04 / 13 / 22 (reguły Planu GPT) — przeniesione, czekają na potwierdzenie Darka.
+  DR65-02 / 04 / 13 / 22 (reguły Planu GPT) — Darek 2026-12-16: zostają wszystkie. WI65-04: osie bliżej niż 20 mm (`PARA_BLISKO`) — jeden
+  wkręt w środku (Darek 2026-12-16).

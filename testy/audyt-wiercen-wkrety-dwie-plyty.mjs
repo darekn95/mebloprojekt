@@ -4,6 +4,8 @@
    miejscu („×2” na rysunku), jest JEDEN wkręt — bez „rozstawu zastępczego” przy rogach:
      zwykła 720 × 560 — 4 wkręty; niska 300 × 560 z półką — 2 (na wysokości półki, z przodu i z tyłu);
      płytka 720 × 100 — 2 (u dołu i u góry, w jednej osi głębokości); niska i płytka 240 × 140 z półką — 1.
+   Darek 2026-12-16 („Połącz bliskie w 1”): osie bliżej niż 20 mm — też jeden wkręt, w środku (720 × 110, 300 × 150 —
+   sprawdza `funkcje.mjs`).
    Sprawdza: liczbę i położenie osi na płycie (od przodu), brak dwóch wkrętów w jednym miejscu, osie w granicach płyty,
    dopisek „jeden wkręt zamiast N” i kolejność montażu przy półce („wkręcić przed włożeniem półki”), brak błędu
    „za mało miejsca” (wcześniejsza poprawka GPT go zgłaszała) i brak błędów JS. */

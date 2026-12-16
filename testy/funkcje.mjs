@@ -511,6 +511,13 @@ console.log('\n== Scalanie „dwie przegrody” (użytkownik 2026-10-29) ==');
     ok('WI65-04: niska i płytka 240 × 140 — 1 wkręt, „1×1”', wk(n2).length === 1 && /dwie przegrody na styku 1×1/.test(wkSpec(n2)), wkSpec(n2));
     ok('WI65-04: płytka 720 × 100 — 2 wkręty w jednej osi głębokości', wk(n3).length === 2 && new Set(wk(n3).map((r) => r.note.split(';')[0])).size === 1, wk(n3).map((r) => r.ys + ' ' + r.note.split(';')[0]).join(' / '));
     ok('WI65-04: bez błędu „za mało miejsca na cztery wkręty”', ![n1, n2, n3].some((g) => g.msgs.some((x) => /wkręt/.test(x.text || ''))), '');
+    /* Darek 2026-12-16: „Połącz bliskie w 1” — osie bliżej niż 20 mm (`PARA_BLISKO`) — jeden wkręt w środku między nimi */
+    const n4 = para(720, 110, false), n5 = para(300, 150, true), n6 = para(720, 560, true);
+    ok('WI65-04: płytka 720 × 110 — przedni i tylny 10 mm od siebie: 2 wkręty, 55 mm od przedniej krawędzi (środek), „1×2”',
+      wk(n4).length === 2 && wk(n4).every((r) => /^55 mm od przedniej/.test(r.note) && /10 mm od siebie, wkręt w środku/.test(r.note)) && /dwie przegrody na styku 1×2/.test(wkSpec(n4)),
+      wk(n4).map((r) => r.ys + ' ' + r.note.slice(0, 90)).join(' / '));
+    ok('WI65-04: niska i płytka 300 × 150 z półką — 1 wkręt, „1×1”', wk(n5).length === 1 && /dwie przegrody na styku 1×1/.test(wkSpec(n5)), wkSpec(n5));
+    ok('WI65-04: zwykła 720 × 560 — dalej 4 osobne wkręty, bez łączenia', wk(n6).length === 4 && wk(n6).every((r) => !/jeden wkręt zamiast/.test(r.note)), wkSpec(n6));
   }
   /* WI65-03: trójkąty półki nie mieszczą się na przegrodzie cofniętej o 480 mm — w Uwagach BŁĄD (nie ostrzeżenie; półki tej
      strony nie da się zamocować), z przyciskiem zmiany mocowania; bez wierceń trójkątów w przegrodzie */

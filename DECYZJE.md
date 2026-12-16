@@ -25,6 +25,21 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-16
+
+- **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
+  (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne
+  długości, DR65-22 niski sufit nad drzwiami”. Znaczy: opaski dwóch otworów nachodzą na siebie — żółte ostrzeżenie; opaska wychodzi
+  poza lico ściany (narożnik, sufit) — żółte z brakującymi mm; dwa ciągi przy tej samej ścianie z różnymi długościami — pytanie
+  o wspólną długość, „Zapisz plan” czeka; obniżenie sufitu wchodzi w otwór drzwi — czerwona kolizja. Stan: zrobione (kod GPT
+  `e4e8c8a`, przeniesiony bez zmian na `claude/paczka-48-2026-12-16`); gdzie: `mpPlanIssues`, `mpPlanKontrole`, `opisy/plan.md` §3,
+  suity `audyt-dr65-drzwi`, `audyt-dr65-opaska-sciana`, `audyt-dr65-dlugosci-dwa-ciagi`, `audyt-dr65-otwor-niski-sufit`. Zapisał: Claude.
+- **Wiercenia, para przegród na styku (WI65-04): bliskie wkręty — jeden.** Doprecyzowuje „WI65-04: gdzie 2 wkręty” (2026-12-15).
+  Pytanie Claude'a: przy przegrodzie płytkiej 110 mm przedni i tylny wkręt wypadają 10 mm od siebie (nie w tym samym miejscu) —
+  połączyć? Darek: **„Połącz bliskie w 1 (Polecane)”**. Znaczy: osie bliżej siebie niż 20 mm (`PARA_BLISKO`) — jeden wkręt w środku
+  między nimi (720 × 110: 2 wkręty, 55 mm od przedniej krawędzi; 300 × 150 z półką: 1 wkręt); dalej od siebie — osobno. Stan:
+  zrobione 2026-12-16 (`szafki.jsx`, pętla par przegród w planie wierceń; `opisy/korpus.md`; `funkcje.mjs`). Zapisał: Claude.
+
 ### 2026-12-15
 
 - **Pod sprzętem w słupku mniej niż 100 mm — ostrzeżenie i dwie propozycje (6 runda).** Zastępuje: przycisk Claude'a „Bez szuflad pod

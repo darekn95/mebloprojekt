@@ -48,9 +48,10 @@ projekt” (nagłówek 71 px), autozapis zmienia go na „zapisano …” (43 px
   edycja): `main` = gałąź = standalone, bajt w bajt. Projekt użytkownika (prywatny, tylko w scratchpadzie): 81 OK / 3 BLAD na obu
   buildach — te same 3 co na `main` (`BLEDY.md` „Do naprawy”); ten zapis nie ma planu.
 
-**Czeka na Darka:** DR65-02 (nachodzące opaski — ostrzeżenie), DR65-04 (opaska poza licem — ostrzeżenie), DR65-13 (dwa ciągi
-z różnymi długościami — pytanie blokujące zapis), DR65-22 (obniżenie sufitu nad drzwiami — czerwone) — przeniesione bez zmian,
-do potwierdzenia. WI65-04 — punkty blisko siebie, ale nie w tym samym miejscu (np. przegroda 720 × 110: 10 mm), dziś zostają osobno.
+**Odpowiedzi Darka (2026-12-16, `DECYZJE.md`):** DR65-02 (nachodzące opaski — ostrzeżenie), DR65-04 (opaska poza licem — ostrzeżenie),
+DR65-13 (dwa ciągi z różnymi długościami — pytanie blokujące zapis), DR65-22 (obniżenie sufitu nad drzwiami — czerwone) — **zostają
+wszystkie cztery**. WI65-04 — punkty blisko siebie (np. przegroda 720 × 110: 10 mm) — „Połącz bliskie w 1”: osie bliżej niż 20 mm
+(`PARA_BLISKO`) dają jeden wkręt w środku (zrobione w osobnym commicie; `funkcje.mjs` +3 sprawdzenia, suity wierceń na obu buildach).
 
 ---
 

@@ -6,7 +6,7 @@
    - dokładny styk 60 mm — bez tego ostrzeżenia
    - bez opasek — bez ograniczenia opaski
    - brak błędów JS
-   Słowa / decyzja użytkownika: „60 mm (Polecane)” (`DECYZJE.md` 2026-12-13, „Plan: opaska drzwi”); ostrzeżenie „poza lico” — reguła do potwierdzenia przez Darka (paczka 48, pytanie 2026-12-16) — do odpowiedzi oczekiwanie bez zmian.
+   Słowa / decyzja użytkownika: „60 mm (Polecane)” (`DECYZJE.md` 2026-12-13, „Plan: opaska drzwi”); ostrzeżenie „poza lico” — reguła GPT potwierdzona przez Darka 2026-12-16 („zostają wszystkie cztery”, `DECYZJE.md`).
 */
 import pw from './pw.mjs';
 const URL = process.env.PLAN_URL || (process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html'

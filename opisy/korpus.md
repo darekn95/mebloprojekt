@@ -108,8 +108,10 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   Wkręty, które wypadają w tym samym miejscu płyty, są jednym wkrętem (decyzja użytkownika 2026-12-15, WI65-04: „tak jak było
   na rysunkach, gdzie były wkręty ×2 — po prostu po 1”; bez rozstawu zastępczego): niska z półką (np. 300 × 560) — 2 wkręty
   na wysokości półki, z przodu i z tyłu (dolny i górny trafiają w tę samą półkę); płytka (np. 720 × 100) — 2 wkręty, u dołu
-  i u góry, w jednej osi głębokości; niska i płytka naraz (240 × 140 z półką) — 1 wkręt. W planie wierceń dopisek „jeden wkręt
-  zamiast 2 / 4”, w zamówieniu prawdziwa liczba („dwie przegrody na styku 1×2”, przy kilku parach „1×4 + 1×2”). Kolejność
+  i u góry, w jednej osi głębokości; niska i płytka naraz (240 × 140 z półką) — 1 wkręt. Osie bliżej siebie niż 20 mm
+  (`PARA_BLISKO`; decyzja użytkownika 2026-12-16: „Połącz bliskie w 1”) — też jeden wkręt, w środku między nimi: przegroda 720 × 110 —
+  2 wkręty 55 mm od przedniej krawędzi (przedni i tylny wypadały 10 mm od siebie), 300 × 150 z półką — 1. W planie wierceń dopisek „jeden wkręt
+  zamiast 2 / 4” (przy bliskich: „ich osie wypadają N mm od siebie, wkręt w środku między nimi”), w zamówieniu prawdziwa liczba („dwie przegrody na styku 1×2”, przy kilku parach „1×4 + 1×2”). Kolejność
   montażu: wkręt w grubości półki — wkręcić przed włożeniem półki (łeb zasłania półka). Położenie porównywane na płycie
   (od przodu: `z`, od tyłu: głębokość przegrody − `z`), z dokładnością do 1 mm; osie bliskie, ale nie wspólne (np. przegroda
   110 mm: 50 od przodu i 50 od tyłu, 10 mm od siebie) zostają dwoma wkrętami — pytanie do użytkownika (`DECYZJE.md`).

@@ -6,7 +6,7 @@
    - lokalne obniżenie sufitu (1900 mm) nad otworem drzwi — „Kolizja fizyczna … wchodzi w otwór”
    - obniżenie obok otworu i obniżenie 2100 mm — bez kolizji
    - brak błędów JS
-   Słowa / decyzja użytkownika: reguła do potwierdzenia przez Darka (paczka 48, pytanie 2026-12-16) — do odpowiedzi oczekiwanie bez zmian.
+   Słowa / decyzja użytkownika: reguła GPT potwierdzona przez Darka 2026-12-16 („zostają wszystkie cztery”, `DECYZJE.md`).
 */
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

@@ -6,7 +6,7 @@
    - dwa ciągi przy tej samej ścianie zmienione na różne długości — obie wartości pokazane przed wyborem
    - „Zapisz plan” czeka na wybór wspólnej długości; po wyborze oba ciągi mają tę samą długość
    - brak błędów JS
-   Słowa / decyzja użytkownika: reguła do potwierdzenia przez Darka (paczka 48, pytanie 2026-12-16) — do odpowiedzi oczekiwanie bez zmian.
+   Słowa / decyzja użytkownika: reguła GPT potwierdzona przez Darka 2026-12-16 („zostają wszystkie cztery”, `DECYZJE.md`).
 */
 import pw from './pw.mjs';
 const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});

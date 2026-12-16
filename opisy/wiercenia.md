@@ -74,4 +74,4 @@ Wszystko wynika z geometrii szafki — te same wysokości co na rysunkach i w 3D
 - **PDF**: kartka „Wiercenia” w `ReportSheet`.
 - **Testy**: `audytwierc` (plan vs rysunek i bryła na 12 konfiguracjach), `wierc`, `wiercstd`, `dxs` (plan DXS), `pins2`, `pins3`, `klapy`.
 
-Dwie przegrody po scaleniu: wkręty, które wypadają w tym samym miejscu płyty (liczone od półek, zawiasów lub krawędzi), są jednym wkrętem — niska z półką 2, płytka 2, niska i płytka naraz 1 (WI65-04, decyzja użytkownika 2026-12-15; bez rozstawu zastępczego). Szczegóły — `opisy/korpus.md`, „Dwie przegrody na styku”. Pozostałe pozycje bez zmian.
+Dwie przegrody po scaleniu: wkręty, które wypadają w tym samym miejscu płyty (liczone od półek, zawiasów lub krawędzi), są jednym wkrętem — niska z półką 2, płytka 2, niska i płytka naraz 1 (WI65-04, decyzja użytkownika 2026-12-15; bez rozstawu zastępczego); osie bliżej niż 20 mm — też jeden, w środku między nimi (2026-12-16). Szczegóły — `opisy/korpus.md`, „Dwie przegrody na styku”. Pozostałe pozycje bez zmian.
