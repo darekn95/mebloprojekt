@@ -48,6 +48,10 @@ projekt” (nagłówek 71 px), autozapis zmienia go na „zapisano …” (43 px
   edycja): `main` = gałąź = standalone, bajt w bajt. Projekt użytkownika (prywatny, tylko w scratchpadzie): 81 OK / 3 BLAD na obu
   buildach — te same 3 co na `main` (`BLEDY.md` „Do naprawy”); ten zapis nie ma planu.
 
+**Końcowy pełny przebieg na `ede4b1f`** (po zmianie WI65-04 „bliskie w 1”; artefakt tu, standalone w drugiej sesji, sumy SHA-256
+zgodne): artefakt — 347 suit (350 części), **8105 OK, 0 czerwonych**, 1967 s; standalone — **8105 OK, 0 czerwonych**, bez powtórek
+(ok. 27 min z przygotowaniem). Różnica do 8102 wyżej — 3 nowe sprawdzenia WI65-04 w `funkcje.mjs`.
+
 **Odpowiedzi Darka (2026-12-16, `DECYZJE.md`):** DR65-02 (nachodzące opaski — ostrzeżenie), DR65-04 (opaska poza licem — ostrzeżenie),
 DR65-13 (dwa ciągi z różnymi długościami — pytanie blokujące zapis), DR65-22 (obniżenie sufitu nad drzwiami — czerwone) — **zostają
 wszystkie cztery**. WI65-04 — punkty blisko siebie (np. przegroda 720 × 110: 10 mm) — „Połącz bliskie w 1”: osie bliżej niż 20 mm
