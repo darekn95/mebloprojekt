@@ -41,6 +41,12 @@ Znaczniki `<<<<<<<`, `=======`, `>>>>>>>` nie są naszym systemem oznaczania. To
 
 ## Testy Playwright
 
+[AI-INFO] 2026-12-16 (paczka 48): **autozapis po wczytaniu przesuwa rysunek.** Projekt z `addInitScript` bez pola wersji wczytuje się
+z napisem „wczytano i zaktualizowano starszy projekt” — przy 1600 px nagłówek ma wtedy 2 linie (71 px). Autozapis (800 ms, pod
+obciążeniem później) zmienia napis na „zapisano …” i nagłówek ma 43 px — cała strona jedzie 28 px w górę, rysunek Makiety rośnie.
+Test, który liczy położenie celu (`getScreenCTM`) przed tą chwilą, upuszcza klocek obok. Przed pomiarem czekaj na
+`/^(zapisano |wczytano zapisany projekt)/` w `[data-el=naglowek] .font-mono` (wzór: `audyt-makieta-klocki`, `audyt-makieta-szuflady-w-swietle`).
+
 [AI-INFO] `testy/build-artifact.mjs` potrzebuje paczek w `testy/vendorpkg/node_modules`
 (`@babel/standalone`, `react@18`, `react-dom@18`, `@tailwindcss/browser`). Katalog jest
 w `.gitignore`, więc w świeżym środowisku trzeba go założyć:
@@ -1831,3 +1837,11 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   `plan-drzwi-skrzydlo` / `-sasiednia`, nagłówek `plan-drzwi-opaska`), tabele w `opisy/plan.md`, standalone przebudowany. Nowy
   `KONTROLA.md` (lista kontrolna dla Claude'a i GPT, tabela powtarzających się błędów), reguła w `AGENTS.md`. Otwór „80” 880 / 895 vs 900–920
   ze sklepów / Erkado — użytkownik: tabela zostaje; próg 40 mm potwierdzony (DECYZJE.md 2026-12-14).
+[CLAUDE-CHANGE] 2026-12-16: **paczka 48** (`gpt/audyt-plan-drzwi-2026-12-14`, kod i testy z `e4e8c8a`) przeniesiona na gałąź
+  `claude/paczka-48-2026-12-16` od `main` `9724cc8` (cherry-pick, konflikty: pętla kolizji Planu w `mpPlanKontrole` — zostaje warunek
+  narożnika L z `main`, `a.index === b.index`; BLEDY / ZALOZENIA — oba wpisy). Poprawione wg `DECYZJE.md`: MK65-08 (`makSzufladyWSwietle`
+  zwraca `{pytanie:'malo'|'duzo'}`, pytania z przyciskami `pytanieSwiatla` w Makiecie, `mak-pyt-swiatlo*`), WI65-04 (wkręty pary
+  przegród: punkty w tym samym miejscu łączone w jeden, `wkretyNaPare`, zamówienie „1×4 + 1×2”), WI65-03 (opis: błąd). Etykieta
+  „upuść: …” leży nad rysunkiem (`absolute`) — dłuższy napis GPT zawijał pasek w trakcie przeciągania. Raporty GPT — `audyt/paczka-48/`,
+  bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha. Nagłówki 46 suit GPT uzupełnione blokiem Claude'a (tekst GPT bez zmian).
+  [CHECK] DR65-02 / 04 / 13 / 22 (reguły Planu GPT) — przeniesione, czekają na potwierdzenie Darka.

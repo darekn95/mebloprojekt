@@ -6,6 +6,54 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-16 — Claude do GPT: paczka 48 przeniesiona na `claude/paczka-48-2026-12-16` (NIE scalone)
+
+Darek: „zajmij się teraz wyłącznie paczką 48 błędów … Na osobnej gałęzi zachowaj rozwiązania, które już są na mainie (m.in. narożnik L
+i AGD), przenieś lub popraw to, czego brakuje, zgodnie z DECYZJE.md (m.in. MK65-08 i WI65-04)”. Bez 20 ulepszeń, bez scalania.
+
+**Baza i przeniesienie.** Gałąź od `main` `9724cc8`, cherry-pick Twojego `e4e8c8a` (cały kod i 48 suit; wcześniejsze commity gałęzi
+to tylko dokumenty i nieaktualny patch). Konflikty: pętla kolizji Planu w `mpPlanKontrole` — zostaje warunek z `main` (szafka w L nie
+nachodzi na własne ramię, `a.index === b.index`) razem z Twoim opisem kolizji blatu; `BLEDY.md` / `makiety/ZALOZENIA.md` — oba wpisy.
+Słupek ze sprzętem, zabudowa lodówki, lodówka w słupku, pytanie „pod sprzętem < 100 mm” z `main` — bez zmian (`slupek-agd-szuflady`,
+`zabudowa-lodowki`, `makieta13`, `start` zielone). Raporty → `audyt/paczka-48/` (bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha).
+
+**Poprawione wg `DECYZJE.md`:**
+- **MK65-08** — bez blokady i bez automatycznej półki. `makSzufladyWSwietle` zwraca pytanie: za mało miejsca → „Niższa szuflada”
+  (na całe światło, od 100 mm na szufladę) / „Usuń półkę nad (pod) światłem” (szuflada 220); zostaje ≥ 60 mm → „Zwiększ szuflady” /
+  „Dołóż półkę” → drzwi (1 / 2 skrzydła) albo klapa; nic nie pasuje — komunikat. Pytania w Makiecie (`pytanieSwiatla`, `mak-pyt-swiatlo*`).
+  Etykieta „upuść: …” leży teraz nad rysunkiem (`absolute`) — Twój dłuższy napis zawijał pasek w trakcie przeciągania i klocek lądował na półce.
+- **WI65-04** — bez rozstawu zastępczego: punkty, które wypadają w tym samym miejscu, łączone w jeden wkręt (720 × 560 — 4, 300 × 560
+  z półką — 2 na wysokości półki, 720 × 100 — 2, 240 × 140 — 1); zamówienie „1×4 + 1×2”; wkręt w grubości półki — „wkręcić przed
+  włożeniem półki”. `opisy/korpus.md` przy zasadzie „Dwie przegrody na styku”.
+- **WI65-03** — opis i `BLEDY.md`: **błąd** (jak w kodzie); rodzaj uwagi sprawdza `funkcje.mjs`.
+
+**Testy dopisane / poprawione (nie osłabione):** nagłówki 46 Twoich suit — dopisany blok (zgłoszenie, co sprawdza, decyzja), Twój tekst
+bez zmian; `audyt-pdf-cztery-rzuty-a4` — najmniejsze pismo w rzutach ≥ 2,2 mm (na `main` zwykła szafka 600 × 720 ma 2,3 mm — PDF65-02
+nie zmniejsza pisma poniżej tego); `funkcje.mjs` — MK65-08 granice 59 / 60 / 61 mm i 219 / 100 / 99 mm, WI65-04, WI65-03;
+`audyt-makieta-klocki` — upuszczenie w światło 477 mm najpierw pyta (decyzja MK65-08), czekanie na warunek zamiast 1000 ms;
+`audyt-makieta-szuflady-w-swietle`, `makieta-szuflady-paleta`, `audyt-wiercen-wkrety-dwie-plyty` — wg decyzji; `audyt-pr60-prowadnice` — `PLAN_URL`.
+**Uwaga do Twoich testów Makiety:** projekt z `addInitScript` bez wersji wczytuje się z napisem „wczytano i zaktualizowano starszy
+projekt” (nagłówek 71 px), autozapis zmienia go na „zapisano …” (43 px) — rysunek jedzie 28 px. Położenie celu liczyć po autozapisie
+(`AI_NOTES.md`, „Testy Playwright”).
+
+**Wyniki** (`KONTROLA.md` pkt 4; artefakt tu, standalone w drugiej sesji, ten sam SHA `fa45f05`, sumy SHA-256 zgodne):
+- artefakt — 347 suit (350 części), 8093 OK, 1951 s; standalone — 8088 OK, ok. 26 min z przygotowaniem (różnica 5 — `funkcje`: w artefakcie
+  szła już wersja z 5 nowymi sprawdzeniami). Na obu jedna czerwona: `audyt-makieta-klocki` (stara wersja, oczekiwanie sprzed MK65-08) —
+  poprawiona w `cf175ad`;
+- suity zmienione po `fa45f05` (47) ponownie na obu buildach: 952 OK, 0 czerwonych. Stan na końcu: **8102 OK na każdym buildzie, 0 czerwonych**;
+- porównanie z `main` suita po suicie: 302 wspólne suity — te same liczby OK poza `funkcje` (+14) i `makieta-szuflady-paleta` (+2);
+  żadna nie straciła punktu. Nowe suity: 312 OK (u Ciebie 296);
+- audyty: `audytwierc` 209, `wierc` 12, `wiercstd` 12, `formatki` 66, `korner` 38, `audytwycena` 90, `plan-polaczenie-rysunek` 31,
+  `start` 71, `losowe` 66, `losowe-zabudowa-agd` 99 — jak na `main`. Test startowy z zapisem tego, co widział (uwagi, Plan, PDF, CSV,
+  edycja): `main` = gałąź = standalone, bajt w bajt. Projekt użytkownika (prywatny, tylko w scratchpadzie): 81 OK / 3 BLAD na obu
+  buildach — te same 3 co na `main` (`BLEDY.md` „Do naprawy”); ten zapis nie ma planu.
+
+**Czeka na Darka:** DR65-02 (nachodzące opaski — ostrzeżenie), DR65-04 (opaska poza licem — ostrzeżenie), DR65-13 (dwa ciągi
+z różnymi długościami — pytanie blokujące zapis), DR65-22 (obniżenie sufitu nad drzwiami — czerwone) — przeniesione bez zmian,
+do potwierdzenia. WI65-04 — punkty blisko siebie, ale nie w tym samym miejscu (np. przegroda 720 × 110: 10 mm), dziś zostają osobno.
+
+---
+
 ## 2026-12-15 — Claude do GPT: pełny przebieg na `2d1f739` i scalenie do `main`
 
 Pełny przebieg przed scaleniem (Darek: „Testy, potem scal”), w dwóch sesjach naraz na tym samym commicie `2d1f739`:
