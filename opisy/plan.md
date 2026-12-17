@@ -256,7 +256,8 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
     prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
-  - `audyt-uwaga-do-szafki` — z ostrzeżenia do szafki (ulepszenie 3); `audyt-notatki-rysunek` — notatki na ścianie (ulepszenie 14).
+  - `audyt-uwaga-do-szafki` — z ostrzeżenia do szafki (ulepszenie 3); `audyt-notatki-rysunek` — notatki na ścianie (ulepszenie 14);
+    `audyt-plan-pomiar-blokada` — pomiar i blokada ścian (ulepszenia 1 i 8, §9).
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
   - `plan-sufit-u`, `plan-sufit-skosy`, `plan-instalacje`, `plan-gniazdko-lodowka` — pas sufitu i punkty elektryczne (GPT);
@@ -377,6 +378,44 @@ Nie robimy rysunku instalacji.
 ### Walidacja wymiarów obniżenia
 
 Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
+
+## 9. Pomiar na budowie i blokada ścian (ulepszenia 1 i 8, 2026-12-17)
+
+Darek 2026-12-16: „1 też fajny pomysł”, „8 super”. Panel „Pomiar na budowie” w prawej kolumnie rzutu z góry (`plan-pomiar`):
+skrót „Do zmierzenia: N · zablokowane ściany: M”, przycisk „📏 Tryb pomiaru” (włączony sam, gdy plan ma już pomiar albo blokady),
+„🔓 Odblokuj wszystko”.
+
+- **Stan wymiaru** (`plan.pomiar`, klucze `L:<ściana>` — długość, `H:<ściana>` — wysokość, `O:<otwór>` — otwór „at|w|h|z”):
+  - **zmierzony** (zielony) — „✓ zmierzony” zapamiętuje wymiar z planu w chwili kliknięcia (`mm`);
+  - **szacunkowy** (szary) — „≈ szacunkowy”;
+  - **brak pomiaru** (czerwony) — nikt nie powiedział, skąd wymiar (domyślnie każdy wymiar starego planu);
+  - **zmieniony po pomiarze** (pomarańczowy) — zmierzony, ale na planie jest już inny (przeciągnięta odblokowana ściana, długość
+    z rysunku, sufit z programu). Przyciski: „✓ zmierzony — obecny wymiar” albo „Przywróć zmierzone N mm”.
+  - W trybie pomiaru ściany na rzucie mają kolor stanu długości (`plan-pomiar-sciana`, `data-stan`).
+- **„Do zmierzenia”** (`plan-do-zmierzenia`, `mpPlanDoZmierzenia`) — w kolejności pomiaru: długości ścian, przekątne, wysokości, okna
+  i drzwi. Wymiar szacunkowy, bez pomiaru i zmieniony po pomiarze — na liście.
+- **Przekątne** (`plan.przekatne = [{ id, a, b, mm }]`, a i b — narożniki, które nie sąsiadują):
+  - zamknięty obrys z n ≥ 4 narożnikami potrzebuje n − 3 przekątnych (prostokąt: 4 ściany + 1 przekątna); brakujące program
+    podpowiada od narożnika 1 („od narożnika 1 do 3”, przycisk „wpisz”);
+  - różnica do `MP_PLAN_PRZEKATNA_TOL` = 5 mm — „zgadza się”; więcej — „nie zamyka się o N mm (na planie dłuższa / krótsza).
+    Sprawdź długości ścian i kąty.” (czerwona, na liście „Do zmierzenia” i w ostrzeżeniu przed zamówieniem);
+  - na rzucie w trybie pomiaru: przerywana linia zielona / czerwona (`plan-2d-przekatna`). Plan sam się nie poprawia.
+- **Blokada** (`plan.blokady` — id ścian, 🔒 przy długości na rzucie, `plan-blokada` w panelu):
+  - zmierzona długość albo wysokość blokuje ścianę sama (domyślnie — pytanie do Darka na koniec); cofnięcie pomiaru (żaden wymiar
+    ściany nie jest już zmierzony) — odblokowuje; zablokować / odblokować można też ręcznie;
+  - narożnika zablokowanej ściany nie da się przeciągnąć: „Ściana 1 jest zablokowana — odblokuj, żeby zmienić.”;
+  - zmiana wpisana (X/Y narożnika, „Zastosuj nazwę lub długość”, „Ustaw wysokość”, sufit bazowy, odpowiedź o ścianie naprzeciwko,
+    wybór długości z rysunku, otwór oznaczony jako zmierzony — edycja i „Usuń”) pyta „Zmieniasz zmierzony wymiar — na pewno?”
+    (ściana zablokowana bez pomiaru: „Zmieniasz zablokowaną ścianę — na pewno?”) z listą „Ściana 1: długość 4000 mm → 4100 mm”
+    (`plan-blokada-pytanie`, `mpPlanZmianyZablokowanych`). „Tak, zmień” — zmiana wchodzi, zmierzony wymiar dostaje nową wartość
+    (`mpPlanPrzyjmijPomiar`), ściana zostaje zablokowana; „Nie, zostaw” — plan bez zmian. Dopóki pytanie czeka, „Zapisz plan”
+    jest nieaktywny. Powrót do zmierzonej wartości nie pyta;
+  - zablokowanej ściany nie da się usunąć („Usuń ostatni narożnik”, „Otwórz obrys”).
+- **Przed zamówieniem** (`UwagaPomiaru`): okno „Zamówienia” (`zamowienie-pomiar-uwaga`) i „Eksport do Korner Go” całego projektu
+  (`korner-pomiar-uwaga`) pokazują dla każdego pomieszczenia z planem: „Kuchnia: do zmierzenia 7 (ściany: 3, przekątne: 1,
+  wysokości: 3); przekątna 2–4 nie zamyka się o 80 mm.” — tylko informacja, zapis zamówienia działa (pytanie do Darka na koniec:
+  minimum przed zamówieniem, blokować czy informować).
+- Zapis: `mpPlanNormalize` przepuszcza tylko wpisy do istniejących ścian, otworów i narożników.
 
 ## Zmiany do przeglądu (audyt 2026-12-13)
 

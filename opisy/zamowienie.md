@@ -127,3 +127,6 @@ Darek 2026-12-16: „18 do zrobienia fajny pomysł” (propozycja GPT „Różni
 - Kod: `wierszeZamowienia`, `okuciaZamowienia`, `migawkaZamowienia`, `roznicaZamowien`, `kornerZmian`, `OknoZamowien`, `TabelaZmian`,
   `DrukZmian`; `projectParts` niesie `naroznikDla` / `wstawkaDla`. Suita `audyt-zamowienia-zmiany`.
 
+- **Uwaga o pomiarze** (ulepszenia 1 i 8, 2026-12-17): nad „Zapisz jako zamówione” (`zamowienie-pomiar-uwaga`) i nad „Eksport do
+  Korner Go” całego projektu (`korner-pomiar-uwaga`) — pomieszczenia, w których plan ma wymiary do zmierzenia albo przekątną, która
+  się nie zamyka (`UwagaPomiaru`, `opisy/plan.md` §9). Tylko informacja — zapis zamówienia działa.

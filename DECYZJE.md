@@ -47,7 +47,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   (okno „Zamówienia”: „Zapisz jako zamówione” — formatki z blatami i okucia całego projektu z datą w `project.zamowienia`;
   „Co się zmieniło”: nowe / zmienione (było → jest) / niepotrzebne / okucia ±, po stałym numerze szafki; zmieniona = nowa sztuka
   z podpowiedzią „da się przyciąć ze starej” — pytanie na koniec; druk zmian i plik Kornera z „nowe + zmienione”;
-  `opisy/zamowienie.md`; suita `audyt-zamowienia-zmiany`); 1, 8 — w toku na `claude/ulepszenia-2026-12-16`. Zapisał: Claude.
+  `opisy/zamowienie.md`; suita `audyt-zamowienia-zmiany`); **1 i 8 zrobione 2026-12-17** (Plan: panel „Pomiar na budowie”,
+  stan wymiaru zmierzony / szacunkowy / brak / zmieniony po pomiarze, kolory na rzucie, „Do zmierzenia” w kolejności ściany → przekątne
+  → wysokości → otwory, przekątna „nie zamyka się o N mm” (tolerancja 5 mm); 🔒 — narożnika nie przeciągniesz, wpisana zmiana pyta
+  „Zmieniasz zmierzony wymiar — na pewno?”, „Odblokuj wszystko”; uwaga przed zamówieniem w „Zamówienia” i w Korner — tylko informuje;
+  zmierzona ściana blokuje się sama — pytania na koniec: minimum przed zamówieniem, blokować czy informować, blokada sama czy ręcznie;
+  `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`). 17 — nie robimy. Zapisał: Claude.
 - **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
   (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne
   długości, DR65-22 niski sufit nad drzwiami”. Znaczy: opaski dwóch otworów nachodzą na siebie — żółte ostrzeżenie; opaska wychodzi

@@ -1846,3 +1846,10 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha. Nagłówki 46 suit GPT uzupełnione blokiem Claude'a (tekst GPT bez zmian).
   DR65-02 / 04 / 13 / 22 (reguły Planu GPT) — Darek 2026-12-16: zostają wszystkie. WI65-04: osie bliżej niż 20 mm (`PARA_BLISKO`) — jeden
   wkręt w środku (Darek 2026-12-16).
+[CLAUDE-CHANGE] 2026-12-17: **ulepszenia z propozycji GPT** (Darek 2026-12-16: 18, 3, 19, 14, 1, 8 — tak; 17 — nie) na gałęzi
+  `claude/ulepszenia-2026-12-16` (od paczki 48, NIE scalone): 3 — z uwagi do szafki (`7a03d0d`), 14 — notatki na rysunku i na ścianie
+  (`426e69d`), 19 — stały numer szafki / formatki, naklejki A4, numer na rysunku PDF w wolnym miejscu (`rozmiescNumeryFormatek`, `b9cf30c`),
+  18 — zamówienia i „Co się zmieniło” (`project.zamowienia`, `roznicaZamowien`, `60c071b`), 1 + 8 — pomiar na budowie i blokada ścian
+  w Planie (`plan.pomiar` / `przekatne` / `blokady`, `zmienPlan` w `MpPlanEditor` — każda wpisana zmiana planu przechodzi przez pytanie
+  o zablokowaną ścianę; `UwagaPomiaru` w Zamówieniach i Korner). [AI-INFO] Nowa zmiana planu w edytorze: przez `zmienPlan(nowy, po)`,
+  nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; pytania na koniec — `DECYZJE.md`.
