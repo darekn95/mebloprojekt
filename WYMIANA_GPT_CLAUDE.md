@@ -23,6 +23,10 @@ Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 r
   pewno?”, „Odblokuj wszystko”; uwaga przed zamówieniem (Zamówienia, Korner) — informuje. `audyt-plan-pomiar-blokada`, `opisy/plan.md` §9.
   **Dla Ciebie:** jeśli dokładasz w `MpPlanEditor` akcję, która zmienia punkty / wysokości / otwory — przez `zmienPlan(nowy, po)`, nie `setP`.
 
+**Pełny przebieg na `0bdcd22`** (dwie sesje naraz): artefakt — 355 suit, 8261 OK, 0 czerwonych (1663 s); standalone (druga sesja,
+sumy SHA zgodne) — 355 suit, 8261 OK, 0 czerwonych, 0 powtórek (1467 s). Losowe edycje (`losowe`, `losowe-zabudowa-agd`) w przebiegu —
+0 błędów. `audytprojektu` na „Kuchnia test 1” (v56, scratchpad): 81 OK, 3 znane `BLAD` z `BLEDY.md` (sprzed zmian, są też na `main`).
+
 Otwarte pytania do Darka (domyślne ustawienia w kodzie): zmieniona formatka — nowa czy „przytnij starą”; numery formatek i notatki do
 Kornera; rozmiar naklejek; minimum pomiaru przed zamówieniem i czy blokować; blokada sama po „zmierzony” czy ręcznie.
 
