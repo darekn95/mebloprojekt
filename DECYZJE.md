@@ -38,7 +38,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   „Pokaż” / „◀ ▶” / „Edytuj szafkę”, `openingMsgs` → `cele`, Uwagi „→ szafka” i „◀ ▶”; `opisy/plan.md` §3, `opisy/ciagi.md`; suita
   `audyt-uwaga-do-szafki`); **14 zrobione 2026-12-16** (notatki z numerem na widoku szafki z przodu `cab.notatki`, z formatką,
   w PDF na widokach, liście i przy formatce; notatki na ścianie w Planie `plan.notatki`, w PDF projektu; do Kornera nie idą — pytanie
-  na koniec; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); 19, 18, 1, 8 — w toku na
+  na koniec; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); **19 zrobione
+  2026-12-16** (stały numer szafki `it.nr` + `nrSzafekMax`, numery formatek „S3-04” w kolumnie „Nr”, w PDF i na rysunku w PDF,
+  okno „Naklejki” — A4 3 × 8 naklejek 70 × 37 mm, po sztuce, szkic oklejenia, notatka z 14, wspólne płyty ciągu „C1-…”; numer na rysunku
+  w PDF w wolnym miejscu, bez nachodzenia na wymiary — `rozmiescNumeryFormatek`, 2026-12-17;
+  do Kornera numery nie idą, rozmiar naklejek domyślny — pytania na koniec; `opisy/formatki.md`; suita `audyt-etykiety-formatek`;
+  `testy/dane/start.json` z numerami i oczekiwane z kolumną „Nr” — wpis w `start.oczekiwane.json`); 18, 1, 8 — w toku na
   `claude/ulepszenia-2026-12-16`. Zapisał: Claude.
 - **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
   (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne

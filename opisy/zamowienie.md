@@ -90,6 +90,9 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
   `NotatkiZnaczniki`), lista nad „Formatki do zamówienia” (`NotatkiLista`), „(notatka N)” przy formatce (`nrNotatekFormatki`); strona
   projektu — notatki szafek (`pdf-notatki-projektu`) i ścian z planu (`pdf-notatki-scian`). Opis: `opisy/korpus.md`, `opisy/plan.md` §2.
   Suita `audyt-notatki-rysunek`.
+- **Numery formatek i naklejki** (ulepszenie 19, 2026-12-16): w PDF szafki kolumna „Nr” (`pdf-formatka-id`), linia `pdf-szafka-numer`
+  i numery na rysunkach z przodu (`NumeryFormatekRysunek`); osobny druk naklejek z okna „Naklejki”. Opis: `opisy/formatki.md`
+  („Numery formatek i naklejki”). Suita `audyt-etykiety-formatek`.
 
 ## Karty zamówienia (2026-10-24)
 

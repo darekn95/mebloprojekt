@@ -115,6 +115,8 @@ ok('PDF: znacznik 1 na obu widokach z przodu szafki (zamknięty i otwarty)', zn.
 const lista = page.locator('[data-el="pdf-notatki"]').first();
 ok('PDF: lista notatek na stronie formatek: „rura przy boku — wyciąć — dotyczy: Bok…”', (await lista.count()) === 1
   && new RegExp('1?\\s*rura przy boku — wyciąć — dotyczy: ' + bok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(await lista.innerText()), await lista.innerText().catch(() => '-'));
+ok('PDF: lista notatek numerowana (1., 2. — styl strony nie zeruje numeracji)', await lista.locator('ol').evaluate((e) => getComputedStyle(e).listStyleType) === 'decimal',
+  await lista.locator('ol').evaluate((e) => getComputedStyle(e).listStyleType));
 const wiersz = page.locator('.rp-tbl tr', { has: page.locator('[data-el="pdf-formatka-notatka"]') }).first();
 ok('PDF: przy formatce „(notatka 1)”', (await wiersz.count()) === 1 && new RegExp('^' + bok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' \\(notatka 1\\)').test((await wiersz.locator('td').first().innerText()).trim()),
   await wiersz.locator('td').first().innerText().catch(() => '-'));

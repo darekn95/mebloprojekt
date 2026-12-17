@@ -136,6 +136,49 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
   krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 
+## Numery formatek i naklejki (ulepszenie 19, 2026-12-16)
+
+Darek: „19 super” (propozycja GPT „Etykiety montażowe ze stałym ID formatki”, `DECYZJE.md` 2026-12-16).
+
+- **Numer szafki** — stały, przy pozycji projektu (`it.nr`), nie w `cab` (kopia szafki, szablon i schowek go nie niosą).
+  - Nadaje go `numerySzafek` w `naprawProjekt`, więc przy każdej zmianie projektu i przy wczytaniu.
+  - Starszy projekt dostaje numery po kolei.
+  - Nowa szafka, kopia i szafka z importu dostają kolejny wolny numer.
+  - Edycja, przesunięcie i usunięcie innej szafki numeru nie zmieniają.
+  - Numer usuniętej szafki nie wraca: `nrSzafekMax` jest w zapisie, pliku i „Wyślij do Claude”.
+  - Dwie pozycje z tym samym numerem (kopia): numer zostaje przy tej, która miała go wcześniej (ten sam `cab`), druga dostaje nowy.
+- **Numer formatki** — „S<nr szafki>-<nr na liście>”, np. S3-04, w kolejności listy formatek szafki (`formatkiSzafki`, z ramieniem
+  narożnika i wstawką w rogu). Zmiana tej szafki (np. nowa półka) może przesunąć numery jej formatek, a zmiana innej szafki — nie.
+  Wspólne płyty ciągu (cokół, blat / wieniec, dno ciągu) mają numer „C<nr ciągu>-<nr>”.
+- **Gdzie widać numer:**
+  - kolumna „Nr” w formatkach szafki (`formatka-id`) i linia „Numer szafki S3” (`szafka-numer`);
+  - PDF szafki: kolumna „Nr” (`pdf-formatka-id`), linia `pdf-szafka-numer` i numery na rysunku z przodu (`formatka-id-rysunek`):
+    na widoku zamkniętym drzwi, fronty szuflad i klapy, na otwartym boki, dno, wieniec, półki i przegrody.
+  - Element dostaje numer tylko wtedy, gdy pasuje do jednego wiersza listy: po nazwie (`kluczeFormatki`) i co do milimetra
+    w wymiarze (fronty 236 i 237 mm to dwa wiersze). Inaczej zostaje bez numeru.
+  - Numer na rysunku to zwykły napis rysunku: w druku rośnie jak opisy (ok. 2,6 mm), z białą obwódką. Każdy ma kilka miejsc
+    do wyboru (na froncie pod / nad wymiarem i przy krawędziach, na boku i przegrodzie pionowo, na płycie poziomej albo tuż
+    nad / pod nią). Przed drukiem `rozmiescNumeryFormatek` liczy pola wszystkich napisów rysunku tak, jak urosną w druku,
+    i stawia numer w pierwszym wolnym miejscu — bez nachodzenia na wymiary, nóżki, uchwyty szuflad i notatki
+    (`pdfczytelnosc`, `audyt-pdf-cztery-rzuty-a4`). Nie ma wolnego miejsca — numeru na rysunku nie ma (jest w tabeli
+    i na naklejce).
+  - W liście całego projektu numerów nie ma, bo wiersz zbiera formatki kilku szafek.
+- **Naklejki** — przycisk „Naklejki” obok „Zestawienie PDF”, okno z podglądem (`etykiety-okno`).
+  - Jedna naklejka na każdą sztukę: „Bok × 2” daje „szt. 1/2” i „2/2”.
+  - Na naklejce: numer, nazwa, wymiar z grubością, szafka (przy kilku pomieszczeniach — z pomieszczeniem), płyta, słoje, okleina
+    słownie i szkic z oklejonymi krawędziami. Na szkicu długość jest poziomo, przód na dole, tył u góry, boki po bokach,
+    oklejona krawędź to gruba kreska. Jest też notatka przy formatce z ulepszenia 14.
+  - Zakres: cały projekt / to pomieszczenie / ta szafka.
+  - Kolejność: po szafkach (do składania) albo po płytach (jak schodzą z piły).
+  - „Zacznij od naklejki nr N” omija pola na napoczętym arkuszu.
+  - Arkusz A4 to 3 × 8 naklejek 70 × 37 mm (`ETYKIETA_W` / `_H`, `ETYKIETY_KOL` / `_WIER`); w oknie druku skala 100%, bez marginesów.
+  - Przy otwartym oknie druk (przycisk i Ctrl+P) daje same naklejki (`DrukEtykiet`, `ETYKIETY_CSS`), po zamknięciu — zestawienie.
+- **Domyślne do potwierdzenia** (pytania do Darka na koniec serii): rozmiar naklejek / papier; numery w pliku Kornera.
+  Dziś do Kornera numery nie idą, CSV bez zmian.
+- **Kod:** `numerySzafek`, `nrSzafki`, `idFormatki`, `zIdFormatek`, `NumeryFormatekRysunek`, `etykietyFormatek`, `EtykietaFormatki`,
+  `SzkicNaklejki`, `ArkuszeEtykiet`, `OknoEtykiet`, `DrukEtykiet`; `projectParts` — znacznik `ciag` przy wspólnych płytach.
+  Suita `audyt-etykiety-formatek`.
+
 ## Wąskie formatki (reguła 60 / 30 mm)
 
 Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższą niż

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 
 /* ============================================================
    SZAFKI — poziomy, kolumny, przegrody
@@ -2585,7 +2585,43 @@ const biurkaPrzegrodyCof = (p) => {
   return { ...p, items: p.items.map((it) => (it.cab && it.cab.biurkoWiszace && it.cab.przegrodyCof == null
     ? { ...it, cab: { ...it.cab, przegrodyCof: Math.round(Number((((it.mat || {}).front || (it.mat || {}).board) || {}).thickness) || 18) } } : it)) };
 };
-const naprawProjekt = (p, prev) => usunMartweKotwicePlanu(hdfZaKorpusem(biurkaPrzegrodyCof(maskowniceZaCiagiem(blendyScianyZaCiagiem(slupkiSprzetNorma(slupkiZWiencem(wysuniecieZaGlebokoscia(p, prev)))))), prev));
+/* Ulepszenie 19 (Darek 2026-12-16, „19 super”): staly numer szafki do numerow formatek („S3-04” — szafka 3, formatka 4).
+   `it.nr` przy pozycji projektu (nie w `cab` — kopia szafki, szablon i schowek go nie niosa), `nrSzafekMax` — najwyzszy nadany,
+   zeby numer usunietej szafki nie wrocil do nowej (inaczej stara naklejka „S5-…” pasowalaby do innej szafki). Nowa szafka,
+   kopia i szafka z importu dostaja kolejny wolny; dwie z tym samym numerem (kopia) — zostaje przy tej, ktora miala go przed zmiana
+   (ten sam `cab` co w `prev`), inaczej przy pierwszej. Edycja, przesuniecie i usuniecie innych szafek numeru nie zmienia. */
+const nrSzafkiOk = (n) => Number.isInteger(n) && n > 0 && n < 1e6;
+const numerySzafek = (p, prev) => {
+  const its = p && Array.isArray(p.items) ? p.items : null;
+  if (!its) return p;
+  const uzyte = new Set();
+  let wszystkie = true, najw = 0;
+  for (const it of its) {
+    if (!it || !nrSzafkiOk(it.nr) || uzyte.has(it.nr)) { wszystkie = false; break; }
+    uzyte.add(it.nr); if (it.nr > najw) najw = it.nr;
+  }
+  const max0 = nrSzafkiOk(p.nrSzafekMax) ? p.nrSzafekMax : 0;
+  if (wszystkie) return najw > max0 ? { ...p, nrSzafekMax: najw } : p;
+  // wlasciciel numeru: ta sama szafka (obiekt `cab`) co w poprzednim stanie, inaczej pierwsza z tym numerem
+  const bylo = new Map();
+  ((prev && Array.isArray(prev.items)) ? prev.items : []).forEach((it) => { if (it && nrSzafkiOk(it.nr)) bylo.set(it.nr, it.cab); });
+  const wlasc = new Map();
+  its.forEach((it, i) => { if (it && nrSzafkiOk(it.nr) && bylo.get(it.nr) === it.cab && !wlasc.has(it.nr)) wlasc.set(it.nr, i); });
+  its.forEach((it, i) => { if (it && nrSzafkiOk(it.nr) && !wlasc.has(it.nr)) wlasc.set(it.nr, i); });
+  let max = max0;
+  wlasc.forEach((_, n) => { if (n > max) max = n; });
+  const items = its.map((it, i) => {
+    if (!it) return it;
+    if (nrSzafkiOk(it.nr) && wlasc.get(it.nr) === i) return it;
+    max += 1;
+    return { ...it, nr: max };
+  });
+  return { ...p, items, nrSzafekMax: max };
+};
+const nrSzafki = (it, i) => (it && nrSzafkiOk(it.nr) ? it.nr : i + 1);
+const idFormatki = (nr, k, lit = "S") => `${lit}${nr}-${String(k + 1).padStart(2, "0")}`;
+const zIdFormatek = (lista, nr, lit = "S") => (lista || []).map((p, k) => ({ ...p, id: idFormatki(nr, k, lit) }));
+const naprawProjekt = (p, prev) => numerySzafek(usunMartweKotwicePlanu(hdfZaKorpusem(biurkaPrzegrodyCof(maskowniceZaCiagiem(blendyScianyZaCiagiem(slupkiSprzetNorma(slupkiZWiencem(wysuniecieZaGlebokoscia(p, prev)))))), prev)), prev);
 // szafka w ciagu z opcjami wspolnego wienca / dna — przy wlaczeniu i przy dodaniu nowej
 const wedlugCiagu = (cab, mat, run, h = run && run.H) => {
   let c = cab;
@@ -3360,7 +3396,9 @@ const loadProject = (d) => {
         offset: Math.round(Number(it.offset) || 0),
         wallGap: migrateWallGap(it.wallGap),
         ...(!it.runId&&typeof it.planWolna?.wallId==="string"&&typeof it.planWolna?.roomId==="string"
-          ?{planWolna:{roomId:it.planWolna.roomId,wallId:it.planWolna.wallId,od:it.planWolna.od==="right"?"right":"left"}}:{}), ...przeczytaneZ(it) };
+          ?{planWolna:{roomId:it.planWolna.roomId,wallId:it.planWolna.wallId,od:it.planWolna.od==="right"?"right":"left"}}:{}), ...przeczytaneZ(it),
+        // ulepszenie 19: staly numer szafki (`numerySzafek` dopilnuje braku i powtorzen)
+        ...(nrSzafkiOk(Number(it.nr)) ? { nr: Number(it.nr) } : {}) };
     });
   } else if (d.cab) {
     items = (() => { const mat = migrateMat(d.mat);
@@ -3490,10 +3528,13 @@ const loadProject = (d) => {
     if (typeof v.plik === "boolean") o.plik = v.plik;
     if (Object.keys(o).length) korner[k] = o;
   });
-  return { name, rooms, items, runs, active, prices, plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}), ...przeczytaneZ(d) };
+  return { name, rooms, items, runs, active, prices, plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}), ...przeczytaneZ(d),
+    ...(nrSzafkiOk(Number(d.nrSzafekMax)) ? { nrSzafekMax: Number(d.nrSzafekMax) } : {}) };
 };
 // do zapisu projektu (plik, pamiec przegladarki, „Wyslij do Claude”) — kody Kornera tylko, gdy sa
-const kornerZapis = (project) => (project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {});
+const kornerZapis = (project) => ({ ...(project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {}),
+  // ulepszenie 19: najwyzszy nadany numer szafki — numer usunietej nie wraca po wczytaniu
+  ...(nrSzafkiOk(project.nrSzafekMax) ? { nrSzafekMax: project.nrSzafekMax } : {}) });
 // projekt jako tekst do zapisu w przegladarce (autozapis) — ten sam uklad co plik
 const projektDoZapisu = (project) => JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [],
   resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active });
@@ -14965,7 +15006,7 @@ const NotatkiZnaczniki = ({ notatki, H }) => (notatki || []).map((n, k) => (
   <g key={n.id || k} data-el="notatka-znacznik" data-nr={k + 1} transform={`translate(${Number(n.x)} ${H - Number(n.y)})`} style={{ pointerEvents: "none" }}>
     <title>{`Notatka ${k + 1}${n.tekst ? ": " + n.tekst : ""}${n.formatka ? " (" + n.formatka + ")" : ""}`}</title>
     <circle r="44" fill="#fef08a" stroke="#a16207" strokeWidth="6" />
-    <text y="19" textAnchor="middle" fontSize="54" fontWeight="700" fill="#713f12" fontFamily="ui-sans-serif, sans-serif">{k + 1}</text>
+    <text y="19" textAnchor="middle" fontSize="54" fontWeight="700" fill="#713f12" fontFamily="ui-sans-serif, sans-serif" style={{ transform: "none" }}>{k + 1}</text>
   </g>
 ));
 const NotatkiLista = ({ cab, styl = {} }) => {
@@ -14974,14 +15015,151 @@ const NotatkiLista = ({ cab, styl = {} }) => {
   return (
     <div data-el="pdf-notatki" style={{ fontSize: "9pt", margin: "4px 0 6px", ...styl }}>
       <strong>Notatki montażowe</strong> (numery na widokach z przodu):
-      <ol style={{ margin: "2px 0 0 18px", padding: 0 }}>
+      <ol style={{ margin: "2px 0 0 18px", padding: 0, listStyle: "decimal" }}>
         {lista.map((n, k) => <li key={n.id || k}>{(n.tekst || "").trim() || "(bez treści)"}{n.formatka ? ` — dotyczy: ${n.formatka}` : ""}</li>)}
       </ol>
     </div>
   );
 };
 
-function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false, agdSzafki = null, notatki = null }) {
+/* Ulepszenie 19: numer formatki na rysunku szafki z przodu (PDF). Element rysunku → wiersz listy formatek po nazwie (te same
+   klucze, co podswietlenie w 3D — `kluczeFormatki`) i po wymiarze: widok zamkniety — drzwi, fronty szuflad, klapy; otwarty —
+   boki, dno, wieniec, polki, przegrody. Kilka roznych wierszy pasuje albo zaden — element bez numeru (numer jest i tak w tabeli
+   i na naklejce). Numer to zwykly napis rysunku (w druku rosnie z `--k` jak opisy, DRUK_PISMO_MM) z biala obwodka. Kazdy ma
+   liste miejsc do wyboru (`data-miejsca`: x, y w ukladzie rysunku, 1 — pionowo) i ewentualnie ramke (front); ktore jest wolne,
+   wybiera przed drukiem `rozmiescNumeryFormatek` (PrintReport), z polami napisow liczonymi jak w druku. */
+const NumeryFormatekRysunek = ({ geo, lista, open, H }) => {
+  const W = geo.W, t = geo.t;
+  const tagi = [];
+  // co do milimetra — fronty szuflad 236 i 237 mm to dwa wiersze listy
+  const r = Math.round, rw = (a, b) => r(a) === r(b);
+  const pas = (p, x, y) => (rw(p.a, x) && rw(p.b, y)) || (rw(p.a, y) && rw(p.b, x));
+  const jeden = (l) => (l.length && l.every((q) => q.id === l[0].id) ? l[0] : null);
+  const kl = (p) => kluczeFormatki(p.name) || new Set();
+  const FS = 22;
+  // miejsca w ukladzie modelu (y od dolu) → uklad rysunku (y w dol)
+  const dodaj = (p, k, miejsca, ramka = null) => {
+    const m = miejsca.filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y)).map(([x, y, pion]) => [r(x * 10) / 10, r((H - y) * 10) / 10, pion ? 1 : 0]);
+    if (p && m.length) tagi.push({ id: p.id, k, m, ramka });
+  };
+  const wzdluz = (a, b, f) => a + (b - a) * f;
+  if (!open) {
+    (geo.doors || []).forEach((d, i) => {
+      const re = d.type === "drawer" ? /^Front szuflady/ : d.type === "door" ? /^Drzwi/ : d.type === "klapa" ? /^(Klapa|Front klapy)/ : null;
+      if (!re) return;
+      const p = jeden(lista.filter((q) => re.test(q.name) && pas(q, r(d.w), r(d.h))));
+      // na froncie: pod napisem wymiaru, nad nim, przy krawedziach (napis wymiaru i uchwyt omija `rozmiescNumeryFormatek`)
+      const ys = [0.25, 0.75, 0.12, 0.88, 0.38, 0.62, 0.5], xs = [0.5, 0.3, 0.7];
+      dodaj(p, `d${i}`, ys.flatMap((fy) => xs.map((fx) => [wzdluz(d.x, d.x + d.w, fx), wzdluz(d.y, d.y + d.h, fy)])),
+        [d.x + 3, H - (d.y + d.h) + 3, d.x + d.w - 3, H - d.y - 3]);
+    });
+  } else {
+    const fr = [0.5, 0.35, 0.65, 0.2, 0.8, 0.1, 0.9];
+    const bok = (klucz, x, y0, len, k) => dodaj(jeden(lista.filter((q) => kl(q).has(klucz))), k, fr.map((f) => [x, y0 + len * f, 1]));
+    bok("Bok lewy", t / 2, geo.leftY0 || 0, geo.leftLen || H, "bl");
+    bok("Bok prawy", W - t / 2, geo.rightY0 || 0, geo.rightLen || H, "bp");
+    // plyta pozioma: na niej albo tuz obok (nad / pod), w kilku miejscach na dlugosci
+    const poz = (p, x0, x1, ys, k) => dodaj(p, k, ys.flatMap((y) => [0.5, 0.3, 0.7, 0.15, 0.85].map((f) => [wzdluz(x0, x1, f), y])));
+    const pol = FS * POLE_EM / 2;
+    if (geo.hasBot) { const y = geo.bottomY || 0, h = geo.tb || t;
+      poz(jeden(lista.filter((q) => kl(q).has("Dno"))), geo.botX0 ?? t, geo.botX1 ?? W - t, [y + h / 2, y + h + pol + 4, y + h + 2 * pol + 8], "dn"); }
+    if (geo.hasTop) { const h = geo.tf || t;
+      poz(jeden(lista.filter((q) => kl(q).has("Wieniec"))), geo.topX0 ?? t, geo.topX1 ?? W - t, [H - h / 2, H - h - pol - 4, H - h - 2 * pol - 8], "wn"); }
+    (geo.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => (c.shelves || []).forEach((sh, k) => {
+      const h = geo.ts || t;
+      poz(jeden(lista.filter((q) => kl(q).has("Półka") && (rw(q.a, c.w) || rw(q.b, c.w)))), c.x0, c.x1,
+        [sh.y + h / 2, sh.y + h + pol + 4, sh.y - pol - 4], `p${lv.i}-${c.j}-${k}`);
+    })));
+    (geo.dividers || []).forEach((d, i) => dodaj(jeden(lista.filter((q) => kl(q).has("Przegroda pionowa") && rw(q.a, d.h))), `v${i}`,
+      fr.map((f) => [d.x + t / 2, wzdluz(d.y0, d.y1, f), 1])));
+  }
+  // obrot w grupie: w druku napis dostaje wlasny transform (powiekszenie), jak wymiar waskiego frontu
+  return tagi.map((g) => (
+    <g key={g.k} data-el="formatka-id-rysunek" data-id={g.id} data-miejsca={JSON.stringify(g.m)} data-ramka={g.ramka ? JSON.stringify(g.ramka) : undefined}
+      transform={`translate(${g.m[0][0]} ${g.m[0][1]})${g.m[0][2] ? " rotate(-90)" : ""}`} style={{ pointerEvents: "none" }}>
+      <text y={NAD_BAZA_EM * FS} textAnchor="middle" fontSize={FS} fontWeight={700} fill="#1c1917" fontFamily="ui-monospace, monospace"
+        stroke="#ffffff" strokeWidth={5} strokeLinejoin="round" paintOrder="stroke">{g.id}</text>
+    </g>
+  ));
+};
+
+/* Wybor miejsca numerow formatek na rysunkach PDF (ulepszenie 19), tuz przed drukiem (PrintReport, useLayoutEffect — takze
+   przy Ctrl+P, bo `beforeprint` renderuje raport w flushSync). Pole kazdego napisu rysunku liczymy jak w druku (PRINT_CSS):
+   getBBox, powiekszenie `--k` (`wym` — `--kw`) od srodka, od kranca przy text-anchor start / end, od dolu / gory przy
+   `wym-nad` / `wym-pod`; wlasny `transform` napisu w druku i tak zastepuje powiekszenie, wiec liczy sie tylko rodzic. Przeszkody
+   to tez nozki, uchwyty szuflad i znaczniki notatek. Numer idzie w pierwsze wolne miejsce z `data-miejsca` (w ramce frontu
+   i w polu rysunku); zadne nie jest wolne — numer znika z rysunku (pusty napis, `data-ukryty`), zostaje w tabeli i na naklejce.
+   Raport na ekranie jest ukryty (`.print-only`), wiec na czas pomiaru pokazujemy go poza ekranem. */
+const rozmiescNumeryFormatek = (root) => {
+  const grupy = root ? [...root.querySelectorAll('g[data-el="formatka-id-rysunek"]')] : [];
+  if (!grupy.length) return;
+  const st = root.style, stary = st.cssText;
+  const schowany = getComputedStyle(root).display === "none";
+  if (schowany) [["display", "block"], ["position", "fixed"], ["left", "-100000px"], ["top", "0"], ["width", "190mm"], ["visibility", "hidden"]]
+    .forEach(([k, v]) => st.setProperty(k, v, "important"));
+  try {
+    const liczba = (el, nazwa) => { const v = parseFloat(getComputedStyle(el).getPropertyValue(nazwa)); return v > 0 ? v : null; };
+    [...new Set(grupy.map((g) => g.ownerSVGElement).filter(Boolean))].forEach((svg) => {
+      const sc = svg.getScreenCTM(); if (!sc) return;
+      const inv = sc.inverse();
+      // prostokat [x0, y0, x1, y1] z ukladu elementu (macierz M) do ukladu rysunku
+      const doRys = (M, x0, y0, x1, y1) => {
+        const pk = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => { const q = svg.createSVGPoint(); q.x = x; q.y = y; return q.matrixTransform(M); });
+        return [Math.min(...pk.map((q) => q.x)), Math.min(...pk.map((q) => q.y)), Math.max(...pk.map((q) => q.x)), Math.max(...pk.map((q) => q.y))];
+      };
+      const przeszkody = [];
+      svg.querySelectorAll("text").forEach((t) => {
+        if (t.closest('[data-el="formatka-id-rysunek"]') || !(t.textContent || "").trim()) return;
+        const b = t.getBBox(); if (!(b.width > 0 && b.height > 0) || !t.parentNode.getScreenCTM) return;
+        const wym = t.classList.contains("wym");
+        const k = (wym && liczba(t, "--kw")) || liczba(t, "--k") || 1;
+        const an = t.getAttribute("text-anchor");
+        let ox = an === "end" ? b.x + b.width : an === "start" ? b.x : b.x + b.width / 2, oy = b.y + b.height / 2;
+        if (t.classList.contains("wym-nad")) { ox = b.x + b.width / 2; oy = b.y + b.height; }
+        else if (t.classList.contains("wym-pod")) { ox = b.x + b.width / 2; oy = b.y; }
+        const M = inv.multiply(t.parentNode.getScreenCTM());
+        przeszkody.push(doRys(M, ox + (b.x - ox) * k, oy + (b.y - oy) * k, ox + (b.x + b.width - ox) * k, oy + (b.y + b.height - oy) * k));
+      });
+      svg.querySelectorAll('[data-el="noga"], [data-el="uchwyt-szuflady"], [data-el="notatka-znacznik"]').forEach((el) => {
+        const b = el.getBBox(), M = el.getScreenCTM && el.getScreenCTM();
+        if (M && b.width + b.height > 0) przeszkody.push(doRys(inv.multiply(M), b.x, b.y, b.x + b.width, b.y + b.height));
+      });
+      const vb = svg.viewBox && svg.viewBox.baseVal;
+      const pole = vb && vb.width > 0 ? [vb.x, vb.y, vb.x + vb.width, vb.y + vb.height] : null;
+      grupy.filter((g) => g.ownerSVGElement === svg).forEach((g) => {
+        const t = g.querySelector("text");
+        let miejsca = [];
+        try { miejsca = JSON.parse(g.getAttribute("data-miejsca") || "[]"); } catch (e) { miejsca = []; }
+        let ramka = null;
+        try { ramka = g.getAttribute("data-ramka") ? JSON.parse(g.getAttribute("data-ramka")) : null; } catch (e) { ramka = null; }
+        // ukryty numer to pusty napis (React ma tu tylko tekst — `textContent`), wiec niczego nie zaslania i nie liczy sie jako pismo
+        if (t) t.textContent = g.getAttribute("data-id") || "";
+        g.removeAttribute("data-ukryty");
+        const b = t && t.getBBox();
+        if (!b || !(b.width > 0)) return;
+        const k = liczba(t, "--k") || 1, m = 3 * k;
+        const pw = b.width * k / 2, ph = b.height * k / 2, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+        const wolne = miejsca.find(([x, y, pion]) => {
+          // obrot −90°: (u, v) → (v, −u)
+          const sx = pion ? x + cy : x + cx, sy = pion ? y - cx : y + cy, hx = pion ? ph : pw, hy = pion ? pw : ph;
+          const a = [sx - hx, sy - hy, sx + hx, sy + hy];
+          if (ramka && (a[0] < ramka[0] || a[1] < ramka[1] || a[2] > ramka[2] || a[3] > ramka[3])) return false;
+          if (pole && (a[0] < pole[0] || a[1] < pole[1] || a[2] > pole[2] || a[3] > pole[3])) return false;
+          if (przeszkody.some((o) => a[0] < o[2] + m && o[0] < a[2] + m && a[1] < o[3] + m && o[1] < a[3] + m)) return false;
+          g.__pole = a;
+          return true;
+        });
+        if (!wolne) { t.textContent = ""; g.setAttribute("data-ukryty", "1"); return; }
+        g.setAttribute("transform", `translate(${wolne[0]} ${wolne[1]})${wolne[2] ? " rotate(-90)" : ""}`);
+        przeszkody.push(g.__pole);
+      });
+    });
+  } finally {
+    if (schowany) st.cssText = stary;
+  }
+};
+
+function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels, showHardware, arm, wstawki, blat, druk, szczelinyNietypowe = false, agdSzafki = null, notatki = null, idFormatek = null }) {
   if (geo.bezKorpusu) return <SprzetCiaguWidok cab={cab} geo={geo} mat={matIn} widok="przod" />;
   const wsL = wstawkiSzafki(wstawki, geo);
   const matR = matRysunku(cab, matIn);
@@ -16211,6 +16389,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
             );
           })
         )}
+      {idFormatek && <NumeryFormatekRysunek geo={geo} lista={idFormatek} open={open} H={H} />}
       {notatki && <NotatkiZnaczniki notatki={notatki} H={H} />}
     </svg>
   );
@@ -22212,14 +22391,14 @@ const projectParts = (project) => {
       || (project.items[0] || {}).mat || defaultMaterials,
       grainMatters: (rp || rt || {}).grainMatters };
     const wCiagu = runItems(project, r0.id).map(({ i }) => i);
-    if (rp) runs.push({ ...base, mat: rp.mat, name: `Cokół — ${run.name}`,
+    if (rp) runs.push({ ...base, ciag: r0.id, mat: rp.mat, name: `Cokół — ${run.name}`,
       panels: zLakieremCiagu(wCiagu, rp.mat, runPlinthPanels(rp)), hardware: [] });
-    if (rt) runs.push({ ...base, mat: rt.mat, name: `${rt.wieniec ? "Wieniec" : "Blat"} — ${run.name}`,
+    if (rt) runs.push({ ...base, ciag: r0.id, mat: rt.mat, name: `${rt.wieniec ? "Wieniec" : "Blat"} — ${run.name}`,
       panels: zLakieremCiagu(rt.pokryte || wCiagu, rt.mat, runTopPanels(rt)),
       hardware: runTopZlacza(project, r0).map((z) => ({ name: ZLACZE_BLATU, use: z.use,
         spec: `${z.opis}, blat ${fmt(z.gl)} mm; GTV EM-SBL 65 / 100 / 150 (długość śruby do wyboru)`,
         qty: z.qty, unit: "szt." })) });
-    if (rb) runs.push({ ...base, mat: rb.mat, grainMatters: rb.grainMatters, name: `Dno — ${run.name}`,
+    if (rb) runs.push({ ...base, ciag: r0.id, mat: rb.mat, grainMatters: rb.grainMatters, name: `Dno — ${run.name}`,
       panels: zLakieremCiagu(rb.idxs || wCiagu, rb.mat, runBottomPanels(rb)), hardware: [] });
     if (rr) runs.push({ ...base, name: `Listwa — ${run.name}`, panels: [],
       hardware: rr.odcinki.map((o) => ({ name: RAIL_NAME, use: "pod zawieszki szafek wiszących",
@@ -25052,7 +25231,7 @@ function TabelaLakierni({ lista, druk = false, zSzafek = false }) {
 /* `ctx` i `arm` przychodza z ukladu calego projektu: bez nich kartka szafki
    naroznej liczyla front przez cala szerokosc korpusu i nie pokazywala ramienia,
    czyli wydruk mowil co innego niz aplikacja i niz lista formatek. */
-function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, sharedTop, sharedBottom = false, sharedRail, ctx, arm, wstawki = [], rozdzial = null }) {
+function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, sharedTop, sharedBottom = false, sharedRail, ctx, arm, wstawki = [], rozdzial = null, nrSzafki: nrS = null }) {
   const ambig = useMemo(() => ambiguousThickness([mat], [matyUzyte(cab, mat)]), [mat, cab]);
   const geo = useMemo(() => computeGeo(cab, mat, ctx), [cab, mat, ctx]);
   const hardware = useMemo(() => okuciaSzafki(geo, { bezListwy: sharedRail, arm, wstawki }), [geo, sharedRail, arm, wstawki]);
@@ -25062,6 +25241,10 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
     [geo, sharedPlinth, sharedTop, sharedBottom, arm, wstawki]
   );
   const realCab = useMemo(() => ({ ...cab, realColors: true }), [cab]);
+  // ulepszenie 19: numery formatek „S<nr szafki>-<nr>” — ta sama kolejnosc co lista w programie i naklejki
+  const nrKarty = nrS != null ? nrS : index + 1;
+  const panelsId = useMemo(() => zIdFormatek(panels, nrKarty), [panels, nrKarty]);
+  const idWiersza = useMemo(() => new Map(panels.map((p, k) => [p, panelsId[k].id])), [panels, panelsId]);
   // plan wiercen szafki + ramie szafki w L i wstawki w rogu (tego nie ma w geometrii samej szafki)
   const planWiercen = useMemo(() => [...(geo.drillPlan || []), ...wierceniaDodatkowe(arm, wstawki)], [geo, arm, wstawki]);
   const plytowe = panels.filter((p) => !jestLakier(p));
@@ -25135,10 +25318,10 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
           {box("Widok zamknięty — wymiary, szczeliny, kolory",
             <FrontView cab={realCab} geo={geo} mat={mat} open={false} showDims showGaps szczelinyNietypowe
-              showLabels={false} showHardware={false} arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} />)}
+              showLabels={false} showHardware={false} arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} idFormatek={panelsId} />)}
           {box("Widok otwarty — wymiary i okucia",
             <FrontView cab={cab} geo={geo} mat={mat} open showDims showGaps={false}
-              showLabels={false} showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} />)}
+              showLabels={false} showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} notatki={notatkiSzafki(cab)} idFormatek={panelsId} />)}
           {box("Widok z góry — wymiary i okucia",
             <TopView cab={cab} geo={geo} mat={mat} showDims showShelves showHardware arm={arm} wstawki={wstawki} druk={DRUK_WIDOK_MM} />)}
           {box("Widok z tyłu — wymiary",
@@ -25152,6 +25335,9 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
         <div style={{ fontSize: "10pt", fontWeight: 600, margin: "6px 0 4px" }}>
           Formatki do zamówienia
         </div>
+        <div data-el="pdf-szafka-numer" style={{ fontSize: "8pt", color: "#57534e", margin: "-2px 0 3px" }}>
+          Numer szafki S{nrKarty} — numery formatek (kolumna „Nr”) są na rysunkach wyżej i na naklejkach.
+        </div>
         <table className="rp-tbl">
           <thead>
             <tr>
@@ -25162,6 +25348,7 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
               <th className="num">Szt.</th>
               <th>Oklejanie PCV 2 mm</th>
               <th>Słoje</th>
+              <th>Nr</th>
             </tr>
           </thead>
           <tbody>
@@ -25174,12 +25361,13 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
                 <td className="num">{p.qty}</td>
                 <td>{edgeText(p)}</td>
                 <td>{(() => { const sl = slojeFormatki(p, cab); return p.matKey === "back" && sl === "dow" ? "—" : SLOJE_NAZWA[sl]; })()}</td>
+                <td data-el="pdf-formatka-id" style={{ fontFamily: "ui-monospace, monospace", whiteSpace: "nowrap" }}>{idWiersza.get(p)}</td>
               </tr>
             ))}
             <tr>
               <td colSpan={4} style={{ fontWeight: 600 }}>Razem</td>
               <td className="num" style={{ fontWeight: 600 }}>{totalQty}</td>
-              <td colSpan={2}>obrzeże {fmt(edgeMm / 1000)} mb</td>
+              <td colSpan={3}>obrzeże {fmt(edgeMm / 1000)} mb</td>
             </tr>
           </tbody>
         </table>
@@ -25252,6 +25440,188 @@ function ReportSheet({ cab, mat, projectName, index, total, sharedPlinth, shared
   );
 }
 
+/* ---------- Ulepszenie 19 (Darek 2026-12-16, „19 super”): naklejki na formatki ----------
+   Po jednej naklejce na sztuke (wiersz „Bok × 2” — dwie: „szt. 1/2”, „2/2”). Numer jak w kolumnie „Nr”: „S<nr szafki>-<nr>”
+   (`it.nr`, `numerySzafek`) — formatki szafki z ramieniem narożnika i wstawka w rogu (`formatkiSzafki`, ta sama lista co
+   w programie i PDF); wspolne plyty ciagu (cokol, blat / wieniec, dno) — „C<nr ciagu>-<nr>”. Na naklejce: numer, nazwa, wymiar
+   z gruboscia, szafka (i pomieszczenie przy kilku), plyta, sloje, notatka przy formatce (ulepszenie 14) i szkic z oklejonymi
+   krawedziami. Arkusz A4 3 × 8 naklejek 70 × 37 mm (domyslne — pytanie do Darka o papier na koniec serii). Do pliku Kornera
+   numery nie ida (tez pytanie). */
+const ETYKIETA_W = 70, ETYKIETA_H = 37, ETYKIETY_KOL = 3, ETYKIETY_WIER = 8;
+const ETYKIETY_NA_ARKUSZU = ETYKIETY_KOL * ETYKIETY_WIER;
+const etykietyFormatek = (project, { pokoj = null, szafka = null, kolejnosc = "szafki" } = {}) => {
+  const layout = projectLayout(project);
+  const armOf = new Map();
+  layout.info.forEach((n) => { if (n.arm) armOf.set(n.arm.cab.index, n.arm); });
+  const wst = wstawkiOf(layout);
+  const etyk = etykietySzafek(project);
+  const ambig = ambiguousThickness(project.items.map((it) => it.mat), project.items.map((it) => matyUzyte(it.cab, it.mat)));
+  const wielePokoi = roomsOf(project).length > 1;
+  const out = [];
+  const dodaj = (p, id, mat, gdzie, ust, notatki, kol) => {
+    const plyta = plytaFormatki(p, mat) || {};
+    for (let n = 1; n <= p.qty; n++) out.push({ id, szt: n, ile: p.qty, name: p.name, a: p.a, b: p.b,
+      t: Number(plyta.thickness) || null, plyta: matLabelOf(plyta, p.matKey, ambig), edges: p.edges || {},
+      sloje: slojeFormatki(p, ust), gdzie, notatki, kol });
+  };
+  project.items.forEach((it, i) => {
+    if (pokoj && roomOfItem(project, it) !== pokoj) return;
+    if (szafka != null && i !== szafka) return;
+    const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
+    const rp = run ? runPlinth(project, run) : null, rt = run ? runTop(project, run) : null, rb = run ? runBottom(project, run) : null;
+    const geo = computeGeo(cabDoGeo(project, it), it.mat, armCtxOf(layout, i));
+    const lista = formatkiSzafki(geo, { bezCokolu: !!rp && !it.cab.plinth?.local, bezBlatu: !!(rt && (rt.pokryte || []).includes(i)),
+      bezDna: !!(rb && !rb.brak && rb.idxs.includes(i)), arm: armOf.get(i), wstawki: wst.filter((w) => w.cab.index === i) });
+    const nr = nrSzafki(it, i);
+    const gdzie = wielePokoi ? `${etyk[i]} · ${roomName(project, roomOfItem(project, it))}` : etyk[i];
+    const nt = notatkiSzafki(it.cab);
+    lista.forEach((p, k) => dodaj(p, idFormatki(nr, k), it.mat, gdzie, it.cab,
+      nt.map((q, m) => ({ q, m })).filter(({ q }) => q.formatka && q.formatka === p.name).map(({ q, m }) => `${m + 1}) ${(q.tekst || "").trim() || "(bez treści)"}`),
+      [0, nr, k]));
+  });
+  if (szafka == null) {
+    const wspolne = new Map();
+    projectParts(project).forEach((e) => { if (e.ciag && e.panels && e.panels.length) wspolne.set(e.ciag, [...(wspolne.get(e.ciag) || []), e]); });
+    (project.runs || []).forEach((r, ri) => {
+      if (pokoj && roomOfRun(project, r) !== pokoj) return;
+      let k = 0;
+      (wspolne.get(r.id) || []).forEach((e) => groupPanels(e.panels).forEach((p) => {
+        dodaj(p, idFormatki(ri + 1, k, "C"), e.mat, e.name, { grainMatters: e.grainMatters }, [], [1, ri + 1, k]); k += 1;
+      }));
+    });
+  }
+  const por = (x, y) => x.kol[0] - y.kol[0] || x.kol[1] - y.kol[1] || x.kol[2] - y.kol[2] || x.szt - y.szt;
+  return kolejnosc === "plyty" ? out.sort((x, y) => x.plyta.localeCompare(y.plyta, "pl") || (y.t || 0) - (x.t || 0) || por(x, y)) : out.sort(por);
+};
+/* Szkic formatki na naklejce: dlugosc poziomo, oklejone krawedzie gruba kreska (przod — dol, tyl — gora, boki — po bokach,
+   jak w liscie: „przód / tył / bok”), sloje — strzalka. */
+const SzkicNaklejki = ({ e }) => {
+  const sw = 64, sh = 40;
+  const k = Math.min(sw / Math.max(1, e.a), sh / Math.max(1, e.b));
+  const w = Math.max(14, e.a * k), h = Math.max(8, e.b * k);
+  const x0 = (sw - w) / 2 + 3, y0 = (sh - h) / 2 + 3;
+  const kr = (on) => (on ? { stroke: "#111", strokeWidth: 3.2 } : { stroke: "#a8a29e", strokeWidth: 0.8 });
+  return (
+    <svg data-el="etykieta-szkic" viewBox={`0 0 ${sw + 6} ${sh + 6}`} style={{ width: "19mm", height: "13mm", flex: "none" }}>
+      <rect x={x0} y={y0} width={w} height={h} fill="#f5f5f4" />
+      <line x1={x0} y1={y0} x2={x0 + w} y2={y0} {...kr(e.edges.a2)} data-krawedz="a2" data-oklejona={e.edges.a2 ? "1" : "0"} />
+      <line x1={x0} y1={y0 + h} x2={x0 + w} y2={y0 + h} {...kr(e.edges.a1)} data-krawedz="a1" data-oklejona={e.edges.a1 ? "1" : "0"} />
+      <line x1={x0} y1={y0} x2={x0} y2={y0 + h} {...kr(e.edges.b1)} data-krawedz="b1" data-oklejona={e.edges.b1 ? "1" : "0"} />
+      <line x1={x0 + w} y1={y0} x2={x0 + w} y2={y0 + h} {...kr(e.edges.b2)} data-krawedz="b2" data-oklejona={e.edges.b2 ? "1" : "0"} />
+      {e.sloje === "dl" && <path d={`M${x0 + w * 0.25} ${y0 + h / 2} H${x0 + w * 0.75} m-4 -3 l4 3 l-4 3`} fill="none" stroke="#57534e" strokeWidth="1.2" />}
+      {e.sloje === "szer" && <path d={`M${x0 + w / 2} ${y0 + h * 0.8} V${y0 + h * 0.2} m-3 4 l3 -4 l3 4`} fill="none" stroke="#57534e" strokeWidth="1.2" />}
+    </svg>
+  );
+};
+const EtykietaFormatki = ({ e }) => {
+  const okl = [e.edges.a1 && "przód", e.edges.a2 && "tył", e.edges.b1 && "bok", e.edges.b2 && "bok"].filter(Boolean);
+  return (
+    <div data-el="etykieta" data-id={e.id} data-szt={e.szt} data-plyta={e.plyta} style={{ width: `${ETYKIETA_W}mm`, height: `${ETYKIETA_H}mm`, boxSizing: "border-box",
+      padding: "2.2mm 2.8mm", overflow: "hidden", display: "flex", gap: "1.5mm", fontFamily: "ui-sans-serif, system-ui, sans-serif", color: "#111", lineHeight: 1.15 }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: "1mm" }}>
+          <strong data-el="etykieta-id" style={{ fontSize: "14pt", fontFamily: "ui-monospace, monospace" }}>{e.id}</strong>
+          {e.ile > 1 && <span style={{ fontSize: "7pt", whiteSpace: "nowrap" }}>szt. {e.szt}/{e.ile}</span>}
+        </div>
+        <div data-el="etykieta-nazwa" style={{ fontSize: "8pt", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.name}</div>
+        <div data-el="etykieta-wymiar" style={{ fontSize: "8pt", fontFamily: "ui-monospace, monospace" }}>{fmt(e.a)} × {fmt(e.b)}{e.t ? ` × ${fmt(e.t)}` : ""} mm</div>
+        <div data-el="etykieta-szafka" style={{ fontSize: "7pt", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.gdzie}</div>
+        <div style={{ fontSize: "6.5pt", color: "#44403c", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {e.plyta}{e.sloje === "dl" ? " · słoje wzdłuż" : e.sloje === "szer" ? " · słoje w poprzek" : ""}
+        </div>
+        <div style={{ fontSize: "6.5pt", color: "#44403c" }}>okleina: {okl.length ? okl.join(", ") : "brak"}</div>
+        {e.notatki.length > 0 && <div data-el="etykieta-notatka" style={{ fontSize: "6.5pt", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Notatka {e.notatki.join("; ")}</div>}
+      </div>
+      <SzkicNaklejki e={e} />
+    </div>
+  );
+};
+// „Zacznij od naklejki nr N” — napoczety arkusz: pierwsze N − 1 pol zostaje pustych
+const ArkuszeEtykiet = ({ lista, start = 1, podglad = false }) => {
+  const pusteNaPoczatku = Math.max(0, Math.min(ETYKIETY_NA_ARKUSZU - 1, Math.round(Number(start) || 1) - 1));
+  const pola = [...Array(pusteNaPoczatku).fill(null), ...lista];
+  const arkusze = [];
+  for (let i = 0; i < pola.length; i += ETYKIETY_NA_ARKUSZU) arkusze.push(pola.slice(i, i + ETYKIETY_NA_ARKUSZU));
+  return arkusze.map((ark, n) => (
+    <div key={n} className="et-strona" data-el="etykiety-arkusz" style={{ width: "210mm", height: "296mm", boxSizing: "border-box", paddingTop: "0.5mm",
+      display: "grid", gridTemplateColumns: `repeat(${ETYKIETY_KOL}, ${ETYKIETA_W}mm)`, gridAutoRows: `${ETYKIETA_H}mm`, background: "#fff",
+      ...(podglad ? { boxShadow: "0 1px 4px rgba(0,0,0,.25)", margin: "0 auto 12px" } : {}) }}>
+      {ark.map((e, k) => (e ? <EtykietaFormatki key={k} e={e} />
+        : <div key={k} data-el="etykieta-pusta" style={podglad ? { outline: "1px dashed #d6d3d1", outlineOffset: "-2px" } : undefined} />))}
+    </div>
+  ));
+};
+const ETYKIETY_CSS = `
+@media screen { .print-only { display: none !important; } }
+@media print {
+  [data-mp-app] > :not(.print-only) { display: none !important; }
+  [data-mp-app] { min-height: 0 !important; background: #fff !important; }
+  .print-only { display: block !important; }
+  @page { size: A4 portrait; margin: 0; }
+  html, body { background: #fff !important; margin: 0 !important; }
+  .et-strona { break-after: page; page-break-after: always; overflow: hidden; }
+  .et-strona:last-child { break-after: auto; page-break-after: auto; }
+}`;
+const DrukEtykiet = ({ lista, start }) => (
+  <div className="print-only" data-el="druk-etykiet"><style>{ETYKIETY_CSS}</style><ArkuszeEtykiet lista={lista} start={start} /></div>
+);
+const OknoEtykiet = ({ project, opcje, setOpcje, onDrukuj, onZamknij }) => {
+  const aktywna = project.active;
+  const pokoj = activeRoomOf(project);
+  const wielePokoi = roomsOf(project).length > 1;
+  const lista = useMemo(() => {
+    try {
+      return etykietyFormatek(project, { pokoj: opcje.zakres === "pokoj" ? pokoj : null, szafka: opcje.zakres === "szafka" ? aktywna : null, kolejnosc: opcje.kolejnosc });
+    } catch (e) { return []; }
+  }, [project, opcje.zakres, opcje.kolejnosc, pokoj, aktywna]);
+  const start = Math.max(1, Math.min(ETYKIETY_NA_ARKUSZU, Math.round(Number(opcje.start) || 1)));
+  const arkuszy = Math.ceil((lista.length + start - 1) / ETYKIETY_NA_ARKUSZU) || 0;
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") { e.preventDefault(); onZamknij(); } };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onZamknij]);
+  const pole = "rounded border border-stone-300 bg-white px-1.5 py-1 text-xs focus:border-teal-600 focus:outline-none";
+  return (
+    <div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-3" onClick={(e) => { if (e.target === e.currentTarget) onZamknij(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Naklejki na formatki" data-el="etykiety-okno" className="mx-auto max-w-[900px] rounded-lg bg-stone-50 p-4 shadow-xl">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-stone-800">Naklejki na formatki</h2>
+          <button onClick={onZamknij} className="rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-500">Zamknij</button>
+        </div>
+        <p className="mb-2 text-xs text-stone-600">Jedna naklejka na każdą sztukę: numer formatki (jak w kolumnie „Nr” i na rysunku w PDF), nazwa, wymiar,
+          szafka, płyta, słoje, notatka i szkic z oklejonymi krawędziami (gruba kreska). Arkusz A4: {ETYKIETY_KOL} × {ETYKIETY_WIER} naklejek {ETYKIETA_W} × {ETYKIETA_H} mm.
+          W oknie druku ustaw skalę 100% i bez marginesów.</p>
+        <div className="mb-3 flex flex-wrap items-center gap-3 text-xs text-stone-700">
+          <label className="flex items-center gap-1">Zakres
+            <select data-el="etykiety-zakres" value={opcje.zakres} onChange={(e) => setOpcje({ ...opcje, zakres: e.target.value })} className={pole}>
+              <option value="projekt">cały projekt</option>
+              {wielePokoi && <option value="pokoj">to pomieszczenie</option>}
+              <option value="szafka">ta szafka („{(project.items[aktywna].cab.name || "").trim() || `Szafka ${aktywna + 1}`}”)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1">Kolejność
+            <select data-el="etykiety-kolejnosc" value={opcje.kolejnosc} onChange={(e) => setOpcje({ ...opcje, kolejnosc: e.target.value })} className={pole}>
+              <option value="szafki">po szafkach (do składania)</option>
+              <option value="plyty">po płytach (jak schodzą z piły)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1">Zacznij od naklejki nr
+            <input data-el="etykiety-start" type="number" min={1} max={ETYKIETY_NA_ARKUSZU} value={opcje.start}
+              onChange={(e) => setOpcje({ ...opcje, start: e.target.value })} className={pole + " w-14"} />
+          </label>
+          <span data-el="etykiety-licznik" className="font-medium">{lista.length} {plural(lista.length, "naklejka", "naklejki", "naklejek")} na {arkuszy} {plural(arkuszy, "arkuszu", "arkuszach", "arkuszach")} A4</span>
+          <button data-el="etykiety-drukuj" disabled={!lista.length} onClick={() => onDrukuj(lista, start)}
+            className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800 disabled:opacity-40">Drukuj naklejki</button>
+        </div>
+        <div data-el="etykiety-podglad" className="overflow-x-auto">
+          <ArkuszeEtykiet lista={lista} start={start} podglad />
+        </div>
+      </div>
+    </div>
+  );
+};
+
 function PrintReport({ project }) {
   const name = (project.name || "").trim() || DEFAULT_PROJECT_NAME;
   // ciagi, ktore maja wspolny cokol — ich szafki nie licza go u siebie
@@ -25291,7 +25661,7 @@ function PrintReport({ project }) {
   const ileKart = project.items.filter(maKarte).length;
   const arkusz = (it, i, nr, rozdzial) => (
     <ReportSheet key={i} cab={cabDoGeo(project, it)} mat={it.mat} projectName={name}
-      index={nr} total={ileKart} rozdzial={rozdzial}
+      index={nr} total={ileKart} rozdzial={rozdzial} nrSzafki={nrSzafki(it, i)}
       ctx={armCtxOf(layout, i)} arm={armOf.get(i)}
       sharedPlinth={!it.cab.plinth?.local && runsWithPlinth.has(it.runId || null)}
       sharedTop={cabsUnderTop.has(i)}
@@ -25331,8 +25701,11 @@ function PrintReport({ project }) {
       </div>
     );
   }
+  // ulepszenie 19: numery formatek na rysunkach — miejsce bez nachodzenia na napisy (pomiar przed drukiem)
+  const korzen = useRef(null);
+  useLayoutEffect(() => { try { rozmiescNumeryFormatek(korzen.current); } catch (e) { /* bez numerow na rysunku */ } });
   return (
-    <div className="print-only" style={{ color: "#1c1917", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+    <div ref={korzen} className="print-only" style={{ color: "#1c1917", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
       <style>{PRINT_CSS}</style>
       {project.items.map((it, i) => ({ it, i })).filter(({ it }) => maKarte(it)).map(({ it, i }, nr) => arkusz(it, i, nr, null))}
       {zTabela(project) && <ReportProjectSheet project={project} projectName={name} />}
@@ -35341,6 +35714,10 @@ export default function App() {
   const [confirmNew, setConfirmNew] = useState(false);
   const [startSc, setStartSc] = useState({ w: "", h: "", od: "left" });   // „Co projektujesz?” — szerokosc i wysokosc sciany
   const [printing, setPrinting] = useState(false);
+  /* ulepszenie 19: okno „Naklejki na formatki” (opcje albo null) i naklejki do druku — przy otwartym oknie druk (przycisk
+     i Ctrl+P) bierze naklejki zamiast zestawienia */
+  const [etykietyOkno, setEtykietyOkno] = useState(null);
+  const [drukEtykiet, setDrukEtykiet] = useState(null);
   /* Ctrl+P / „Drukuj” z menu przegladarki — bez zestawienia w drzewie drukowal sie sam edytor (audyt GPT N327). `beforeprint`
      wstawia raport synchronicznie (flushSync — przegladarka bierze DOM zaraz po tym zdarzeniu), `afterprint` go zdejmuje. */
   const [drukKlawisz, setDrukKlawisz] = useState(false);
@@ -35367,6 +35744,7 @@ export default function App() {
           setSaved("przeglądarka zablokowała drukowanie — użyj Ctrl+P");
         }
         setPrinting(false);
+        setDrukEtykiet(null);
       });
     });
     return () => cancelAnimationFrame(id);
@@ -37621,6 +37999,9 @@ export default function App() {
     () => formatkiSzafki(geo, { bezCokolu: !!runPl && !cab.plinth?.local, bezBlatu: !!(runTp && (runTp.pokryte || []).includes(project.active)), bezDna: !!(runBt && !runBt.brak && runBt.idxs.includes(project.active)), arm: armAktywnej, wstawki: wstawkiAktywnej }),
     [geo, runPl, runTp, runBt, project.active, armAktywnej, wstawkiAktywnej, cab.plinth?.local]);
   const zCaloscia = useMemo(() => calyProjekt(project), [project]);
+  // ulepszenie 19: staly numer aktywnej szafki i numery jej formatek (kolumna „Nr”, rysunek w PDF, naklejki)
+  const nrAkt = nrSzafki(project.items[project.active], project.active);
+  const idWiersza = useMemo(() => new Map(cutList.map((p, k) => [p, idFormatki(nrAkt, k)])), [cutList, nrAkt]);
 
   const edgeMeters = useMemo(() => {
     let mm = 0;
@@ -38399,6 +38780,10 @@ export default function App() {
             {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner} stanPlyt={project.resztki} onWlasnaPlyta={otworzWlasnaZKornera}
               nazwa={project.name} wskazanie={{ typ: "szafka", numer: project.active + 1, etykieta: cab.name }}
               zakres={`szafka „${(cab.name || "").trim() || "bez nazwy"}”`} />}
+            <div data-el="szafka-numer" className="mb-1 text-xs text-stone-500">
+              Numer szafki <b className="font-mono text-stone-700">S{nrAkt}</b> — stały (nie zmienia się po zmianach w innych szafkach);
+              numery formatek w kolumnie „Nr” są też na rysunku w PDF i na naklejkach (przycisk „Naklejki” u góry).
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
@@ -38410,6 +38795,7 @@ export default function App() {
                     <th className="py-2 pr-3 text-right font-medium">Szt.</th>
                     <th className="py-2 pr-3 font-medium">Oklejanie PCV 2 mm</th>
                     <th className="py-2 font-medium">Słoje</th>
+                    <th className="py-2 pl-3 font-medium" title="Numer formatki: S + stały numer szafki, numer na liście — ten sam na rysunku w PDF i na naklejce">Nr</th>
                   </tr>
                 </thead>
                 <tbody className="font-mono">
@@ -38459,6 +38845,7 @@ export default function App() {
                           </div>
                         ) : p.matKey === "worktop" ? "wzdłuż" : "dowolnie"}
                       </td>
+                      <td data-el="formatka-id" className="whitespace-nowrap py-2 pl-3 text-xs text-stone-600">{idWiersza.get(p)}</td>
                     </tr>
                   ); })}
                 </tbody>
@@ -39099,6 +39486,9 @@ export default function App() {
           <button onClick={() => setPrinting(true)}
             title="Zestawienie z rysunkami i listami — zapisz jako PDF w oknie druku"
             className="text-xs font-medium text-teal-700 hover:underline">Zestawienie PDF</button>
+          <button data-el="etykiety-otworz" onClick={() => setEtykietyOkno({ zakres: "projekt", kolejnosc: "szafki", start: 1 })}
+            title="Naklejki na formatki: numer (jak w kolumnie „Nr”), nazwa, wymiar, szafka, oklejone krawędzie — arkusz A4 70 × 37 mm"
+            className="text-xs font-medium text-teal-700 hover:underline">Naklejki</button>
           <button onClick={() => { setStartSc({ w: "", h: "", od: "left" }); setConfirmNew(true); }}
             className="text-xs text-stone-500 hover:text-stone-800 hover:underline">Nowy projekt</button>
           {errors.length > 0 && (
@@ -42311,7 +42701,12 @@ export default function App() {
         </>}
       </main>
 
-      {(printing || drukKlawisz) && <PrintReport project={project} />}
+      {(printing || drukKlawisz) && (etykietyOkno && drukEtykiet ? <DrukEtykiet lista={drukEtykiet.lista} start={drukEtykiet.start} />
+        : etykietyOkno ? <DrukEtykiet lista={etykietyFormatek(project, { pokoj: etykietyOkno.zakres === "pokoj" ? pokoj : null,
+          szafka: etykietyOkno.zakres === "szafka" ? project.active : null, kolejnosc: etykietyOkno.kolejnosc })} start={etykietyOkno.start} />
+        : <PrintReport project={project} />)}
+      {etykietyOkno && <OknoEtykiet project={project} opcje={etykietyOkno} setOpcje={setEtykietyOkno}
+        onDrukuj={(lista, start) => { setDrukEtykiet({ lista, start }); setPrinting(true); }} onZamknij={() => setEtykietyOkno(null)} />}
 
       {formResztki?.zrodlo === "korner" && (
         <OknoModalne onClose={() => setFormResztki(null)} etykieta="Mam taką własną płytę" el="korner-wlasna-plyta">
