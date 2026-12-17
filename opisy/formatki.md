@@ -173,8 +173,8 @@ Darek: „19 super” (propozycja GPT „Etykiety montażowe ze stałym ID forma
   - „Zacznij od naklejki nr N” omija pola na napoczętym arkuszu.
   - Arkusz A4 to 3 × 8 naklejek 70 × 37 mm (`ETYKIETA_W` / `_H`, `ETYKIETY_KOL` / `_WIER`); w oknie druku skala 100%, bez marginesów.
   - Przy otwartym oknie druk (przycisk i Ctrl+P) daje same naklejki (`DrukEtykiet`, `ETYKIETY_CSS`), po zamknięciu — zestawienie.
-- **Domyślne do potwierdzenia** (pytania do Darka na koniec serii): rozmiar naklejek / papier; numery w pliku Kornera.
-  Dziś do Kornera numery nie idą, CSV bez zmian.
+- **Korner** (Darek 2026-12-17: „Nic — tylko PDF”, `DECYZJE.md`): numery formatek do pliku Kornera nie idą, CSV bez zmian.
+  Rozmiar naklejek / papier — domyślny (A4 3 × 8), do zmiany na prośbę.
 - **Kod:** `numerySzafek`, `nrSzafki`, `idFormatki`, `zIdFormatek`, `NumeryFormatekRysunek`, `etykietyFormatek`, `EtykietaFormatki`,
   `SzkicNaklejki`, `ArkuszeEtykiet`, `OknoEtykiet`, `DrukEtykiet`; `projectParts` — znacznik `ciag` przy wspólnych płytach.
   Suita `audyt-etykiety-formatek`.

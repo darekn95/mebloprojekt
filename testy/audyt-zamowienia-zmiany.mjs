@@ -2,9 +2,10 @@
    - przycisk „Zamówienia” (`zamowienia-otworz`), okno `zamowienia-okno`; „Zapisz jako zamówione” (`zamowienie-zapisz`) zapisuje
      w projekcie `zamowienia` (formatki z blatami i okucia całego projektu, data) — „Zamówienie 1 — dd.mm.rrrr”;
    - zaraz po zapisie zmian nie ma (wszystko „bez zmian”);
-   - po zmianach (półka więcej w D1, D2 węższa, D3 usunięta): nowe — półka D1, zmienione — formatki D2 z podpowiedzią „da się
-     przyciąć ze starej”, niepotrzebne — wszystkie formatki D3, okucia: zawiasy „−”, kołki „+4”;
-   - plik dla Kornera z „nowe + zmienione” (`roznice-korner`, `KornerPanel`), druk zmian (`druk-zmian`, bez stron zestawienia);
+   - po zmianach (półka więcej i głębsza D1, D2 węższa, D3 usunięta): nowe — półka D1, zmienione — formatki D2 „przytnij starą”,
+     głębsze formatki D1 „nowa sztuka — stara za mała”, niepotrzebne — wszystkie formatki D3, okucia: zawiasy „−”, kołki „+4”;
+   - Darek 2026-12-17 („Przytnij starą”): przycinane ze starych nie idą do zamówienia — plik dla Kornera z „nowe + zmienione
+     «nowa sztuka»” (`roznice-korner`, `KornerPanel`), podsumowanie z podziałem; druk zmian (`druk-zmian`, bez stron zestawienia);
    - drugie zamówienie — bez zmian; „Co się zmieniło” przy pierwszym wraca do zmian; usunięcie z potwierdzeniem;
    - zamówienia zostają po przeładowaniu (zapis i `loadProject`), zły wpis z pliku jest pomijany; Esc zamyka. */
 import pw from './pw.mjs';
@@ -57,10 +58,11 @@ ok(`zaraz po zapisie bez zmian (${sztuk()} szt.)`, (await podsum()).startsWith(`
 await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 ok('Esc zamyka okno', (await okno.count()) === 0);
 
-console.log('\n== zmiany w projekcie: półka w D1, D2 węższa, D3 usunięta ==');
+console.log('\n== zmiany w projekcie: półka więcej i głębsza D1, D2 węższa, D3 usunięta ==');
 p = await zapis();
 p.items[0].cab.levels[0].cols[0].shelfTargets = [null, null, null];
 p.items[1].cab.W = 500;
+p.items[0].cab.D = 600;   // D1 głębsza — boki, wieniec, dno, półki: stara za mała
 p.items.splice(2, 1);
 p.active = 0;
 p.zamowienia.push({ nr: 'zle' });   // zły wpis z pliku — pomijany
@@ -73,15 +75,21 @@ ok('po wczytaniu jedno zamówienie (zły wpis pominięty)', (await li.count()) =
 const nowe = await wierszeT('roznica-nowa'), zm = await wierszeT('roznica-zmieniona'), zbedne = await wierszeT('roznica-niepotrzebna'), okc = await wierszeT('roznica-okucie');
 ok('nowe: półka D1 × 1, nic z D2', nowe.some((r) => r[0] === 'D1' && /^Półka/.test(r[1]) && r[5] === '1') && !nowe.some((r) => r[0] === 'D2'), JSON.stringify(nowe));
 const zmD2 = zm.filter((r) => r[0] === 'D2');
-ok('zmienione: formatki D2 (wieniec / dno, fronty…), każda „da się przyciąć ze starej”', zmD2.length >= 3 && zmD2.every((r) => /przyciąć ze starej/.test(r[5])), JSON.stringify(zmD2.slice(0, 4)));
+ok('zmienione: formatki D2 (wieniec / dno, fronty…), każda „przytnij starą” (nie do zamówienia)', zmD2.length >= 3 && zmD2.every((r) => /^przytnij starą/.test(r[5])), JSON.stringify(zmD2.slice(0, 4)));
+const zmD1 = zm.filter((r) => r[0] === 'D1');
+ok('zmienione: głębsze formatki D1 (bok…) — „nowa sztuka — stara za mała”', zmD1.some((r) => /^Bok/.test(r[1]) && r[5] === 'nowa sztuka — stara za mała'), JSON.stringify(zmD1.slice(0, 4)));
+const trybyZm = await okno.locator('[data-el="roznica-zmieniona"]').evaluateAll((els) => els.map((e) => e.dataset.tryb));
+ok('wiersz zmienionej ma tryb (przytnij / nowa)', trybyZm.length === zm.length && trybyZm.includes('przytnij') && trybyZm.includes('nowa'), JSON.stringify(trybyZm));
 ok('zmienione: było 600 szer. → jest 100 mm mniej (front szuflady 596 → 496)', zmD2.some((r) => /^Front szuflady/.test(r[1]) && /\b596 ×|× 596\b/.test(r[2]) && /\b496 ×|× 496\b/.test(r[3])), JSON.stringify(zmD2.filter((r) => /Front/.test(r[1]))));
 ok(`niepotrzebne: wszystkie formatki D3 (${sztuk('S3')} szt.)`, suma(zbedne.filter((r) => r[0] === 'D3'), 4) === sztuk('S3'), JSON.stringify(zbedne.filter((r) => r[0] === 'D3')));
 ok('okucia: zawiasy „−”, kołki „+4”', okc.some((r) => /Zawias/.test(r[0]) && /^−/.test(r[3])) && okc.some((r) => /Kołek|kołek/.test(r[0]) && /^\+4 /.test(r[3])), JSON.stringify(okc));
-const doKornera = suma(nowe, 5) + suma(zm, 4);
+const zmNowa = zm.filter((r) => /^nowa sztuka/.test(r[5])), zmPrzytnij = zm.filter((r) => /^przytnij starą/.test(r[5]));
+const doKornera = suma(nowe, 5) + suma(zmNowa, 4);
+ok('do Kornera mniej niż nowe + wszystkie zmienione (przycinane ze starych nie idą)', doKornera < suma(nowe, 5) + suma(zm, 4) && suma(zmPrzytnij, 4) > 0);
 const kor = okno.locator('[data-el="roznice-korner"]');
-ok(`plik dla Kornera: nowe + zmienione (${doKornera} szt.), panel Kornera`, (await kor.innerText()).includes(`(${doKornera} szt.`) && (await kor.locator('[data-el="korner"]').count()) === 1,
+ok(`plik dla Kornera: nowe + zmienione „nowa sztuka” (${doKornera} szt.), panel Kornera`, (await kor.innerText()).includes(`(${doKornera} szt.`) && (await kor.locator('[data-el="korner"]').count()) === 1,
   (await kor.innerText()).slice(0, 120));
-ok('podsumowanie zgodne z tabelami', (await podsum()).startsWith(`Nowe: ${suma(nowe, 5)} szt., zmienione: ${suma(zm, 4)} szt., niepotrzebne: ${suma(zbedne, 4)} szt.`), await podsum());
+ok('podsumowanie zgodne z tabelami (z podziałem zmienionych)', (await podsum()).startsWith(`Nowe: ${suma(nowe, 5)} szt., zmienione: ${suma(zm, 4)} szt. (przyciąć ze starej: ${suma(zmPrzytnij, 4)}, nowa sztuka: ${suma(zmNowa, 4)}), niepotrzebne: ${suma(zbedne, 4)} szt.`), await podsum());
 
 console.log('\n== druk zmian ==');
 await page.evaluate(() => { window.__druk = null; window.print = () => { const d = document.querySelector('[data-el="druk-zmian"]');

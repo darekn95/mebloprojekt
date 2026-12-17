@@ -25662,26 +25662,32 @@ const roznicaZamowien = (zam, teraz, okuciaTeraz) => {
   });
   const zbierz = (l, k, f) => { const m = new Map(); l.forEach((x) => { const kk = k(x), e = m.get(kk); if (e) e.qty += 1; else m.set(kk, { ...f(x), qty: 1 }); }); return [...m.values()]; };
   const miesci = (n, s) => (n.a <= s.a && n.b <= s.b) || (n.sl === "dow" && n.a <= s.b && n.b <= s.a);
+  /* Darek 2026-12-17 („Przytnij starą”): zmieniona formatka, ktora da sie przyciac ze starej albo ktorej wystarczy dokleic okleine,
+     NIE idzie do zamowienia — przerabiasz stara. Nowa sztuka tylko, gdy stara za mala, lakierowana, trzeba zdjac okleine albo zmienil
+     sie kierunek slojow przy tym samym wymiarze. */
   const podpowiedz = (s, n) => {
+    if (n.lakier) return { tryb: "nowa", rada: "nowa sztuka (lakierowana — nie przycinamy)" };
     if (s.a === n.a && s.b === n.b) {
       const dok = [0, 1, 2, 3].filter((i) => n.okl[i] === "1" && s.okl[i] !== "1"), zdj = [0, 1, 2, 3].some((i) => s.okl[i] === "1" && n.okl[i] !== "1");
-      return dok.length && !zdj && s.sl === n.sl ? `wystarczy dokleić okleinę: ${dok.map((i) => ["przód", "tył", "bok", "bok"][i]).join(", ")}` : "";
+      return dok.length && !zdj && s.sl === n.sl ? { tryb: "oklej", rada: `dokleić okleinę na starej: ${dok.map((i) => ["przód", "tył", "bok", "bok"][i]).join(", ")}` }
+        : { tryb: "nowa", rada: "nowa sztuka" };
     }
-    return miesci(n, s) ? `da się przyciąć ze starej ${fmt(s.a)} × ${fmt(s.b)}` : "";
+    return miesci(n, s) ? { tryb: "przytnij", rada: "przytnij starą" + (/1/.test(n.okl) ? " — przycięte krawędzie okleić wg „Jest”" : "") }
+      : { tryb: "nowa", rada: "nowa sztuka — stara za mała" };
   };
   const ok = new Map();
   (zam.okucia || []).forEach((h) => ok.set(h.k, { ...h, s: h.qty, n: 0 }));
   (okuciaTeraz || []).forEach((h) => { const e = ok.get(h.k); if (e) e.n = h.qty; else ok.set(h.k, { ...h, s: 0, n: h.qty }); });
   return {
     nowe: zbierz(nowe, (w) => klucz(w) + "|" + wariant(w), (w) => ({ ...w })),
-    zmienione: zbierz(zm, (p) => klucz(p.n) + "|" + wariant(p.s) + ">" + wariant(p.n), (p) => ({ s: p.s, n: p.n, rada: podpowiedz(p.s, p.n) })),
+    zmienione: zbierz(zm, (p) => klucz(p.n) + "|" + wariant(p.s) + ">" + wariant(p.n), (p) => ({ s: p.s, n: p.n, ...podpowiedz(p.s, p.n) })),
     niepotrzebne: zbierz(zbedne, (w) => klucz(w) + "|" + wariant(w), (w) => ({ ...w })),
     okucia: [...ok.values()].map((h) => ({ ...h, d: Math.round((h.n - h.s) * 1000) / 1000 })).filter((h) => h.d !== 0),
     bezZmian,
   };
 };
-// wiersze do Kornera: nowe + zmienione (nowa sztuka), bez MDF lakierowanego
-const kornerZmian = (roz) => [...roz.nowe.map((w) => ({ w, qty: w.qty })), ...roz.zmienione.map((p) => ({ w: p.n, qty: p.qty }))]
+// wiersze do Kornera: nowe + zmienione, ktorych nie da sie przerobic ze starej („nowa sztuka”), bez MDF lakierowanego
+const kornerZmian = (roz) => [...roz.nowe.map((w) => ({ w, qty: w.qty })), ...roz.zmienione.filter((p) => p.tryb === "nowa").map((p) => ({ w: p.n, qty: p.qty }))]
   .filter(({ w }) => w.korner && !w.lakier).map(({ w, qty }) => ({ ...w.korner, qty }));
 const iloscZmian = (d, unit) => `${d > 0 ? "+" : "−"}${qtyFmt(Math.abs(d))} ${unit}`;
 const TabelaZmian = ({ roz, druk = false }) => {
@@ -25700,11 +25706,11 @@ const TabelaZmian = ({ roz, druk = false }) => {
           ))}</tbody></table>) : <p className="text-xs text-stone-500">brak</p>}
       {naglowek("Zmienione — było → jest", "roznice-zmienione", suma(roz.zmienione))}
       {roz.zmienione.length ? (
-        <table className={tab}><thead><tr><th {...th}>Szafka</th><th {...th}>Formatka</th><th {...th}>Było</th><th {...th}>Jest</th><th {...th}>Szt.</th><th {...th}>Uwaga</th></tr></thead>
+        <table className={tab}><thead><tr><th {...th}>Szafka</th><th {...th}>Formatka</th><th {...th}>Było</th><th {...th}>Jest</th><th {...th}>Szt.</th><th {...th}>Co zrobić</th></tr></thead>
           <tbody>{roz.zmienione.map((p, i) => (
-            <tr key={i} data-el="roznica-zmieniona"><td {...td}>{p.n.gn}</td><td {...td}>{p.n.name} <span style={{ color: "#78716c" }}>({p.n.plyta})</span></td>
+            <tr key={i} data-el="roznica-zmieniona" data-tryb={p.tryb}><td {...td}>{p.n.gn}</td><td {...td}>{p.n.name} <span style={{ color: "#78716c" }}>({p.n.plyta})</span></td>
               <td {...td}>{wymiarZam(p.s)}, {oklejenieZam(p.s.okl)}</td><td {...td}><b>{wymiarZam(p.n)}</b>, {oklejenieZam(p.n.okl)}</td><td {...td}>{p.qty}</td>
-              <td {...td} data-el="roznica-rada">{p.rada || "nowa sztuka"}</td></tr>
+              <td {...td} data-el="roznica-rada">{p.tryb === "nowa" ? <b>{p.rada}</b> : p.rada}</td></tr>
           ))}</tbody></table>) : <p className="text-xs text-stone-500">brak</p>}
       {naglowek("Niepotrzebne — zamówione, a już ich nie ma", "roznice-niepotrzebne", suma(roz.niepotrzebne))}
       {roz.niepotrzebne.length ? (
@@ -25731,8 +25737,8 @@ const DrukZmian = ({ project, zam }) => {
       <style>{PRINT_CSS}</style>
       <section className="rp-page">
         <h1 style={{ fontSize: "15pt", margin: "0 0 4px" }}>{name} — zmiany od: {nazwaZamowienia(zam)}</h1>
-        <p style={{ fontSize: "9pt", margin: "0 0 6px" }}>Do zamówienia: nowe i zmienione formatki (zmieniona — nowa sztuka, chyba że uwaga mówi inaczej), okucia ze znakiem +.
-          Bez zmian: {roz.bezZmian} szt.</p>
+        <p style={{ fontSize: "9pt", margin: "0 0 6px" }}>Do zamówienia: nowe formatki i zmienione z uwagą „nowa sztuka”, okucia ze znakiem +.
+          Zmienione „przytnij starą” i „dokleić okleinę” przerabiasz ze starych. Bez zmian: {roz.bezZmian} szt.</p>
         <TabelaZmian roz={roz} druk />
       </section>
     </div>
@@ -25800,12 +25806,14 @@ const OknoZamowien = ({ project, setProject, wybrane, setWybrane, onDrukuj, onZa
               <button data-el="roznice-drukuj" onClick={onDrukuj} className={btn}>Drukuj zmiany (PDF)</button>
             </div>
             <p data-el="roznice-podsumowanie" className="mt-1 text-xs text-stone-700">
-              Nowe: {roz.nowe.reduce((x, w) => x + w.qty, 0)} szt., zmienione: {roz.zmienione.reduce((x, w) => x + w.qty, 0)} szt.,
+              Nowe: {roz.nowe.reduce((x, w) => x + w.qty, 0)} szt., zmienione: {roz.zmienione.reduce((x, w) => x + w.qty, 0)} szt.
+              {roz.zmienione.length > 0 && <> ({[["przytnij", "przyciąć ze starej"], ["oklej", "dokleić okleinę"], ["nowa", "nowa sztuka"]]
+                .map(([t, n]) => [n, roz.zmienione.filter((p) => p.tryb === t).reduce((x, p) => x + p.qty, 0)]).filter(([, q]) => q > 0).map(([n, q]) => `${n}: ${q}`).join(", ")})</>},
               niepotrzebne: {roz.niepotrzebne.reduce((x, w) => x + w.qty, 0)} szt., bez zmian: {roz.bezZmian} szt.; okucia: {roz.okucia.length ? roz.okucia.map((h) => `${h.name} ${iloscZmian(h.d, h.unit)}`).join(", ").replace(/\.$/, "") : "bez zmian"}.
             </p>
             <TabelaZmian roz={roz} />
             <div data-el="roznice-korner" className="mt-3">
-              <p className="mb-1 text-xs text-stone-600">Plik dla Kornera — nowe i zmienione ({wKornerze.reduce((x, w) => x + w.qty, 0)} szt.; zmieniona jako nowa sztuka):</p>
+              <p className="mb-1 text-xs text-stone-600">Plik dla Kornera — nowe i zmienione „nowa sztuka” ({wKornerze.reduce((x, w) => x + w.qty, 0)} szt.; przycinane i oklejane ze starych nie idą):</p>
               {wKornerze.length ? <KornerPanel wiersze={wKornerze} {...korner} nazwa={project.name}
                 wskazanie={{ typ: "zmiany", numer: wyb.nr, etykieta: "" }} zakres={`zmiany od zamówienia ${wyb.nr}`} /> : <p className="text-xs text-stone-500">nic do zamówienia</p>}
             </div>

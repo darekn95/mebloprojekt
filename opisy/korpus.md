@@ -146,7 +146,7 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   klik przenosi), „usuń”. Formatka z notatką ma w karcie formatek znaczek z numerem. Dane: `cab.notatki = [{ id, x, y, tekst, formatka }]`
   — x od lewego boku, y od spodu korpusu (mm), cofanie jak każda zmiana szafki. Zwykła notatka montażowa (`cab.note`) zostaje bez zmian.
   W PDF: znaczniki na obu widokach z przodu, lista „Notatki montażowe” nad formatkami, „(notatka N)” przy formatce, zbiorcza lista na
-  stronie projektu. Do pliku Kornera notatki nie idą (pytanie do Darka na koniec serii). Notatki na ścianie pomieszczenia — `opisy/plan.md` §2.
+  stronie projektu. Do pliku Kornera notatki nie idą (Darek 2026-12-17: „Nic — tylko PDF”, `DECYZJE.md`). Notatki na ścianie pomieszczenia — `opisy/plan.md` §2.
 
 ## Kontrole i przyciski
 

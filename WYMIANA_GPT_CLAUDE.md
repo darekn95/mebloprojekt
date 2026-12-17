@@ -27,8 +27,12 @@ Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 r
 sumy SHA zgodne) — 355 suit, 8261 OK, 0 czerwonych, 0 powtórek (1467 s). Losowe edycje (`losowe`, `losowe-zabudowa-agd`) w przebiegu —
 0 błędów. `audytprojektu` na „Kuchnia test 1” (v56, scratchpad): 81 OK, 3 znane `BLAD` z `BLEDY.md` (sprzed zmian, są też na `main`).
 
-Otwarte pytania do Darka (domyślne ustawienia w kodzie): zmieniona formatka — nowa czy „przytnij starą”; numery formatek i notatki do
-Kornera; rozmiar naklejek; minimum pomiaru przed zamówieniem i czy blokować; blokada sama po „zmierzony” czy ręcznie.
+**Odpowiedzi Darka 2026-12-17** (`DECYZJE.md`): zmieniona formatka — **„Przytnij starą”** (zmiana w kodzie: kolumna „Co zrobić”
+przytnij starą / dokleić okleinę / nowa sztuka — gdy stara za mała, lakier, zdjęta okleina, inne słoje; do druku zmian i Kornera tylko
+nowe i „nowa sztuka”; `roznicaZamowien` → `podpowiedz` `{tryb, rada}`, `kornerZmian`); numery i notatki do Kornera — **„Nic — tylko PDF”**;
+pomiar przed zamówieniem — **„Tylko informuj”**; blokada — **„Sama po „zmierzony””** (te trzy — jak było w kodzie). Rozmiar naklejek —
+domyślny A4 3 × 8. **Dla Ciebie:** zmieniona formatka w „Co się zmieniło” ma `tryb` (`przytnij` / `oklej` / `nowa`) — plik Kornera
+zmian bierze tylko `nowa`.
 
 ---
 

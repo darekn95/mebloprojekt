@@ -117,12 +117,14 @@ Darek 2026-12-16: „18 do zrobienia fajny pomysł” (propozycja GPT „Różni
     nie miesza; płyty ciągu (cokół, blat, dno) — po ciągu i rodzaju; ramię narożnika i wstawka — po szafce w rogu;
   - w szafce: ta sama nazwa, płyta i grubość; ten sam wymiar, okleina i słoje — bez zmian; reszta w parach od największej —
     zmieniona, nadmiar — nowa albo niepotrzebna;
-  - **zmieniona formatka = nowa sztuka** (domyślne — pytanie do Darka na koniec serii). Podpowiedź: „da się przyciąć ze starej
-    A × B”, gdy nowa mieści się w starej (obrót tylko bez słojów); „wystarczy dokleić okleinę”, gdy wymiar ten sam, a okleiny
-    tylko przybywa.
+  - **zmieniona formatka — przytnij starą** (Darek 2026-12-17, `DECYZJE.md`). Kolumna „Co zrobić” (`data-tryb` wiersza):
+    - „przytnij starą” — nowa mieści się w starej (obrót tylko bez słojów); przycięte krawędzie okleić wg „Jest”;
+    - „dokleić okleinę na starej: …” — wymiar i słoje te same, okleiny tylko przybywa;
+    - **„nowa sztuka”** — stara za mała, formatka lakierowana (nie przycinamy), trzeba zdjąć okleinę albo zmienił się kierunek słojów.
+    Do zamówienia idą tylko nowe i „nowa sztuka”; podsumowanie: „zmienione: 19 szt. (przyciąć ze starej: 13, nowa sztuka: 6)”.
 - **Do zamówienia**: „Drukuj zmiany (PDF)” — przy otwartym oknie druk (przycisk i Ctrl+P) daje same zmiany (`DrukZmian`);
-  plik / schowek dla Kornera z „nowe + zmienione” (`KornerPanel` w oknie, plik `formatki-korner-<projekt>-zmiany-<nr>.csv`;
-  bez MDF lakierowanego — lakiernia).
+  plik / schowek dla Kornera z nowych i zmienionych „nowa sztuka” — przycinane i oklejane ze starych nie idą (`kornerZmian`,
+  `KornerPanel` w oknie, plik `formatki-korner-<projekt>-zmiany-<nr>.csv`; bez MDF lakierowanego — lakiernia).
 - **Usuwanie** zamówienia — „Usuń”, potem „Tak”.
 - Kod: `wierszeZamowienia`, `okuciaZamowienia`, `migawkaZamowienia`, `roznicaZamowien`, `kornerZmian`, `OknoZamowien`, `TabelaZmian`,
   `DrukZmian`; `projectParts` niesie `naroznikDla` / `wstawkaDla`. Suita `audyt-zamowienia-zmiany`.

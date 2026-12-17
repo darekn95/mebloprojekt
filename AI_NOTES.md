@@ -1852,4 +1852,6 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   18 — zamówienia i „Co się zmieniło” (`project.zamowienia`, `roznicaZamowien`, `60c071b`), 1 + 8 — pomiar na budowie i blokada ścian
   w Planie (`plan.pomiar` / `przekatne` / `blokady`, `zmienPlan` w `MpPlanEditor` — każda wpisana zmiana planu przechodzi przez pytanie
   o zablokowaną ścianę; `UwagaPomiaru` w Zamówieniach i Korner). [AI-INFO] Nowa zmiana planu w edytorze: przez `zmienPlan(nowy, po)`,
-  nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; pytania na koniec — `DECYZJE.md`.
+  nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; odpowiedzi Darka 2026-12-17 — `DECYZJE.md` (18 „Przytnij
+  starą” — `podpowiedz` → `{tryb, rada}`, Korner zmian tylko `tryb === "nowa"`; Korner bez numerów i notatek; pomiar tylko informuje;
+  blokada sama po „zmierzony”).

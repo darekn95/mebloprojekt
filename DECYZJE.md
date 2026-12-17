@@ -25,6 +25,32 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-17
+
+- **Zamówienia (18): zmieniona formatka — przytnij starą.** Zastępuje: 2026-12-16, „Ulepszenia z propozycji GPT…” w części
+  „zmieniona = nowa sztuka”. Pytanie Claude'a: formatka zmieniła wymiar między zamówieniami — zamawiać nową sztukę czy przyciąć
+  starą? Darek: **„Przytnij starą”** (gdy starą da się przyciąć, nie zamawiamy nowej — tylko instrukcja przycięcia; nowa sztuka
+  tylko, gdy stara za mała). Znaczy: kolumna „Co zrobić” w „Co się zmieniło” — „przytnij starą” (nowa mieści się w starej, obrót
+  tylko bez słojów; przycięte krawędzie okleić wg „Jest”), „dokleić okleinę na starej” (wymiar ten sam, okleiny tylko przybywa),
+  „nowa sztuka” (stara za mała, MDF lakierowany — nie przycinamy, okleinę trzeba zdjąć albo słoje zmieniły kierunek). Do druku
+  zmian i do pliku Kornera idą tylko nowe i „nowa sztuka”; podsumowanie z podziałem. Stan: zrobione 2026-12-17 (`szafki.jsx`
+  `roznicaZamowien` → `podpowiedz` `{tryb, rada}`, `kornerZmian`, `TabelaZmian` `data-tryb`, `DrukZmian`; `opisy/zamowienie.md`).
+  Test zmieniony wg tej decyzji: `audyt-zamowienia-zmiany` — D1 dostaje głębokość 600 (bok „nowa sztuka — stara za mała”),
+  zmienione D2 sprawdzane na „przytnij starą”, Korner = nowe + „nowa sztuka” (mniej niż nowe + wszystkie zmienione). Zapisał: Claude.
+- **Korner: numery formatek i notatki montażowe — tylko w PDF.** Pytanie Claude'a: dopisywać do pliku Kornera numer formatki
+  („S3-04”, ulepszenie 19) i notatkę montażową (ulepszenie 14)? Darek: **„Nic — tylko PDF (Polecane)”**. Znaczy: plik Kornera bez
+  zmian (bez kolumny numeru i notatek); numery i notatki są w PDF, na liście formatek i na naklejkach. Stan: tak jest w kodzie
+  (`KornerPanel` bez zmian); `opisy/formatki.md`, `opisy/zamowienie.md`. Zapisał: Claude.
+- **Plan (1): pomiar przed zamówieniem — tylko informuj.** Pytanie Claude'a: czy niezmierzone wymiary pomieszczenia mają blokować
+  zamówienie / plik Kornera? Darek: **„Tylko informuj (Polecane)”**. Znaczy: „Zamówienia” i panel Korner pokazują uwagę „Nie
+  wszystkie wymiary pomieszczenia są zmierzone — sprawdź je przed cięciem płyt.” (z pokojami), ale niczego nie blokują. Stan: tak jest
+  w kodzie (`UwagaPomiaru`, `zamowienie-pomiar-uwaga`, `korner-pomiar-uwaga`); `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`.
+  Zapisał: Claude.
+- **Plan (8): blokada ściany — sama po „zmierzony”.** Pytanie Claude'a: zmierzona ściana ma się blokować sama czy tylko ręcznie (🔒)?
+  Darek: **„Sama po „zmierzony” (Polecane)”**. Znaczy: oznaczenie długości ściany jako zmierzonej blokuje ją (🔒); zdjęcie ostatniego
+  „zmierzony” odblokowuje; ręczne 🔒 / „Odblokuj wszystko” zostają. Stan: tak jest w kodzie (`ustawPomiar`, `przelaczBlokade`);
+  `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`. Zapisał: Claude.
+
 ### 2026-12-16
 
 - **Ulepszenia z propozycji GPT: 18, 3, 19, 14, 1, 8 — do zrobienia; 17 — nie.** Claude opisał Darkowi siedem z 20 propozycji GPT
@@ -37,21 +63,22 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   ręczna) — rozsądne domyślne, pytania do Darka na końcu serii. Stan: **3 zrobione 2026-12-16** (`mpPlanKontrole` → `cele`, okno Planu
   „Pokaż” / „◀ ▶” / „Edytuj szafkę”, `openingMsgs` → `cele`, Uwagi „→ szafka” i „◀ ▶”; `opisy/plan.md` §3, `opisy/ciagi.md`; suita
   `audyt-uwaga-do-szafki`); **14 zrobione 2026-12-16** (notatki z numerem na widoku szafki z przodu `cab.notatki`, z formatką,
-  w PDF na widokach, liście i przy formatce; notatki na ścianie w Planie `plan.notatki`, w PDF projektu; do Kornera nie idą — pytanie
-  na koniec; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); **19 zrobione
+  w PDF na widokach, liście i przy formatce; notatki na ścianie w Planie `plan.notatki`, w PDF projektu; do Kornera nie idą — potwierdzone
+  2026-12-17 „Nic — tylko PDF”; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); **19 zrobione
   2026-12-16** (stały numer szafki `it.nr` + `nrSzafekMax`, numery formatek „S3-04” w kolumnie „Nr”, w PDF i na rysunku w PDF,
   okno „Naklejki” — A4 3 × 8 naklejek 70 × 37 mm, po sztuce, szkic oklejenia, notatka z 14, wspólne płyty ciągu „C1-…”; numer na rysunku
   w PDF w wolnym miejscu, bez nachodzenia na wymiary — `rozmiescNumeryFormatek`, 2026-12-17;
-  do Kornera numery nie idą, rozmiar naklejek domyślny — pytania na koniec; `opisy/formatki.md`; suita `audyt-etykiety-formatek`;
+  do Kornera numery nie idą — potwierdzone 2026-12-17 „Nic — tylko PDF”, rozmiar naklejek domyślny; `opisy/formatki.md`; suita `audyt-etykiety-formatek`;
   `testy/dane/start.json` z numerami i oczekiwane z kolumną „Nr” — wpis w `start.oczekiwane.json`); **18 zrobione 2026-12-17**
   (okno „Zamówienia”: „Zapisz jako zamówione” — formatki z blatami i okucia całego projektu z datą w `project.zamowienia`;
   „Co się zmieniło”: nowe / zmienione (było → jest) / niepotrzebne / okucia ±, po stałym numerze szafki; zmieniona = nowa sztuka
-  z podpowiedzią „da się przyciąć ze starej” — pytanie na koniec; druk zmian i plik Kornera z „nowe + zmienione”;
+  z podpowiedzią „da się przyciąć ze starej” — ZASTĄPIONE 2026-12-17 („Przytnij starą”: zmieniona przycinana ze starej, nowa
+  sztuka tylko gdy stara za mała); druk zmian i plik Kornera z „nowe + zmienione” (od 2026-12-17: nowe + „nowa sztuka”);
   `opisy/zamowienie.md`; suita `audyt-zamowienia-zmiany`); **1 i 8 zrobione 2026-12-17** (Plan: panel „Pomiar na budowie”,
   stan wymiaru zmierzony / szacunkowy / brak / zmieniony po pomiarze, kolory na rzucie, „Do zmierzenia” w kolejności ściany → przekątne
   → wysokości → otwory, przekątna „nie zamyka się o N mm” (tolerancja 5 mm); 🔒 — narożnika nie przeciągniesz, wpisana zmiana pyta
   „Zmieniasz zmierzony wymiar — na pewno?”, „Odblokuj wszystko”; uwaga przed zamówieniem w „Zamówienia” i w Korner — tylko informuje;
-  zmierzona ściana blokuje się sama — pytania na koniec: minimum przed zamówieniem, blokować czy informować, blokada sama czy ręcznie;
+  zmierzona ściana blokuje się sama — potwierdzone 2026-12-17: „Tylko informuj”, „Sama po „zmierzony””;
   `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`). 17 — nie robimy. Zapisał: Claude.
 - **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
   (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne

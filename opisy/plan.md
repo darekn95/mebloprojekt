@@ -401,7 +401,7 @@ skrót „Do zmierzenia: N · zablokowane ściany: M”, przycisk „📏 Tryb p
     Sprawdź długości ścian i kąty.” (czerwona, na liście „Do zmierzenia” i w ostrzeżeniu przed zamówieniem);
   - na rzucie w trybie pomiaru: przerywana linia zielona / czerwona (`plan-2d-przekatna`). Plan sam się nie poprawia.
 - **Blokada** (`plan.blokady` — id ścian, 🔒 przy długości na rzucie, `plan-blokada` w panelu):
-  - zmierzona długość albo wysokość blokuje ścianę sama (domyślnie — pytanie do Darka na koniec); cofnięcie pomiaru (żaden wymiar
+  - zmierzona długość albo wysokość blokuje ścianę sama (Darek 2026-12-17: „Sama po „zmierzony””, `DECYZJE.md`); cofnięcie pomiaru (żaden wymiar
     ściany nie jest już zmierzony) — odblokowuje; zablokować / odblokować można też ręcznie;
   - narożnika zablokowanej ściany nie da się przeciągnąć: „Ściana 1 jest zablokowana — odblokuj, żeby zmienić.”;
   - zmiana wpisana (X/Y narożnika, „Zastosuj nazwę lub długość”, „Ustaw wysokość”, sufit bazowy, odpowiedź o ścianie naprzeciwko,
@@ -413,8 +413,8 @@ skrót „Do zmierzenia: N · zablokowane ściany: M”, przycisk „📏 Tryb p
   - zablokowanej ściany nie da się usunąć („Usuń ostatni narożnik”, „Otwórz obrys”).
 - **Przed zamówieniem** (`UwagaPomiaru`): okno „Zamówienia” (`zamowienie-pomiar-uwaga`) i „Eksport do Korner Go” całego projektu
   (`korner-pomiar-uwaga`) pokazują dla każdego pomieszczenia z planem: „Kuchnia: do zmierzenia 7 (ściany: 3, przekątne: 1,
-  wysokości: 3); przekątna 2–4 nie zamyka się o 80 mm.” — tylko informacja, zapis zamówienia działa (pytanie do Darka na koniec:
-  minimum przed zamówieniem, blokować czy informować).
+  wysokości: 3); przekątna 2–4 nie zamyka się o 80 mm.” — tylko informacja, zapis zamówienia i plik Kornera działają (Darek 2026-12-17:
+  „Tylko informuj”, `DECYZJE.md`).
 - Zapis: `mpPlanNormalize` przepuszcza tylko wpisy do istniejących ścian, otworów i narożników.
 
 ## Zmiany do przeglądu (audyt 2026-12-13)
