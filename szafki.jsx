@@ -3529,12 +3529,15 @@ const loadProject = (d) => {
     if (Object.keys(o).length) korner[k] = o;
   });
   return { name, rooms, items, runs, active, prices, plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}), ...przeczytaneZ(d),
-    ...(nrSzafkiOk(Number(d.nrSzafekMax)) ? { nrSzafekMax: Number(d.nrSzafekMax) } : {}) };
+    ...(nrSzafkiOk(Number(d.nrSzafekMax)) ? { nrSzafekMax: Number(d.nrSzafekMax) } : {}),
+    ...(zamowieniaZPliku(d.zamowienia).length ? { zamowienia: zamowieniaZPliku(d.zamowienia) } : {}) };
 };
 // do zapisu projektu (plik, pamiec przegladarki, „Wyslij do Claude”) — kody Kornera tylko, gdy sa
 const kornerZapis = (project) => ({ ...(project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {}),
   // ulepszenie 19: najwyzszy nadany numer szafki — numer usunietej nie wraca po wczytaniu
-  ...(nrSzafkiOk(project.nrSzafekMax) ? { nrSzafekMax: project.nrSzafekMax } : {}) });
+  ...(nrSzafkiOk(project.nrSzafekMax) ? { nrSzafekMax: project.nrSzafekMax } : {}),
+  // ulepszenie 18: zapisane zamowienia (lista formatek i okuc z data) — do porownania z projektem
+  ...(Array.isArray(project.zamowienia) && project.zamowienia.length ? { zamowienia: project.zamowienia } : {}) });
 // projekt jako tekst do zapisu w przegladarce (autozapis) — ten sam uklad co plik
 const projektDoZapisu = (project) => JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [],
   resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project), items: project.items, runs: project.runs, active: project.active });
@@ -22423,12 +22426,13 @@ const projectParts = (project) => {
       const armMat = n.arm.cab.rawMat;
       const armName = `Narożnik — ${(n.arm.cab.cab.name || "").trim() || "szafka w rogu"}`;
       arms.push({ mat: armMat, grainMatters: n.arm.cab.cab.grainMatters, ust: slojeUst(n.arm.cab.cab), name: armName, panels: zSlojami(panels, n.arm.cab.cab),
+        naroznikDla: n.arm.cab.index,
         hardware: hardware.map((h) => (h.name === RAIL_NAME ? { ...h, gdzie: `ramię ${(n.arm.cab.cab.name || "").trim() || "szafki w rogu"}` } : h)) });
     });
   }
   const wstawki = wstawkiOf(layout).map((w) => {
     const { panels, hardware } = wstawkaParts(w);
-    return { mat: w.cab.rawMat || w.cab.mat, grainMatters: w.cab.cab.grainMatters, ust: slojeUst(w.cab.cab),
+    return { mat: w.cab.rawMat || w.cab.mat, grainMatters: w.cab.cab.grainMatters, ust: slojeUst(w.cab.cab), wstawkaDla: w.cab.index,
       name: `Wstawka w rogu — ${(w.cab.cab.name || "").trim() || `Szafka ${w.cab.index + 1}`}`,
       panels: zSlojami(panels, w.cab.cab), hardware };
   });
@@ -25565,6 +25569,252 @@ const ETYKIETY_CSS = `
 const DrukEtykiet = ({ lista, start }) => (
   <div className="print-only" data-el="druk-etykiet"><style>{ETYKIETY_CSS}</style><ArkuszeEtykiet lista={lista} start={start} /></div>
 );
+/* ---------- Ulepszenie 18: zamowienia i zmiany od zamowienia ----------
+   Darek 2026-12-16: „18 do zrobienia fajny pomysł” (propozycja GPT „Różnice między wersjami PDF i listy części”).
+   „Zapisz jako zamówione” zapamietuje w projekcie (`project.zamowienia`) liste formatek (z blatami) i okuc calego projektu
+   z data — „Zamówienie 1 — 16.12.2026”. „Co się zmieniło” porownuje zapisane zamowienie z obecnym projektem:
+   - nowe — dociac; zmienione — bylo → jest (wymiar, okleina); niepotrzebne — zamowione, a juz ich nie ma; okucia — + / −;
+   - formatki porownujemy w obrebie szafki po stalym numerze (`it.nr`, ulepszenie 19); wspolne plyty ciagu — po ciagu i rodzaju
+     (cokol, blat, dno), ramie narożnika i wstawke w rogu — po szafce w rogu; w niej po nazwie, plycie i grubosci, potem po
+     wymiarze, okleinie i slojach (te same — bez zmian); reszta w parach od najwiekszej: zmieniona, nadmiar — nowa / niepotrzebna;
+   - zmieniona formatka liczy sie jak nowa sztuka (domyslne — pytanie do Darka na koniec serii); podpowiedz „da się przyciąć
+     ze starej”, gdy nowa miesci sie w starej (z obrotem tylko bez slojow), „wystarczy dokleić okleinę”, gdy wymiar ten sam,
+     a okleiny tylko przybywa;
+   - do Kornera (plik / schowek, `KornerPanel`) i PDF ida „nowe + zmienione” (bez MDF lakierowanego — lakiernia, jak w Kornerze). */
+const ZAM_KRAWEDZIE = ["a1", "a2", "b1", "b2"];
+const grupaZamowienia = (project, part) => {
+  const it = (i) => (i != null ? project.items[i] : null);
+  if (part.idx != null && it(part.idx)) return { k: `S${nrSzafki(it(part.idx), part.idx)}`, n: part.name };
+  if (part.ciag) return { k: `C:${part.ciag}:${String(part.name || "").split(" — ")[0]}`, n: part.name };
+  if (it(part.naroznikDla)) return { k: `R${nrSzafki(it(part.naroznikDla), part.naroznikDla)}`, n: part.name };
+  if (it(part.wstawkaDla)) return { k: `W${nrSzafki(it(part.wstawkaDla), part.wstawkaDla)}`, n: part.name };
+  return null;
+};
+// formatki projektu po grupach (szafka / plyta ciagu / ramie / wstawka) — z polami do pliku Kornera (`korner`, jak karta Formatki)
+const wierszeZamowienia = (project) => {
+  const ambig = ambiguousThickness(project.items.map((it) => it.mat), project.items.map((it) => matyUzyte(it.cab, it.mat)));
+  const warianty = kornerWariantyProjektu(project.items);
+  const m = new Map();
+  projectParts(project).forEach((part) => {
+    const g = grupaZamowienia(project, part);
+    if (!g) return;
+    (part.panels || []).forEach((p) => {
+      const pl = plytaFormatki(p, part.mat) || {};
+      const sl = slojeFormatki(p, part.ust || part.grainMatters);
+      const plyta = matLabelOf(pl, p.matKey, ambig), t = Math.round((Number(pl.thickness) || 0) * 10) / 10;
+      const okl = ZAM_KRAWEDZIE.map((k) => (p.edges && p.edges[k] ? "1" : "0")).join("");
+      const klucz = [g.k, p.name, plyta, t, p.a, p.b, okl, sl].join("|");
+      const e = m.get(klucz);
+      if (e) { e.qty += p.qty; e.korner.qty += p.qty; return; }
+      const ark = p.matKey === "worktop" ? arkuszBlatu(p, part.mat) : null;
+      m.set(klucz, { g: g.k, gn: g.n, name: p.name, a: p.a, b: p.b, t, plyta, okl, sl, mk: p.matKey, qty: p.qty, lakier: jestLakier(p),
+        korner: { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKorneraMaterialu(pl, p.matKey, ark, warianty, project.korner),
+          matName: ark ? etykietaBlatu(plyta, ark) : plyta, matColor: pl.color, sloje: sl, kornerDom: kornerDomyslne(pl, p.matKey),
+          pozaPaleta: kornerInnyArkusz(pl, p.matKey), ...(p.otwory ? { otwory: p.otwory } : {}),
+          ...(p.dzielona ? { dzielona: true, uzytek: uzytekPlyty(project, pl) } : {}), ...(p.dociac ? { dociac: p.dociac } : {}), szafki: g.n } });
+    });
+  });
+  return [...m.values()];
+};
+// okucia projektu jak w zestawieniu (`scalOkucia`), po nazwie, wariancie, modelu i jednostce — bez opisow z iloscia
+const okuciaZamowienia = (project) => {
+  const m = new Map();
+  scalOkucia(projectParts(project).flatMap((part) => part.hardware || [])).forEach((h) => {
+    const k = [h.name, h.wariant || "", h.model || "", h.unit || ""].join("|");
+    const e = m.get(k);
+    if (e) e.qty += Number(h.qty) || 0;
+    else m.set(k, { k, name: h.name, cecha: [h.model, h.wariant].filter(Boolean).join(", "), unit: h.unit || "szt.", qty: Number(h.qty) || 0 });
+  });
+  return [...m.values()].map((h) => ({ ...h, qty: Math.round(h.qty * 1000) / 1000 }));
+};
+const migawkaZamowienia = (project, nr, teraz = new Date()) => ({ nr, data: teraz.toISOString(),
+  formatki: wierszeZamowienia(project).map(({ korner, lakier, ...w }) => w), okucia: okuciaZamowienia(project) });
+// zamowienia z pliku / pamieci: tylko poprawne wpisy (wczytanie nie moze wywrocic aplikacji)
+const zamowieniaZPliku = (z) => (Array.isArray(z) ? z : [])
+  .filter((q) => q && Number.isFinite(Number(q.nr)) && Number(q.nr) > 0 && Array.isArray(q.formatki))
+  .map((q) => ({ nr: Math.round(Number(q.nr)), data: String(q.data || ""),
+    formatki: q.formatki.filter((w) => w && typeof w.g === "string" && typeof w.name === "string" && Number(w.a) > 0 && Number(w.b) > 0 && Number(w.qty) > 0)
+      .map((w) => ({ g: w.g, gn: String(w.gn || ""), name: w.name, a: Number(w.a), b: Number(w.b), t: Number(w.t) || 0, plyta: String(w.plyta || ""),
+        okl: /^[01]{4}$/.test(String(w.okl)) ? String(w.okl) : "0000", sl: String(w.sl || "dow"), mk: String(w.mk || ""), qty: Number(w.qty) })),
+    okucia: (Array.isArray(q.okucia) ? q.okucia : []).filter((h) => h && typeof h.k === "string" && Number.isFinite(Number(h.qty)))
+      .map((h) => ({ k: h.k, name: String(h.name || ""), cecha: String(h.cecha || ""), unit: String(h.unit || "szt."), qty: Number(h.qty) })) }));
+const dataZamowienia = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`; };
+const nazwaZamowienia = (z) => `Zamówienie ${z.nr}${dataZamowienia(z.data) ? ` — ${dataZamowienia(z.data)}` : ""}`;
+const oklejenieZam = (okl) => { const n = ["przód", "tył", "bok", "bok"].filter((x, i) => String(okl)[i] === "1"); return n.length ? n.join(", ") : "bez okleiny"; };
+const wymiarZam = (w) => `${fmt(w.a)} × ${fmt(w.b)}${w.t ? ` × ${fmt(w.t)}` : ""}`;
+const roznicaZamowien = (zam, teraz, okuciaTeraz) => {
+  const klucz = (w) => [w.g, w.name, w.plyta, w.t].join("|"), wariant = (w) => [w.a, w.b, w.okl, w.sl].join("|");
+  const grupy = new Map();
+  const dodaj = (w, strona) => { const k = klucz(w); if (!grupy.has(k)) grupy.set(k, { s: [], n: [] }); grupy.get(k)[strona].push(w); };
+  (zam.formatki || []).forEach((w) => dodaj(w, "s"));
+  teraz.forEach((w) => dodaj(w, "n"));
+  const szt = (l) => l.flatMap((w) => Array.from({ length: Math.max(0, Math.round(w.qty)) }, () => w));
+  const nowe = [], zm = [], zbedne = [];
+  let bezZmian = 0;
+  grupy.forEach(({ s, n }) => {
+    const wolne = szt(s), reszta = [];
+    szt(n).forEach((w) => { const i = wolne.findIndex((x) => wariant(x) === wariant(w)); if (i >= 0) { wolne.splice(i, 1); bezZmian += 1; } else reszta.push(w); });
+    const pole = (w) => w.a * w.b;
+    reszta.sort((x, y) => pole(y) - pole(x)); wolne.sort((x, y) => pole(y) - pole(x));
+    const par = Math.min(reszta.length, wolne.length);
+    for (let i = 0; i < par; i++) zm.push({ s: wolne[i], n: reszta[i] });
+    nowe.push(...reszta.slice(par)); zbedne.push(...wolne.slice(par));
+  });
+  const zbierz = (l, k, f) => { const m = new Map(); l.forEach((x) => { const kk = k(x), e = m.get(kk); if (e) e.qty += 1; else m.set(kk, { ...f(x), qty: 1 }); }); return [...m.values()]; };
+  const miesci = (n, s) => (n.a <= s.a && n.b <= s.b) || (n.sl === "dow" && n.a <= s.b && n.b <= s.a);
+  const podpowiedz = (s, n) => {
+    if (s.a === n.a && s.b === n.b) {
+      const dok = [0, 1, 2, 3].filter((i) => n.okl[i] === "1" && s.okl[i] !== "1"), zdj = [0, 1, 2, 3].some((i) => s.okl[i] === "1" && n.okl[i] !== "1");
+      return dok.length && !zdj && s.sl === n.sl ? `wystarczy dokleić okleinę: ${dok.map((i) => ["przód", "tył", "bok", "bok"][i]).join(", ")}` : "";
+    }
+    return miesci(n, s) ? `da się przyciąć ze starej ${fmt(s.a)} × ${fmt(s.b)}` : "";
+  };
+  const ok = new Map();
+  (zam.okucia || []).forEach((h) => ok.set(h.k, { ...h, s: h.qty, n: 0 }));
+  (okuciaTeraz || []).forEach((h) => { const e = ok.get(h.k); if (e) e.n = h.qty; else ok.set(h.k, { ...h, s: 0, n: h.qty }); });
+  return {
+    nowe: zbierz(nowe, (w) => klucz(w) + "|" + wariant(w), (w) => ({ ...w })),
+    zmienione: zbierz(zm, (p) => klucz(p.n) + "|" + wariant(p.s) + ">" + wariant(p.n), (p) => ({ s: p.s, n: p.n, rada: podpowiedz(p.s, p.n) })),
+    niepotrzebne: zbierz(zbedne, (w) => klucz(w) + "|" + wariant(w), (w) => ({ ...w })),
+    okucia: [...ok.values()].map((h) => ({ ...h, d: Math.round((h.n - h.s) * 1000) / 1000 })).filter((h) => h.d !== 0),
+    bezZmian,
+  };
+};
+// wiersze do Kornera: nowe + zmienione (nowa sztuka), bez MDF lakierowanego
+const kornerZmian = (roz) => [...roz.nowe.map((w) => ({ w, qty: w.qty })), ...roz.zmienione.map((p) => ({ w: p.n, qty: p.qty }))]
+  .filter(({ w }) => w.korner && !w.lakier).map(({ w, qty }) => ({ ...w.korner, qty }));
+const iloscZmian = (d, unit) => `${d > 0 ? "+" : "−"}${qtyFmt(Math.abs(d))} ${unit}`;
+const TabelaZmian = ({ roz, druk = false }) => {
+  const th = druk ? {} : { className: "border-b border-stone-200 px-1.5 py-1 text-left font-medium text-stone-600" };
+  const td = druk ? {} : { className: "border-b border-stone-100 px-1.5 py-1 align-top" };
+  const tab = druk ? "rp-tbl" : "w-full border-collapse text-xs";
+  const naglowek = (t, el, n) => <h3 data-el={el} className={druk ? "" : "mb-1 mt-3 text-sm font-semibold text-stone-800"} style={druk ? { fontSize: "11pt", margin: "8px 0 4px" } : undefined}>{t} ({n} szt.)</h3>;
+  const suma = (l) => l.reduce((x, w) => x + w.qty, 0);
+  return (
+    <div data-el="roznice-tabele">
+      {naglowek("Nowe — dociąć / dokupić", "roznice-nowe", suma(roz.nowe))}
+      {roz.nowe.length ? (
+        <table className={tab}><thead><tr><th {...th}>Szafka</th><th {...th}>Formatka</th><th {...th}>Wymiar</th><th {...th}>Płyta</th><th {...th}>Okleina</th><th {...th}>Szt.</th></tr></thead>
+          <tbody>{roz.nowe.map((w, i) => (
+            <tr key={i} data-el="roznica-nowa"><td {...td}>{w.gn}</td><td {...td}>{w.name}</td><td {...td}>{wymiarZam(w)}</td><td {...td}>{w.plyta}</td><td {...td}>{oklejenieZam(w.okl)}</td><td {...td}>{w.qty}</td></tr>
+          ))}</tbody></table>) : <p className="text-xs text-stone-500">brak</p>}
+      {naglowek("Zmienione — było → jest", "roznice-zmienione", suma(roz.zmienione))}
+      {roz.zmienione.length ? (
+        <table className={tab}><thead><tr><th {...th}>Szafka</th><th {...th}>Formatka</th><th {...th}>Było</th><th {...th}>Jest</th><th {...th}>Szt.</th><th {...th}>Uwaga</th></tr></thead>
+          <tbody>{roz.zmienione.map((p, i) => (
+            <tr key={i} data-el="roznica-zmieniona"><td {...td}>{p.n.gn}</td><td {...td}>{p.n.name} <span style={{ color: "#78716c" }}>({p.n.plyta})</span></td>
+              <td {...td}>{wymiarZam(p.s)}, {oklejenieZam(p.s.okl)}</td><td {...td}><b>{wymiarZam(p.n)}</b>, {oklejenieZam(p.n.okl)}</td><td {...td}>{p.qty}</td>
+              <td {...td} data-el="roznica-rada">{p.rada || "nowa sztuka"}</td></tr>
+          ))}</tbody></table>) : <p className="text-xs text-stone-500">brak</p>}
+      {naglowek("Niepotrzebne — zamówione, a już ich nie ma", "roznice-niepotrzebne", suma(roz.niepotrzebne))}
+      {roz.niepotrzebne.length ? (
+        <table className={tab}><thead><tr><th {...th}>Szafka</th><th {...th}>Formatka</th><th {...th}>Wymiar</th><th {...th}>Płyta</th><th {...th}>Szt.</th></tr></thead>
+          <tbody>{roz.niepotrzebne.map((w, i) => (
+            <tr key={i} data-el="roznica-niepotrzebna"><td {...td}>{w.gn}</td><td {...td}>{w.name}</td><td {...td}>{wymiarZam(w)}</td><td {...td}>{w.plyta}</td><td {...td}>{w.qty}</td></tr>
+          ))}</tbody></table>) : <p className="text-xs text-stone-500">brak</p>}
+      <h3 data-el="roznice-okucia" className={druk ? "" : "mb-1 mt-3 text-sm font-semibold text-stone-800"} style={druk ? { fontSize: "11pt", margin: "8px 0 4px" } : undefined}>Okucia</h3>
+      {roz.okucia.length ? (
+        <table className={tab}><thead><tr><th {...th}>Okucie</th><th {...th}>Było</th><th {...th}>Jest</th><th {...th}>Zmiana</th></tr></thead>
+          <tbody>{roz.okucia.map((h) => (
+            <tr key={h.k} data-el="roznica-okucie"><td {...td}>{h.name}{h.cecha ? ` (${h.cecha})` : ""}</td><td {...td}>{qtyFmt(h.s)} {h.unit}</td><td {...td}>{qtyFmt(h.n)} {h.unit}</td>
+              <td {...td}><b>{iloscZmian(h.d, h.unit)}</b></td></tr>
+          ))}</tbody></table>) : <p className="text-xs text-stone-500">bez zmian</p>}
+    </div>
+  );
+};
+// druk zmian (PDF): przy otwartym oknie „Zamówienia” z wybranym zamowieniem druk daje same zmiany
+const DrukZmian = ({ project, zam }) => {
+  const roz = roznicaZamowien(zam, wierszeZamowienia(project), okuciaZamowienia(project));
+  const name = (project.name || "").trim() || DEFAULT_PROJECT_NAME;
+  return (
+    <div className="print-only" data-el="druk-zmian" style={{ color: "#1c1917", fontFamily: "ui-sans-serif, system-ui, sans-serif" }}>
+      <style>{PRINT_CSS}</style>
+      <section className="rp-page">
+        <h1 style={{ fontSize: "15pt", margin: "0 0 4px" }}>{name} — zmiany od: {nazwaZamowienia(zam)}</h1>
+        <p style={{ fontSize: "9pt", margin: "0 0 6px" }}>Do zamówienia: nowe i zmienione formatki (zmieniona — nowa sztuka, chyba że uwaga mówi inaczej), okucia ze znakiem +.
+          Bez zmian: {roz.bezZmian} szt.</p>
+        <TabelaZmian roz={roz} druk />
+      </section>
+    </div>
+  );
+};
+const OknoZamowien = ({ project, setProject, wybrane, setWybrane, onDrukuj, onZamknij, korner }) => {
+  const zam = Array.isArray(project.zamowienia) ? project.zamowienia : [];
+  const wyb = zam.find((z) => z.nr === wybrane) || zam[zam.length - 1] || null;
+  const [usun, setUsun] = useState(null);
+  const roz = useMemo(() => {
+    if (!wyb) return null;
+    try { return roznicaZamowien(wyb, wierszeZamowienia(project), okuciaZamowienia(project)); } catch (e) { return null; }
+  }, [wyb, project]);
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") { e.preventDefault(); onZamknij(); } };
+    document.addEventListener("keydown", k);
+    return () => document.removeEventListener("keydown", k);
+  }, [onZamknij]);
+  // kolejny numer po najwyzszym (numer usunietego zamowienia moze wrocic tylko, gdy byl ostatni)
+  const nastepny = (l) => l.reduce((m, z) => Math.max(m, z.nr), 0) + 1;
+  const zapisz = () => {
+    setWybrane(nastepny(zam));
+    setProject((p) => { const l = Array.isArray(p.zamowienia) ? p.zamowienia : []; return { ...p, zamowienia: [...l, migawkaZamowienia(p, nastepny(l))] }; });
+  };
+  const btn = "rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-500";
+  const wKornerze = roz ? kornerZmian(roz) : [];
+  return (
+    <div className="fixed inset-0 z-50 overflow-auto bg-black/40 p-3" onClick={(e) => { if (e.target === e.currentTarget) onZamknij(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Zamówienia i zmiany" data-el="zamowienia-okno" className="mx-auto max-w-[900px] rounded-lg bg-stone-50 p-4 shadow-xl">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-stone-800">Zamówienia i zmiany</h2>
+          <button onClick={onZamknij} className={btn}>Zamknij</button>
+        </div>
+        <p className="mb-2 text-xs text-stone-600">Przy zamówieniu kliknij „Zapisz jako zamówione” — program zapamięta formatki (z blatami) i okucia całego projektu.
+          Po zmianach w projekcie zobaczysz, co dociąć, co się zmieniło i czego już nie potrzeba.</p>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <button data-el="zamowienie-zapisz" onClick={zapisz} className="rounded bg-teal-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-800">Zapisz jako zamówione</button>
+          <span className="text-xs text-stone-500">{zam.length ? `${zam.length} ${plural(zam.length, "zamówienie", "zamówienia", "zamówień")} w projekcie` : "brak zapisanych zamówień"}</span>
+        </div>
+        {zam.length > 0 && (
+          <ul data-el="zamowienia-lista" className="mb-3 space-y-1">
+            {zam.map((z) => (
+              <li key={z.nr} data-el="zamowienie" data-nr={z.nr} className={`flex flex-wrap items-center gap-2 rounded border px-2 py-1 text-xs ${wyb && wyb.nr === z.nr ? "border-teal-600 bg-white" : "border-stone-200 bg-white/60"}`}>
+                <b className="text-stone-800">{nazwaZamowienia(z)}</b>
+                <span className="text-stone-500">{z.formatki.reduce((x, w) => x + w.qty, 0)} formatek, {z.okucia.length} pozycji okuć</span>
+                <span className="ml-auto flex gap-1">
+                  <button data-el="zamowienie-porownaj" onClick={() => setWybrane(z.nr)} className={btn} disabled={wyb && wyb.nr === z.nr}>Co się zmieniło</button>
+                  {usun === z.nr ? (
+                    <>
+                      <span className="self-center text-red-700">Usunąć?</span>
+                      <button data-el="zamowienie-usun-tak" onClick={() => { setUsun(null); setProject((p) => ({ ...p, zamowienia: (p.zamowienia || []).filter((q) => q.nr !== z.nr) })); }} className={btn}>Tak</button>
+                      <button onClick={() => setUsun(null)} className={btn}>Nie</button>
+                    </>
+                  ) : <button data-el="zamowienie-usun" onClick={() => setUsun(z.nr)} className={btn}>Usuń</button>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {wyb && roz && (
+          <div data-el="roznice" data-nr={wyb.nr}>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-semibold text-stone-800">Co się zmieniło od: {nazwaZamowienia(wyb)}</h3>
+              <button data-el="roznice-drukuj" onClick={onDrukuj} className={btn}>Drukuj zmiany (PDF)</button>
+            </div>
+            <p data-el="roznice-podsumowanie" className="mt-1 text-xs text-stone-700">
+              Nowe: {roz.nowe.reduce((x, w) => x + w.qty, 0)} szt., zmienione: {roz.zmienione.reduce((x, w) => x + w.qty, 0)} szt.,
+              niepotrzebne: {roz.niepotrzebne.reduce((x, w) => x + w.qty, 0)} szt., bez zmian: {roz.bezZmian} szt.; okucia: {roz.okucia.length ? roz.okucia.map((h) => `${h.name} ${iloscZmian(h.d, h.unit)}`).join(", ").replace(/\.$/, "") : "bez zmian"}.
+            </p>
+            <TabelaZmian roz={roz} />
+            <div data-el="roznice-korner" className="mt-3">
+              <p className="mb-1 text-xs text-stone-600">Plik dla Kornera — nowe i zmienione ({wKornerze.reduce((x, w) => x + w.qty, 0)} szt.; zmieniona jako nowa sztuka):</p>
+              {wKornerze.length ? <KornerPanel wiersze={wKornerze} {...korner} nazwa={project.name}
+                wskazanie={{ typ: "zmiany", numer: wyb.nr, etykieta: "" }} zakres={`zmiany od zamówienia ${wyb.nr}`} /> : <p className="text-xs text-stone-500">nic do zamówienia</p>}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 const OknoEtykiet = ({ project, opcje, setOpcje, onDrukuj, onZamknij }) => {
   const aktywna = project.active;
   const pokoj = activeRoomOf(project);
@@ -35718,6 +35968,11 @@ export default function App() {
      i Ctrl+P) bierze naklejki zamiast zestawienia */
   const [etykietyOkno, setEtykietyOkno] = useState(null);
   const [drukEtykiet, setDrukEtykiet] = useState(null);
+  /* ulepszenie 18: okno „Zamówienia i zmiany” (true / null) i wybrane zamowienie (nr) — przy otwartym oknie druk (przycisk
+     i Ctrl+P) daje zmiany od wybranego zamowienia */
+  const [zamowieniaOkno, setZamowieniaOkno] = useState(null);
+  const [zamWybrane, setZamWybrane] = useState(null);
+  const zamDoDruku = zamowieniaOkno ? ((project.zamowienia || []).find((z) => z.nr === zamWybrane) || (project.zamowienia || []).slice(-1)[0] || null) : null;
   /* Ctrl+P / „Drukuj” z menu przegladarki — bez zestawienia w drzewie drukowal sie sam edytor (audyt GPT N327). `beforeprint`
      wstawia raport synchronicznie (flushSync — przegladarka bierze DOM zaraz po tym zdarzeniu), `afterprint` go zdejmuje. */
   const [drukKlawisz, setDrukKlawisz] = useState(false);
@@ -39489,6 +39744,9 @@ export default function App() {
           <button data-el="etykiety-otworz" onClick={() => setEtykietyOkno({ zakres: "projekt", kolejnosc: "szafki", start: 1 })}
             title="Naklejki na formatki: numer (jak w kolumnie „Nr”), nazwa, wymiar, szafka, oklejone krawędzie — arkusz A4 70 × 37 mm"
             className="text-xs font-medium text-teal-700 hover:underline">Naklejki</button>
+          <button data-el="zamowienia-otworz" onClick={() => setZamowieniaOkno(true)}
+            title="Zapisz jako zamówione i zobacz, co się zmieniło od zamówienia: nowe, zmienione, niepotrzebne formatki i okucia"
+            className="text-xs font-medium text-teal-700 hover:underline">Zamówienia</button>
           <button onClick={() => { setStartSc({ w: "", h: "", od: "left" }); setConfirmNew(true); }}
             className="text-xs text-stone-500 hover:text-stone-800 hover:underline">Nowy projekt</button>
           {errors.length > 0 && (
@@ -42701,12 +42959,16 @@ export default function App() {
         </>}
       </main>
 
-      {(printing || drukKlawisz) && (etykietyOkno && drukEtykiet ? <DrukEtykiet lista={drukEtykiet.lista} start={drukEtykiet.start} />
+      {(printing || drukKlawisz) && (zamowieniaOkno && zamDoDruku ? <DrukZmian project={project} zam={zamDoDruku} />
+        : etykietyOkno && drukEtykiet ? <DrukEtykiet lista={drukEtykiet.lista} start={drukEtykiet.start} />
         : etykietyOkno ? <DrukEtykiet lista={etykietyFormatek(project, { pokoj: etykietyOkno.zakres === "pokoj" ? pokoj : null,
           szafka: etykietyOkno.zakres === "szafka" ? project.active : null, kolejnosc: etykietyOkno.kolejnosc })} start={etykietyOkno.start} />
         : <PrintReport project={project} />)}
       {etykietyOkno && <OknoEtykiet project={project} opcje={etykietyOkno} setOpcje={setEtykietyOkno}
         onDrukuj={(lista, start) => { setDrukEtykiet({ lista, start }); setPrinting(true); }} onZamknij={() => setEtykietyOkno(null)} />}
+      {zamowieniaOkno && <OknoZamowien project={project} setProject={setProject} wybrane={zamWybrane} setWybrane={setZamWybrane}
+        onDrukuj={() => setPrinting(true)} onZamknij={() => setZamowieniaOkno(null)}
+        korner={{ kody: project.korner || {}, onKod: ustawKorner, stanPlyt: project.resztki, onWlasnaPlyta: otworzWlasnaZKornera }} />}
 
       {formResztki?.zrodlo === "korner" && (
         <OknoModalne onClose={() => setFormResztki(null)} etykieta="Mam taką własną płytę" el="korner-wlasna-plyta">
