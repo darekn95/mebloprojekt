@@ -19529,10 +19529,10 @@ function useMiarka(klucz) {
   const f=(id,label,v,onChange)=><label className="flex items-center gap-1">{label}<input type="number" step="1" value={v} onChange={e=>onChange(e.target.value)}
     data-el={id} className="w-16 rounded border px-1" /></label>;
   const derived=()=>{setDx2("0");setDy2("0");setPts([pts[0],{svg:pts[0].svg,od:pts[0],name:"od punktu 1"}]);};
-  const toolbar=<div data-el="miarka" className="mb-1">
-    <button type="button" className="rounded border bg-white px-2 py-1 text-xs font-medium" data-el="miarka-otworz" aria-pressed={open}
-      onClick={()=>{reset();setOpen(!open);}}>📏 Miarka</button>
-    {open&&<div className="mt-1 flex flex-wrap items-center gap-2 rounded border border-violet-300 bg-violet-50 p-2 text-xs" data-el="miarka-panel">
+  const przycisk=(prosty=false)=><button type="button" className={"rounded border bg-white text-xs font-medium "+(prosty?"px-1.5 py-0.5":"px-2 py-1")}
+    data-el="miarka-otworz" aria-label="📏 Miarka" title="Miarka" aria-pressed={open}
+    onClick={()=>{reset();setOpen(!open);}}>{prosty?"📏":"📏 Miarka"}</button>;
+  const panel=open&&<div className="mt-1 flex flex-wrap items-center gap-2 rounded border border-violet-300 bg-violet-50 p-2 text-xs" data-el="miarka-panel">
       <select aria-label="Tryb Miarki" data-el="miarka-tryb" value={mode} onChange={e=>{reset();setMode(e.target.value);}}>
         <option value="distance">Odległość między punktami</option><option value="element">Wymiary elementu</option>
       </select>
@@ -19550,8 +19550,8 @@ function useMiarka(klucz) {
         {pts[1]?<>{f("miarka-x2","Punkt 2: prawo/lewo (mm)",dx2,setDx2)}{f("miarka-y2","góra/dół (mm)",dy2,setDy2)}</>:
           <button type="button" className="rounded border bg-white px-2" data-el="miarka-od-punktu" onClick={derived}>Ustaw punkt 2 od punktu 1</button>}
       </div>}
-    </div>}
-  </div>;
+    </div>;
+  const toolbar=<div data-el="miarka" className="mb-1">{przycisk()}{panel}</div>;
   const overlay=open&&<svg data-el="miarka-nakladka" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100vh",pointerEvents:"none",zIndex:65}} role="presentation">
     {Array.from(selected).map((el,i)=>{
       const pp=miarkaKsztalt(el).map(q=>miarkaCTM(el,...q));return pp.length>=3&&!pp.some(q=>!q)?<polygon key={i} points={pp.map(q=>q.join(",")).join(" ")} fill="#7c3aed" fillOpacity=".15" stroke="#7c3aed" strokeWidth="2" />:null;
@@ -19561,7 +19561,7 @@ function useMiarka(klucz) {
     {ss.map((p,i)=>p&&<g key={i} data-el="miarka-punkt"><circle cx={p[0]} cy={p[1]} r="4" fill="#6d28d9" stroke="white" strokeWidth="1.5"/><text x={p[0]+7} y={p[1]-6} fill="#4c1d95" fontSize="12" paintOrder="stroke" stroke="#fff" strokeWidth="3">{i+1}</text></g>)}
     {hh&&<circle data-el="miarka-zaczep" cx={hh[0]} cy={hh[1]} r="5" fill="#fff" stroke="#7c3aed" strokeWidth="2"/>}
   </svg>;
-  return {root,toolbar,overlay,open,capture};
+  return {root,toolbar,przycisk,panel,overlay,open,capture};
 }
 
 /* ---------- kontrolki ---------- */
@@ -32796,6 +32796,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
   const przelaczWidoki = () => setWidokiZw((v) => { try { localStorage.setItem("mp-mak-widoki-zw", v ? "0" : "1"); } catch (e) { /* bez pamieci */ } return !v; });
   const zoomUI = (
     <span className="ml-auto flex items-center gap-1" data-el="mak-zoom">
+      {miarkaMak.przycisk(true)}
       <MiniBtn onClick={() => krokZoom(-1)} title="Pomniejsz">−</MiniBtn>
       <span className="w-10 text-center font-mono text-[11px] text-stone-500" data-el="mak-zoom-proc" title="Ctrl + kółko nad rysunkiem: przybliż">{Math.round(zoomM.z * 100)}%</span>
       <MiniBtn onClick={() => krokZoom(1)} title="Powiększ">+</MiniBtn>
@@ -33303,7 +33304,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
             {przel.zgory && widokM === "przod" && rysowane.length > 0 && <span>góra: blat z góry · dół: widok z przodu</span>}
             {przel.agd === false && maAgd && <span>„Wyposażenie” wyłączone — wycięcia i puste wnęki</span>}
           </p>)}
-        {miarkaMak.toolbar}
+        {/* Zwinięta Miarka jest w pasku zoomu, nie zabiera wysokości dopasowanemu rysunkowi. */}
+        {miarkaMak.panel}
         <div {...miarkaMak.capture} ref={node=>{plotno.current=node;miarkaMak.root.current=node;}} data-el="mak-plotno" data-agd={przel.agd === false ? "0" : "1"} className={`overflow-auto ${lg || pelny ? "min-h-0 flex-1" : ""}`}
           onClick={(e) => {
             if (przesuwany) { przesunNa(e); return; }
