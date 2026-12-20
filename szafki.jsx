@@ -4891,7 +4891,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   let dxsKonf = 0;                  // konfirmaty skrzynek DXS (dno i tyl przez boki)
   let dxsNadDnem = 0;
   const tandemSync = [];            // TANDEM TIP-ON: dlugosci profilu synchronizacji T57.1140S (LW − 39) na szuflade               // najnizsze szuflady DXS-3D z prowadnica DXS.nadDnem nad dnem / przegroda (notatka montazowa)
-  const supportParts = [];
+  const supportParts = [], dystanseSzuflad = [];
   const insetExtra = cab.frontMode === "inset" ? tf : 0;
   // czy fronty danej kolumny siedza w swietle korpusu — potrzebne sasiadom,
   // bo front nakladany obok wpuszczanego musi zakryc cala przegrode
@@ -5876,6 +5876,21 @@ function computeGeoLiczy(cab, mat, ctx) {
             const wStrefie = backBlocks.filter((b) => b.free < zawiasD && b.x0 < d.hingeX + HINGE_W && b.x1 > d.hingeX);
             wStrefie.filter((b) => Number.isFinite(b.y0) && Number.isFinite(b.y1))
               .forEach((b) => hObs.push({ y0: b.y0, y1: b.y1, what: "przeszkodą" }));
+            // Przewidywane pasma listew są przeszkodą dla montażu zawiasu tak samo jak półka.
+            const iw = rawCol.szuflWewn;
+            const iwPole = iw?.n > 0 && !rawCol.sprzet && !c.fix && !spz && !(rawCol.klapa || (rawCol.podzial || []).length)
+              ? (c.openings || [])[Math.max(0, Math.round(Number(iw.pole) || 0))] : null;
+            if (iwPole && (t === 18 || ts === 18) && Math.max(3, Number(iw.cof) || 3) + tf < zawiasD) {
+              const h = Math.min(300, Math.max(35, Math.round(Number(iw.listwa) || 60)));
+              const n = Math.min(4, Math.max(1, Math.round(Number(iw.n) || 1)));
+              const front = Math.min(1200, Math.max(80, Math.round(Number(iw.front) || 170)));
+              if (iwPole.h >= 2*g.inset + n*front + (n-1)*g.between) {
+                for (let k=0;k<n;k++) {
+                  const yy = iwPole.from + (k === 0 ? 0 : g.inset + k*(front + g.between) + Math.max(0, Math.round(num(g.underRail) ?? 5)));
+                  hObs.push({y0:yy,y1:yy+h,what:"dystansem prowadnicy"});
+                }
+              }
+            }
             const hp = hingePositions(d.y, d.h, d.hinges, hObs);
             d.hingePts = hp.pts;
             /* Po ominieciu polek dwa zawiasy moga trafic w to samo miejsce albo na
@@ -6015,7 +6030,7 @@ function computeGeoLiczy(cab, mat, ctx) {
          uzytkownik 2026-10-24) — wtedy `lv` to pasmo tego poziomu (y0/y1 miedzy
          polkami granicznymi), `c` jego geometria (`c.poziomy[nr]`), `j` adres
          „<kolumna>s<nr>” do przyciskow, `jKol` numer kolumny. */
-      const szufladyKolumny = (rawCol, c, lv, j, jKol, where, insLo, insHi, topFixGeo) => {
+      const szufladyKolumny = (rawCol, c, lv, j, jKol, where, insLo, insHi, topFixGeo, wewn = null) => {
       const ds = rawCol.drawers && rawCol.drawers.length ? rawCol.drawers : [];
       c.count = ds.length;
       c.drawers = [];
@@ -6029,7 +6044,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           : cab.frontMode;
       c.drawerMode = dMode;
       const dIn = dMode === "inset";
-      const dCof = spz && dIn ? Math.max(0, Math.round(spz.cof || 0)) : 0;
+      const dCof = wewn ? wewn.cof : spz && dIn ? Math.max(0, Math.round(spz.cof || 0)) : 0;
       const dInsetExtra = dIn ? tf + dCof : 0;
       /* Element staly zabiera pasmo takze frontom szuflad — jak drzwiom: boczny
          od strony fixu, gorny od gory. Dotad fronty szly na cala kolumne i
@@ -6057,7 +6072,7 @@ function computeGeoLiczy(cab, mat, ctx) {
          (`cab.frontPodDnem` — tyle nizej, np. 10 mm na chwyt) */
       if (dIn && dnoCof >= tf - 0.5 && lv.i === 0) dlo = Math.round(bottomY - Math.max(0, Math.min(50, Number(cab.frontPodDnem) || 0)));
       if (topFixGeo) dhi = Math.min(dhi, topFixGeo.y - g.between);
-      if (dCof) { dlo = Math.max(dlo, spz.y0 ?? -Infinity); dhi = Math.min(dhi, spz.y1 ?? Infinity); }
+      if (dCof && spz) { dlo = Math.max(dlo, spz.y0 ?? -Infinity); dhi = Math.min(dhi, spz.y1 ?? Infinity); }
       const dbandH = Math.round(dhi - dlo);
       c.dbandH = dbandH;   // pasmo frontow — „Dopasuj fronty” w poziomie kolumny
 
@@ -6098,7 +6113,12 @@ function computeGeoLiczy(cab, mat, ctx) {
           // segment, a geometria brala fix kolumny (audyt GPT N103)
           + `|fixdel:${lv.i}:${jKol}|fixsup:${lv.i}:${jKol}${nlW ? `:${nlW}` : ""}`);
       }
+      if (wewn) {
+        if (wewn.L) { bx0 += 36; dsx0 = Math.max(dsx0, bx0 + g.inset); }
+        if (wewn.R) { bx1 -= 36; dsx1 = Math.min(dsx1, bx1 - g.inset); }
+      }
       const LW = Math.round(bx1 - bx0);
+      if (wewn && (LW <= 87 || dsx1 <= dsx0)) { add("error", `${where}: brak miejsca na szufladę po odjęciu dystansów.`); return; }
       /* ile realnie wchodzi w tej kolumnie i poziomie — z listy NL systemu kolumny (TANDEMBOX 65 kg ma NL 650, V-BOX najwyzej 600) */
       const nlListaKol = ds.some((q) => systemSzuflady(q) === "tbx" && tbx65(q)) ? [...new Set([...VBOX.nl, ...TBX.nl65])].sort((a2, b2) => a2 - b2) : VBOX.nl;
       const colMaxNL = maxNlFor(dsx0, dsx1, dInsetExtra, lv.y0, lv.y1, nlListaKol);
@@ -6175,7 +6195,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         // DXP-3D (PUSH) — prowadnice tylko do NL 550 (katalog Sevroll 2026 s. 116)
         const NLD = DS.nl || nlSystemu("dxs", !!d.push);
         const where2 = `${where}, szuflada ${i + 1}`;
-        const railY0 = i === 0 ? Math.max(lv.y0 + DS.nadDnem, y, dCof ? spz.szyna ?? -Infinity : -Infinity)
+        const railY0 = i === 0 ? Math.max(lv.y0 + DS.nadDnem, y, dCof ? spz?.szyna ?? -Infinity : -Infinity)
           : y + Math.max(0, Math.round(num(g.underRail) ?? 5));
         if (i === 0 && DS.nadDnem > 0 && Math.abs(railY0 - (lv.y0 + DS.nadDnem)) < 0.5) dxsNadDnem++;
         const bokY0 = railY0 + DS.bokOd;
@@ -6369,7 +6389,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         // za drzwiami przesuwnymi najnizsza nad dnem (`spz.szyna`, 18 mm — „łatwo wyznaczyć ręcznie”), front pod nia o „front poniżej prowadnicy”
         const railY0 = i === 0
           // TANDEMBOX z TIP-ON BLUMOTION — najnizsza prowadnica 3 mm nad dnem / przegroda (katalog Blum s. 409, „min 36”)
-          ? Math.max(lv.y0 + (BX.sys === "tbx" && pushSzuflady(d) ? TIPON_TBX.nadDnem : 0), dCof ? spz.szyna ?? -Infinity : -Infinity)
+          ? Math.max(lv.y0 + (BX.sys === "tbx" && pushSzuflady(d) ? TIPON_TBX.nadDnem : 0), dCof ? spz?.szyna ?? -Infinity : -Infinity)
           : y + Math.max(0, Math.round(num(g.underRail) ?? 5));
         /* Auto bierze najwyzszy bok, ktory front uniesie — i ktory zmiesci sie
            pod tym, co nad szuflada (front wyzej, gora swiatla, wzmocnienie przy
@@ -6392,7 +6412,7 @@ function computeGeoLiczy(cab, mat, ctx) {
               && r.x1 > dsx0 && r.x0 < dsx1).map((r) => r.y0)));
           // tylko z luzem nad bokiem; gdy zaden nie wchodzi — kontrola nizej zglosi blad
           const wchodzi = [...BX.heights]
-            .filter((hc) => BX.minFront[dMode][hc] <= fh && railY0 + BX.gora(hc) + BX.zapas <= sufitDla(hc) && !(dCof && spz.bokMax && hc > spz.bokMax)).pop();
+            .filter((hc) => BX.minFront[dMode][hc] <= fh && railY0 + BX.gora(hc) + BX.zapas <= sufitDla(hc) && !(dCof && spz?.bokMax && hc > spz.bokMax)).pop();
           hClass = wchodzi || fitH || BX.heights[0];
         } else {
           hClass = BX.heights.includes(Number(d.h)) ? Number(d.h) : BX.domyslna;
@@ -6700,6 +6720,86 @@ function computeGeoLiczy(cab, mat, ctx) {
       }
       };
       if (kind === "doors") {
+        const opcja = rawCol.szuflWewn;
+        if (opcja?.n > 0) {
+          const drzwiWewn = c.doors.filter(d => d.type === "door" && !d.lodowka);
+          const L = drzwiWewn.some(d => d.hingeSide === "left"), R = drzwiWewn.some(d => d.hingeSide === "right");
+          const bay = (c.openings || [])[Math.max(0, Math.round(Number(opcja.pole) || 0))];
+          const miejsce = `${where}, szuflady za drzwiami`;
+          const matKey = t === 18 ? "board" : ts === 18 ? "shelf" : null;
+          if (!bay || !(L || R) || rawCol.sprzet || c.fix || rawCol.klapa || (rawCol.podzial || []).length || spz) {
+            add("error", `${miejsce}: wybierz istniejące światło między półkami za zwykłymi drzwiami na zawiasach.`);
+          } else if (!matKey) {
+            add("error", `${miejsce}: dystans wymaga płyty 18 mm. Wybierz płytę 18 mm dla korpusu lub półek.`);
+          } else {
+            const n = Math.min(4, Math.max(1, Math.round(Number(opcja.n) || 1)));
+            const h = Math.min(300, Math.max(35, Math.round(Number(opcja.listwa) || 60)));
+            const front = Math.min(1200, Math.max(80, Math.round(Number(opcja.front) || 170)));
+            const cof = Math.max(3, Math.round(Number(opcja.cof) || 3));
+            const y0 = bay.from, y1 = Math.min(bay.to, y0 + 2 * g.inset + n * front + (n - 1) * g.between);
+            if (y1 - y0 < 2 * g.inset + n * front + (n - 1) * g.between - 0.1) {
+              add("error", `${miejsce}: we wskazanym świetle nie mieszczą się wybrane fronty. Zmień ich wysokość, liczbę albo wybierz inne światło.`);
+            } else {
+              const cS = Object.create(c), d0 = doors.length, m0 = msgs.length;
+              const lvS = { ...lv, y0, y1, dolny: false, gorny: false };
+              const drawCfg = { drawerMode: "inset", drawers: Array.from({length: n}, () => ({ ...newDrawer(), handle: false, front })) };
+              szufladyKolumny(drawCfg, cS, lvS, j, j, miejsce, y0 + g.inset, y1 - g.inset, null, {L, R, cof});
+              // Akcje naprawy zwykłej szuflady nie wskazują tego dodatkowego podzespołu.
+              for (let k = m0; k < msgs.length; k++) if (msgs[k].text?.includes("|")) msgs[k] = { ...msgs[k], text: msgs[k].text.split("|")[0] };
+              const kol = doors.slice(d0);
+              kol.forEach((f, k) => {
+                f.key = `xw${lv.i}-${j}-${k}`;
+                f.wewnetrzna = true;
+                const dr = f.dr, rail = dr?.rail;
+                if (!rail?.d) return;
+                const pod = [];
+                for (const strona of ["left", "right"]) {
+                  if (!(strona === "left" ? L : R)) continue;
+                  const nazwa = `Dystans prowadnicy — ${strona === "left" ? "lewy" : "prawy"}, poziom ${lv.i + 1}, kolumna ${j + 1}, szuflada ${k + 1}`;
+                  const x0 = strona === "left" ? c.x0 : c.x1 - 36, z0 = rail.setback, z1 = z0 + rail.d;
+                  const hy0 = rail.y0, hy1 = hy0 + h;
+                  const zawias = drzwiWewn.filter(d => d.hingeSide === strona);
+                  if (hy1 > bay.to || h < 35 || zawias.some(d => (d.hingePts || []).some(y => hy0 < y + HINGE_H / 2 && hy1 > y - HINGE_H / 2 && z0 < HINGE_D + (d.inset ? tf : 0)))) {
+                    dr.bladDystansu = true;
+                    add("error", `${miejsce} ${k + 1}: ${nazwa} nie mieści się lub wchodzi w miejsce zawiasu. Zmień wysokość albo położenie.`);
+                  }
+                  const q = { nazwa, strona, matKey, x0, x1: x0 + 36, y0: hy0, y1: hy1, z0, z1, h, d: rail.d };
+                  if (dystanseSzuflad.some(s => s.nazwa.split(", szuflada")[0] === nazwa.split(", szuflada")[0] && s.y1 > hy0 && s.y0 < hy1)) {
+                    dr.bladDystansu = true;
+                    add("error", `${miejsce} ${k + 1}: sąsiednie listwy dystansowe nachodzą na siebie.`);
+                  }
+                  dystanseSzuflad.push(q); pod.push(q);
+                }
+                dr.dystanseWewn = pod;
+                const rotation = (d, x, z, kat) => {
+                  const lx = d.hingeSide === "left", hx = lx ? d.x : d.x + d.w, hz = d.inset ? 0 : -tf;
+                  const a = (lx ? -1 : 1) * kat * Math.PI / 180;
+                  return { x: hx + (x - hx) * Math.cos(a) - (z - hz) * Math.sin(a),
+                    y: hz + (x - hx) * Math.sin(a) + (z - hz) * Math.cos(a) };
+                };
+                const box2 = (a,b,c,d) => [[a,b],[c,b],[c,d],[a,d]];
+                const droga = box2(f.x, cof - wysuwSzuflady(f), f.x + f.w, cof + tf + rail.d).map(([x,y]) => ({x,y}));
+                const przechodzi = kat => !drzwiWewn.some(d => {
+                  if (Math.min(d.y + d.h, f.y + f.h) <= Math.max(d.y, f.y)) return false;
+                  const z = d.inset ? 0 : -tf;
+                  const plyta = box2(d.x, z, d.x + d.w, z + tf);
+                  const uch = d.handle && uchwytOut(d, cab) > 0 ? uchwytObrys(d) : null;
+                  const rodzaje = [plyta];
+                  if (uch && Math.min(uch.y1,f.y+f.h) > Math.max(uch.y0,f.y))
+                    rodzaje.push(box2(uch.x0, z - uchwytOut(d,cab), uch.x1, z));
+                  return rodzaje.some(r => mpPlanZachodzi(droga, r.map(([x,z]) => rotation(d,x,z,kat)), 0.5));
+                });
+                const kat = Array.from({length: 21}, (_,i) => 90 + i).find(przechodzi);
+                dr.katDostepu = kat ?? null;
+                if (kat != null && !dr.bladDystansu) drzwiWewn.forEach(d => { d.katDostepuWewn = Math.max(d.katDostepuWewn || 0, kat); });
+                if (kat == null) add("error", `${miejsce} ${k + 1}: front lub uchwyt blokuje pełny wysuw także przy 110°.`);
+                else if (kat > 100) add("warn", `${miejsce} ${k + 1}: do pełnego wysuwu potrzeba ok. ${kat}° otwarcia. Sprawdź zawias i miejsce obok szafki.`);
+                else if (!dr.bladDystansu) add("info", `${miejsce} ${k + 1}: pełny wysuw za drzwiami od ok. ${kat}° w modelu. Sprawdź zakres wybranego zawiasu.`);
+              });
+              c.drawers = [...(c.drawers || []), ...(cS.drawers || [])];
+            }
+          }
+        }
         /* Poziom kolumny z szufladami: pasmo miedzy polkami granicznymi — dolna
            niesie najnizsza prowadnice, pod gorna konczy sie skrzynka, a front
            nakladany zachodzi na nia jak na przegrode (szczelina na srodku). */
@@ -6911,7 +7011,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   const builtFront = [];
   if (cab.corner && cab.corner.on) {
     levels.forEach((lv) => {
-      const band = doors.filter((d) => d.lvl === lv.i && d.w > 0);
+      const band = doors.filter((d) => d.lvl === lv.i && d.w > 0 && !d.wewnetrzna);
       if (!band.length) return;
       const lo = Math.min(...band.map((d) => d.x));
       const hi = Math.max(...band.map((d) => d.x + d.w));
@@ -6928,7 +7028,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   }, 0);
 
   levels.forEach((lv) => {
-    const band = doors.filter((d) => d.lvl === lv.i && d.w > 0);
+    const band = doors.filter((d) => d.lvl === lv.i && d.w > 0 && !d.wewnetrzna);
     band.forEach((a2) => {
       // najblizszy front na prawo, ktory pokrywa sie w pionie
       let nb = null;
@@ -7570,6 +7670,8 @@ function computeGeoLiczy(cab, mat, ctx) {
     });
   });
 
+  dystanseSzuflad.forEach(q => P({ name: q.nazwa, qty: 2, a: q.h, b: q.d, matKey: q.matKey,
+    edges: { a1:false, a2:false, b1:false, b2:false }, note: "2 × 18 mm (razem 36 mm), pod prowadnicę, bez okleiny" }));
   const supGroups = new Map();
   supportParts.forEach((f) => {
     const k = `${Math.round(f.h)}|${Math.round(f.d)}`;
@@ -8639,7 +8741,7 @@ function computeGeoLiczy(cab, mat, ctx) {
             + `otwory trafiłyby w siebie. Możesz też zmienić mocowanie na ${listPl(inneMoc.map((m) => nazwyMoc[m])).replace(/ i /, " albo ")}.` + przyciskiMoc);
         (c.drawers || []).forEach((dr) => {
           // N347: brak dobranej prowadnicy nie ma punktów wiercenia ani zaczepów tej prowadnicy.
-          if (!dr.rail || !(dr.rail.d > 0) || dr.montazBezPrzegrody) return;
+          if (!dr.rail || !(dr.rail.d > 0) || dr.montazBezPrzegrody || dr.bladDystansu) return;
           /* Otwory wg instrukcji V-BOX (instrukcje/…V-BOX…pdf, str. 6): 37 mm od
              krawedzi korpusu i dalej wg NL; przy frontach wpuszczanych prowadnica
              cofnieta o grubosc frontu. DXS-3D przyklada sie do kreski i przykreca
@@ -8666,7 +8768,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                 + (sb ? ` (cofnięta o ${fmt(sb)} mm)` : "")
             : `dolna krawędź prowadnicy, NL ${fmt(dr.rail.d)}; otwory ${otw} mm od przedniej krawędzi`
             + (sb ? ` (cofnięta o ${fmt(sb)} mm)` : ""); };
-          const note = notka(sb0), noteL = dr.zabudowa ? notka(Math.max(0, sb0 - ((spz && spz.cof) || 0))) : note;
+          const note = notka(sb0), noteL = dr.dystanseWewn ? notka(0) : dr.zabudowa ? notka(Math.max(0, sb0 - ((spz && spz.cof) || 0))) : note;
           const sk = dr.skrzynka;
           if (dr.system === "dxs" && sk) {
             /* Skrzynka DXS: dno i tyl na konfirmaty przez boki od zewnatrz,
@@ -8705,7 +8807,10 @@ function computeGeoLiczy(cab, mat, ctx) {
           // za drzwiami przesuwnymi: prowadnice na bokach zabudowy szuflad (`listwyPrz`), odleglosci od ich przedniej krawedzi
           const zbD = dr.zabudowa || {}, dwa = zbD.L && zbD.R;
           const lwD = (side) => ({ name: `Bok zabudowy szuflad${lv.cols.length > 1 ? ` — kolumna ${c.j + 1}` : ""}${dwa ? " (2 szt., lustrzanie)" : side === "left" ? " (przy lewej ściance)" : " (przy prawej ściance)"}`, base: lv.y0, strona: "", lw: true });
-          const pl = zbD.L ? lwD("left") : wsp && c.fix.side === "left" ? wsp : p.left, pr = zbD.R ? (dwa ? null : lwD("right")) : wsp && c.fix.side === "right" ? wsp : p.right;
+          const pod = side => { const q = dr.dystanseWewn?.find(z => z.strona === side);
+            return q && { name: q.nazwa, base: q.y0, strona: "", lw: true }; };
+          const pl = pod("left") || (zbD.L ? lwD("left") : wsp && c.fix.side === "left" ? wsp : p.left),
+                pr = pod("right") || (zbD.R ? (dwa ? null : lwD("right")) : wsp && c.fix.side === "right" ? wsp : p.right);
           drillAdd(lv.i, pl.name, pl.base, "prowadnica", dr.rail.y0, (pl.lw ? noteL : note) + pl.strona);
           if (pr) drillAdd(lv.i, pr.name, pr.base, "prowadnica", dr.rail.y0, (pr.lw ? noteL : note) + pr.strona);
         });
@@ -10148,7 +10253,7 @@ function computeGeoLiczy(cab, mat, ctx) {
     topL, topR, botL, botR, hasTop, hasBot, leftLen, rightLen, leftY0, rightY0,
     postSide, postW, postBack, postTyp, postRects, zawieszki,
     isBlat, isWorktop, tTop, tW, frezY0, frezY1, plecyPodBlat, blat, blatDepth, blatInside, W, drillPlan,
-    topX0, topX1, botX0, botX1, divOv, paraArg, listwyPrz,
+    topX0, topX1, botX0, botX1, divOv, paraArg, listwyPrz, dystanseSzuflad,
     // kawalki dna / wienca do rysunkow (bez podzialu — cala plyta)
     dnoKawalki: dnoKawalki || (hasBot ? [{ x0: botX0, x1: botX1 }] : []), cokolKaw,
     wienKawalki: wienKawalki || (hasTop ? [{ x0: topX0, x1: topX1 }] : []),
@@ -14765,6 +14870,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       };
       przesuwneBryly(c.geo.przesuwne, c.frontColor, "#a8a29e", open, (x0, y0, z0, x1, y1, z1, kol, nazwa, alfa, tag) =>
         box(c.x + x0, c.base + y0, z0, c.x + x1, c.base + y1, z1, kol, null, alfa, !!nazwa, 0, tag), bf);
+      (c.geo.dystanseSzuflad || []).forEach(q => box(c.x+q.x0,c.base+q.y0,q.z0,c.x+q.x1,c.base+q.y1,q.z1,bf,null,1,false,wGlab,"dystans-szuflady"));
       c.geo.doors.filter((d) => d.w > 0 && d.h > 0).forEach((d) => {
         // jak w 3D szafki: lustro w kolorze lustra, blenda z plyty frontow (audyt GPT N43)
         const col = d.mirror ? c.mat.mirror.color : c.frontColor;
@@ -14778,7 +14884,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
         }
         if (d.type === "drawer") {
           // szuflada wyjezdza do przodu, front zostaje rownolegly do korpusu
-          const out = wysuwSzuflady3D(d, angle);
+          const out = d.wewnetrzna && (d.dr.katDostepu == null || angle < d.dr.katDostepu || d.dr.bladDystansu) ? 0 : wysuwSzuflady3D(d, angle);
           box(c.x + d.x, c.base + d.y, zf - out, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf - out,
             col, null, 1, true, 0, "front-szuflady-3d");
           handleBar(d, zf - out, null);
@@ -15744,7 +15850,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
               )
             )
         )}
-      {geo.doors.map((d) =>
+      {open && (geo.dystanseSzuflad || []).map((q,i) => <rect key={`dyst-szuf-${i}`} data-el="dystans-szuflady-2d" x={q.x0} y={fy(q.y1)} width={q.x1-q.x0} height={q.y1-q.y0} fill={bf} stroke={INK} strokeWidth="1" />)}
+      {geo.doors.filter(d => open || !d.wewnetrzna).map((d) =>
         d.type === "klapa" ? (
           <g key={d.key}>
             <KlapaElewacja d={d} fy={fy} ff={ff} open={open} tf={geo.tf} uchOut={uchwytOut(d, cab)}
@@ -18569,12 +18676,13 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
     fk = zFk;
   };
 
+  (geo.dystanseSzuflad || []).forEach(q => box(q.x0,q.y0,q.z0,q.x1,q.y1,q.z1,bf,null,1,false,"dystans-szuflady"));
   geo.doors.forEach((d) => {
     // kazdy front wg wlasnego montazu (kolumna szuflad moze miec inny niz szafka)
     const z0 = (d.inset ? 0 : -tf) + (d.cof || 0);
     const z1 = z0 + tf;
     if (d.type === "drawer") {
-      const pull = open && szuflady ? wysuwSzuflady3D(d, angle) : 0;
+      const pull = open && szuflady && (!d.wewnetrzna || (d.dr.katDostepu != null && angle >= d.dr.katDostepu && !d.dr.bladDystansu)) ? wysuwSzuflady3D(d, angle) : 0;
       fk = "Front szuflady";
       box(d.x, d.y, z0 - pull, d.x + d.w, d.y + d.h, z1 - pull, ff, null, 1, true, "front-szuflady-3d");
       handleBar(d, z0 - pull, null);
@@ -24021,7 +24129,7 @@ const swingBodies = (L, project) => {
            szuflad moze miec wlasny (audyt GPT N38: kontrola brala montaz calej
            szafki i przesuwala fronty o grubosc). */
         const wObrysie = d.inset === true || (d.type !== "drawer" && !overlay);
-        const lico = wObrysie ? cdV1 : cdV1 + geo.tf;   // przed czym otwiera sie skrzydlo
+        const lico = (wObrysie ? cdV1 : cdV1 + geo.tf) - (d.wewnetrzna ? (d.cof || 0) : 0);   // przed czym otwiera sie skrzydlo
         const fv0 = lico - geo.tf;
         /* Uchwyt tam, gdzie naprawde jest (bok/gora drzwi, srodek szuflady
            i klapy) — pasek przez caly front zglaszal klape otwarta na 100°
@@ -24032,6 +24140,11 @@ const swingBodies = (L, project) => {
             { ...kto, co: "uchwyt", klucz }));
         }
         if (d.type === "drawer") {
+          if (d.wewnetrzna) {
+            const out = wysuwSzuflady(d);
+            if (d.nl > 0 && !d.dr.bladDystansu && d.dr.katDostepu != null) ruchy.push({ ...kto, klucz, n, typ: "szuflada", szer: out, u0:u0+d.x, u1:u0+d.x+d.w, v0:lico, v1:lico+out, z0,z1, wewnetrzna:true });
+            return;
+          }
           /* Szuflada w trakcie otwierania wyjezdza frontem na dlugosc
              prowadnicy — dla skrzydla obok to przeszkoda jak kazda inna.
              Uchwyt jedzie razem z frontem, wiec siega jeszcze dalej. */
@@ -24081,7 +24194,7 @@ const swingBodies = (L, project) => {
         // fix w tej kolumnie (slepy narożnik) — przycisk „szerszy fix, wezsze drzwi” przy kolizji
         const fixK = kol.fix && kol.fix.side !== "none" && Number(kol.fix.w) > 0 ? { idx: c.index, side: kol.fix.side, w: Math.round(Number(kol.fix.w)) } : null;
         skrzydla.push(swingLeaf(n, hu, lico, prawe ? -1 : 1, d.w, z0, z1,
-          { ...kto, klucz, szer: d.w, alt, fixK, fixTam,
+          { ...kto, klucz, szer: d.w, alt, fixK, fixTam, katDostepuWewn:d.katDostepuWewn,
             flip: alt ? { idx: c.index, lvl: d.lvl, col: d.colJ, side: nowaStrona } : null }));
       });
       /* Sprzet w zabudowie (uzytkownik 2026-11-04): front i uchwyt to przeszkoda dla innych, a drzwi —
@@ -24291,6 +24404,8 @@ const openingMsgs = (L, project) => {
       }
       return;
     }
+    if (s.katDostepuWewn && g.kat < s.katDostepuWewn)
+      out.push({level:"error",text:`Szuflada wewnętrzna szafki „${s.cab}” nie wysunie się do końca: zewnętrzne drzwi zatrzymują się przy ok. ${Math.round(g.kat)}°, potrzeba co najmniej ${s.katDostepuWewn}°.`,cele:celeKolizji(s.id,g.b.id)});
     // drzwi sprzetu (mikrofala) — zawias ma sam sprzet, wiec rada tylko o ukladzie
     if (s.sprzet) {
       const czyjeS = g.b.id === s.id ? "tej samej szafki" : `szafki „${g.b.cab}"${g.b.run === s.run ? " w tym samym ciągu" : ` z ciągu „${g.b.run}"`}`;
@@ -24398,7 +24513,7 @@ const openingMsgs = (L, project) => {
   ruchy.forEach((m) => {
     let g = null;
     bryly.forEach((b) => {
-      if (b.klucz === m.klucz || b.wysuw || (b.id === m.id && b.co === "korpus") || (m.sprzet && !obcePrzeszkody(m)(b))) return;
+      if (b.klucz === m.klucz || b.wysuw || (b.id === m.id && (m.wewnetrzna || b.co === "korpus")) || (m.sprzet && !obcePrzeszkody(m)(b))) return;
       if (m.typ === "szuflada") {
         const ile = wysuwHit(m, b);
         if (ile > 0 && (!g || ile > g.ile)) g = { b, ile };
@@ -29606,6 +29721,14 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
             return <Btn key={String(pu)} el="mak-szuf-otwieranie" v={pu ? "push" : "domyk"} on={jest} onClick={() => !jest && ustaw(b0 + (pu ? "-push" : ""))}>{l}</Btn>;
           }), "mak-kolumna")];
       })() : []),
+      ...(tryb === "szczegolowa" && k.nr == null && !przesuwneOn(cab)
+        && ((k.c.kind === "doors" && k.c.doors > 0 && !k.c.klapa && !k.c.sprzet && !(k.c.podzial || []).length) || k.c.szuflWewn) ? [
+          wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
+            <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
+              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn={n:1,pole:0,listwa:60,front:170,cof:3}; })}>Szuflady wewnętrzne</Btn>,
+            <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
+          ], "mak-kolumna")
+        ] : []),
       frontyW(k)].filter(Boolean));
     /* „Szuflada + drzwi” (makieta „Dodaj”): jednym przyciskiem; w ukladzie — szuflada u gory / na dole, drzwi 1 / 2,
        „Szuflada typowa” wraca do 170 / 200 mm frontu */
@@ -42082,6 +42205,26 @@ export default function App() {
                         </div>
 
                         {c.kind === "drawers" && uiSzuflad(lv, c, rawCol, c.j)}
+                        {(rawCol.szuflWewn || (c.kind === "doors" && rawCol.doors > 0 && !rawCol.klapa && !rawCol.sprzet && !(rawCol.podzial || []).length && !cab.przesuwne?.on)) && (
+                          <fieldset className="space-y-2 rounded border border-stone-200 p-2 text-xs" data-el="szuflady-za-drzwiami">
+                            <legend>Szuflady za drzwiami</legend>
+                            <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}
+                              onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn={n:1,pole:0,listwa:60,front:170,cof:3}; else delete k.szuflWewn; })} />
+                              Dodaj szuflady wewnętrzne, zachowaj drzwi i półki</label>
+                            {!!rawCol.szuflWewn?.n && <>
+                              <label className="flex items-center gap-2">Światło między półkami
+                                <select value={rawCol.szuflWewn.pole ?? 0} onChange={e=>editLevels(ls=>{ls[lv.i].cols[c.j].szuflWewn.pole=Number(e.target.value);})}>
+                                  {(c.openings || []).map((o,k)=><option key={k} value={k}>{k+1} od dołu · {fmt(o.h)} mm</option>)}
+                                </select>
+                              </label>
+                              {[["n","Liczba szuflad",1,4,1],["front","Wysokość frontu szuflady (mm)",80,1200,170],["listwa","Wysokość dystansu (mm)",35,300,60],["cof","Cofnięcie za front (mm)",3,200,3]].map(([key,label,min,max,d])=>
+                                <label key={key} className="flex items-center gap-2">{label}<input type="number" min={min} max={max}
+                                  className="w-16" value={rawCol.szuflWewn[key] ?? d}
+                                  onChange={e=>editLevels(ls=>{ls[lv.i].cols[c.j].szuflWewn[key]=Math.max(min,Math.min(max,Number(e.target.value)||d));})}/></label>)}
+                              <p>Dystans po stronie zawiasów: 2 × 18 mm pod prowadnicę. Głębokość listwy dobierana do długości prowadnicy.</p>
+                            </>}
+                          </fieldset>
+                        )}
 
                         {c.kind !== "drawers" && nS > 0 && (
                           <div className="space-y-1">
