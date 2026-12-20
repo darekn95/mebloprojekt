@@ -19,7 +19,7 @@ Punkt wyjścia: `85b9be2`. Gałąź robocza, bez scalenia i publikacji. Poniżej
 
 Testy obszaru: `testy/szuflady-wewn-obrot.mjs`, `testy/szuflady-wewn-dystanse-3d.mjs`, `testy/szuflady-wewn-montaz.mjs`, `testy/szuflady-wewn-okucia-katalog.mjs`, `testy/plan-drzwi-uchwyty.mjs`. Dane syntetyczne. Propozycja innych uchwytów jest tylko wpisem w `POMYSLY.md`; zdjęcia użytkownika pozostają poza repozytorium.
 
-Stan zapisu: poprawki z pierwszej części badań, trwają dalsze próby. Regresje przeglądarkowe uruchomiono dla obu buildów; `667` sprawdzeń funkcji zaliczonych, bez błędów.
+Regresje przeglądarkowe wykonano dla obu wersji. Na końcowych źródłach zaliczono 667 sprawdzeń funkcji, bez błędów.
 
 ### Dodatkowe przypadki z dalszych prób
 
@@ -29,3 +29,8 @@ Stan zapisu: poprawki z pierwszej części badań, trwają dalsze próby. Regres
 - W V-BOX sprawdzono też bok bez dystansu: wycięcie może zabrać materiał spod otworu montażowego mimo wolnej drogi skrzynki. Kontrola odróżnia takie wycięcie od płytkiego, które nie usuwa podparcia.
 - W zamówieniu okrągłego relingu TANDEMBOX TIP-ON BLUMOTION (rodzina T60.1125W) odrzucono cięcie ponad 1125 mm, nie usuwając osobnego kątownika dna. Granica katalogowa: światło 1365 mm, długość LW − 240 mm.
 - Wariant 3D przy lakierowaniu ukrytych części: materiał dystansu z półek nie może narzucać koloru laminatu lakierowanej formatce. Widok używa koloru odpowiadającego zamówieniu, także przy samym lakierowaniu półek bez listew.
+
+
+### Kryterium zakończenia
+
+Ostatnia nowa usterka (kolor lakierowanego dystansu) około 16:31:42 czasu polskiego. Do 16:42:12 trwało aktywne sprawdzanie bez nowej usterki. Końcowa macierz przeglądarkowa na aktualnym kodzie: 949 prób w artefakcie i 1144 w standalone, bez flag. Różne rozmiary, głębokości, liczby szuflad, strony zawiasów, rodziny prowadnic i materiał dystansów; osobne testy wierceń, zamówienia, Planu, 3D i zapisu. Nie jest to pełne testowanie wydania ani próba fizycznego montażu.
