@@ -1,6 +1,6 @@
 # Próba wniesienia i postawienia szafki
 
-**Zaakceptowane do wdrożenia przez Darka 20.12.2026, zakres zawężony tego samego dnia. Na razie opis, bez kodu.**
+**Zaakceptowane do wdrożenia przez Darka 20.12.2026, zakres zawężony i doprecyzowany tego samego dnia. Opis zamknięty, bez kodu.**
 
 Darek: „samo wniesienie przez drzwi i możliwość wstawienia szafki do pokoju na konkretną ścianę — czy da się w ogóle postawić taką
 szafkę na swoim miejscu”. Bez korytarzy, klatek schodowych i zakrętów poza pokojem.
@@ -12,7 +12,8 @@ Dla każdej szafki stojącej w pomieszczeniu, które ma plan z drzwiami (`plan.o
 1. **Przejście przez drzwi pokoju.** Wymiary bryły do wniesienia: złożony korpus bez frontów, uchwytów, cokołu i blatu
    (fronty, cokół i blat montuje się na miejscu). Szafka przechodzi, gdy jej najmniejszy wymiar mieści się w szerokości przejścia,
    a drugi co do wielkości — w wysokości przejścia (wnoszenie „bokiem” lub „na płasko”). Liczymy przy najlepszych drzwiach pokoju;
-   wynik podaje, przez które. Szerokość przejścia: [DO DECYZJI — patrz pytania].
+   wynik podaje, przez które. Szerokość przejścia: **światło ościeżnicy** (Darek 20.12.2026) — z rozmiaru drzwi (np. „80” ≈ 800 mm), z możliwością
+   poprawienia wymiarem wpisanym przy drzwiach (wpis ma pierwszeństwo).
 2. **Postawienie na miejscu.** Szafkę wnosi się leżącą i podnosi do pionu przy jej ścianie. Przy obrocie przez tył lub przód
    potrzeba wysokości równej przekątnej boku: √(głębokość² + wysokość korpusu bez nóżek/cokołu). Porównujemy z najniższym sufitem
    nad miejscem szafki (sufit ściany, obniżenie, pas sufitu, skos — ten sam sufit co obecna kontrola wysokości). Jeśli obrót przez
@@ -32,9 +33,9 @@ jako całość (jeśli ramię jest osobnym korpusem, liczy się osobno).
 - Brak planu lub drzwi na planie — bez kontroli wniesienia (bez ostrzeżenia); brak wysokości drzwi — informacja „uzupełnij wysokość
   drzwi”, kontrola przejścia pominięta.
 
-## Do decyzji Darka
-- Szerokość przejścia przez drzwi: światło ościeżnicy (np. „80” ≈ 800 mm), otwór w murze, czy przejście wpisywane przy drzwiach.
-- Zapas: ile mm luzu wymagamy przy przejściu i przy podnoszeniu (proponowane 10 mm).
+## Zapas
+Wymagany luz **10 mm** (Darek 20.12.2026) — przy przejściu przez drzwi (szerokość i wysokość) i przy podnoszeniu pod sufitem.
+Mniejszy luz daje uwagę.
 
 ## Próby odbioru
 1. Szafa 600 × 2400 × 600 (szer. × wys. × gł.), drzwi z przejściem 800 × 2000: przechodzi. Ta sama przy przejściu 580 mm: uwaga
