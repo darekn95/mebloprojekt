@@ -5,6 +5,7 @@ Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: p
 
 ## Do omówienia później (20.12.2026)
 
+- **Skreślone na dziś:** zapisywane warstwy widoku („Pomiar / Kolizje / Meble”). Przy Rysunku istnieją już przełączniki, w tym wspólne „Pokaż/Ukryj wymiary”; nie dodajemy równoległego widoku. Decyzja w `DECYZJE.md`.
 - **Plan ze zdjęcia:** propozycja do wdrożenia. Zdjęcie odręcznego szkicu przygotowuje edytowalny obrys z wymiarami, zamiast pełnić wyłącznie funkcję podkładu. Zachowuje wnęki, występy i skosy. [Opis i próby odbioru](opisy/plan-ze-zdjecia.md).
 - **Wycofane z listy:** wydruk szablonu wycięcia 1:1 i osobna kontrola dostępu serwisowego do AGD. Nie zmieniamy istniejących rysunków, PDF, CSV ani kontroli kolizji i luzów. Decyzja w `DECYZJE.md`.
 
