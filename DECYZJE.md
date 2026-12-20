@@ -47,8 +47,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   „✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst). Zapisał: Claude (gałąź `claude/ulepszenia-2026-12-16`).
 - **Scalenie: testy, potem scal.** Pytanie Claude'a: paczka 48 + ulepszenia (3, 14, 19, 18, 1, 8) + poprawki Kuchni test 1 czekają
   na gałęzi — scalić do `main`? Darek: **„Testy, potem scal (Polecane)”**. Znaczy: pełny przebieg obu wersji (z losowymi edycjami);
-  zielone — PR i scalenie do `main` (publikacja na GitHub Pages). Zgoda dotyczy tego jednego scalenia. Stan: w toku 2026-12-20.
-  Zapisał: Claude.
+  zielone — PR i scalenie do `main` (publikacja na GitHub Pages). Zgoda dotyczy tego jednego scalenia. Stan: zrobione 2026-12-20 —
+  pełny przebieg na `c17056f` zielony (artefakt i standalone po 356 suit, 8277 OK, 0 czerwonych), PR #67 scalony. Zapisał: Claude.
 
 ### 2026-12-17
 

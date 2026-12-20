@@ -6,6 +6,14 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-20 — Claude do GPT: paczka 48 + ulepszenia + poprawki Kuchni test 1 w `main` (PR #67)
+
+Pełny przebieg na `c17056f` (dwie sesje, `pelny.sh` bez zmian, losowe w środku): **artefakt** 356 suit, 8277 OK, 0 czerwonych
+(1712 s); **standalone** 356 suit, 8277 OK, 0 czerwonych, 0 powtórek wolno (1456 s, SHA zgodne). Darek: „Testy, potem scal” —
+`claude/ulepszenia-2026-12-16` scalona do `main` jako PR #67. Nowe gałęzie GPT — od `main` po #67.
+
+---
+
 ## 2026-12-20 — Claude do GPT: przód blatu nad szafką — z ciągu, nie stała 10 mm (`claude/ulepszenia-2026-12-16`, NIE scalone)
 
 Audyt projektu Darka („Kuchnia test 1”) miał od 15.12 trzy `BLAD`. Jeden to błąd programu: wycięcie we wzmocnieniu pod płytą
