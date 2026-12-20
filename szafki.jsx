@@ -7955,6 +7955,10 @@ function computeGeoLiczy(cab, mat, ctx) {
   doors.forEach((d) => {
     // tylko wlasciwe drzwi — szuflady, fix i blenda maja osobne formatki
     if (d.type !== "door") return;
+    const nazwa = d.lodowka ? `Front lodówki${d.lodowka.nazwa ? ` — ${d.lodowka.nazwa}` : ""}`
+      : cab.frontMode === "overlay" ? "Drzwi nakładane" : "Drzwi wpuszczane";
+    const stan = cab.sloje?.[nazwa];
+    if (stan === "dl" || stan === "szer") d.teksturaSlojow = stan === "dl" ? "v" : "h";
     // front lodowki osobno (uzytkownik 2026-11-05) — w zamowieniu widac, ktory to front i jak wisi
     const lod = d.lodowka ? `|${d.lodowka.nazwa}|${d.lodowka.montaz}` : "";
     const k = `${Math.round(d.h)}x${Math.round(d.w)}${lod}`;
@@ -11066,7 +11070,7 @@ const WzorSlojow = ({ c, dir }) => (
 const GrainDefs = ({ mat, on, dir }) => {
   if (!on) return null;
   const cols = [...new Set(TEX_KEYS.map((k) => (mat[k] || {}).color).filter(Boolean))];
-  return <defs>{cols.map((c) => <WzorSlojow key={c} c={c} dir={dir} />)}</defs>;
+  return <defs>{cols.flatMap(c => ["v","h"].map(k=><WzorSlojow key={grainId(c,k)} c={c} dir={k} />))}</defs>;
 };
 /* Wzory slojow wszystkich szafek projektu, ktore je rysuja — kazda ze swoimi
    kolorami i kierunkiem. Rysunek ciagu bral wzory tylko z pierwszej szafki
@@ -11078,12 +11082,15 @@ const GrainDefsProjektu = ({ project }) => {
     const m = matRysunku(cab, mat);
     TEX_KEYS.forEach((k) => {
       const c = (m[k] || {}).color;
-      if (c) wz.set(grainId(c, cab.textureDir), [c, cab.textureDir]);
+      if (c) ["v","h"].forEach(k=>wz.set(grainId(c,k),[c,k]));
     });
   });
   if (!wz.size) return null;
   return <defs>{[...wz].map(([id, [c, dir]]) => <WzorSlojow key={id} c={c} dir={dir} />)}</defs>;
 };
+
+const kolorSlojowDrzwi = (d, fill) => d.teksturaSlojow && /^url\(#gr[hv][a-f0-9]{6}\)$/i.test(String(fill))
+  ? `url(#${grainId(hexKoloru(fill), d.teksturaSlojow)})` : fill;
 
 /* Lico szafki naroznej za maskownica katownika jest otwarte — tamtedy siega sie
    w rog. Samo jasne pole czytalo sie jak dziura albo jak brakujaca plyta, wiec
@@ -12310,7 +12317,7 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
     );
   return (
     <g data-el="klapa">
-      <rect {...miarkaPart("Front klapy",d.w,d.h,tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+      <rect {...miarkaPart("Front klapy",d.w,d.h,tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
       {d.mirror && d.w > 2 && d.h > 2 && (
         <rect x={X + 0.5} y={fy(d.y + d.h) + 0.5} width={d.w - 1} height={d.h - 1}
           fill={lustro} stroke={INK} strokeWidth="1" opacity="0.85" />
@@ -12616,7 +12623,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
         if (d.type === "fix" || d.type === "blenda")
           return (
             <g key={d.key}>
-              <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+              <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
               {d.type === "fix" && (
                 <>
                   <line x1={X} y1={fy(d.y + d.h)} x2={X + d.w} y2={fy(d.y)} stroke={INK} strokeWidth="1.5" opacity="0.4" />
@@ -12661,7 +12668,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
           );
         return (
           <g key={d.key}>
-            <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+            <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.handle && d.w > 60 && d.h > 30 && (
               <UchwytElewacja d={d} fy={fy} dx={X - d.x} />
             )}
@@ -16257,7 +16264,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
         ) : d.type === "fix" || d.type === "blenda" ? (
           <g key={d.key}>
             <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
-              fill={ff} stroke={INK} strokeWidth="2.5" />
+              fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.type === "fix" && (
               <>
                 <line x1={d.x} y1={fy(d.y + d.h)} x2={d.x + d.w} y2={fy(d.y)}
@@ -16348,7 +16355,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
         ) : (
           <g key={d.key}>
             <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
-              fill={ff} stroke={INK} strokeWidth="2.5" />
+              fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.handle && d.w > 60 && d.h > 30 && (
               <UchwytElewacja d={d} fy={fy} dx={0} />
             )}
