@@ -9,6 +9,14 @@ Kandydat do niezależnego odbioru. Bez scalenia i publikacji. Punkt 5 i 7 to [os
 - Wiercenia po stronie dystansu przypisane są do listwy. Zawias omija przewidywane pasmo listew; przy braku miejsca pojawia się osobny błąd montażu. Oddzielnie liczone jest, czy wnętrze przechodzi za otwartym skrzydłem i jego uchwytem oraz czy sąsiednia bryła ogranicza dostęp w ciągu. To geometria programu, nie certyfikat dopasowania dowolnego zawiasu. Nie zmieniano kąta drzwi pokojowych w Planie ani szuflad za drzwiami przesuwnymi.
 - Kontrolki są jawnie ograniczone do zwykłych drzwi na zawiasach; nie obsługują automatycznego nakładania szuflady za klapą, za AGD, za fixem ani kolumny z rozdzielonymi frontami. Przy braku materiału 18 mm z korpusu lub półek funkcja zgłasza problem zamiast zamawiać inną grubość pod nazwą „18 mm”.
 
+## Korekty po audycie z 20.12
+
+- Cofnięcie liczymy od wewnętrznej powierzchni zewnętrznych drzwi. Dla wpuszczanych doliczamy grubość frontu szafki, a dla nakładanych nie. Te same pozycje obowiązują bryłę, długość prowadnicy, listwy i kontrolę wysuwu; rzut boczny nie skleja frontów o różnej głębokości.
+- Wszystkie cztery pola liczbowe w tej opcji można normalnie przepisać. Zakres stosuje się po zatwierdzeniu Enterem albo opuszczeniu pola; Escape anuluje wpis.
+- Nowa szuflada wewnętrzna bierze prowadnice z szafki, potem ciągu i pomieszczenia. Wybrany wariant jest zapisany, można go zmienić w Technicznym; akcja ujednolicenia rodziny prowadnic obejmuje też szuflady za drzwiami. Stare zapisy bez wariantu nadal odtwarzają V-BOX.
+- W regresji: fizyczny odstęp frontów nakładanych i wpuszczanych w bryle i rzucie, klawiatura i zapis dystansu, odziedziczenie DXS-3D, ujednolicenie i odtworzenie po przeładowaniu, lewy/prawy i dwa zawiasy na przeciwnych stronach.
+- Wykryty osobno wyścig suity palety: odczyt stanu kończy się przed zamknięciem strony. Bez zmiany scenariusza ani oczekiwań.
+
 ## Wyniki i co sprawdzić w odbiorze
 
 - Wykonano skrypty budowania z repo: `node testy/build-artifact.mjs` i `node scripts/generate-standalone.mjs`. Artefakt: 0 znaków spoza ASCII. Standalone SHA-256: `d0f76eeb000c332992056316739703a2e6936815d07c46aab053c2149ccbfff5`. Pakiety: Babel 8.1.1, esbuild 0.24.2, Tailwind 3.4.17 / Browser 4.3.5, React 18.3.1.

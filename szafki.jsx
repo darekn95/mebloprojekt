@@ -3228,13 +3228,40 @@ const runsInRoom = (project, roomId) => (project.runs || []).filter((r) => roomO
    i w pomieszczeniu. Nowa szuflada bierze system kolumny, szafki, ciagu,
    pomieszczenia — a bez zadnych szuflad V-BOX. Inny niz reszta — ostrzezenie
    z przyciskami „zmien” / „zostaw” (`szufladyMsgs`, `geo` — w samej szafce). */
-const systemyWSzafce = (cab) => ((cab && cab.levels) || []).flatMap((lv) => (lv.cols || [])
-  .flatMap((c) => zbiorySzuflad(c).flatMap((z) => (z.drawers || []).map(systemSzuflady))));
+const opcjaSzufladWewn = (system) => ({n:1,pole:0,listwa:60,front:170,cof:3,system});
+const systemSzufladWewn = (opcja) => MAK_SYSTEMY_SZUF.some(([id]) => id === opcja?.system) ? opcja.system : "vbox";
+const szufladaWewnDane = (opcja, front) => ({
+  ...ustawSystemIPush(newDrawer(), systemSzufladWewn(opcja)), handle: false, front,
+});
+const cofSzufladWewn = (opcja, inset, tf) => Math.max(3, Math.round(Number(opcja.cof) || 3)) + (inset ? tf : 0);
+const wariantyWSzafce = (cab) => ((cab && cab.levels) || []).flatMap((lv) => (lv.cols || [])
+  .flatMap((c) => [
+    ...zbiorySzuflad(c).flatMap((z) => (z.drawers || []).map(wartoscSystemu)),
+    ...(c.kind === "doors" && c.doors > 0 && c.szuflWewn?.n > 0 && !cab.przesuwne?.on && !c.sprzet
+      && !c.klapa && !(c.podzial || []).length ? Array(Math.min(4, Math.max(1, Math.round(Number(c.szuflWewn.n) || 1)))).fill(systemSzufladWewn(c.szuflWewn)) : []),
+  ]));
+const systemyWSzafce = (cab) => wariantyWSzafce(cab).map(v => {
+  const b = podstawaSystemu(v);
+  return b === "tandem" ? "dxs" : b.startsWith("tbx") ? "tbx" : b;
+});
+const systemWewWkontekscie = (project, idx) => {
+  const it = project.items?.[idx];
+  if (!it) return "vbox";
+  const inne = project.items.filter((_, i) => i !== idx);
+  const lokalnie = wariantyWSzafce(it.cab);
+  const ciag = it.runId ? inne.filter(x => x.runId === it.runId).flatMap(x => wariantyWSzafce(x.cab)) : [];
+  const pokoj = inne.filter(x => roomOfItem(project, x) === roomOfItem(project, it)).flatMap(x => wariantyWSzafce(x.cab));
+  const warianty = lokalnie.length ? lokalnie : ciag.length ? ciag : pokoj;
+  const liczby = new Map(warianty.map(v => [v, 0]));
+  warianty.forEach(v => liczby.set(v, liczby.get(v) + 1));
+  return warianty.reduce((a,b) => liczby.get(b) > liczby.get(a) ? b : a, warianty[0]) || "vbox";
+};
 // przewazajacy system (remis — pierwszy z listy); null, gdy szuflad nie ma
 const przewazajacySystem = (arr) => {
   if (!arr.length) return null;
-  const n = arr.filter((v) => v === "dxs").length;
-  return n * 2 > arr.length ? "dxs" : n * 2 < arr.length ? "vbox" : arr[0];
+  const liczby = new Map(arr.map(v => [v, 0]));
+  arr.forEach(v => liczby.set(v, liczby.get(v) + 1));
+  return arr.reduce((a,b) => liczby.get(b) > liczby.get(a) ? b : a, arr[0]);
 };
 const systemKontekstu = (project, idx, col = null) => {
   const zKol = przewazajacySystem(col && col.kind === "drawers" ? (col.drawers || []).map(systemSzuflady) : []);
@@ -3257,8 +3284,12 @@ const naSystemSzuflad = (cab, sys) => {
   const zmien = (c) => ({ ...c, nl: c.nl != null && !nlSystemu(sys).includes(Number(c.nl)) ? null : c.nl,
     drawers: (c.drawers || []).map((d) => (systemSzuflady(d) === sys ? d : zmienSystemSzuflady(d, sys))) });
   return { ...cab, szufladyMieszane: undefined, szufladyInne: undefined,
-    levels: (cab.levels || []).map((lv) => ({ ...lv, cols: (lv.cols || []).map((c) => (c.kind === "drawers" ? zmien(c)
-      : zbiorySzuflad(c).length ? { ...c, segmenty: c.segmenty.map((sg) => (sg && sg.kind === "drawers" ? zmien(sg) : sg)) } : c)) })) };
+    levels: (cab.levels || []).map((lv) => ({ ...lv, cols: (lv.cols || []).map((c) => {
+      const col = c.kind === "drawers" ? zmien(c)
+        : zbiorySzuflad(c).length ? { ...c, segmenty: c.segmenty.map((sg) => (sg && sg.kind === "drawers" ? zmien(sg) : sg)) } : c;
+      return col.szuflWewn?.n && systemSzuflady(szufladaWewnDane(col.szuflWewn)) !== sys
+        ? { ...col, szuflWewn: { ...col.szuflWewn, system: sys } } : col;
+    }) })) };
 };
 /* lista systemow do wyboru (karta szuflady w technicznym, makieta szczegolowa) — wartosc `vbox` / `dxs`, z „-push” — wersja PUSH */
 const MAK_SYSTEMY_SZUF = [["vbox", "V-BOX"], ["vbox-push", "V-BOX PUSH II"], ["dxs", "DXS-3D"], ["dxs-push", "DXP-3D PUSH"], ["tbx", "TANDEMBOX"], ["tbx-push", "TANDEMBOX TIP-ON"], ["tbx-65", "TANDEMBOX 65 kg"], ["tbx-65-push", "TANDEMBOX 65 kg TIP-ON"], ["tandem", "TANDEM"], ["tandem-push", "TANDEM TIP-ON"]];
@@ -5880,13 +5911,16 @@ function computeGeoLiczy(cab, mat, ctx) {
             const iw = rawCol.szuflWewn;
             const iwPole = iw?.n > 0 && !rawCol.sprzet && !c.fix && !spz && !(rawCol.klapa || (rawCol.podzial || []).length)
               ? (c.openings || [])[Math.max(0, Math.round(Number(iw.pole) || 0))] : null;
-            if (iwPole && (t === 18 || ts === 18) && Math.max(3, Number(iw.cof) || 3) + tf < zawiasD) {
+            if (iwPole && (t === 18 || ts === 18) && cofSzufladWewn(iw, d.inset, tf) + tf < zawiasD) {
               const h = Math.min(300, Math.max(35, Math.round(Number(iw.listwa) || 60)));
               const n = Math.min(4, Math.max(1, Math.round(Number(iw.n) || 1)));
               const front = Math.min(1200, Math.max(80, Math.round(Number(iw.front) || 170)));
               if (iwPole.h >= 2*g.inset + n*front + (n-1)*g.between) {
+                const dr = szufladaWewnDane(iw, front);
+                const yStart = systemSzuflady(dr) === "dxs" ? Math.max(g.inset, dxsParam(dr).nadDnem)
+                  : systemSzuflady(dr) === "tbx" && pushSzuflady(dr) ? TIPON_TBX.nadDnem : 0;
                 for (let k=0;k<n;k++) {
-                  const yy = iwPole.from + (k === 0 ? 0 : g.inset + k*(front + g.between) + Math.max(0, Math.round(num(g.underRail) ?? 5)));
+                  const yy = iwPole.from + (k === 0 ? yStart : g.inset + k*(front + g.between) + Math.max(0, Math.round(num(g.underRail) ?? 5)));
                   hObs.push({y0:yy,y1:yy+h,what:"dystansem prowadnicy"});
                 }
               }
@@ -6735,14 +6769,14 @@ function computeGeoLiczy(cab, mat, ctx) {
             const n = Math.min(4, Math.max(1, Math.round(Number(opcja.n) || 1)));
             const h = Math.min(300, Math.max(35, Math.round(Number(opcja.listwa) || 60)));
             const front = Math.min(1200, Math.max(80, Math.round(Number(opcja.front) || 170)));
-            const cof = Math.max(3, Math.round(Number(opcja.cof) || 3));
+            const cof = cofSzufladWewn(opcja, drzwiWewn.some(d => d.inset), tf);
             const y0 = bay.from, y1 = Math.min(bay.to, y0 + 2 * g.inset + n * front + (n - 1) * g.between);
             if (y1 - y0 < 2 * g.inset + n * front + (n - 1) * g.between - 0.1) {
               add("error", `${miejsce}: we wskazanym świetle nie mieszczą się wybrane fronty. Zmień ich wysokość, liczbę albo wybierz inne światło.`);
             } else {
               const cS = Object.create(c), d0 = doors.length, m0 = msgs.length;
               const lvS = { ...lv, y0, y1, dolny: false, gorny: false };
-              const drawCfg = { drawerMode: "inset", drawers: Array.from({length: n}, () => ({ ...newDrawer(), handle: false, front })) };
+              const drawCfg = { drawerMode: "inset", drawers: Array.from({length: n}, () => szufladaWewnDane(opcja, front)) };
               szufladyKolumny(drawCfg, cS, lvS, j, j, miejsce, y0 + g.inset, y1 - g.inset, null, {L, R, cof});
               // Akcje naprawy zwykłej szuflady nie wskazują tego dodatkowego podzespołu.
               for (let k = m0; k < msgs.length; k++) if (msgs[k].text?.includes("|")) msgs[k] = { ...msgs[k], text: msgs[k].text.split("|")[0] };
@@ -6778,7 +6812,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                     y: hz + (x - hx) * Math.sin(a) + (z - hz) * Math.cos(a) };
                 };
                 const box2 = (a,b,c,d) => [[a,b],[c,b],[c,d],[a,d]];
-                const droga = box2(f.x, cof - wysuwSzuflady(f), f.x + f.w, cof + tf + rail.d).map(([x,y]) => ({x,y}));
+                const droga = box2(f.x, f.cof - wysuwSzuflady(f), f.x + f.w, Math.max(f.cof + tf, rail.setback + rail.d)).map(([x,y]) => ({x,y}));
                 const przechodzi = kat => !drzwiWewn.some(d => {
                   if (Math.min(d.y + d.h, f.y + f.h) <= Math.max(d.y, f.y)) return false;
                   const z = d.inset ? 0 : -tf;
@@ -17753,9 +17787,15 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
           widac wszystkie kolumny naraz, wiec laczymy odcinki wysokosci: przerwa
           zostaje tam, gdzie na tej wysokosci nie ma frontu w zadnej kolumnie. */}
       {(() => {
-        // pasy frontow osobno dla frontow na korpusie i w jego obrysie
-        return [false, true].flatMap((wp) => {
-          const odc = geo.doors.filter((d) => d.h > 0 && wpuszczony(d) === wp).map((d) => [d.y, d.y + d.h]).sort((a, b) => a[0] - b[0]);
+        // Łącz odcinki tylko na tej samej głębokości, tak jak w rzucie z góry.
+        const poGlebokosci = new Map();
+        geo.doors.filter(d => d.h > 0).forEach(d => {
+          const x = (wpuszczony(d) ? D - geo.tf : D) - (d.cof || 0);
+          if (!poGlebokosci.has(x)) poGlebokosci.set(x, []);
+          poGlebokosci.get(x).push([d.y, d.y + d.h]);
+        });
+        return [...poGlebokosci].flatMap(([x, odc]) => {
+          odc.sort((a, b) => a[0] - b[0]);
           const pasy = [];
           odc.forEach(([a, b]) => {
             const ost = pasy[pasy.length - 1];
@@ -17763,7 +17803,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
             else pasy.push([a, b]);
           });
           return pasy.map(([a, b], k) => (
-            <rect key={`front${wp ? "w" : "n"}${k}`} data-el="front-bok" x={wp ? D - geo.tf : D}
+            <rect key={`front${x}-${k}`} data-el="front-bok" x={x}
               y={fy(b)} width={geo.tf} height={b - a}
               fill={cab.realColors && cab.frontSameAsBoard !== false ? mat.board.color : mat.front.color} stroke={INK} strokeWidth="2" />
           ));
@@ -17777,7 +17817,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
         const out = uchwytOut(d, cab);
         if (!(out > 0)) return null;
         return (
-          <rect key={`uch${d.key}`} data-el="uchwyt-bok-widok" x={wpuszczony(d) ? D : D + geo.tf} y={fy(ob.y1)}
+          <rect key={`uch${d.key}`} data-el="uchwyt-bok-widok" x={(wpuszczony(d) ? D : D + geo.tf) - (d.cof || 0)} y={fy(ob.y1)}
             width={out} height={ob.y1 - ob.y0} rx="3" fill="#52525b" opacity="0.9" />
         );
       })}
@@ -19062,6 +19102,29 @@ function NazwaMaterialu({ value, onSave, ...props }) {
     onKeyDown={(e) => {
       if (e.key === "Escape") { anuluj.current = true; setDraft(value); e.currentTarget.blur(); }
       else if (e.key === "Enter") e.currentTarget.blur();
+    }} />;
+}
+
+/* Wymiary szuflady wewnętrznej: zakres dopiero przy zatwierdzeniu, nie po każdej cyfrze. */
+function WymiarSzufladyWewn({ value, min, max, onSave }) {
+  const [draft, setDraft] = useState(null);
+  const anuluj = useRef(false);
+  return <input type="number" min={min} max={max} step={1} className="w-16"
+    value={draft ?? value} onChange={(e) => setDraft(e.target.value)}
+    onBlur={(e) => {
+      const v = e.currentTarget.valueAsNumber;
+      const next = Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : value;
+      if (!anuluj.current && next !== value) onSave(next);
+      anuluj.current = false;
+      setDraft(null);
+    }}
+    onKeyDown={(e) => {
+      if (e.key === "Escape" || e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        anuluj.current = e.key === "Escape";
+        e.currentTarget.blur();
+      }
     }} />;
 }
 
@@ -20604,7 +20667,7 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
       }) };
     }
     if (action.startsWith("szufsys:")) {
-      const sys = action.split(":")[1] === "dxs" ? "dxs" : "vbox";
+      const sys = action.split(":")[1];
       return { label: `Wszystkie szuflady szafki na ${SYSTEMY_SZUFLAD[sys]}`, run: () => runFix && runFix(action) };
     }
     if (action === "szufmix" || action === "szufinne") return { label: action === "szufmix" ? "Zostaw różne systemy" : "Zostaw tak", run: () => runFix && runFix(action) };
@@ -29725,7 +29788,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         && ((k.c.kind === "doors" && k.c.doors > 0 && !k.c.klapa && !k.c.sprzet && !(k.c.podzial || []).length) || k.c.szuflWewn) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
-              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn={n:1,pole:0,listwa:60,front:170,cof:3}; })}>Szuflady wewnętrzne</Btn>,
+              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); })}>Szuflady wewnętrzne</Btn>,
             <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
           ], "mak-kolumna")
         ] : []),
@@ -37071,7 +37134,7 @@ export default function App() {
         const items = p.items.slice();
         const it = items[p.active];
         const c = it.cab;
-        const nowa = action.startsWith("szufsys:") ? naSystemSzuflad(c, action.split(":")[1] === "dxs" ? "dxs" : "vbox")
+        const nowa = action.startsWith("szufsys:") ? naSystemSzuflad(c, action.split(":")[1])
           : { ...c, ...(action === "szufmix" ? { szufladyMieszane: true } : action === "szufmixnie" ? { szufladyMieszane: undefined }
             : action === "szufinne" ? { szufladyInne: true } : { szufladyInne: undefined }) };
         items[p.active] = { ...it, cab: nowa };
@@ -42209,7 +42272,7 @@ export default function App() {
                           <fieldset className="space-y-2 rounded border border-stone-200 p-2 text-xs" data-el="szuflady-za-drzwiami">
                             <legend>Szuflady za drzwiami</legend>
                             <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}
-                              onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn={n:1,pole:0,listwa:60,front:170,cof:3}; else delete k.szuflWewn; })} />
+                              onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, project.active)); else delete k.szuflWewn; })} />
                               Dodaj szuflady wewnętrzne, zachowaj drzwi i półki</label>
                             {!!rawCol.szuflWewn?.n && <>
                               <label className="flex items-center gap-2">Światło między półkami
@@ -42218,9 +42281,14 @@ export default function App() {
                                 </select>
                               </label>
                               {[["n","Liczba szuflad",1,4,1],["front","Wysokość frontu szuflady (mm)",80,1200,170],["listwa","Wysokość dystansu (mm)",35,300,60],["cof","Cofnięcie za front (mm)",3,200,3]].map(([key,label,min,max,d])=>
-                                <label key={key} className="flex items-center gap-2">{label}<input type="number" min={min} max={max}
-                                  className="w-16" value={rawCol.szuflWewn[key] ?? d}
-                                  onChange={e=>editLevels(ls=>{ls[lv.i].cols[c.j].szuflWewn[key]=Math.max(min,Math.min(max,Number(e.target.value)||d));})}/></label>)}
+                                <label key={key} className="flex items-center gap-2">{label}
+                                  <WymiarSzufladyWewn min={min} max={max} value={rawCol.szuflWewn[key] ?? d}
+                                    onSave={v=>editLevels(ls=>{const iw = ls[lv.i]?.cols?.[c.j]?.szuflWewn; if (iw) iw[key]=v;})}/></label>)}
+                              <label className="flex items-center gap-2">Prowadnice szuflad wewnętrznych
+                                <select value={systemSzufladWewn(rawCol.szuflWewn)} onChange={e=>editLevels(ls=>{ls[lv.i].cols[c.j].szuflWewn.system=e.target.value;})}>
+                                  {MAK_SYSTEMY_SZUF.map(([id,nazwa])=><option key={id} value={id}>{nazwa}</option>)}
+                                </select>
+                              </label>
                               <p>Dystans po stronie zawiasów: 2 × 18 mm pod prowadnicę. Głębokość listwy dobierana do długości prowadnicy.</p>
                             </>}
                           </fieldset>
