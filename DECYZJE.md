@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Ustalenia przy szafce: tryby i warianty
+- **Słowa użytkownika:** wybory „Szczegółowa i Techniczny” i „Tak, kopiuj”.
+- **Znaczy:** sekcja „Ustalenia” w panelu szafki tylko w Makiecie szczegółowej i trybie Technicznym; „Utwórz wariant” kopiuje wpisy razem z szafkami, potem warianty są niezależne.
+- **Stan i gdzie:** do wdrożenia później; [opis](opisy/ustalenia-szafek.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Zakres zmian ustawień: razem z typami uchwytów, tylko otwarty wariant
 - **Słowa użytkownika:** wybory „Razem z typami uchwytów” i „Tylko otwarty wariant”.
 - **Znaczy:** wybór szafka / ciąg / pomieszczenie wchodzi jedną paczką razem z nowymi typami uchwytów (gałka, listwa); do tego czasu bez wdrożenia. „Całe pomieszczenie” przy wariantach zmienia tylko otwarty wariant.

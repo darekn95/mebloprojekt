@@ -2,6 +2,10 @@
 
 **Zaakceptowane do późniejszego wdrożenia przez Darka, 20.12.2026.**
 
+**Doprecyzowane 20.12.2026 (wybory Darka):**
+- „Szczegółowa i Techniczny” — sekcja „Ustalenia” jest w panelu szafki w Makiecie szczegółowej i w trybie Technicznym; Makieta prosta bez sekcji i bez kafelka.
+- „Tak, kopiuj” — „Utwórz wariant” kopiuje wpisy do odpowiadających szafek nowego wariantu (z datami); dalsze zmiany w jednym wariancie nie zmieniają drugiego.
+
 - **Panel szafki:** mała zwijana sekcja „Ustalenia”, osobno od „Notatki montażowej”. Jeden wpis to tekst i data; przy edycji zachować datę utworzenia i zapisać osobno datę zmiany. Przykład: „Zostawiamy wolne 30 cm od podłogi, bo za szafką biegnie rura”.
 - **Makieta szczegółowa:** kafelek „Ustalenia” otwiera zbiorczą listę wszystkich szafek z wpisami. Kliknięcie nazwy/numeru szafki rozwija jej notatnik. Przy wielu ciągach lub pomieszczeniach rozróżnić szafki po numerze i miejscu; wstępnie proponowane grupowanie po pomieszczeniu. Na Makiecie prostej nie dodajemy kafelka.
 - **Dodawanie i edycja:** plus w widoku zbiorczym otwiera listę wszystkich szafek (również tych bez wpisów); po wyborze od razu jest pole nowego wpisu. Ołówek przy wpisie pozwala go edytować. Panel i kafelek czytają i zapisują te same dane po stabilnym ID szafki, nie według kolejności czy nazwy.
@@ -13,3 +17,5 @@
 2. Edytuj wpis ołówkiem w kafelku, potem w panelu; widok zbiorczy zawsze pokazuje aktualny tekst. Zmiana nazwy lub kolejności szafki i ponowne wczytanie projektu nie przenosi wpisu do innej szafki.
 3. Prosta Makieta pozostaje bez kafelka; szafki bez wpisów są na liście dodawania.
 4. Sama notatka nie pojawia się w PDF, geometrii i zamówieniu. Przekazanie do montażu dodaje do PDF tylko celowo wybraną treść.
+5. „Utwórz wariant” przy szafkach z wpisami: kopie wpisów są przy właściwych szafkach nowego wariantu; edycja lub usunięcie wpisu w wariancie 2 nie zmienia wariantu 1.
+6. Makieta prosta — brak sekcji w panelu szafki; Makieta szczegółowa i Techniczny — sekcja jest i pokazuje te same wpisy.
