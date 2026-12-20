@@ -25,6 +25,18 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Automatyczna rezerwa miejsca przy AGD i drzwiach — skreślona
+- **Słowa użytkownika:** „to jest do skreślenia, bo to za dużo będzie chaosu wprowadzało”.
+- **Znaczy:** nie dodajemy dodatkowej rezerwy ani ręcznego pola luzu. Obecne ostrzeżenia o kolizjach bez zmian.
+- **Stan i gdzie:** skreślone w [Pomysłach](POMYSLY.md); GPT, `gpt/warianty-pomieszczenia`.
+
+### 2026-12-20 · Warianty pomieszczenia i skład wyceny projektu
+- **Słowa użytkownika:** „[Drugi wariant] na twojej gałęzi jest to do zrobienia na już”, „bez scalenia do maina”, „rozrys i wycenę dla danego wariantu”, „kuchnia będzie w wariancie pierwszym czy wariancie drugim, a nie dwa warianty na raz”.
+- **Znaczy:** „Utwórz wariant” kopiuje plan i wyposażenie, nie zmienia oryginału. Rysunek i zakres „Pomieszczenie” dotyczą otwartego wariantu. W zakresie „Projekt” wybiera się dokładnie po jednym wariancie każdej grupy; pozostałe pomieszczenia wliczają się normalnie. Zmiana rysunku nie zmienia wyboru do wyceny.
+- **Stan i gdzie:** na osobnej gałęzi od szuflad; bez scalenia i wdrożenia. Porównanie dwóch układów w 3D jest zaakceptowane na później. Szczegóły: [Warianty pomieszczenia](opisy/warianty-pomieszczenia.md).
+- **Zapisał:** GPT, `gpt/warianty-pomieszczenia`.
+
+
 ### 2026-12-20
 
 - **Miarka: wymiary elementu i odległość między punktami.** Słowa użytkownika: „nie nazywałbym tego miarką odstępu, tylko samą miarką”. Znaczy: wspólne narzędzie w 2D i 3D; wybrana formatka pokazuje wymiary, a pomiar odległości przyciąga do wskazanych punktów i pokazuje oba zaczepy. Uzupełnienie użytkownika: w 3D mierzyć również przekątne między punktami o różnej wysokości i głębokości, nie projekcję na ekran. Jednostka wyświetlania do wyboru: mm lub cm, w obu trybach. Stan: opis na później, bez zmian w aplikacji. Gdzie: `POMYSLY.md` i `opisy/miarka.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.

@@ -32,3 +32,5 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 | [makieta.md](makieta.md) | tryb makiety: prosta / szczegółowa / techniczny, co jest w której, krok 1 (podgląd z danych, zaznaczanie) | 2026-11-09 |
 | [plan.md](plan.md) | plan pomieszczenia (prototyp, tylko artefakt): ściany, otwory, elementy techniczne, obniżenie sufitu; ciągi z programu (rogi, każda szafka, blat, ciąg górny), lewa / prawa z pokoju, kontrole | 2026-12-07 |
 | [start.md](start.md) | start strony: zapisany projekt od razu (bez pustego), „najpierw szkielet” — karty zamówienia po pierwszej klatce, artefakt bez zmian, pomiar | 2026-12-08 |
+
+- [Warianty pomieszczenia i skład wyceny](warianty-pomieszczenia.md)
