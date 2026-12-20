@@ -30,6 +30,21 @@ Na już zintegrowanym kodzie odbudować standalone i powtórzyć na obu wersjach
 | Uchwyty i zakres ustawień | Reling, gałka, profil gotowy lub do docięcia; działanie na zgodnych szafkach tylko we wskazanym ciągu / otwartym wariancie. Brak dodanych otworów i frezów. `testy/uchwyty-modele.mjs`, `testy/uchwyty-modele-ui.mjs` |
 | Próba wspólna | Podkład, Miarka w Planie i perspektywie, próba wniesienia i kopia danych do wariantu. `testy/paczka-nowych-funkcji.mjs` |
 
+### Wyniki odbioru roboczego
+
+- Dokładny kod do odbioru: `c076419fb93c85f60fd4e115a3f3e08e74bfa29f` (dalsze zmiany to raport i dodatkowa suita; bez zmiany kodu).
+  Standalone: SHA-256 `544bc30afdde95422a3185e37838f5ca75413edfccd471e4a96a287a2b8adb9c`.
+- Na tej wersji w Chromie przeszły próby wszystkich nowych funkcji, próba wspólna i test startowy (71 kontroli na wersję);
+  przeszły też `tylkol` (22), `przypiety` (24), indywidualny uchwyt szuflady i testy wariantów. Wyniki zgodne w artefakcie i standalone.
+- Szeroki przebieg uruchomiono dla 379 suit na wersję na wcześniejszej kompilacji `ad59f3f`. Ujawnił błędy
+  czytelności Makiety, paska Rysunku technicznego, kolejności odtwarzania wzoru słojów i dostępu do opcji tyłu szuflady.
+  Wszystkie cztery poprawiono; dotknięte suity powtórzono na kompilacjach po poprawkach, bez osłabiania asercji.
+- Szeroki przebieg **nie jest w całości zielony**. `dxs` ma starą niezgodność tekstu „18” / „18 mm”, odtworzoną
+  na bazie `b1eea743` na obu wersjach. `audyt-dr65-domyslny-skret-po-imporcie` przeszedł na obu po poprawieniu lokalnego
+  rozwiązywania Playwrighta. Część macierzy szuflad zatrzymał błąd przeglądarki przy przeładowaniu, nie asercja geometrii.
+  Losowe edycje na wcześniejszej kompilacji po poprawce Rysunku: standalone 66/66, artefakt przerwany oczekiwaniem na kliknięcie.
+  To gotowy kandydat **do niezależnych testów**, nie potwierdzenie gotowości do scalenia.
+
 Nie przyjmujemy niepodanych wymiarów uchwytów. Wniesienie dotyczy światła ościeżnicy i podniesienia bryły,
 nie trasy po korytarzu. Nie wprowadzamy nazwanych kadrów, nowych rezerw luzu ani skreślonych pomysłów.
 
