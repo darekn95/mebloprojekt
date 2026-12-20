@@ -19433,10 +19433,10 @@ const projektPomieszczenia = (project, roomId) => {
 };
 
 // Do produkcji trafia dokładnie jeden wariant każdej grupy; niezależnie od otwartego rysunku.
-const projektWariantowDoWyceny = (project) => {
+const projektWariantowDoWyceny = (project, pokazanyPokoj = null) => {
   const rooms = roomsOf(project), pomin = new Set();
   for (const grupa of grupyWariantow(rooms).values()) {
-    const wybrany = wariantDoWyceny(grupa);
+    const wybrany = grupa.find((r) => r.id === pokazanyPokoj) || wariantDoWyceny(grupa);
     grupa.forEach((r) => { if (r !== wybrany) pomin.add(r.id); });
   }
   if (!pomin.size) return project;
@@ -38986,7 +38986,10 @@ export default function App() {
 
   // grubosc dopisujemy do etykiety tylko tam, gdzie ta sama plyta wystepuje
   // w projekcie w kilku grubosciach
-  const ambig = useMemo(() => ambiguousThickness(project.items.map((it) => it.mat), project.items.map((it) => matyUzyte(it.cab, it.mat))), [project]);
+  const projProdukcyjny = useMemo(() => projektWariantowDoWyceny(project), [project]);
+  const projEdycji = useMemo(() => projektWariantowDoWyceny(project, pokoj), [project, pokoj]);
+  const niejednoznacznePlyty = (p) => ambiguousThickness(p.items.map((it) => it.mat), p.items.map((it) => matyUzyte(it.cab, it.mat)));
+  const ambig = useMemo(() => niejednoznacznePlyty(projEdycji), [projEdycji]);
 
   const armAktywnej = useMemo(() => {
     const n = projLayout.info && [...projLayout.info.values()].find((k) => k.arm && k.arm.cab.index === project.active);
@@ -39042,9 +39045,11 @@ export default function App() {
   /* Zakres zamowienia: caly projekt albo samo ogladane pomieszczenie (przelacznik
      na pasku pomieszczen). Przy jednym pomieszczeniu to zawsze calosc. */
   const zamTylkoPokoj = zakresZam === "pomieszczenie" && roomsOf(project).length > 1;
-  const projProdukcyjny = useMemo(() => projektWariantowDoWyceny(project), [project]);
   const projZam = useMemo(() => (zamTylkoPokoj ? projektPomieszczenia(project, pokoj) : projProdukcyjny),
     [project, projProdukcyjny, pokoj, zamTylkoPokoj]);
+  // Nieaktywna alternatywa nie zmienia klucza zapisanej ceny (np. HDF → HDF Brąz).
+  const projNazwZam = zamTylkoPokoj ? projEdycji : projProdukcyjny;
+  const ambigZam = useMemo(() => niejednoznacznePlyty(projNazwZam), [projNazwZam]);
   const wyborWariantowProjektu = (() => {
     const grupy = [...grupyWariantow(roomsOf(project)).entries()].filter(([, pokoje]) => pokoje.length > 1);
     if (!grupy.length) return null;
@@ -39112,7 +39117,7 @@ export default function App() {
           g2.from.set(cabName, (g2.from.get(cabName) || 0) + p.qty);
         } else {
           // Rozkrój zbiorczy potrzebuje również materiału katalogowego: np. HDF 2850 × 2070.
-          map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m,
+          map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambigZam), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m,
             gr: Math.round(Number(m.thickness) || 18),
             kornerDom: kornerDomyslne(m, p.matKey),
             pozaPaleta: kornerInnyArkusz(m, p.matKey),
@@ -39131,7 +39136,7 @@ export default function App() {
         ...p,
         fromLabel: opisZrodel(p.from, p.qty),
       }));
-  }, [projZam, ambig, project.plyty, project.korner]);
+  }, [projZam, ambigZam, project.plyty, project.korner]);
 
   const projectEdgeMeters = useMemo(() => {
     let mm = 0;
@@ -39190,7 +39195,7 @@ export default function App() {
   const rozkrojWejscie = useMemo(() => wierszeRozkroju(autoScope), [wierszeRozkroju, autoScope]);
   /* Eksport do Korner Go (2026-12-03): ta sama lista co w karcie Formatki (szafka albo projekt / pomieszczenie), bez lakieru */
   const [kornerOtw, setKornerOtw] = useState(false);
-  const kornerWarianty = useMemo(() => kornerWariantyProjektu(project.items), [project.items]);
+  const kornerWarianty = useMemo(() => kornerWariantyProjektu(projEdycji.items), [projEdycji.items]);
   const kornerWariantyZakresu = useMemo(() => kornerWariantyProjektu(projZam.items), [projZam.items]);
   const kornerSzafki = useMemo(() => cutList.filter((p) => !jestLakier(p)).map((p) => {
     const m = plytaFormatki(p, mat) || {};
@@ -39285,11 +39290,13 @@ export default function App() {
   /* Klucz ceny okucia: nazwa i wariant (a dla pozycji bez `use` — opis produktu bez ilosci), nie opis zastosowan z iloscia — inaczej
      wlasna cena gubila sie przy kazdej zmianie liczby sztuk (audyt GPT N29). */
   const kluczOkucia = (h) => "okucie:" + h.name + "|" + (h.wariant || "") + (h.use ? "" : "|" + (h.specSzt || h.spec));
-  // Klucze aktualnych wariantów muszą obejmować cały projekt także w wycenie szafki i pomieszczenia.
+  // To tylko słownik kluczy, nie lista zakupowa. Okucie w niewybranym wariancie
+  // nadal ma współczesny klucz: jego cena nie może uchodzić za stary klucz
+  // i przejść na inny model po zmianie wariantu do wyceny.
   const kluczeOkucProjektu = useMemo(() => {
-    const wszystkie = projZam === projProdukcyjny ? projectHardware : scalOkucia(projectParts(projProdukcyjny).flatMap((part) => part.hardware));
+    const wszystkie = projZam === project ? projectHardware : scalOkucia(projectParts(project).flatMap((part) => part.hardware));
     return new Set(wszystkie.map(kluczOkucia));
-  }, [projProdukcyjny, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [project, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
   const poprawnaCena = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
   const wpisanaCena = (key, biezace = null) => {
@@ -39335,19 +39342,22 @@ export default function App() {
   const projectEdgeBlatBoki = useMemo(() => krawedzieBoki(projectCutList, true), [projectCutList]);
 
   // Rozkrój rozdziela tożsamości materiałów nawet wtedy, gdy ich nazwy na ekranie są równe.
-  const matWyceny = useMemo(() => {
+  const indeksPlytWyceny = (pro, etykiety) => {
     const byIdLabel = new Map(), idsByLabel = new Map();
-    project.items.forEach((it) => {
+    pro.items.forEach((it) => {
       Object.entries(it.mat || {}).forEach(([key, v]) => {
         if (!v) return;
-        const label = matLabelOf(v, key, ambig), id = tozsamoscPlyty(v);
+        const label = matLabelOf(v, key, etykiety), id = tozsamoscPlyty(v);
         byIdLabel.set(JSON.stringify([id, label]), { color: v.color, key, plyta: v.plyta || null });
         if (!idsByLabel.has(label)) idsByLabel.set(label, new Set());
         idsByLabel.get(label).add(id);
       });
     });
     return { byIdLabel, idsByLabel };
-  }, [project, ambig]);
+  };
+  const matWyceny = useMemo(() => indeksPlytWyceny(projNazwZam, ambigZam), [projNazwZam, ambigZam]);
+  const matWycenySzafki = useMemo(() => projEdycji === projNazwZam
+    ? matWyceny : indeksPlytWyceny(projEdycji, ambig), [projEdycji, projNazwZam, matWyceny, ambig]);
 
   const boardDefault = (label, info) => {
     if (!info) return 0;
@@ -39364,7 +39374,7 @@ export default function App() {
     return isWhiteBoard(info.color) ? DEFAULT_PRICES.plytaBiala : DEFAULT_PRICES.plytaKolor;
   };
 
-  const wycenaZ = (planGroups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, wlasneKawalki = 0, lakierLista = []) => {
+  const wycenaZ = (planGroups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, wlasneKawalki = 0, lakierLista = [], matWyceny = null) => {
     const rows = [];
     const biezace = new Set(projectHardware.map(kluczOkucia));
     // kazda pozycja niesie swoja cene domyslna, wiec dziala tez dla materialow
@@ -39468,13 +39478,13 @@ export default function App() {
     return { rows, sum };
   };
   const planWlasne = autoGotowy ? autoGotowy.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0;
-  const quote = useMemo(() => wycenaZ(autoGotowy?.groups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, planWlasne, projectCutList),
+  const quote = useMemo(() => wycenaZ(autoGotowy?.groups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, planWlasne, projectCutList, matWyceny),
     [autoGotowy, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, prices, matWyceny, planWlasne, projectCutList]); // eslint-disable-line react-hooks/exhaustive-deps
   // wycena samej szafki (karta „Wycena” na „Szafka”): jej arkusze, obrzeze i okucia
   const quoteSzafki = (() => {
     if (!naSzafke("wycena")) return null;
     return wycenaZ(planSzafki?.groups, krawedzieMb(cutList, false), krawedzieMb(cutList, true), krawedzieBoki(cutList, false), krawedzieBoki(cutList, true), cabHardware,
-      planSzafki ? planSzafki.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0, cutList);
+      planSzafki ? planSzafki.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0, cutList, matWycenySzafki);
   })();
   const qW = quoteSzafki || quote;
   const planWyceny = quoteSzafki ? planSzafki : autoGotowy;
@@ -39526,25 +39536,25 @@ export default function App() {
   const rozkrojUwagi = useMemo(() => {
     const wszystkie = pokazPlan ? pokazPlan.groups.flatMap((g) => uwagiRozkroju(g).map((t) => ({ level: "warn", mat: g.matLabel,
       text: `Rozkrój — ${bezArkusza(g.matLabel)}: ${t.replace(/^Blat: /, "")}` }))) : [];
-    const pokoje = roomsOf(project);
+    const pokoje = roomsOf(projProdukcyjny);
     if (pokoje.length < 2 || zamTylkoPokoj || !wszystkie.length) return { tu: wszystkie, inne: [] };
     const maty = (roomId) => {
       const zb = new Set();
       /* blat roboczy na wezszym / szerszym arkuszu ma w rozkroju etykiete „… · arkusz 1200” — bez tego uwaga o blacie kuchni
          szla do „innych pomieszczeń” bez nazwy pokoju (audyt GPT N279) */
-      projectParts(projektPomieszczenia(project, roomId)).forEach((part) => part.panels.forEach((q) => {
-        const l = matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambig), ark = q.matKey === "worktop" ? arkuszBlatu(q, part.mat) : null;
+      projectParts(projektPomieszczenia(projProdukcyjny, roomId)).forEach((part) => part.panels.forEach((q) => {
+        const l = matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambigZam), ark = q.matKey === "worktop" ? arkuszBlatu(q, part.mat) : null;
         zb.add(ark ? etykietaBlatu(l, ark) : l); }));
       return zb;
     };
-    const tutaj = maty(pokoj);
+    const tutaj = pokoje.some((r) => r.id === pokoj) ? maty(pokoj) : new Set();
     const inneP = pokoje.filter((r) => r.id !== pokoj).map((r) => ({ r, maty: maty(r.id) }));
     return {
       tu: wszystkie.filter((m) => tutaj.has(m.mat)),
       inne: wszystkie.filter((m) => !tutaj.has(m.mat)).map((m) => ({ ...m,
         pokoje: inneP.filter((q) => q.maty.has(m.mat)).map((q) => q.r) })),
     };
-  }, [pokazPlan, project, pokoj, zamTylkoPokoj, ambig]);
+  }, [pokazPlan, projProdukcyjny, pokoj, zamTylkoPokoj, ambigZam]);
 
   // uwagi ciagu ida przed uwagami szafki — dotycza calej sciany, wiec sa nadrzedne
   const allMsgs = useMemo(() => [...runMsgs, ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(uwagiSzufladZBlatem(geo.msgs, project, project.active, runInfo?.run)), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),

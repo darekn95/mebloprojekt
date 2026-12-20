@@ -30,7 +30,7 @@ try {
       mounts: [{runId:'c1',wallId:'w1',at:10,reverse:false}], sync: {c1:3700} }},
     { id: 'p2', name: 'Pralnia' },
   ];
-  const fixture = { name:'Próba wariantów', rooms, active:0, prices:{}, items:[
+  const fixture = { name:'Próba wariantów', rooms, active:0, prices:{'plyta:HDF':222}, items:[
     c('Główna',580,'p1','c1'), c('Górna',580,'p1','c2'),
     c('Wolna',450,'p1',null,{planWolna:{roomId:'p1',wallId:'w3',od:'right'}}), c('Pralnia A',600,'p2',null)],
     runs:[{id:'c1',name:'Ściana 1',roomId:'p1',wallW:3700,worktop:true},
@@ -66,11 +66,13 @@ try {
   assert.equal(await suma(), przed);
   ok('Pełna niezależna kopia i oryginał; identyczna wycena całego projektu po utworzeniu.');
   // Zmiana geometrii tylko kopii (przez ten sam zapis, który produkuje edytor).
-  st.items.find(it => it.roomId===wariant.id && it.runId===dol.id).cab.W = 1450;
+  const zmieniona = st.items.find(it => it.roomId===wariant.id && it.runId===dol.id);
+  zmieniona.cab.W = 1450;
+  zmieniona.mat.back.color = '#000000';
   await wczytaj(st);
   await otworzWycene();
   await zakres.getByRole('button',{name:'Projekt',exact:true}).click();
-  assert.equal(await suma(), przed);
+  assert.equal(await suma(), przed, 'inna płyta w niewybranym wariancie nie może zmienić nazw, cen ani wyceny aktywnego zamówienia');
   await zakres.locator('[data-el="wariant-do-wyceny"]').selectOption(wariant.id);
   const po = await suma();
   assert.notEqual(po, przed);
