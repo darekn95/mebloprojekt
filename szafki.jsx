@@ -11070,21 +11070,27 @@ const WzorSlojow = ({ c, dir }) => (
 const GrainDefs = ({ mat, on, dir }) => {
   if (!on) return null;
   const cols = [...new Set(TEX_KEYS.map((k) => (mat[k] || {}).color).filter(Boolean))];
-  return <defs>{cols.flatMap(c => ["v","h"].map(k=><WzorSlojow key={grainId(c,k)} c={c} dir={k} />))}</defs>;
+  return <defs>{[dir === "h" ? "h" : "v", dir === "h" ? "v" : "h"].flatMap(k => cols.map(c=><WzorSlojow key={grainId(c,k)} c={c} dir={k} />))}</defs>;
 };
 /* Wzory slojow wszystkich szafek projektu, ktore je rysuja — kazda ze swoimi
    kolorami i kierunkiem. Rysunek ciagu bral wzory tylko z pierwszej szafki
    i szafka w innym kolorze zostawala bez wypelnienia. */
 const GrainDefsProjektu = ({ project }) => {
-  const wz = new Map();
+  const wz = new Map(), dodatkowe = new Map();
   (project.items || []).forEach(({ cab, mat }) => {
     if (!cab || !cab.texture || !mat) return;
-    const m = matRysunku(cab, mat);
+    const m = matRysunku(cab, mat), dir = cab.textureDir === "h" ? "h" : "v";
+    const drugi = dir === "h" ? "v" : "h";
     TEX_KEYS.forEach((k) => {
       const c = (m[k] || {}).color;
-      if (c) ["v","h"].forEach(k=>wz.set(grainId(c,k),[c,k]));
+      if (c) {
+        wz.set(grainId(c,dir),[c,dir]);
+        dodatkowe.set(grainId(c,drugi),[c,drugi]);
+      }
     });
   });
+  // Domyślne wzory projektu zachowują kolejność i kierunek po odczycie.
+  for(const [id,v] of dodatkowe) if(!wz.has(id)) wz.set(id,v);
   if (!wz.size) return null;
   return <defs>{[...wz].map(([id, [c, dir]]) => <WzorSlojow key={id} c={c} dir={dir} />)}</defs>;
 };
@@ -21503,7 +21509,7 @@ const zoomPamiec = (k) => {
   if (!ZOOM_PAMIEC.has(k)) ZOOM_PAMIEC.set(k, { z: 1, x: 0, y: 0, fit: 0 });
   return ZOOM_PAMIEC.get(k);
 };
-function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey }) {
+function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey, narzedzie, panelNarzedzia }) {
   const kluczRef = useRef(resetKey);
   kluczRef.current = resetKey;
   const [stan, setStan] = useState(() => ({ k: resetKey, z: zoomPamiec(resetKey).z }));
@@ -21591,6 +21597,7 @@ function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey })
           {wiekszy ? (obraca ? "Shift + przeciągnij, żeby przesunąć" : "przeciągnij, żeby przesunąć")
             : "Ctrl + kółko nad rysunkiem: przybliż"}
         </span>
+        {narzedzie}
         <MiniBtn onClick={() => krok(-1)} title="Pomniejsz">−</MiniBtn>
         <span className="w-10 text-center font-mono text-[11px] text-stone-500" data-el="zoom">{Math.round(zoom * 100)}%</span>
         <MiniBtn onClick={() => krok(1)} title="Powiększ">+</MiniBtn>
@@ -21602,6 +21609,7 @@ function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey })
           </MiniBtn>
         )}
       </div>
+      {panelNarzedzia}
       <div ref={ramka}
         className={"rounded border border-stone-100 bg-stone-50 p-3 "
           + (wiekszy ? "zoom-on overflow-auto" : "zoom-fit")}
@@ -44951,9 +44959,9 @@ export default function App() {
                 </div>
               </div>
             }>
-            {miarkaRys.toolbar}
             <div ref={miarkaRys.root} {...miarkaRys.capture}>
             <ZoomBox obraca={view === "3d"} pelny={pelnyRys} onPelny={() => setPelnyRys((v) => !v)}
+              narzedzie={miarkaRys.przycisk(true)} panelNarzedzia={miarkaRys.panel}
               resetKey={`${nrProjektu}|${scope}|${view}|${project.active}`}>
               {scopeRuns ? (
                 view === "iso" ? (

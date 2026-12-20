@@ -12,12 +12,15 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Suita | Objaw | Przyczyna / stan |
 |---|---|---|
+| `dxs` — asercja opisu odsadzenia prowadnicy | Oczekuje „grubość frontu 18”, kod wyświetla „grubość frontu 18 mm”. NL 500 i odsunięcie 22 mm są zgodne. | Identyczny wynik na bazie `b1eea743` i gałęzi paczki na obu wersjach; starsza rozbieżność tekstu testu, nie regresja nowych funkcji. |
 | `audytprojektu` — projekt użytkownika v56 („Kuchnia test 1”: 20 szafek, 4 pomieszczenia, wysłany z artefaktu 2026-12-04; tylko w scratchpadzie) | 3 × `BLAD` na obu buildach: „Szafka 9” — formatki ≠ bryła (`sprzet-front` 20 × 595 × 595 i 20 × 382 × 594); „Szafka 2” — kaseta 51 × 484 × 554 nachodzi na płytę 18 × 100 × 564 (wzmocnienie) i płyta 5 × 520 × 590 bez formatki | Znalezione 2026-12-15 przy przeglądzie gałęzi GPT: te same 3 błędy na czystym `main` (`d71fed3`) i na gałęzi GPT — sprzed zmian, nie regresja. Przyczyna niezbadana (do sprawdzenia: front sprzętu w formatkach, kaseta płyty we wzmocnieniu, płyta 5 mm). |
 
 ## Naprawione
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-20 | `przypiety`: dodatkowy pasek Miarki wywoływał wewnętrzne przewijanie nawet przy wysokim oknie. `reload`: pierwszy wzór po odczycie nie odpowiadał kierunkowi płyty. | Miarka w pasku powiększenia również w Rysunku technicznym. Wzory bazowe w zapisanym kierunku przed dodatkowymi wzorami dla samych drzwi. Powtórki na obu wersjach: 24 + 11 kontroli, także `sloje` i nowe uchwyty. | `8af3a2131e` |
+| 2026-12-20 | Makieta: `makieta12`, wysokość opisu frontu spadła z 13 px do 11 px po dodaniu Miarki | Zamknięta Miarka zajmowała osobny wiersz i zmniejszała pole dopasowania rysunku. Przycisk dołączony do paska powiększenia, panel rozwijany. Na obu wersjach ponownie 13 px i 71 zaliczonych kontroli w suicie. | `e20f1d0` |
 | 2026-12-20 | Warianty: materiał z pominiętego układu zmieniał nazwę płyty i pomijał jej ręczną cenę; cena innego zawiasu mogła przejść przez regułę starszych kluczy | Kontekst materiałów i uwag obejmuje tylko liczone warianty; słownik rozpoznaje współczesne klucze wszystkich okuć, ale nie dodaje ich do zamówienia. | Testy wariantów i wyceny okuć, oba buildy |
 | 2026-12-20 | Warianty: po dołączeniu projektów z identyczną nazwą kuchni osobne wybory do wyceny miały identyczne nagłówki | Rozróżnienie etykiet w wycenie, bez zmieniania nazw rysunków lub wyboru w grupie. | Test warianty-polaczenie, oba buildy |
 | 2026-12-20 | Kolejne błędy szuflad za drzwiami: wybrane dystanse bez podświetlenia, pojedynczy blok 36 mm w 3D, nieprawidłowy wysuw przy kolizjach lub zbyt małym luzie, ukryty front pod dnem, niedostępne pozycje okuć oraz 100-mm uchwyt ignorowany przez drzwi w Planie | Geometria 3D zgodna z formatkami, osobne kontrole montażu i katalogu, wykrycie obu kierunków kolizji z uchwytem. Szczegóły i testy: [audyt](audyt/szuflady-ciagly-2026-12-20/README.md) | ten commit |
