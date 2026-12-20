@@ -1580,7 +1580,7 @@ const TBX_NAME = "Szuflada Blum TANDEMBOX antaro";
    „do 20 kg” (S1 / L1, 65 kg — L5), przy szufladzie do zmiany (`drawer.tiponJ`); synchronizacja wg LW (≥ 287 — reling okragly T60.1125W
    dociety na LW − 240, 238–286 — kwadratowa T60.300D na LW − 214, < 238 — nie da sie); front 2,5 mm od korpusu (FS). */
 const TIPON_TBX = {
-  nadDnem: 3, fs: 2.5, kbUchwyt: 750, lwMin: 238, lwReling: 287,
+  nadDnem: 3, fs: 2.5, kbUchwyt: 750, lwMin: 238, lwReling: 287, lwRelingMax: 1365,
   jednostki: { S0: { kod: "T60B3030", kg: "do 10 kg" }, S1: { kod: "T60B3130", kg: "10–20 kg" }, L1: { kod: "T60B3330", kg: "do 20 kg" },
     L3: { kod: "T60B3530", kg: "15–30 kg" }, L5: { kod: "T60B3560", kg: "30–65 kg" } },
 };
@@ -4922,7 +4922,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   const tbxGroups = new Map();     // TANDEMBOX: klasa|NL|nosnosc → ile kompletow
   const tiponGroups = new Map();   // TIP-ON BLUMOTION do TANDEMBOX: jednostka|NL → ile zestawow
   const tiponSync = [];             // synchronizacja TIP-ON: { typ: "reling" | "kw", L } na szuflade
-  let tiponUchwyt = 0;              // uchwyt relingu + katownik pod dno (najnizsza szuflada, KB ≥ 750)
+  let tiponUchwyt = 0, tiponKatownik = 0;              // uchwyt relingu + katownik pod dno (najnizsza szuflada, KB ≥ 750)
   let tbxSzuflad = 0;
   const drazkiPush = [];        // V-BOX PUSH II — dlugosci drazkow synchronizujacych (LS), fronty > 500 mm
   let pushVbox = 0;             // V-BOX PUSH II — wszystkie szuflady (uwaga)
@@ -6601,8 +6601,14 @@ function computeGeoLiczy(cab, mat, ctx) {
               const J = tiponJednostka(d, nl), kJ = `${J}|${nl}`;
               if (!wewn || LW >= TIPON_TBX.lwMin) tiponGroups.set(kJ, (tiponGroups.get(kJ) || 0) + 1);
               if (LW < TIPON_TBX.lwMin) add("error", `${where}, szuflada ${i + 1}: TIP-ON BLUMOTION do TANDEMBOX — od szerokości wnętrza ${TIPON_TBX.lwMin} mm, tu ${fmt(LW)} mm. ${wewn ? "Zestaw pominięto w zamówieniu. " : ""}Zmień na TANDEMBOX z uchwytem.|sysszuf:${lv.i}:${j}:${i}:tbx${tbx65(d) ? "-65" : ""}`);
-              else tiponSync.push(LW >= TIPON_TBX.lwReling ? { typ: "reling", L: Math.round(LW - 240) } : { typ: "kw", L: Math.round(LW - 214) });
-              if (i === 0 && LW + 2 * t >= TIPON_TBX.kbUchwyt) tiponUchwyt++;
+              const zaSzerokaNaReling = wewn && LW > TIPON_TBX.lwRelingMax;
+              if (zaSzerokaNaReling)
+                add("warn", `${where}, szuflada ${i + 1}: reling synchronizacji TANDEMBOX TIP-ON BLUMOTION T60.1125W pasuje do wnętrza do ${TIPON_TBX.lwRelingMax} mm, tu ${LW} mm. Reling i jego uchwyt pominięto w zamówieniu.`);
+              else if (LW >= TIPON_TBX.lwMin) tiponSync.push(LW >= TIPON_TBX.lwReling ? { typ: "reling", L: Math.round(LW - 240) } : { typ: "kw", L: Math.round(LW - 214) });
+              if (i === 0 && LW + 2 * t >= TIPON_TBX.kbUchwyt) {
+                tiponKatownik++;
+                if (!zaSzerokaNaReling) tiponUchwyt++;
+              }
             } }
           else {
           const kk = `${hClass}|${nl}|${pushSzuflady(d) ? 1 : 0}`;
@@ -6839,6 +6845,17 @@ function computeGeoLiczy(cab, mat, ctx) {
                   dr.bladDystansu = true;
                   add("error", `${miejsce} ${k + 1}: sąsiednie listwy dystansowe nachodzą na siebie.`);
                 }
+                if (dr.system === "vbox") {
+                  for (const [poLewej, dystans, skrajny] of [[true, L, j === 0], [false, R, j === lv.cols.length - 1]]) {
+                    if (dystans || !skrajny) continue;
+                    const wycieciaBoku = backBlocks.filter(b => b.rodzaj === "wyciecie" && b.y0 === -Infinity && b.y1 === Infinity
+                      && (poLewej ? b.x0 === 0 : b.x1 === W));
+                    if (wycieciaBoku.some(b => prowadnicaOtwory(rail.d).some(z => z + rail.setback >= b.free + b.sciana))) {
+                      dr.bladDystansu = true;
+                      add("error", `${miejsce} ${k + 1}: otwór montażowy prowadnicy V-BOX wypada w wyciętej części ${poLewej ? "lewego" : "prawego"} boku. Zmień wycięcie lub cofnięcie szuflady.`);
+                    }
+                  }
+                }
                 for (const strona of ["left", "right"]) {
                   if (!(strona === "left" ? L : R)) continue;
                   const nazwa = `Dystans prowadnicy — ${strona === "left" ? "lewy" : "prawy"}, poziom ${lv.i + 1}, kolumna ${j + 1}, szuflada ${k + 1}`;
@@ -6849,7 +6866,9 @@ function computeGeoLiczy(cab, mat, ctx) {
                     dr.bladDystansu = true;
                     add("error", `${miejsce} ${k + 1}: ${nazwa} nie mieści się lub wchodzi w miejsce zawiasu. Zmień wysokość albo położenie.`);
                   }
-                  const q = { nazwa, strona, matKey, x0, x1: x0 + 36, y0: hy0, y1: hy1, z0, z1, h, d: rail.d };
+                  const kolor = lakierowana(cab, { name: nazwa, matKey })
+                    ? cab.lakier.hex || LAKIER_HEX : (mat[matKey] || mat.board).color;
+                  const q = { nazwa, strona, matKey, kolor, x0, x1: x0 + 36, y0: hy0, y1: hy1, z0, z1, h, d: rail.d };
                   // Wzmocnienie może omijać skrzynkę, a jednak zajmować miejsce listwy.
                   const nrKolizji = (c.rails || []).findIndex(r =>
                     Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
@@ -9641,12 +9660,12 @@ function computeGeoLiczy(cab, mat, ctx) {
       spec: `T60.300D — dociąć: ${dl(kw)} (LW − 214)`, qty: kw.length, unit: "szt.", docinki: kw.map((q) => q.L) });
     if (tiponUchwyt) {
       hardware.push({ name: "Uchwyt relingu synchronizacji TIP-ON BLUMOTION", use: "najniższa szuflada TIP-ON nad dnem / przegrodą, korpus od 750 mm", spec: "T60B000H — przy prowadnicy 3–6 mm nad dnem (oś wkrętów 36–39 mm)", qty: tiponUchwyt, unit: "szt." });
-      hardware.push({ name: "Kątownik podpierający dno TANDEMBOX", use: "najniższa szuflada TIP-ON nad dnem / przegrodą, korpus od 750 mm", spec: "Z96.2011 — podpiera dno szuflady (reling synchronizacji nie zawadzi o wieniec)", qty: tiponUchwyt, unit: "szt." });
     }
+    if (tiponKatownik) hardware.push({ name: "Kątownik podpierający dno TANDEMBOX", use: "najniższa szuflada TIP-ON nad dnem / przegrodą, korpus od 750 mm", spec: "Z96.2011 — podpiera dno szuflady" + (tiponUchwyt === tiponKatownik ? " (reling synchronizacji nie zawadzi o wieniec)" : ""), qty: tiponKatownik, unit: "szt." });
     const nT = [...tiponGroups.values()].reduce((a2, b2) => a2 + b2, 0);
     add("info", `Szuflady TANDEMBOX TIP-ON BLUMOTION (${nT}): front ${fmt(TIPON_TBX.fs).replace(".", ",")} mm od korpusu (FS, wzornik Blum 65.5627) — inaczej nie da się go nacisnąć; `
       + `najniższa prowadnica ${TIPON_TBX.nadDnem} mm nad dnem (oś wkrętów 36 mm); zestaw TIP-ON domyślnie dla szuflady do 20 kg — cięższą wybierzesz przy szufladzie („udźwig”). Uchwyt niepotrzebny.`);
-    montazKolejnosc.push(`Szuflady TANDEMBOX TIP-ON BLUMOTION: prowadnica najniższej szuflady ${TIPON_TBX.nadDnem} mm nad dnem szafki lub przegrodą (Blum: min. 36 mm do osi wkrętów); front ${fmt(TIPON_TBX.fs).replace(".", ",")} mm od korpusu (wzornik szczeliny Blum 65.5627); reling synchronizacji dociąć na wymiar z zamówienia.`);
+    montazKolejnosc.push(`Szuflady TANDEMBOX TIP-ON BLUMOTION: prowadnica najniższej szuflady ${TIPON_TBX.nadDnem} mm nad dnem szafki lub przegrodą (Blum: min. 36 mm do osi wkrętów); front ${fmt(TIPON_TBX.fs).replace(".", ",")} mm od korpusu (wzornik szczeliny Blum 65.5627)${rel.length ? "; reling synchronizacji dociąć na wymiar z zamówienia" : ""}.`);
   }
   if (tbxSzuflad && Math.round(ts) !== 16) {
     msgs.push({ level: "warn", staly: true, text: `Szuflady Blum TANDEMBOX (${tbxSzuflad}): dno i tył są z płyty ${fmt(ts)} mm, a profil Blum jest na płytę 16 mm — `
@@ -15000,7 +15019,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       przesuwneBryly(c.geo.przesuwne, c.frontColor, "#a8a29e", open, (x0, y0, z0, x1, y1, z1, kol, nazwa, alfa, tag) =>
         box(c.x + x0, c.base + y0, z0, c.x + x1, c.base + y1, z1, kol, null, alfa, !!nazwa, 0, tag), bf);
       (c.geo.dystanseSzuflad || []).forEach(q => {
-        const color = q.matKey === "shelf" ? shc3 : bf;
+        const color = q.kolor ?? (q.matKey === "shelf" ? shc3 : bf);
         warstwyDystansuSzuflady(q).forEach(([x0, x1]) =>
           box(c.x+x0,c.base+q.y0,q.z0,c.x+x1,c.base+q.y1,q.z1,color,null,1,false,wGlab,"dystans-szuflady"));
       });
@@ -15985,7 +16004,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
         )}
       {open && (geo.dystanseSzuflad || []).flatMap((q,i) =>
         warstwyDystansuSzuflady(q).map(([x0, x1], j) => <rect key={`dyst-szuf-${i}-${j}`} data-el="dystans-szuflady-2d" x={x0} y={fy(q.y1)} width={x1-x0} height={q.y1-q.y0}
-          fill={q.matKey === "shelf" ? shc : bf} stroke={INK} strokeWidth="1" />))}
+          fill={q.kolor ?? (q.matKey === "shelf" ? shc : bf)} stroke={INK} strokeWidth="1" />))}
       {geo.doors.filter(d => open || !d.wewnetrzna).map((d) =>
         d.type === "klapa" ? (
           <g key={d.key}>
@@ -18818,7 +18837,7 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   };
 
   (geo.dystanseSzuflad || []).forEach(q => {
-    const color = q.matKey === "shelf" ? shc : bf;
+    const color = q.kolor ?? (q.matKey === "shelf" ? shc : bf);
     const prev = fk;
     fk = q.nazwa;
     warstwyDystansuSzuflady(q).forEach(([x0, x1]) =>

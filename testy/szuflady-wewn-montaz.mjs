@@ -61,6 +61,8 @@ try {
     ["dolne wzmocnienie poziome", {rails:[{orient:"shelf",pos:"bottom",depth:200,atDepth:0}]}, 1, /koliduje ze wzmocnieniem nr 1/, true],
     ["tylne wycięcie narożnika pod listwą", {cutout:{on:true,w:40,d:140,mask:false}}, 1, /koliduje z tylnym wycięciem narożnika/, true],
     ["tylne wycięcie poza listwą", {cutout:{on:true,w:40,d:20,mask:false}}, 1, /koliduje z tylnym wycięciem narożnika/, false],
+    ["otwór po stronie bez dystansu w wycięciu", {cutoutR:{on:true,w:19,d:300,mask:false}}, 1, /otwór montażowy prowadnicy V-BOX wypada w wyciętej części prawego boku/, true],
+    ["otwór po stronie bez dystansu w materiale", {cutoutR:{on:true,w:19,d:50,mask:false}}, 1, /otwór montażowy prowadnicy V-BOX wypada w wyciętej części prawego boku/, false],
   ]) {
     const p=await browser.newPage({viewport:{width:1440,height:1100}});
     await p.addInitScript(({cfg,n})=>{
@@ -68,7 +70,7 @@ try {
       const col={kind:"doors",doors:1,hinge:"left",shelfTargets:[500],rails:cfg.rails||[],
         szuflWewn:{n,pole:0,listwa:cfg.listwa||60,front:170,cof:3,system:"vbox"}};
       localStorage.setItem("szafki:projekt",JSON.stringify({name:"Dystanse", active:0,runs:[],items:[{cab:{version:6,W:600,H:1300,D:550,
-        obstacles:cfg.obstacles||[],cutout:cfg.cutout,levels:[{cols:[col]}]}}]}));
+        obstacles:cfg.obstacles||[],cutout:cfg.cutout,cutoutR:cfg.cutoutR,levels:[{cols:[col]}]}}]}));
     },{cfg,n});
     await p.goto(url);
     await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();

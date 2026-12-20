@@ -55,6 +55,7 @@ try {
     [1255,3,"tandem-push",null], [1300,3,"tandem-push",null],
     [1230,3,"vbox-push",null], [1278,3,"vbox-push",null], [1279,3,"vbox-push",null], [1300,3,"vbox-push",null],
     [300,3,"tbx-push",null], [309,3,"tbx-push",null], [310,3,"tbx-push",null],
+    [1436,3,"tbx-push",null], [1437,3,"tbx-push",null], [1438,3,"tbx-push",null], [1500,3,"tbx-push",null],
     [600,3,"tbx-65",500], [600,75,"tbx-65",450], [600,80,"tbx-65",null],
     [600,3,"tbx-65-push",500], [600,75,"tbx-65-push",450], [600,80,"tbx-65-push",null],
   ]) {
@@ -83,6 +84,13 @@ try {
     } else if(system==="tbx-push") {
       assert.equal((await p.getByText(/T60B3330/).count())>0,W>=310);
       assert.equal((await p.getByText(/od szerokości wnętrza 238 mm/).count())>0,W<310);
+      if(W>=1436) {
+        const rel=await p.getByRole("row").filter({hasText:/T60\.1125W/}).allTextContents();
+        assert.equal(rel.length>0,W<=1437,JSON.stringify(rel));
+        if(W<=1437) assert(rel.some(x=>x.includes(String(W-312))));
+        assert.equal((await p.getByRole("row").filter({hasText:/T60B000H/}).count())>0,W<=1437);
+        assert(await p.getByRole("row").filter({hasText:/Z96\.2011/}).count());
+      }
     } else {
       const szyny=await p.getByText(/NL [0-9]+ mm, 65 kg \(prowadnica 576\)/).allTextContents();
       assert.equal(szyny.length>0,nl!=null,JSON.stringify(szyny));

@@ -26,3 +26,6 @@ Stan zapisu: poprawki z pierwszej części badań, trwają dalsze próby. Regres
 - Tylny narożnik mógł odciąć fragment powierzchni pod listwą mimo gotowości do wysuwu; kontrola liczy rzeczywisty zasięg wycięcia, w tym jego osłonę.
 - Przy przełączeniu na drzwi przesuwne ustawienia dla drzwi na zawiasach nie aktywują się i nie generują fałszywego błędu. Pozostają zapisane; dotychczasowe szuflady przeznaczone do zabudowy przesuwnej nadal działają.
 - W opisie wierceń po stronie bez dystansu całkowite cofnięcie prowadnicy nie jest nazywane „grubością frontu”. Położenie otworów nie zmieniło się.
+- W V-BOX sprawdzono też bok bez dystansu: wycięcie może zabrać materiał spod otworu montażowego mimo wolnej drogi skrzynki. Kontrola odróżnia takie wycięcie od płytkiego, które nie usuwa podparcia.
+- W zamówieniu okrągłego relingu TANDEMBOX TIP-ON BLUMOTION (rodzina T60.1125W) odrzucono cięcie ponad 1125 mm, nie usuwając osobnego kątownika dna. Granica katalogowa: światło 1365 mm, długość LW − 240 mm.
+- Wariant 3D przy lakierowaniu ukrytych części: materiał dystansu z półek nie może narzucać koloru laminatu lakierowanej formatce. Widok używa koloru odpowiadającego zamówieniu, także przy samym lakierowaniu półek bez listew.
