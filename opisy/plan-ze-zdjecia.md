@@ -18,7 +18,8 @@ nie łączymy jej z kontem autora i nie zbieramy danych użytkowników. Zdjęcie
    „zmierzony”. Skosy i nieprostokątny obrys sprawdzają istniejące przekątne planu (n − 3); program niczego nie domyka po cichu.
 5. **Zapis:** podkład należy do pomieszczenia i zapisuje się w projekcie na urządzeniu (zmniejszony do rozsądnego rozmiaru);
    „Usuń podkład” zdejmuje go bez zmiany obrysu. Podkład nie trafia do PDF, rozkroju, zamówienia ani pliku Kornera.
-   Do ustalenia przy wdrożeniu: czy kopiuje się przy „Utwórz wariant” (proponowane: tak, jak notatki planu).
+   Podkład jest opcjonalny — plan bez zdjęcia działa jak dotąd. Jeśli pomieszczenie ma podkład, „Utwórz wariant” kopiuje go do
+   nowego wariantu razem z planem (Darek 20.12.2026: „jeśli wgrane do planu pomieszczenia i tworzymy wariant, to może się kopiować”).
 
 ## Poza zakresem (na później, osobna decyzja)
 
@@ -34,4 +35,6 @@ Odrzucone: klucz, konto lub projekt Firebase autora aplikacji; „publiczne” u
 3. Wpisana długość ściany wygrywa z kreską podkładu; przyciąganie 90° można wyłączyć i postawić narożnik skośny.
 4. Ukryj, przesuń, obróć i usuń podkład — ściany, otwory i szafki bez zmian. Anulowanie edycji planu nie zmienia projektu.
 5. Zapis i ponowne wczytanie projektu przywraca podkład w tym samym miejscu i skali; PDF, rozkrój i Korner bez zdjęcia.
+   „Utwórz wariant” przy pomieszczeniu z podkładem — nowy wariant ma ten sam podkład; usunięcie go w jednym wariancie nie zmienia drugiego.
+   Pomieszczenie bez podkładu — wariant też bez.
 6. Tryb samolotowy: cała funkcja działa bez internetu; żadne żądanie sieciowe nie wychodzi przy wczytaniu ani zapisie.
