@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Własne punkty pomiarowe — połączone z Miarką
+- **Słowa użytkownika:** „do samego wyświetlania sobie live w programie bez zapisów”; wybór „Tak, jedno narzędzie”.
+- **Znaczy:** nie ma osobnych zapisywanych punktów. Miarka dostaje przypięcie do elementów (narożniki, ranty okien i wnęk, parapet, gniazdka) i odsunięcie w mm od elementu lub poprzedniego punktu; wszystko tylko na żywo, nic nie trafia do projektu, PDF ani listy „Do zmierzenia”.
+- **Stan i gdzie:** do wdrożenia razem z Miarką, bez kodu; [opis](opisy/miarka.md). Zastępuje: „Punkt 7. Własne punkty pomiarowe” w `opisy/zaakceptowane-ulepszenia-2026-12-20.md`.
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Próba wniesienia i postawienia szafki — zakres
 - **Słowa użytkownika:** „samo wniesienie przez drzwi i możliwość wstawienia szafki do pokoju na konkretną ścianę — czy da się w ogóle postawić taką szafkę na swoim miejscu”; wybory: „Światło ościeżnicy”, „10 mm”.
 - **Znaczy:** wnoszony korpus bez frontów, cokołu i blatu; przejście = światło ościeżnicy z rozmiaru drzwi (wpis przy drzwiach ma pierwszeństwo); postawienie = przekątna boku pod najniższym sufitem nad miejscem szafki (przez tył, potem na bok); zapas 10 mm; wynik — żółta uwaga, bez blokady zamówienia. Bez korytarzy i klatek.
