@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Więcej rodzajów uchwytów: trzy rodzaje, bez otworów i frezów
+- **Słowa użytkownika:** „uchwyty na frontach dodawało się raczej dobrze, tak jak było do tej pory”; o otworach: „nie pokazywać, jest to do pominięcia”; o frezie: „możemy go pominąć”; zapis opisu: „Tak”.
+- **Znaczy:** przykłady z Allegro — reling (C 96, L 150, H 32), krawędziowy nakładany Γ (półka 40, ścianka 19, L = C + 20; także do docięcia), krótki krawędziowy 64/80, gałka fi 30. Położenie jak obecnie w aplikacji, długość z modelu. Bez otworów pod uchwyty w wierceniach, PDF i CSV; bez uchwytów frezowanych. Obecny uchwyt zostaje jako „Uchwyt dowolny”.
+- **Stan i gdzie:** do wdrożenia razem z zakresem zmian ustawień; [opis](opisy/uchwyty.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Pełne pomieszczenie 3D: rozglądanie się i wysokość oka
 - **Słowa użytkownika:** wybory „Stoję i rozglądam się” i „1600 mm, można zmienić”.
 - **Znaczy:** punkt i kierunek wybiera się na rzucie; w 3D tylko obrót głowy, bez chodzenia. Oko domyślnie 1600 mm, pole do zmiany. „Porównaj w 3D” wariantów używa tej samej kamery.
