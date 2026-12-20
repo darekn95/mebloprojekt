@@ -31,7 +31,7 @@ let src = fs.readFileSync(path.join(DIR, '..', 'szafki.jsx'), 'utf8');
 src = src.replace(/^import React[^\n]*\n/, 'const React = { createElement: () => null, Fragment: "f" };\n'
   + 'const useState=()=>[null,()=>{}],useEffect=()=>{},useMemo=(f)=>f(),useCallback=(f)=>f,useRef=()=>({current:null});\n');
 src = src.replace(/export default function App/, 'function App');
-const nazwy = ['runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
+const nazwy = ['makSzufladyWSwietle', 'runTopPanels', 'worktopLevel', 'prostokatyBez', 'hwDefaultPrice', 'buildCutPlan', 'loadProject', 'scalOkucia', 'tozsamoscPlyty', 'defaultMaterials', 'migrateCab', 'bezWienca', 'utrzymajPodBlat', 'zWiencem', 'jestParaPodBlat',
   'computeGeo', 'projectLayout', 'projectParts', 'runBottom', 'wysokoscWienca', 'wedlugCiagu', 'cornerArmParts', 'cornerPairMsgs', 'armPlan', 'wierceniaDodatkowe', 'openingMsgs', 'armCtxOf',
   'ambiguousThickness', 'matyUzyte', 'matLabelOf', 'scalSzafki', 'cabDoGeo', 'okuciaSzafki', 'wierszBlatu', 'scalenieBlad', 'runTop', 'worktopMsgs', 'runTopZlacza', 'tierMountY', 'bladPlikuProjektu', 'otwPoza', 'ruchDoluCiagu', 'zastosujRuchDoluCiagu', 'runRail', 'kolumnaZPrzelotu', 'roznePlyty', 'kolumnaNaDwie', 'odScianyMsgs', 'odstepOdSciany',
   'runPlinth', 'runPlinthPanels', 'lodowkaWSlupku', 'zabLodUstaw', 'zabLodRozmiar', 'makSlupekBezWypelnienia', 'makSlupekJednaSzuflada', 'runCabMsgs', 'makeFromTemplate', 'runWideMsgs', 'runItems', 'biurkoUstawLaczenie',
@@ -499,8 +499,55 @@ console.log('\n== Scalanie „dwie przegrody” (użytkownik 2026-10-29) ==');
   const g3 = scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), RUN, M16).g;
   ok('płyta 16: wkręt 4 × 25 (osobna pozycja), w planie „4 × 25”', G.okuciaSzafki(g3, {}).some((h) => h.name === 'Wkręt 4 × 25' && h.qty === 4) && wk(g3).every((r) => /4 × 25/.test(r.note)),
     G.okuciaSzafki(g3, {}).filter((h) => /Wkręt/.test(h.name)).map((h) => h.name + ' ' + h.qty).join(', '));
+  /* WI65-04 (decyzja użytkownika 2026-12-15): gdzie dwa wkręty wypadały w jednym miejscu — jeden wkręt; zamówienie liczy
+     prawdziwą liczbę (niska z półką 1×2, niska i płytka 1×1, a przy dwóch parach różnych — „1×4 + 1×2”) */
+  {
+    const para = (H, D, shelf) => { const col = { kind: 'open', w: null, doors: 0, shelfTargets: shelf ? [null, null] : [null] };
+      const P = G.loadProject({ name: 'P', runs: [], items: [{ cab: { name: 'S', W: 900, H, D, shelfMount: 'pins', levels: [{ h: null, cols: [{ ...col, przegrodaPodw: true }, { ...col, shelfTargets: [null] }] }] } }] });
+      const it = P.items[0]; return G.computeGeo(G.cabDoGeo(P, it), it.mat); };
+    const wkSpec = (g) => G.okuciaSzafki(g, {}).filter((h) => h.name === 'Wkręt 4 × 30').map((h) => h.spec).join(' / ');
+    const n1 = para(300, 560, true), n2 = para(240, 140, true), n3 = para(720, 100, false);
+    ok('WI65-04: niska 300 × 560 z półką — 2 wkręty, zamówienie „dwie przegrody na styku 1×2”', wk(n1).length === 2 && /dwie przegrody na styku 1×2/.test(wkSpec(n1)), wkSpec(n1));
+    ok('WI65-04: niska i płytka 240 × 140 — 1 wkręt, „1×1”', wk(n2).length === 1 && /dwie przegrody na styku 1×1/.test(wkSpec(n2)), wkSpec(n2));
+    ok('WI65-04: płytka 720 × 100 — 2 wkręty w jednej osi głębokości', wk(n3).length === 2 && new Set(wk(n3).map((r) => r.note.split(';')[0])).size === 1, wk(n3).map((r) => r.ys + ' ' + r.note.split(';')[0]).join(' / '));
+    ok('WI65-04: bez błędu „za mało miejsca na cztery wkręty”', ![n1, n2, n3].some((g) => g.msgs.some((x) => /wkręt/.test(x.text || ''))), '');
+    /* Darek 2026-12-16: „Połącz bliskie w 1” — osie bliżej niż 20 mm (`PARA_BLISKO`) — jeden wkręt w środku między nimi */
+    const n4 = para(720, 110, false), n5 = para(300, 150, true), n6 = para(720, 560, true);
+    ok('WI65-04: płytka 720 × 110 — przedni i tylny 10 mm od siebie: 2 wkręty, 55 mm od przedniej krawędzi (środek), „1×2”',
+      wk(n4).length === 2 && wk(n4).every((r) => /^55 mm od przedniej/.test(r.note) && /10 mm od siebie, wkręt w środku/.test(r.note)) && /dwie przegrody na styku 1×2/.test(wkSpec(n4)),
+      wk(n4).map((r) => r.ys + ' ' + r.note.slice(0, 90)).join(' / '));
+    ok('WI65-04: niska i płytka 300 × 150 z półką — 1 wkręt, „1×1”', wk(n5).length === 1 && /dwie przegrody na styku 1×1/.test(wkSpec(n5)), wkSpec(n5));
+    ok('WI65-04: zwykła 720 × 560 — dalej 4 osobne wkręty, bez łączenia', wk(n6).length === 4 && wk(n6).every((r) => !/jeden wkręt zamiast/.test(r.note)), wkSpec(n6));
+  }
+  /* WI65-03: trójkąty półki nie mieszczą się na przegrodzie cofniętej o 480 mm — w Uwagach BŁĄD (nie ostrzeżenie; półki tej
+     strony nie da się zamocować), z przyciskiem zmiany mocowania; bez wierceń trójkątów w przegrodzie */
+  {
+    const col = { kind: 'doors', w: null, doors: 1, shelfTargets: [null, null] };
+    const P = G.loadProject({ name: 'P', runs: [], items: [{ cab: { name: 'D', W: 900, H: 720, D: 560, shelfMount: 'trojkaty', przegrodyCof: 480, levels: [{ h: null, cols: [col, { ...col, shelfTargets: [null], hinge: 'right' }] }] } }] });
+    const it = P.items[0], g = G.computeGeo(G.cabDoGeo(P, it), it.mat);
+    const m = g.msgs.filter((x) => /trójkąty półki na .{1,20} mm nie mieszczą się na cofniętej przegrodzie/.test(x.text || ''));
+    ok('WI65-03: przegroda cofnięta 480 — trójkąty się nie mieszczą: błąd (nie ostrzeżenie), z przyciskiem mocowania, bez wierceń w przegrodzie',
+      m.length > 0 && m.every((x) => x.level === 'error' && /\|polkimont:/.test(x.text))
+      && !g.drillPlan.some((p) => p.panel === 'Przegroda 1' && p.rows.some((r) => r.kind === 'trójkąt meblowy')), m.map((x) => x.level + ' ' + x.text.slice(0, 60)).join(' / '));
+  }
+  /* MK65-08 (decyzje użytkownika 2026-12-14/15, `DECYZJE.md`): granice klocka szuflad w świetle — 1 szuflada = 220 mm, półka 18 mm,
+     `MAK_MIN` 60 mm. Nad modułem zostaje 59 mm — szuflady na całe światło bez pytania; 60 mm — pytanie „Zwiększ szuflady” /
+     „Dołóż półkę”; światło niższe niż 220 — pytanie „Niższa szuflada” (od 100 mm na szufladę) / „Usuń półkę”; nic nie pasuje — komunikat.
+     Uzupełnienie przeglądu paczki 48 (Claude 2026-12-16: brakowało sprawdzenia granicy 59 / 61 mm). */
+  {
+    const sw = (H, nast = 500, n = 1) => G.makSzufladyWSwietle({ kind: 'doors', doors: 1, shelfTargets: [H, null] },
+      { openings: [{ h: H }, { h: nast }], shelves: [] }, {}, 18, 0, n, 'blum');
+    const r59 = sw(297), r60 = sw(298), r61 = sw(299);
+    ok('MK65-08: nad szufladą zostaje 59 mm — bez pytania, szuflada na całe światło', !!r59 && typeof r59.zmien === 'function' && !r59.pytanie, JSON.stringify(r59 && { p: r59.pytanie }));
+    ok('MK65-08: zostaje 60 i 61 mm — pytanie „duzo” (zwiększ szuflady / dołóż półkę)', r60?.pytanie === 'duzo' && r60.zostaje === 60 && r61?.pytanie === 'duzo' && r61.zostaje === 61,
+      JSON.stringify([r60, r61]));
+    const m219 = sw(219), m99 = sw(99, 100), m100 = sw(100, 100);
+    ok('MK65-08: światło 219 mm — pytanie „malo”: niższa szuflada i usunięcie półki nad światłem', m219?.pytanie === 'malo' && m219.nizsza && m219.usun === 0 && m219.nad, JSON.stringify(m219));
+    ok('MK65-08: światło 100 mm (następne 100) — tylko niższa szuflada (100 mm na szufladę), bez usuwania półki', m100?.pytanie === 'malo' && m100.nizsza && m100.usun == null, JSON.stringify(m100));
+    ok('MK65-08: światło 99 mm (następne 100) — nic się nie zmieści: komunikat, bez zmiany', !!m99?.blad && /Nic się tu nie zmieści/.test(m99.blad) && !m99.zmien, JSON.stringify(m99));
+  }
   // przy lacznej szczelinie miedzy korpusami (luz ciagu 2 mm) — luz idzie na kolumny, przegrody dalej obok siebie
-  const g4 = scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), { ...RUN, gap: 2 }).g;
+  const g4 =scal(sz('A', drzwi({ shelfTargets: [null] })), sz('B', drzwi({ shelfTargets: [null] })), { ...RUN, gap: 2 }).g;
   ok('luz ciągu 2 mm: szafka 1202, kolumny 565 / 565, bez błędów', g4.W === 1202 && g4.levels[0].cols.map((c) => Math.round(c.w)).join() === '565,565' && !g4.msgs.some((x) => x.level === 'error'),
     g4.W + ' ' + g4.levels[0].cols.map((c) => Math.round(c.w)).join());
   // osobne dna i wieńce (użytkownik 2026-11-08): dno i góra do wyboru przy scalaniu
@@ -1097,8 +1144,19 @@ console.log('\n== Wycięcia w blacie: płyta i zlew nad szafką (użytkownik 202
   ok('zlew 780 nad szafką 800: informacja o komorze i ociekaczu (wnętrze 764 mm)', m1.some((t) => /^info .*wycięcie zlewu \(780 mm\) wychodzi nad bok szafki — komora zlewu musi zmieścić się we wnętrzu szafki \(764 mm\)/.test(t)), m1.join(' // '));
   const P2 = projW([szW('Płyta', 600, [{ typ: 'plyta' }]), szW('B', 600)]);
   const m2 = G.worktopMsgs(P2, P2.runs[0]).map((x) => `${x.level} ${x.text}`);
-  ok('płyta 50 od przodu nad parą wzmocnień: błąd — korpus płyty (60 od wierzchu, 22 pod blat) wchodzi w leżące wzmocnienie; „Wzmocnienie stojące” i „Wycięcie 60 mm od przodu” (na wycięcie we wzmocnieniu zostałby pasek 20 mm)',
-    m2.some((t) => /^error .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 20 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 20 mm.*\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:60\|wzmblat:0:0:0:0:usun$/.test(t)), m2.join(' // '));
+  /* blat z calego arkusza 600 przy D560 wystaje przed drzwi 17 mm — wyciecie 50 mm od przodu blatu to 13 mm za licem korpusu (bylo
+     liczone z nawisem 10 mm: 20 mm; poprawka 2026-12-20, `BLEDY.md`). „Wycięcie 67 mm od przodu” zostawiloby za wycieciem 490 mm tylko
+     43 mm blatu (co najmniej 50) — bez tego przycisku; przycisk przy plycie plytszej — nizej (480 mm) */
+  /* plyta nad przednim wzmocnieniem — ostrzezenie (zolte), pierwszy przycisk „Usuń całe przednie wzmocnienie”, potem stojace / wyciecie
+     (Darek 2026-12-20: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń
+     pierwsze”, `DECYZJE.md`); bledu przy plycie juz nie ma — zlew dalej blad (nizej) */
+  ok('płyta 50 od przodu nad parą wzmocnień: ostrzeżenie — korpus płyty (60 od wierzchu, 22 pod blat) wchodzi w leżące wzmocnienie (13 mm za licem — blat 600 wystaje 17 mm); najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące”, pasek 13 mm, bez „Wycięcie N mm od przodu” (za wycięciem zostałoby 43 mm)',
+    m2.some((t) => /^warn .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 13 mm[^|]*\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj$/.test(t))
+    && !m2.some((t) => /^error .*korpus płyty/.test(t)), m2.join(' // '));
+  const P2b = projW([szW('Płyta', 600, [{ typ: 'plyta', d: 480 }]), szW('B', 600)]);
+  const m2c = G.worktopMsgs(P2b, P2b.runs[0]).map((x) => `${x.level} ${x.text}`);
+  ok('… wycięcie 480 mm w głąb: przycisk „Wycięcie 67 mm od przodu blatu” (pasek 30 mm przed wycięciem, za nim 53 mm)',
+    m2c.some((t) => /^warn .*a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim[^|]*\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:67$/.test(t)), m2c.join(' // '));
   ok('płyta 20 mm od początku blatu: ostrzeżenie „za blisko końca blatu” (co najmniej 30 mm, uzytkownik 2026-11-13) z przyciskiem przesunięcia o 10', m2.some((t) => /^warn .*za blisko końca blatu — między wycięciem a końcem blatu musi zostać co najmniej 30 mm blatu\.\|wycblatu:0:0:przesun:10$/.test(t)), m2.join(' // '));
   const P3 = projW([szW('Płyta', 450, [{ typ: 'plyta', przesun: 100 }]), szW('B', 600)]);
   const m3 = G.worktopMsgs(P3, P3.runs[0]).map((x) => `${x.level} ${x.text}`);
@@ -1198,41 +1256,53 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   const msgs = (P) => G.worktopMsgs(P, P.runs[0]).map((x) => `${x.level} ${x.text}`);
   const P1 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }]), szK('B', 600)]);
   const m1 = msgs(P1);
-  ok('płyta 80 od przodu (zostaje pasek 50): błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    m1.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 50 mm\)\.\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc\|wzmblat:0:0:0:0:usun$/.test(t)), m1.join(' // '));
+  // blat 600 przy D560 wystaje 17 mm przed drzwi: 80 mm od przodu blatu = 43 mm za licem (2026-12-20; bylo liczone 50)
+  ok('płyta 80 od przodu (zostaje pasek 43): ostrzeżenie (Darek 2026-12-20) — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
+    m1.some((t) => /^warn .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 43 mm\)\.\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc$/.test(t))
+    && !m1.some((t) => /^error .*korpus płyty w nie wchodzi/.test(t)), m1.join(' // '));
+  /* zlew nad przednim wzmocnieniem — bez zmian: blad, „Usuń całe przednie wzmocnienie” na koncu (zasada Darka 2026-12-20 dotyczy tylko plyty) */
+  const Pz = projK([szK('Zlew', 800, [{ typ: 'zlew', rozm: '1', odPrzodu: 80 }]), szK('B', 600)]);
+  const mz = msgs(Pz);
+  ok('zlew 80 od przodu nad leżącym przednim wzmocnieniem: dalej błąd, „Usuń całe przednie wzmocnienie” ostatni (ostrzeżenie zamiast błędu tylko pod płytą — Darek 2026-12-20)',
+    mz.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), komora zlewu w nie wchodzi\. Postaw je na sztorc[^|]*\|wzmblat:0:0:0:0:stoj\|[^|]+\|wzmblat:0:0:0:0:usun$/.test(t))
+    && !mz.some((t) => /^warn .*komora zlewu w nie wchodzi/.test(t)) && !mz.some((t) => /Pod płytą przedniego wzmocnienia/.test(t)), mz.join(' // '));
   const wyc = (cab) => { cab.levels[0].cols[0].rails[0].podWyciecie = true; };
   const P2 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }], null, wyc), szK('B', 600)]);
   const g2 = G.computeGeo(G.cabDoGeo(P2, P2.items[0]), P2.items[0].mat);
   const r2 = g2.levels[0].cols[0].rails[0];
   const f2 = g2.panels.find((p) => /^Wzmocnienie poziome/.test(p.name));
-  ok('„Wycięcie we wzmocnieniu”: otwór 560 × 50 od tyłu, formatka „Wzmocnienie poziome — wycięcie 560 × 50 z tyłu, 2 mm od lewej” z otworem',
-    JSON.stringify(r2.otwory.map((o) => [o.x0, o.x1, o.z0, o.z1])) === '[[20,580,50,100]]'
-    && f2 && f2.name === 'Wzmocnienie poziome — wycięcie 560 × 50 z tyłu, 2 mm od lewej' && JSON.stringify(f2.otwory) === '[{"u":2,"v":0,"du":560,"dv":50}]',
+  ok('„Wycięcie we wzmocnieniu”: otwór 560 × 57 od tyłu (od 43 mm za licem, tam gdzie otwór w blacie), formatka „Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej” z otworem',
+    JSON.stringify(r2.otwory.map((o) => [o.x0, o.x1, o.z0, o.z1])) === '[[20,580,43,100]]'
+    && f2 && f2.name === 'Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej' && JSON.stringify(f2.otwory) === '[{"u":2,"v":0,"du":560,"dv":57}]',
     `${JSON.stringify(r2.otwory)} | ${f2 && f2.name} ${JSON.stringify(f2 && f2.otwory)}`);
-  ok('… konfirmaty (2026-11-06): wycięcie 2 mm od końców — przestawione przed wycięcie, po 2 na koniec (13 i 38 mm od lica); informacja z „Wkręty 4 × 30”',
-    JSON.stringify(r2.laczniki.map((l) => [l.strona, l.moc, l.poz])) === '[["lewy","konfirmaty",[13,38]],["prawy","konfirmaty",[13,38]]]'
-    && g2.msgs.some((x) => x.level === 'info' && /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 13 i 38 mm od lica, prawy koniec 13 i 38 mm od lica\.\|wzmmoc:0:0:0:wkrety$/.test(x.text)),
+  ok('… konfirmaty (2026-11-06): wycięcie 2 mm od końców — przestawione przed wycięcie, po 2 na koniec (11 i 32 mm od lica w pasku 43); informacja z „Wkręty 4 × 30”',
+    JSON.stringify(r2.laczniki.map((l) => [l.strona, l.moc, l.poz])) === '[["lewy","konfirmaty",[11,32]],["prawy","konfirmaty",[11,32]]]'
+    && g2.msgs.some((x) => x.level === 'info' && /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 11 i 32 mm od lica, prawy koniec 11 i 32 mm od lica\.\|wzmmoc:0:0:0:wkrety$/.test(x.text)),
     `${JSON.stringify(r2.laczniki)} | ${g2.msgs.map((x) => x.text).join(' // ')}`);
   const konf2 = g2.hardware.find((h) => h.name === 'Konfirmat 7 × 50') || {};
   ok('… zamówienie: konfirmaty wzmocnień 8 (2 wzmocnienia × 2 końce × 2), bez wkrętów 4 × 30',
     /wzmocnienia 8/.test(konf2.spec || '') && !g2.hardware.some((h) => h.name === 'Wkręt 4 × 30'), `${konf2.spec} | ${g2.hardware.map((h) => h.name).join(', ')}`);
   const pl2 = (g2.drillPlan || []).filter((q) => /Bok lewy/.test(q.panel)).flatMap((q) => q.rows);
-  ok('… plan wierceń boku: „konfirmat — wzmocnienie poziome” 13, 38 mm od przodu i „— tylne” na dwóch wysokościach',
-    pl2.some((h) => h.kind === 'konfirmat — wzmocnienie poziome' && /13, 38 mm od przedniej krawędzi; w czole wzmocnienia ⌀5 × 50/.test(h.note))
+  ok('… plan wierceń boku: „konfirmat — wzmocnienie poziome” 11, 32 mm od przodu i „— tylne” na dwóch wysokościach',
+    pl2.some((h) => h.kind === 'konfirmat — wzmocnienie poziome' && /11, 32 mm od przedniej krawędzi; w czole wzmocnienia ⌀5 × 50/.test(h.note))
     && pl2.filter((h) => h.kind === 'konfirmat — wzmocnienie tylne').flatMap((h) => h.ys).length === 2, JSON.stringify(pl2.filter((h) => /wzmocnienie/.test(h.kind))));
   const P2w = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }], null, (cab) => { wyc(cab); cab.levels[0].cols[0].rails[0].mocowanie = 'wkrety'; }), szK('B', 600)]);
   const g2w = G.computeGeo(G.cabDoGeo(P2w, P2w.items[0]), P2w.items[0].mat);
   const wk2 = (g2w.hardware.find((h) => h.name === 'Wkręt 4 × 30') || {}).qty;
-  ok('„Wkręty 4 × 30” przy wzmocnieniu z wycięciem: po jednym na stronę (25 mm od lica) — 2 wkręty, tylne zostaje na 4 konfirmatach',
-    JSON.stringify(g2w.levels[0].cols[0].rails[0].laczniki.map((l) => [l.moc, l.poz])) === '[["wkrety",[25]],["wkrety",[25]]]' && wk2 === 2
-    && g2w.msgs.some((x) => /wkręty przez boki przestawione poza wycięcie — lewy koniec 25 mm od lica, prawy koniec 25 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)\.$/.test(x.text)),
+  ok('„Wkręty 4 × 30” przy wzmocnieniu z wycięciem: po jednym na stronę (22 mm od lica) — 2 wkręty, tylne zostaje na 4 konfirmatach',
+    JSON.stringify(g2w.levels[0].cols[0].rails[0].laczniki.map((l) => [l.moc, l.poz])) === '[["wkrety",[22]],["wkrety",[22]]]' && wk2 === 2
+    && g2w.msgs.some((x) => /wkręty przez boki przestawione poza wycięcie — lewy koniec 22 mm od lica, prawy koniec 22 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)\.$/.test(x.text)),
     `${wk2} | ${g2w.msgs.map((x) => x.text).join(' // ')}`);
   ok('… uwagi ciągu: płyta już nie wchodzi we wzmocnienie', !msgs(P2).some((t) => /leżącym wzmocnieniem/.test(t)), msgs(P2).join(' // '));
   const P3 = projK([szK('Płyta', 600, [{ typ: 'plyta' }], null, wyc), szK('B', 600)]);
   const g3 = G.computeGeo(G.cabDoGeo(P3, P3.items[0]), P3.items[0].mat);
-  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 20 mm” z „Wzmocnienie stojące”, konfirmaty po jednym na stronę (10 mm od lica)',
-    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 20 mm, za wąski.*\|wzmstoj:0:0:0\|wzmblatusun:0:0:0$/.test(x.text))
-    && g3.msgs.some((x) => /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 10 mm od lica, prawy koniec 10 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)/.test(x.text)), g3.msgs.map((x) => x.text).join(' // '));
+  /* blat 600 przy D560 wystaje 17 mm przed drzwi: plyta 50 mm od przodu blatu to 13 mm za licem (2026-12-20; bylo liczone 20) —
+     pasek 13 mm, konfirmat (i wkret) sie w nim nie miesci: blad przy obu bokach z „Wzmocnienie stojące” i „Wkręty 4 × 30” */
+  /* pod plyta najpierw „Usuń całe przednie wzmocnienie” z rada „usuń je” (Darek 2026-12-20, `DECYZJE.md`) */
+  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — rada „usuń je”, najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące”; przy obu bokach błąd „nie ma gdzie go przykręcić”',
+    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski[^|]*\. Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je\. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu\.\|wzmblatusun:0:0:0\|wzmstoj:0:0:0$/.test(x.text))
+    && ['lewym', 'prawym'].every((b) => g3.msgs.some((x) => x.level === 'error' && new RegExp(`z wycięciem: przy ${b} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia\\. Daj wzmocnienie stojące albo wkręty 4 × 30 \\(wchodzą płycej\\)\\.\\|wzmstoj:0:0:0\\|wzmmoc:0:0:0:wkrety`).test(x.text))),
+    g3.msgs.map((x) => x.text).join(' // '));
   const P4 = projK([szK('A', 600), szK('Zlew', 800, [{ typ: 'zlew' }], [{ kind: 'drawers', w: null, drawers: [{ h: 'auto' }, { h: 'auto' }, { h: 'auto' }] }])]);
   const m4 = msgs(P4);
   ok('zlew (200 od wierzchu) nad szafką z szufladami: błąd „wchodzi w szufladę 3” (górna)', m4.some((t) => /^error .*zlew nad szafką „Zlew”: komora zlewu sięga 200 mm od wierzchu blatu \(162 mm pod blat\) i wchodzi w szufladę \d.*[Pp]od zlew daj drzwi/.test(t)), m4.join(' // '));
@@ -2351,6 +2421,14 @@ console.log('\n== audyt GPT N197–N200 (2026-12-05): dołączanie pliku, klucz 
   ok('N207: na zwykłym arkuszu — jedna listwa 800 × 60', JSON.stringify(G.kornerOdcinki([lw]).map((w) => [w.a, w.b, w.qty])) === '[[800,60,1]]');
   const od3 = G.kornerOdcinki([{ ...lw, a: 1001, qty: 2, uzytek: { w: 461.2, h: 400 } }]);
   ok('N207: 1001 mm na arkuszu 461 mm — 3 odcinki (333, 333, 335) × 2 warstwy', JSON.stringify(od3.map((w) => [w.a, w.qty])) === '[[333,4],[335,2]]', JSON.stringify(od3.map((w) => [w.a, w.qty])));
+  // KO65-01: milimetry i precyzja do dwóch miejsc muszą przestrzegać rzeczywistego limitu.
+  for (const [L, max, n] of [[1001, 334.2, 3], [1000, 333.35, 3], [1000, 333.335, 4], [1001, 335, 3]]) {
+    const parts = G.kornerOdcinki([{ ...lw, a: L, qty: 2, uzytek: { w: max, h: 300 } }]);
+    ok(`KO65-01: ${L} / ${max} — suma długości, limit i liczba odcinków`, parts.every((p) => p.a <= max && p.a >= 60)
+      && parts.reduce((v, p) => v + p.qty, 0) === 2 * n
+      && Math.abs(parts.reduce((v, p) => v + p.a * p.qty, 0) - 2 * L) < 1e-6,
+      JSON.stringify(parts.map((p) => [p.a, p.qty])));
+  }
   ok('N207: uwaga w panelu Kornera', G.kornerUwagi(od).odcinki.length === 1);
   // N209: szafka z frontami wpuszczanymi, jedyna kolumna — szuflady „na korpusie”; obok drzwi nakladane — „fronty w linii” bez uskoku
   {

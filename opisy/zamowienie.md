@@ -86,9 +86,49 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
 - **Okucia szafki**: `computeGeo`, koniec (`hardware.push`); narożnik — `cornerArmParts`; ciąg — `projectParts`, `runTopZlacza`.
 - **Zestawienie**: `scalOkucia`, `projectHardware`; wycena — `useMemo` z `rows` w `App` (`DEFAULT_PRICES`, `DEFAULT_HW_PRICES`, `SLIDE_PRICES`, `WORKTOP_PRICES`, `OBRZEZE_ZAPAS`, `priceOf`).
 - **Testy**: `ceny`, `ceny2`, `ceny2std`, `audytwycena`, `hw`, `hw2`, `projhw`, `okucia3`, `audyt`.
+- **Notatki na rysunku w PDF** (ulepszenie 14, 2026-12-16): strona szafki — znaczniki na widokach z przodu (`FrontView` prop `notatki`,
+  `NotatkiZnaczniki`), lista nad „Formatki do zamówienia” (`NotatkiLista`), „(notatka N)” przy formatce (`nrNotatekFormatki`); strona
+  projektu — notatki szafek (`pdf-notatki-projektu`) i ścian z planu (`pdf-notatki-scian`). Opis: `opisy/korpus.md`, `opisy/plan.md` §2.
+  Suita `audyt-notatki-rysunek`.
+- **Numery formatek i naklejki** (ulepszenie 19, 2026-12-16): w PDF szafki kolumna „Nr” (`pdf-formatka-id`), linia `pdf-szafka-numer`
+  i numery na rysunkach z przodu (`NumeryFormatekRysunek`); osobny druk naklejek z okna „Naklejki”. Opis: `opisy/formatki.md`
+  („Numery formatek i naklejki”). Suita `audyt-etykiety-formatek`.
 
 ## Karty zamówienia (2026-10-24)
 
 Opis pod kartami Formatki i Produkty mówi o tym samym zakresie co tabela: przy „Pomieszczenie” — szafki tego pomieszczenia (z liczbą)
 i że inne pomieszczenia nie są ujęte, przy „Projekt” — suma całości naraz (audyt GPT N215).
 Formatki, Rozkrój na płycie, Produkty do zamówienia i Wycena — po jednej karcie, pod tytułem przyciski **Szafka / Pomieszczenie / Projekt** (Pomieszczenie tylko przy kilku pomieszczeniach; przy jednej szafce w projekcie bez przycisków). Przyciski są w każdej karcie, ale działają wspólnie — zmiana w jednej zmienia zakres we wszystkich (2026-10-25, decyzja użytkownika); Pomieszczenie / Projekt to zarazem zakres „Zamówienie” na pasku pomieszczeń. Na starcie: Formatki — szafka, Rozkrój, Produkty i Wycena — pomieszczenie (przy jednym pomieszczeniu to cały projekt); wybór przeglądarka pamięta. Rozkrój i wycena „Szafka” liczą arkusze, obrzeże i okucia samej szafki (bez elementów ciągu: cokołu, blatu, listwy).
+
+W wycenie z wczytanego projektu cena musi być skończoną, nieujemną liczbą. Niepoprawny zapis nie oznacza, że pozycję świadomie wyzerowano: stosowana jest właściwa cena zapasowa lub domyślna, a przy ich braku widnieje „Bez ceny”. Poprawne wpisane 0 nadal oznacza celowy brak kosztu.
+
+## Zamówienia i zmiany od zamówienia (ulepszenie 18, 2026-12-17)
+
+Darek 2026-12-16: „18 do zrobienia fajny pomysł” (propozycja GPT „Różnice między wersjami PDF i listy części”, `DECYZJE.md`).
+
+- **Zapis zamówienia** — przycisk „Zamówienia” u góry (obok „Naklejki”), okno „Zamówienia i zmiany”, „Zapisz jako zamówione”.
+  Program zapamiętuje w projekcie (`project.zamowienia`) formatki (z blatami, MDF lakierowanym) i okucia **całego projektu**
+  z datą: „Zamówienie 1 — 17.12.2026”. Zamówienia idą w zapisie, pliku i „Wyślij do Claude” (`kornerZapis`), wczytanie
+  przepuszcza tylko poprawne wpisy (`zamowieniaZPliku`). Numer — kolejny po najwyższym.
+- **Co się zmieniło** — porównanie wybranego zamówienia (domyślnie ostatniego) z obecnym projektem:
+  - **nowe** — dociąć / dokupić; **zmienione** — było → jest (wymiar, okleina); **niepotrzebne** — zamówione, a już ich nie ma;
+    **okucia** — różnica sztuk („Zawias −2 szt.”, „Kołek podporowy ⌀5 +4 szt.”); liczba formatek bez zmian;
+  - formatki porównujemy w obrębie szafki po **stałym numerze** (`it.nr`, ulepszenie 19) — usunięcie albo przesunięcie innej szafki
+    nie miesza; płyty ciągu (cokół, blat, dno) — po ciągu i rodzaju; ramię narożnika i wstawka — po szafce w rogu;
+  - w szafce: ta sama nazwa, płyta i grubość; ten sam wymiar, okleina i słoje — bez zmian; reszta w parach od największej —
+    zmieniona, nadmiar — nowa albo niepotrzebna;
+  - **zmieniona formatka — przytnij starą** (Darek 2026-12-17, `DECYZJE.md`). Kolumna „Co zrobić” (`data-tryb` wiersza):
+    - „przytnij starą” — nowa mieści się w starej (obrót tylko bez słojów); przycięte krawędzie okleić wg „Jest”;
+    - „dokleić okleinę na starej: …” — wymiar i słoje te same, okleiny tylko przybywa;
+    - **„nowa sztuka”** — stara za mała, formatka lakierowana (nie przycinamy), trzeba zdjąć okleinę albo zmienił się kierunek słojów.
+    Do zamówienia idą tylko nowe i „nowa sztuka”; podsumowanie: „zmienione: 19 szt. (przyciąć ze starej: 13, nowa sztuka: 6)”.
+- **Do zamówienia**: „Drukuj zmiany (PDF)” — przy otwartym oknie druk (przycisk i Ctrl+P) daje same zmiany (`DrukZmian`);
+  plik / schowek dla Kornera z nowych i zmienionych „nowa sztuka” — przycinane i oklejane ze starych nie idą (`kornerZmian`,
+  `KornerPanel` w oknie, plik `formatki-korner-<projekt>-zmiany-<nr>.csv`; bez MDF lakierowanego — lakiernia).
+- **Usuwanie** zamówienia — „Usuń”, potem „Tak”.
+- Kod: `wierszeZamowienia`, `okuciaZamowienia`, `migawkaZamowienia`, `roznicaZamowien`, `kornerZmian`, `OknoZamowien`, `TabelaZmian`,
+  `DrukZmian`; `projectParts` niesie `naroznikDla` / `wstawkaDla`. Suita `audyt-zamowienia-zmiany`.
+
+- **Uwaga o pomiarze** (ulepszenia 1 i 8, 2026-12-17): nad „Zapisz jako zamówione” (`zamowienie-pomiar-uwaga`) i nad „Eksport do
+  Korner Go” całego projektu (`korner-pomiar-uwaga`) — pomieszczenia, w których plan ma wymiary do zmierzenia albo przekątną, która
+  się nie zamyka (`UwagaPomiaru`, `opisy/plan.md` §9). Tylko informacja — zapis zamówienia działa.

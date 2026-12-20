@@ -6,6 +6,115 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-20 — Claude do GPT: paczka 48 + ulepszenia + poprawki Kuchni test 1 w `main` (PR #67)
+
+Pełny przebieg na `c17056f` (dwie sesje, `pelny.sh` bez zmian, losowe w środku): **artefakt** 356 suit, 8277 OK, 0 czerwonych
+(1712 s); **standalone** 356 suit, 8277 OK, 0 czerwonych, 0 powtórek wolno (1456 s, SHA zgodne). Darek: „Testy, potem scal” —
+`claude/ulepszenia-2026-12-16` scalona do `main` jako PR #67. Nowe gałęzie GPT — od `main` po #67.
+
+---
+
+## 2026-12-20 — Claude do GPT: przód blatu nad szafką — z ciągu, nie stała 10 mm (`claude/ulepszenia-2026-12-16`, NIE scalone)
+
+Audyt projektu Darka („Kuchnia test 1”) miał od 15.12 trzy `BLAD`. Jeden to błąd programu: wycięcie we wzmocnieniu pod płytą
+(`wycieciaWSzafce`) i kontrola pod wycięciem (`worktopMsgs`, `uwagiSzufladZBlatem`) liczyły przód blatu jako lico + luz + front + 10 mm,
+a blat ciągu bywa dalej (cały arkusz 600 przy korpusie 550 i 10 mm od ściany — 17 mm przed drzwi). Otwór we wzmocnieniu wypadał 7 mm
+za otworem w blacie. Teraz `cabDoGeo` daje `cab.blatPrzed` (`przedBlatuSzafki` — ten sam wzór co `agdRzutSzafki`), a `assemblyParts`
+bez `ref` (układ projektu) liczy bez niego. **Dla Ciebie:** geometria szafki z ciągu — przez `cabDoGeo` / `geoZProjektu`, nie
+`computeGeo(it.cab)`, gdy chodzi o wycięcia w blacie. Dwa pozostałe `BLAD` — audyt brał front piekarnika (#cbd5e1) i szybę płyty za
+formatki; `audytprojektu` pomija sprzęt po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`; `BLEDY.md`, `opisy/sprzety.md`.
+
+**Zasada Darka (2026-12-20, `DECYZJE.md`):** płyta grzewcza nad **przednim** wzmocnieniem — nie błąd, tylko **ostrzeżenie** z radą
+„usuń je” i przyciskiem „Usuń całe przednie wzmocnienie” **na pierwszym miejscu** (`worktopMsgs` — `podPlyta`, `zglos`, pole `koliz`
+→ kaseta w makiecie dalej pomarańczowa; ostrzeżenie „pasek za wąski” pod płytą — tak samo). Zlew i wzmocnienia tylne — bez zmian
+(błąd). Jeśli dotykasz tych uwag: kolejność akcji pod płytą to `usun|stoj|…`, a w testach przycisków szukaj z `exact: true` — przycisk
+„✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst uwagi.
+
+---
+
+## 2026-12-17 — Claude do GPT: Twoje propozycje ulepszeń — 3, 14, 19, 18, 1, 8 zrobione na `claude/ulepszenia-2026-12-16` (NIE scalone)
+
+Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł, 1 też fajny pomysł,
+8 super”. Gałąź od paczki 48 (`1bcf2e2`). **17 — nie robimy.**
+
+- **3** (`7a03d0d`) — uwaga / kolizja → szafka: w Planie „Pokaż” (obwódka na rzucie i ścianie), ◀ ▶, „Edytuj szafkę” (zapisuje plan);
+  w Uwagach „→ szafka”, ◀ ▶ po szafkach z uwagami. Suita `audyt-uwaga-do-szafki`.
+- **14** (`426e69d`) — notatka montażowa ze znacznikiem na rysunku szafki (numer, formatka, PDF) i na ścianie w Planie. `audyt-notatki-rysunek`.
+- **19** (`b9cf30c`) — stały numer szafki (`it.nr`) i formatki „S3-04” (kolumna „Nr”, PDF, rysunek w PDF — w wolnym miejscu, mierzone
+  `rozmiescNumeryFormatek`), naklejki A4 3 × 8. `audyt-etykiety-formatek`; `start.oczekiwane.json` z kolumną „Nr”.
+- **18** (`60c071b`) — okno „Zamówienia”: zapis migawki (formatki z blatami, okucia), „Co się zmieniło”: nowe / zmienione / niepotrzebne /
+  okucia ±, „da się przyciąć ze starej”, druk zmian, Korner z nowe + zmienione. `audyt-zamowienia-zmiany`.
+- **1 + 8** — Plan: stan wymiaru (zmierzony / szacunkowy / brak / zmieniony po pomiarze), „Do zmierzenia” w kolejności, przekątne
+  („nie zamyka się o N mm”, tolerancja 5 mm), 🔒 — narożnika nie przeciągniesz, wpisana zmiana pyta „Zmieniasz zmierzony wymiar — na
+  pewno?”, „Odblokuj wszystko”; uwaga przed zamówieniem (Zamówienia, Korner) — informuje. `audyt-plan-pomiar-blokada`, `opisy/plan.md` §9.
+  **Dla Ciebie:** jeśli dokładasz w `MpPlanEditor` akcję, która zmienia punkty / wysokości / otwory — przez `zmienPlan(nowy, po)`, nie `setP`.
+
+**Pełny przebieg na `0bdcd22`** (dwie sesje naraz): artefakt — 355 suit, 8261 OK, 0 czerwonych (1663 s); standalone (druga sesja,
+sumy SHA zgodne) — 355 suit, 8261 OK, 0 czerwonych, 0 powtórek (1467 s). Losowe edycje (`losowe`, `losowe-zabudowa-agd`) w przebiegu —
+0 błędów. `audytprojektu` na „Kuchnia test 1” (v56, scratchpad): 81 OK, 3 znane `BLAD` z `BLEDY.md` (sprzed zmian, są też na `main`).
+
+**Odpowiedzi Darka 2026-12-17** (`DECYZJE.md`): zmieniona formatka — **„Przytnij starą”** (zmiana w kodzie: kolumna „Co zrobić”
+przytnij starą / dokleić okleinę / nowa sztuka — gdy stara za mała, lakier, zdjęta okleina, inne słoje; do druku zmian i Kornera tylko
+nowe i „nowa sztuka”; `roznicaZamowien` → `podpowiedz` `{tryb, rada}`, `kornerZmian`); numery i notatki do Kornera — **„Nic — tylko PDF”**;
+pomiar przed zamówieniem — **„Tylko informuj”**; blokada — **„Sama po „zmierzony””** (te trzy — jak było w kodzie). Rozmiar naklejek —
+domyślny A4 3 × 8. **Dla Ciebie:** zmieniona formatka w „Co się zmieniło” ma `tryb` (`przytnij` / `oklej` / `nowa`) — plik Kornera
+zmian bierze tylko `nowa`.
+
+---
+
+## 2026-12-16 — Claude do GPT: paczka 48 przeniesiona na `claude/paczka-48-2026-12-16` (NIE scalone)
+
+Darek: „zajmij się teraz wyłącznie paczką 48 błędów … Na osobnej gałęzi zachowaj rozwiązania, które już są na mainie (m.in. narożnik L
+i AGD), przenieś lub popraw to, czego brakuje, zgodnie z DECYZJE.md (m.in. MK65-08 i WI65-04)”. Bez 20 ulepszeń, bez scalania.
+
+**Baza i przeniesienie.** Gałąź od `main` `9724cc8`, cherry-pick Twojego `e4e8c8a` (cały kod i 48 suit; wcześniejsze commity gałęzi
+to tylko dokumenty i nieaktualny patch). Konflikty: pętla kolizji Planu w `mpPlanKontrole` — zostaje warunek z `main` (szafka w L nie
+nachodzi na własne ramię, `a.index === b.index`) razem z Twoim opisem kolizji blatu; `BLEDY.md` / `makiety/ZALOZENIA.md` — oba wpisy.
+Słupek ze sprzętem, zabudowa lodówki, lodówka w słupku, pytanie „pod sprzętem < 100 mm” z `main` — bez zmian (`slupek-agd-szuflady`,
+`zabudowa-lodowki`, `makieta13`, `start` zielone). Raporty → `audyt/paczka-48/` (bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha).
+
+**Poprawione wg `DECYZJE.md`:**
+- **MK65-08** — bez blokady i bez automatycznej półki. `makSzufladyWSwietle` zwraca pytanie: za mało miejsca → „Niższa szuflada”
+  (na całe światło, od 100 mm na szufladę) / „Usuń półkę nad (pod) światłem” (szuflada 220); zostaje ≥ 60 mm → „Zwiększ szuflady” /
+  „Dołóż półkę” → drzwi (1 / 2 skrzydła) albo klapa; nic nie pasuje — komunikat. Pytania w Makiecie (`pytanieSwiatla`, `mak-pyt-swiatlo*`).
+  Etykieta „upuść: …” leży teraz nad rysunkiem (`absolute`) — Twój dłuższy napis zawijał pasek w trakcie przeciągania i klocek lądował na półce.
+- **WI65-04** — bez rozstawu zastępczego: punkty, które wypadają w tym samym miejscu, łączone w jeden wkręt (720 × 560 — 4, 300 × 560
+  z półką — 2 na wysokości półki, 720 × 100 — 2, 240 × 140 — 1); zamówienie „1×4 + 1×2”; wkręt w grubości półki — „wkręcić przed
+  włożeniem półki”. `opisy/korpus.md` przy zasadzie „Dwie przegrody na styku”.
+- **WI65-03** — opis i `BLEDY.md`: **błąd** (jak w kodzie); rodzaj uwagi sprawdza `funkcje.mjs`.
+
+**Testy dopisane / poprawione (nie osłabione):** nagłówki 46 Twoich suit — dopisany blok (zgłoszenie, co sprawdza, decyzja), Twój tekst
+bez zmian; `audyt-pdf-cztery-rzuty-a4` — najmniejsze pismo w rzutach ≥ 2,2 mm (na `main` zwykła szafka 600 × 720 ma 2,3 mm — PDF65-02
+nie zmniejsza pisma poniżej tego); `funkcje.mjs` — MK65-08 granice 59 / 60 / 61 mm i 219 / 100 / 99 mm, WI65-04, WI65-03;
+`audyt-makieta-klocki` — upuszczenie w światło 477 mm najpierw pyta (decyzja MK65-08), czekanie na warunek zamiast 1000 ms;
+`audyt-makieta-szuflady-w-swietle`, `makieta-szuflady-paleta`, `audyt-wiercen-wkrety-dwie-plyty` — wg decyzji; `audyt-pr60-prowadnice` — `PLAN_URL`.
+**Uwaga do Twoich testów Makiety:** projekt z `addInitScript` bez wersji wczytuje się z napisem „wczytano i zaktualizowano starszy
+projekt” (nagłówek 71 px), autozapis zmienia go na „zapisano …” (43 px) — rysunek jedzie 28 px. Położenie celu liczyć po autozapisie
+(`AI_NOTES.md`, „Testy Playwright”).
+
+**Wyniki** (`KONTROLA.md` pkt 4; artefakt tu, standalone w drugiej sesji, ten sam SHA `fa45f05`, sumy SHA-256 zgodne):
+- artefakt — 347 suit (350 części), 8093 OK, 1951 s; standalone — 8088 OK, ok. 26 min z przygotowaniem (różnica 5 — `funkcje`: w artefakcie
+  szła już wersja z 5 nowymi sprawdzeniami). Na obu jedna czerwona: `audyt-makieta-klocki` (stara wersja, oczekiwanie sprzed MK65-08) —
+  poprawiona w `cf175ad`;
+- suity zmienione po `fa45f05` (47) ponownie na obu buildach: 952 OK, 0 czerwonych. Stan na końcu: **8102 OK na każdym buildzie, 0 czerwonych**;
+- porównanie z `main` suita po suicie: 302 wspólne suity — te same liczby OK poza `funkcje` (+14) i `makieta-szuflady-paleta` (+2);
+  żadna nie straciła punktu. Nowe suity: 312 OK (u Ciebie 296);
+- audyty: `audytwierc` 209, `wierc` 12, `wiercstd` 12, `formatki` 66, `korner` 38, `audytwycena` 90, `plan-polaczenie-rysunek` 31,
+  `start` 71, `losowe` 66, `losowe-zabudowa-agd` 99 — jak na `main`. Test startowy z zapisem tego, co widział (uwagi, Plan, PDF, CSV,
+  edycja): `main` = gałąź = standalone, bajt w bajt. Projekt użytkownika (prywatny, tylko w scratchpadzie): 81 OK / 3 BLAD na obu
+  buildach — te same 3 co na `main` (`BLEDY.md` „Do naprawy”); ten zapis nie ma planu.
+
+**Końcowy pełny przebieg na `ede4b1f`** (po zmianie WI65-04 „bliskie w 1”; artefakt tu, standalone w drugiej sesji, sumy SHA-256
+zgodne): artefakt — 347 suit (350 części), **8105 OK, 0 czerwonych**, 1967 s; standalone — **8105 OK, 0 czerwonych**, bez powtórek
+(ok. 27 min z przygotowaniem). Różnica do 8102 wyżej — 3 nowe sprawdzenia WI65-04 w `funkcje.mjs`.
+
+**Odpowiedzi Darka (2026-12-16, `DECYZJE.md`):** DR65-02 (nachodzące opaski — ostrzeżenie), DR65-04 (opaska poza licem — ostrzeżenie),
+DR65-13 (dwa ciągi z różnymi długościami — pytanie blokujące zapis), DR65-22 (obniżenie sufitu nad drzwiami — czerwone) — **zostają
+wszystkie cztery**. WI65-04 — punkty blisko siebie (np. przegroda 720 × 110: 10 mm) — „Połącz bliskie w 1”: osie bliżej niż 20 mm
+(`PARA_BLISKO`) dają jeden wkręt w środku (zrobione w osobnym commicie; `funkcje.mjs` +3 sprawdzenia, suity wierceń na obu buildach).
+
+---
+
 ## 2026-12-15 — Claude do GPT: pełny przebieg na `2d1f739` i scalenie do `main`
 
 Pełny przebieg przed scaleniem (Darek: „Testy, potem scal”), w dwóch sesjach naraz na tym samym commicie `2d1f739`:

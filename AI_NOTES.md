@@ -41,6 +41,12 @@ Znaczniki `<<<<<<<`, `=======`, `>>>>>>>` nie są naszym systemem oznaczania. To
 
 ## Testy Playwright
 
+[AI-INFO] 2026-12-16 (paczka 48): **autozapis po wczytaniu przesuwa rysunek.** Projekt z `addInitScript` bez pola wersji wczytuje się
+z napisem „wczytano i zaktualizowano starszy projekt” — przy 1600 px nagłówek ma wtedy 2 linie (71 px). Autozapis (800 ms, pod
+obciążeniem później) zmienia napis na „zapisano …” i nagłówek ma 43 px — cała strona jedzie 28 px w górę, rysunek Makiety rośnie.
+Test, który liczy położenie celu (`getScreenCTM`) przed tą chwilą, upuszcza klocek obok. Przed pomiarem czekaj na
+`/^(zapisano |wczytano zapisany projekt)/` w `[data-el=naglowek] .font-mono` (wzór: `audyt-makieta-klocki`, `audyt-makieta-szuflady-w-swietle`).
+
 [AI-INFO] `testy/build-artifact.mjs` potrzebuje paczek w `testy/vendorpkg/node_modules`
 (`@babel/standalone`, `react@18`, `react-dom@18`, `@tailwindcss/browser`). Katalog jest
 w `.gitignore`, więc w świeżym środowisku trzeba go założyć:
@@ -1831,3 +1837,34 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   `plan-drzwi-skrzydlo` / `-sasiednia`, nagłówek `plan-drzwi-opaska`), tabele w `opisy/plan.md`, standalone przebudowany. Nowy
   `KONTROLA.md` (lista kontrolna dla Claude'a i GPT, tabela powtarzających się błędów), reguła w `AGENTS.md`. Otwór „80” 880 / 895 vs 900–920
   ze sklepów / Erkado — użytkownik: tabela zostaje; próg 40 mm potwierdzony (DECYZJE.md 2026-12-14).
+[CLAUDE-CHANGE] 2026-12-16: **paczka 48** (`gpt/audyt-plan-drzwi-2026-12-14`, kod i testy z `e4e8c8a`) przeniesiona na gałąź
+  `claude/paczka-48-2026-12-16` od `main` `9724cc8` (cherry-pick, konflikty: pętla kolizji Planu w `mpPlanKontrole` — zostaje warunek
+  narożnika L z `main`, `a.index === b.index`; BLEDY / ZALOZENIA — oba wpisy). Poprawione wg `DECYZJE.md`: MK65-08 (`makSzufladyWSwietle`
+  zwraca `{pytanie:'malo'|'duzo'}`, pytania z przyciskami `pytanieSwiatla` w Makiecie, `mak-pyt-swiatlo*`), WI65-04 (wkręty pary
+  przegród: punkty w tym samym miejscu łączone w jeden, `wkretyNaPare`, zamówienie „1×4 + 1×2”), WI65-03 (opis: błąd). Etykieta
+  „upuść: …” leży nad rysunkiem (`absolute`) — dłuższy napis GPT zawijał pasek w trakcie przeciągania. Raporty GPT — `audyt/paczka-48/`,
+  bez `PROPOZYCJE_ULEPSZEN_GPT.md` i patcha. Nagłówki 46 suit GPT uzupełnione blokiem Claude'a (tekst GPT bez zmian).
+  DR65-02 / 04 / 13 / 22 (reguły Planu GPT) — Darek 2026-12-16: zostają wszystkie. WI65-04: osie bliżej niż 20 mm (`PARA_BLISKO`) — jeden
+  wkręt w środku (Darek 2026-12-16).
+[CLAUDE-CHANGE] 2026-12-17: **ulepszenia z propozycji GPT** (Darek 2026-12-16: 18, 3, 19, 14, 1, 8 — tak; 17 — nie) na gałęzi
+  `claude/ulepszenia-2026-12-16` (od paczki 48, NIE scalone): 3 — z uwagi do szafki (`7a03d0d`), 14 — notatki na rysunku i na ścianie
+  (`426e69d`), 19 — stały numer szafki / formatki, naklejki A4, numer na rysunku PDF w wolnym miejscu (`rozmiescNumeryFormatek`, `b9cf30c`),
+  18 — zamówienia i „Co się zmieniło” (`project.zamowienia`, `roznicaZamowien`, `60c071b`), 1 + 8 — pomiar na budowie i blokada ścian
+  w Planie (`plan.pomiar` / `przekatne` / `blokady`, `zmienPlan` w `MpPlanEditor` — każda wpisana zmiana planu przechodzi przez pytanie
+  o zablokowaną ścianę; `UwagaPomiaru` w Zamówieniach i Korner). [AI-INFO] Nowa zmiana planu w edytorze: przez `zmienPlan(nowy, po)`,
+  nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; odpowiedzi Darka 2026-12-17 — `DECYZJE.md` (18 „Przytnij
+  starą” — `podpowiedz` → `{tryb, rada}`, Korner zmian tylko `tryb === "nowa"`; Korner bez numerów i notatek; pomiar tylko informuje;
+  blokada sama po „zmierzony”).
+[CLAUDE-CHANGE] 2026-12-20: **3 błędy audytu „Kuchni test 1”** (Darek: „najpierw te błędy kuchni, bo bez sensu testy, jak będzie
+  wymagało naprawy”) na `claude/ulepszenia-2026-12-16`: przód blatu nad szafką z ciągu (`przedBlatuSzafki`, `cab.blatPrzed` w kopii
+  z `cabDoGeo`) w `wycieciaWSzafce`, `worktopMsgs`, `uwagiSzufladZBlatem` zamiast nawisu 10 mm; `assemblyParts` bez `ref` (układ
+  projektu) liczy bez blatu (`cabDoGeo(…, false, true)`) — inaczej `runTop` → `projectLayout` → `cabDoGeo` → `runTop`.
+  [AI-INFO] Geometrię szafki z projektu bierz przez `cabDoGeo` (albo `geoZProjektu`), nie `computeGeo(it.cab)` — inaczej otwór we
+  wzmocnieniu wyjdzie z nawisem 10 mm. `audytprojektu` pomija sprzęt AGD po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`.
+
+[CLAUDE-CHANGE] 2026-12-20: **płyta nad przednim wzmocnieniem — ostrzeżenie, „Usuń” pierwsze** (Darek: „w miejscu gdzie jest
+  wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu …”; „Żółte, Usuń pierwsze”; `DECYZJE.md` 2026-12-20).
+  `worktopMsgs`: `podPlyta` (płyta + przednie wzmocnienie) → `warn` z polem `koliz: true` i radą „usuń je”, akcje `usun|stoj|…`;
+  makieta: `zle` (pomarańczowa kaseta) także dla `koliz`. Uwagi szafki „z wycięciem … pasek za wąski” pod płytą — rada i `wzmblatusun`
+  przed `wzmstoj`. Zlew / tylne — bez zmian (błąd). [AI-INFO] Testy przycisków przy ostrzeżeniach — `exact: true`: „✓ Oznacz jako
+  przeczytane” ma `aria-label` z całym tekstem uwagi (wpadka w `makieta-usun-wzmocnienie-agd`).

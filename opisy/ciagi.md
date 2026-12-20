@@ -195,6 +195,11 @@ może być ciąg dolny i górny. Dwa ciągi pod kątem prostym tworzą **narożn
 - **Własne blaty szafek** łączą się w blat ciągu tylko z tej samej płyty i na tej samej wysokości (N142).
 - **Blaty ciągów górnych w rogu** porównuje się na rzeczywistej wysokości (montaż automatyczny nad dolnym — `tierMountY`) — przy różnej bez złączy, z uwagą (N146).
 - **Listwa montażowa** ciągu dzieli się na odcinki, gdy szafki mają zawieszki na różnych wysokościach (różne H) (N148).
+- **Z uwagi do szafki** (ulepszenie 3, Darek 2026-12-16): kolizja otwierania (skrzydło, szuflada, klapa, drzwi sprzętu) zna szafki,
+  których dotyczy (`cele` w `openingMsgs`) — przy niej przyciski „→ „D4”” (`uwaga-do-szafki`, bez szafki aktywnej) przechodzą do drugiej;
+  zaznacza się na rysunku jak po kliknięciu. Nad Uwagami „◀ Poprzednia / Następna ▶” (`uwagi-nawigacja`) — po szafkach tego
+  pomieszczenia z własnymi błędami albo ostrzeżeniami (te same co w „Do sprawdzenia w innych szafkach”), w kółko, z licznikiem
+  „Szafka N z M z uwagami w tym pomieszczeniu”; pasek tylko wtedy, gdy uwagi ma jakaś inna szafka.
 
 ## Skąd liczby
 

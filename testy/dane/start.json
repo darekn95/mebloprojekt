@@ -334,7 +334,8 @@
       "runId": null,
       "roomId": "C",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 1
     },
     {
       "cab": {
@@ -571,7 +572,8 @@
       "runId": "c1",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 2
     },
     {
       "cab": {
@@ -781,7 +783,8 @@
       "runId": "c1",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 3
     },
     {
       "cab": {
@@ -1035,7 +1038,8 @@
       "runId": "c1",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 4
     },
     {
       "cab": {
@@ -1272,7 +1276,8 @@
       "runId": "c1",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 5
     },
     {
       "cab": {
@@ -1509,7 +1514,8 @@
       "runId": "c2",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 6
     },
     {
       "cab": {
@@ -1830,7 +1836,8 @@
       "wallGap": {
         "bottom": 0,
         "top": null
-      }
+      },
+      "nr": 7
     },
     {
       "cab": {
@@ -2122,7 +2129,8 @@
       "wallGap": {
         "bottom": 0,
         "top": null
-      }
+      },
+      "nr": 8
     },
     {
       "cab": {
@@ -2353,7 +2361,8 @@
       "wallGap": {
         "bottom": 0,
         "top": null
-      }
+      },
+      "nr": 9
     },
     {
       "cab": {
@@ -2561,7 +2570,8 @@
       "runId": "c3",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 10
     },
     {
       "cab": {
@@ -2769,7 +2779,8 @@
       "runId": "c3",
       "roomId": "A",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 11
     },
     {
       "cab": {
@@ -3006,7 +3017,8 @@
       "runId": "c4",
       "roomId": "B",
       "offset": 0,
-      "wallGap": null
+      "wallGap": null,
+      "nr": 12
     }
   ],
   "runs": [
@@ -3179,5 +3191,6 @@
       "dociac": []
     }
   ],
-  "active": 1
+  "active": 1,
+  "nrSzafekMax": 12
 }

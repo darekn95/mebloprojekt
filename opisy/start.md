@@ -22,6 +22,9 @@ komputerze, tablecie, a nawet telefonie”. Strona ma się pokazać jak najszybc
   - przeglądarka najpierw rysuje szkielet (`requestAnimationFrame`), zaraz potem zegar 0 ms dokłada resztę;
   - zegar zapasowy `SZKIELET_ZAPAS_MS` = 400 ms działa, gdy karta jest w tle i nie dostaje klatek.
 - **Uwagi** (błędy, ostrzeżenia) są w szkielecie: liczą się z tych samych danych co rysunek.
+- **Numery szafek** (ulepszenie 19, 2026-12-16): przy wczytaniu `naprawProjekt` → `numerySzafek` nadaje stały numer
+  `it.nr` szafkom bez numeru; `nrSzafekMax` idzie w zapisie, pliku i „Wyślij do Claude” (`kornerZapis`), a `loadProject`
+  przepuszcza oba pola. Zasady — `opisy/formatki.md`, „Numery formatek i naklejki”.
 
 ## 2. Co ustawiasz ręcznie
 

@@ -105,6 +105,16 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   1. nad kołkiem półki, w jej grubości (łeb zasłania półka), gdy półka jest do 300 mm od dołu / od góry poziomu, 70 mm od krawędzi — wkręcany od strony tej półki;
   2. inaczej (tylko przedni) 20 mm pod dolnym / nad górnym zawiasem na tej parze, w osi zawiasu — w połowie części przykręcanej do boku (80 mm, więc 40 mm od przedniej krawędzi);
   3. inaczej 100 mm od dołu / od góry poziomu, 50 mm od krawędzi.
+  Wkręty, które wypadają w tym samym miejscu płyty, są jednym wkrętem (decyzja użytkownika 2026-12-15, WI65-04: „tak jak było
+  na rysunkach, gdzie były wkręty ×2 — po prostu po 1”; bez rozstawu zastępczego): niska z półką (np. 300 × 560) — 2 wkręty
+  na wysokości półki, z przodu i z tyłu (dolny i górny trafiają w tę samą półkę); płytka (np. 720 × 100) — 2 wkręty, u dołu
+  i u góry, w jednej osi głębokości; niska i płytka naraz (240 × 140 z półką) — 1 wkręt. Osie bliżej siebie niż 20 mm
+  (`PARA_BLISKO`; decyzja użytkownika 2026-12-16: „Połącz bliskie w 1”) — też jeden wkręt, w środku między nimi: przegroda 720 × 110 —
+  2 wkręty 55 mm od przedniej krawędzi (przedni i tylny wypadały 10 mm od siebie), 300 × 150 z półką — 1. W planie wierceń dopisek „jeden wkręt
+  zamiast 2 / 4” (przy bliskich: „ich osie wypadają N mm od siebie, wkręt w środku między nimi”), w zamówieniu prawdziwa liczba („dwie przegrody na styku 1×2”, przy kilku parach „1×4 + 1×2”). Kolejność
+  montażu: wkręt w grubości półki — wkręcić przed włożeniem półki (łeb zasłania półka). Położenie porównywane na płycie
+  (od przodu: `z`, od tyłu: głębokość przegrody − `z`), z dokładnością do 1 mm; osie bliskie, ale nie wspólne (np. przegroda
+  110 mm: 50 od przodu i 50 od tyłu, 10 mm od siebie) zostają dwoma wkrętami — pytanie do użytkownika (`DECYZJE.md`).
 - **Osobne dna / osobne wieńce** przy dwóch przegrodach na styku (użytkownik 2026-11-08: „jak dwie szafki
   skręcone razem”; przycisk „Dwie przegrody, osobne dna” przy przegrodzie pod blatem i wybór w scalaniu):
   dno (wieniec) w kawałkach „Dno lewe / prawe” („Wieniec lewy / prawy”, przy trzech i więcej — „Dno 1, 2…”).
@@ -130,6 +140,13 @@ kolumny) — `opisy/poziomy.md`; ciąg i narożnik — `opisy/ciagi.md`.
   krawędzi; tak samo działa otwór dodany z planu pomieszczenia przy gniazdku za plecami. Wycina się przy montażu: formatka zostaje pełna,
   otwór idzie do notatki montażowej i do PDF. Ten sam panel jest w Makiecie szczegółowej („Wycięcia i kolizje”), lista jest jedna.
   Szczegóły: `opisy/plan.md`, sekcja 7.
+- **Notatki na rysunku** (ulepszenie 14, Darek 2026-12-16). Karta „Notatka montażowa” → „+ Dodaj notatkę na rysunku” → klik na
+  rysunku szafki z przodu (tryb techniczny). Na rysunku staje żółte kółko z numerem (numer = miejsce na liście). Przy notatce: tekst
+  (zapis po wyjściu z pola albo Enter, Esc cofa), „dotyczy formatki” (lista formatek tej szafki albo „—”), „przenieś znacznik” (następny
+  klik przenosi), „usuń”. Formatka z notatką ma w karcie formatek znaczek z numerem. Dane: `cab.notatki = [{ id, x, y, tekst, formatka }]`
+  — x od lewego boku, y od spodu korpusu (mm), cofanie jak każda zmiana szafki. Zwykła notatka montażowa (`cab.note`) zostaje bez zmian.
+  W PDF: znaczniki na obu widokach z przodu, lista „Notatki montażowe” nad formatkami, „(notatka N)” przy formatce, zbiorcza lista na
+  stronie projektu. Do pliku Kornera notatki nie idą (Darek 2026-12-17: „Nic — tylko PDF”, `DECYZJE.md`). Notatki na ścianie pomieszczenia — `opisy/plan.md` §2.
 
 ## Kontrole i przyciski
 

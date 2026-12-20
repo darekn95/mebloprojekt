@@ -68,6 +68,10 @@ const bryly = async (zakres, otwarte) => {
 };
 const plyty = (sol) => sol.filter((s) => { const d = [...s.d].sort((x, y) => x - y);
   return d[0] > 0.5 && d[0] <= 40 && d[1] >= 20 && s.color !== '#3f3f46' && s.color !== '#8b8b93' && !/^(uchwyt|noga|tor)/.test(s.tag || '')
+    /* sprzet AGD to nie formatka (2026-12-20, Kuchnia test 1): front piekarnika / mikrofali w kolorze szkla (#cbd5e1, nie SPRZET_KOLOR),
+       szyba plyty grzewczej 590 × 520 × 5, korpus plyty pod blatem, zlew, bateria, sprzet na blacie — po znaczniku bryly.
+       Nachodzenie (`nachodzi`) dalej je sprawdza. */
+    && !/^(sprzet|plyta|na-blacie|zlew-rant|bateria|komin-okapu)/.test(s.tag || '')
     // drzwi przesuwne (2026-11-16): raczki i listwy skrzydla z profilu (metal) — okucia, nie plyty; wypelnienie zostaje
     && !(s.tag === 'drzwi-przesuwne' && s.color === '#a8a29e'); });
 const opis = (q) => `${q.tag || q.color}${[...q.d].sort((x, y) => x - y).map(Math.round).join('×')}`;

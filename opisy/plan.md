@@ -132,6 +132,12 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   ciąg dostaje `ceilingInherited` (sufit z bazy, nie własny). Zmiana bazy w planie zmienia sufit tylko u ciągów z
   `ceilingInherited`. Ściana z własnym sufitem go zachowuje. Na jednej ścianie może być kilka niezależnych obniżeń.
   Kontrola bierze najniższe obniżenie faktycznie nad szafką. Formatek nie przycina.
+- **Notatki na ścianie** (ulepszenie 14, Darek 2026-12-16): na widoku ściany „Notatki na ścianie” → „+ Notatka na ścianie” → klik na
+  ścianie (kursor krzyżyk). Notatka ma numer (kolejność w całym planie), tekst, położenie „t mm od lewej, z mm nad podłogą” (patrząc
+  z pokoju, przycięte do ściany), „Przenieś” i „Usuń”. Znacznik — żółte kółko na widoku ściany (`plan-notatka-znacznik`) i na rzucie
+  przy ścianie (`plan-2d-notatka`). Zapis razem z planem („Zapisz plan”): `plan.notatki = [{ id, wallId, t, z, tekst }]`
+  (`mpPlanNormalize` odrzuca notatkę bez ściany albo z wymiarem poza zakresem). PDF projektu: „Notatki na ścianach (plan
+  pomieszczenia)” — „Kuchnia: 1) Ściana 1 — tekst (t mm od lewej, z mm nad podłogą)”. Suita `audyt-notatki-rysunek`.
 
 ## 3. Kontrole (ostrzeżenia pod planem, `mpPlanKontrole`)
 
@@ -159,6 +165,23 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
     domyślna — zmień przy otworze) o N mm — odsuń szafkę o N mm od otworu albo przytnij opaskę.” (N — ile trzeba odsunąć, żeby
     szafka wyszła za opaskę). Szafka z dołem nad górą otworu (np. górna obok drzwi) — „— podnieś szafkę o N mm albo przytnij opaskę.”
     Bryła zgłoszona już przy tym otworze — bez drugiego komunikatu.
+  - **Paczka 48 (GPT, przeniesione na gałąź `claude/paczka-48-2026-12-16`; testy `audyt-dr65-*`):**
+    - „zachodzi na otwór drzwiowy” tylko bryła przy samej ścianie (do 3 mm — luz pleców); szafka odsunięta w głąb pokoju nie stoi
+      w progu, tylko ewentualnie w przejściu (DR65-19);
+    - skrzydło do pokoju sprawdza też ściankę działową i wystającą przeszkodę (obrys z kątem i wysokość) — czerwone „skrzydło drzwi …
+      uderza w ściankę działową … przy otwarciu ok. K°” (DR65-10); ścianka / przeszkoda w pasie przejścia — żółte „… stoi w przejściu
+      przed otworem drzwiowym”, także przy drzwiach na zewnątrz (DR65-20);
+    - opaska: wchodzi na ściankę / przeszkodę — czerwone, gdy opaska jest (DR65-21); w `mpPlanIssues` ostrzeżenia (nie blokują zapisu):
+      opaska wychodzi poza lico ściany (narożnik, sufit) — z odcinkiem i brakującym wymiarem (DR65-04), opaska drzwi zachodzi na okno
+      na wspólnej wysokości (DR65-09), opaski dwóch otworów drzwiowych nachodzą na siebie o N mm (DR65-02);
+    - obniżenie sufitu nad otworem drzwiowym niższe niż otwór — czerwone „obniżenie sufitu (H mm) wchodzi w otwór drzwiowy” z lokalnego
+      profilu sufitu (`mpPlanRzutSufitu`), nie z wysokości ściany (DR65-22);
+    - DR65-02, -04, -13 i -22 — zasady zaproponowane przez GPT, potwierdzone przez użytkownika 2026-12-16 (`DECYZJE.md`: wszystkie
+      cztery zostają).
+- **Blat** (DR65-11, -12, -15): własny blat szafki wolnostojącej jest osobną bryłą z nawisem (rzut, elewacja, 3D — te same wymiary);
+  blat nachodzący na szafkę innego ciągu — czerwone „Kolizja fizyczna: blat … nachodzi na szafkę …” (blat z blatem i ten sam ciąg —
+  bez kontroli; szafka w L z ramieniem — bez kontroli, jak niżej); blat wychodzi poza ściany pomieszczenia — „Blat „…” wychodzi poza
+  ściany pomieszczenia”, niezależnie od korpusu.
 - **Elementy techniczne:**
   - ścianka, woda albo przeszkoda, która wystaje ze ściany, wchodzi w szafkę;
   - otwór wentylacyjny zasłonięty szafką;
@@ -175,6 +198,19 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - szafka nie zmieści się pod obniżeniem;
   - obniżenie nad ciągiem, który w programie ma wyższy sufit (blenda i szafki „do sufitu” liczą się do sufitu z programu);
   - przed zapisem: „po zapisaniu planu sufit ciągu w programie zmieni się z X na Y” / „ciąg dostanie w programie sufit Y”.
+- **Zapis zablokowany do odpowiedzi** (paczka 48): dwa ciągi tej samej ściany zmienione na rysunku na różne długości — pytanie
+  „Wybierz wspólną wartość” z przyciskami „Użyj N mm” / „Zostaw N mm z planu” (`plan-sprzeczne-dlugosci`, DR65-13; wcześniej wygrywał
+  pierwszy ciąg); niezatwierdzona wysokość, nazwa albo długość ściany, edycja elementu lub obniżenia — „Zatwierdź lub anuluj zmianę …
+  przed zapisaniem planu” (DR65-07); wybrany rodzaj elementu (np. „Gniazdko”) otwiera szkic, który trzeba dodać albo odrzucić (DR65-05);
+  „Anuluj” edycji punktu czyści formularz (DR65-06); skrzydło drzwi od 100 mm — węższy otwór bez skrzydła (DR65-01).
+- **Z ostrzeżenia do szafki** (ulepszenie 3, Darek 2026-12-16): ostrzeżenie, które dotyczy szafki, blatu albo ciągu, ma „Pokaż” —
+  wskazane bryły dostają czerwoną obwódkę na ścianie (`plan-elewacja-wskazana`) i na rzucie (`plan-2d-wskazana`); ostrzeżenie o dwóch
+  (nachodzą na siebie, ciąg poza ścianą — wszystkie szafki ciągu) wskazuje wszystkie. Nad listą „◀ Poprzednia / Następna ▶” (w kółko,
+  licznik „Uwaga N z M”), opis „Wskazane: „Dolna 1” (Ściana A) — Ściana 1” i „Ukryj wskazanie”. Na widoku ściany, gdy wskazana stoi
+  przy innej — przechodzi na tamtą ścianę (jak kliknięcie ściany; z niezatwierdzoną edycją zostaje i mówi dlaczego), w 3D — na rzut.
+  Przy wskazanym ostrzeżeniu „Edytuj szafkę „X”” zamyka plan i otwiera tę szafkę w programie; plan zmieniony w tym oknie — „Zapisz plan
+  i edytuj „X”” (najpierw zapis; nieaktywne, gdy zapis zablokowany). Cel ostrzeżenia: `mpPlanKontrole` zapamiętuje bryły, przy których
+  powstało (`wynik.cele`, pętle `zB` / `zC`) — treść ostrzeżeń bez zmian. Suita `audyt-uwaga-do-szafki`.
 - **Błędy obrysu i otworów** (`mpPlanIssues`, GPT) blokują „Zapisz plan”:
   - ściany przecinają się;
   - otwory nachodzą na siebie;
@@ -220,6 +256,8 @@ użytkownika „Też na Pages”; wcześniej tylko artefakt). Zapis planu (`room
   - `plan-polaczenie-rysunek` — AP-13: stara kotwica i stara długość (pytanie, „Rysunek” / „Plan”), długość z rysunku po zapisie (`sync`),
     prostokąt — pytanie o ścianę naprzeciwko („Tak” / „Nie” / „Anuluj”);
   - `plan-pomieszczenia` — obrys, otwory, ścianki, zapis, GPT.
+  - `audyt-uwaga-do-szafki` — z ostrzeżenia do szafki (ulepszenie 3); `audyt-notatki-rysunek` — notatki na ścianie (ulepszenie 14);
+    `audyt-plan-pomiar-blokada` — pomiar i blokada ścian (ulepszenia 1 i 8, §9).
   - `plan-wczytaj-wymiary`, `plan-wymiary-starszego-projektu` — wymiary ścian z projektu (GPT);
   - `plan-rysowanie-etapami` — rysowanie obrysu (GPT);
   - `plan-sufit-u`, `plan-sufit-skosy`, `plan-instalacje`, `plan-gniazdko-lodowka` — pas sufitu i punkty elektryczne (GPT);
@@ -252,7 +290,7 @@ Gdy edycja pasa, pojedynczego obniżenia lub otworu jest otwarta (także szkic n
 po wpisaniu danych), „Zapisz plan” jest nieaktywne i pokazuje instrukcję zatwierdzenia albo
 porzucenia formularza. Wybranie innej ściany nie porzuca szkicu otworu.
 „Popraw obniżenie” oblicza położenie względem ściany obniżenia także przy odwrotnym obrysie.
-Po usunięciu ciągu jego stara kotwica nie zajmuje ściany ani nie blokuje otwarcia obrysu.
+Przy usunięciu ciągu Plan usuwa jego kotwicę i wpis synchronizacji długości, nie tylko je ukrywa. Następny ciąg o tym samym identyfikatorze nie dziedziczy ściany, a Cofnij przywraca ciąg z jego właściwą kotwicą. Osierocone wpisy usuwa też wczytanie starego projektu (DR65-23).
 Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
 rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki
 oraz przecinający wnękę. Nie zmieniamy formatek ani reguł produkcji na podstawie lokalnego obniżenia.
@@ -340,6 +378,44 @@ Nie robimy rysunku instalacji.
 ### Walidacja wymiarów obniżenia
 
 Odstęp 0 mm od lewej albo prawej krawędzi jest prawidłowy. Szerokość musi mieścić się na pozostałym odcinku ściany, wysokość od podłogi ma być dodatnia i niższa od sufitu bazowego. Zbyt duża głębokość nie zmienia rysunku ani zapisanych wartości: komunikat podaje maksymalną głębokość dla tego obrysu. Jeśli starszy zapis zawiera odcinek poza obrysem, przy komunikacie wybierz **Popraw obniżenie** (lub **Popraw pas sufitu**), by otworzyć jego wymiary.
+
+## 9. Pomiar na budowie i blokada ścian (ulepszenia 1 i 8, 2026-12-17)
+
+Darek 2026-12-16: „1 też fajny pomysł”, „8 super”. Panel „Pomiar na budowie” w prawej kolumnie rzutu z góry (`plan-pomiar`):
+skrót „Do zmierzenia: N · zablokowane ściany: M”, przycisk „📏 Tryb pomiaru” (włączony sam, gdy plan ma już pomiar albo blokady),
+„🔓 Odblokuj wszystko”.
+
+- **Stan wymiaru** (`plan.pomiar`, klucze `L:<ściana>` — długość, `H:<ściana>` — wysokość, `O:<otwór>` — otwór „at|w|h|z”):
+  - **zmierzony** (zielony) — „✓ zmierzony” zapamiętuje wymiar z planu w chwili kliknięcia (`mm`);
+  - **szacunkowy** (szary) — „≈ szacunkowy”;
+  - **brak pomiaru** (czerwony) — nikt nie powiedział, skąd wymiar (domyślnie każdy wymiar starego planu);
+  - **zmieniony po pomiarze** (pomarańczowy) — zmierzony, ale na planie jest już inny (przeciągnięta odblokowana ściana, długość
+    z rysunku, sufit z programu). Przyciski: „✓ zmierzony — obecny wymiar” albo „Przywróć zmierzone N mm”.
+  - W trybie pomiaru ściany na rzucie mają kolor stanu długości (`plan-pomiar-sciana`, `data-stan`).
+- **„Do zmierzenia”** (`plan-do-zmierzenia`, `mpPlanDoZmierzenia`) — w kolejności pomiaru: długości ścian, przekątne, wysokości, okna
+  i drzwi. Wymiar szacunkowy, bez pomiaru i zmieniony po pomiarze — na liście.
+- **Przekątne** (`plan.przekatne = [{ id, a, b, mm }]`, a i b — narożniki, które nie sąsiadują):
+  - zamknięty obrys z n ≥ 4 narożnikami potrzebuje n − 3 przekątnych (prostokąt: 4 ściany + 1 przekątna); brakujące program
+    podpowiada od narożnika 1 („od narożnika 1 do 3”, przycisk „wpisz”);
+  - różnica do `MP_PLAN_PRZEKATNA_TOL` = 5 mm — „zgadza się”; więcej — „nie zamyka się o N mm (na planie dłuższa / krótsza).
+    Sprawdź długości ścian i kąty.” (czerwona, na liście „Do zmierzenia” i w ostrzeżeniu przed zamówieniem);
+  - na rzucie w trybie pomiaru: przerywana linia zielona / czerwona (`plan-2d-przekatna`). Plan sam się nie poprawia.
+- **Blokada** (`plan.blokady` — id ścian, 🔒 przy długości na rzucie, `plan-blokada` w panelu):
+  - zmierzona długość albo wysokość blokuje ścianę sama (Darek 2026-12-17: „Sama po „zmierzony””, `DECYZJE.md`); cofnięcie pomiaru (żaden wymiar
+    ściany nie jest już zmierzony) — odblokowuje; zablokować / odblokować można też ręcznie;
+  - narożnika zablokowanej ściany nie da się przeciągnąć: „Ściana 1 jest zablokowana — odblokuj, żeby zmienić.”;
+  - zmiana wpisana (X/Y narożnika, „Zastosuj nazwę lub długość”, „Ustaw wysokość”, sufit bazowy, odpowiedź o ścianie naprzeciwko,
+    wybór długości z rysunku, otwór oznaczony jako zmierzony — edycja i „Usuń”) pyta „Zmieniasz zmierzony wymiar — na pewno?”
+    (ściana zablokowana bez pomiaru: „Zmieniasz zablokowaną ścianę — na pewno?”) z listą „Ściana 1: długość 4000 mm → 4100 mm”
+    (`plan-blokada-pytanie`, `mpPlanZmianyZablokowanych`). „Tak, zmień” — zmiana wchodzi, zmierzony wymiar dostaje nową wartość
+    (`mpPlanPrzyjmijPomiar`), ściana zostaje zablokowana; „Nie, zostaw” — plan bez zmian. Dopóki pytanie czeka, „Zapisz plan”
+    jest nieaktywny. Powrót do zmierzonej wartości nie pyta;
+  - zablokowanej ściany nie da się usunąć („Usuń ostatni narożnik”, „Otwórz obrys”).
+- **Przed zamówieniem** (`UwagaPomiaru`): okno „Zamówienia” (`zamowienie-pomiar-uwaga`) i „Eksport do Korner Go” całego projektu
+  (`korner-pomiar-uwaga`) pokazują dla każdego pomieszczenia z planem: „Kuchnia: do zmierzenia 7 (ściany: 3, przekątne: 1,
+  wysokości: 3); przekątna 2–4 nie zamyka się o 80 mm.” — tylko informacja, zapis zamówienia i plik Kornera działają (Darek 2026-12-17:
+  „Tylko informuj”, `DECYZJE.md`).
+- Zapis: `mpPlanNormalize` przepuszcza tylko wpisy do istniejących ścian, otworów i narożników.
 
 ## Zmiany do przeglądu (audyt 2026-12-13)
 

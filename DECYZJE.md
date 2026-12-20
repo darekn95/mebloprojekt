@@ -25,6 +25,99 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20
+
+- **Sprzęty: płyta grzewcza nad przednim wzmocnieniem — żółte ostrzeżenie, najpierw „Usuń całe przednie wzmocnienie”.** Pytanie
+  Claude'a (po poprawce przodu blatu — blat 600 przy D560 wystaje 17 mm, płyta 50 mm od przodu blatu wypada 13 mm za licem i wchodzi
+  w przednie wzmocnienie): co robić z płytą nad przednim wzmocnieniem? Darek: **„w miejscu gdzie jest wstawiana płyta indukcyjna po
+  prostu trzeba nie dawać wzmocnienia z przodu bo sie zazwyczaj nie mieści i i tak jest w sporej części do wycięcia. także
+  automatycznie powinno sie pokazać ostrzeżenie z przyciskiem usuń przednie wzmocnienie”**; dopytany o kolor i kolejność: **„Żółte,
+  Usuń pierwsze (Polecane)”**. Znaczy: korpus płyty wchodzi w przednie wzmocnienie (leżące albo stojące) — **ostrzeżenie** (żółte,
+  nie błąd) z radą „Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części idzie do wycięcia) — usuń je.
+  Inaczej: …”; pierwszy przycisk **„Usuń całe przednie wzmocnienie”**, dalej jak dotąd „Wzmocnienie stojące”, „Wycięcie we
+  wzmocnieniu” / „Wycięcie N mm od przodu blatu”. Tak samo ostrzeżenie „przy wycięciu zostaje pasek N mm, za wąski” pod płytą —
+  rada „usuń je” i „Usuń” pierwsze. Kaseta płyty z przodu (makieta) dalej na pomarańczowo — wzmocnienie dalej w nią wchodzi. **Zlew**
+  i **wzmocnienia tylne** — bez zmian (błąd, „Usuń” na końcu); błędy „rozpada się na dwa kawałki” / „nie ma gdzie go przykręcić” —
+  bez zmian. Domyślne 50 mm od przodu blatu — bez zmian (przy domyślnej parze wzmocnień ostrzeżenie pojawia się samo). Stan: zrobione
+  2026-12-20 (`szafki.jsx` `worktopMsgs` — `podPlyta`, `zglos`, `koliz`; uwagi szafki „z wycięciem … pasek” — `podPlyta`; makieta —
+  `zle` także dla `koliz`; `opisy/sprzety.md`). Testy zmienione wg tej decyzji: `funkcje` (płyta 50 / 480 / 80 — `warn`, kolejność
+  `usun|stoj|…`, pasek 13 — `wzmblatusun` przed `wzmstoj`; nowy: zlew dalej `error`), `sprzety` (przyciski
+  „Usuń / Wzmocnienie stojące / Wycięcie we wzmocnieniu”, „Usuń / Wzmocnienie stojące” przy pasku, „Usuń / Wycięcie 57 mm…” przy
+  stojącym), `audyt-wyciecie-wzmocnienie-nawis` (C — ostrzeżenie z radą), `makieta-usun-wzmocnienie-agd` (`exact` — przycisk
+  „✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst). Zapisał: Claude (gałąź `claude/ulepszenia-2026-12-16`).
+- **Scalenie: testy, potem scal.** Pytanie Claude'a: paczka 48 + ulepszenia (3, 14, 19, 18, 1, 8) + poprawki Kuchni test 1 czekają
+  na gałęzi — scalić do `main`? Darek: **„Testy, potem scal (Polecane)”**. Znaczy: pełny przebieg obu wersji (z losowymi edycjami);
+  zielone — PR i scalenie do `main` (publikacja na GitHub Pages). Zgoda dotyczy tego jednego scalenia. Stan: zrobione 2026-12-20 —
+  pełny przebieg na `c17056f` zielony (artefakt i standalone po 356 suit, 8277 OK, 0 czerwonych), PR #67 scalony. Zapisał: Claude.
+
+### 2026-12-17
+
+- **Zamówienia (18): zmieniona formatka — przytnij starą.** Zastępuje: 2026-12-16, „Ulepszenia z propozycji GPT…” w części
+  „zmieniona = nowa sztuka”. Pytanie Claude'a: formatka zmieniła wymiar między zamówieniami — zamawiać nową sztukę czy przyciąć
+  starą? Darek: **„Przytnij starą”** (gdy starą da się przyciąć, nie zamawiamy nowej — tylko instrukcja przycięcia; nowa sztuka
+  tylko, gdy stara za mała). Znaczy: kolumna „Co zrobić” w „Co się zmieniło” — „przytnij starą” (nowa mieści się w starej, obrót
+  tylko bez słojów; przycięte krawędzie okleić wg „Jest”), „dokleić okleinę na starej” (wymiar ten sam, okleiny tylko przybywa),
+  „nowa sztuka” (stara za mała, MDF lakierowany — nie przycinamy, okleinę trzeba zdjąć albo słoje zmieniły kierunek). Do druku
+  zmian i do pliku Kornera idą tylko nowe i „nowa sztuka”; podsumowanie z podziałem. Stan: zrobione 2026-12-17 (`szafki.jsx`
+  `roznicaZamowien` → `podpowiedz` `{tryb, rada}`, `kornerZmian`, `TabelaZmian` `data-tryb`, `DrukZmian`; `opisy/zamowienie.md`).
+  Test zmieniony wg tej decyzji: `audyt-zamowienia-zmiany` — D1 dostaje głębokość 600 (bok „nowa sztuka — stara za mała”),
+  zmienione D2 sprawdzane na „przytnij starą”, Korner = nowe + „nowa sztuka” (mniej niż nowe + wszystkie zmienione). Zapisał: Claude.
+- **Korner: numery formatek i notatki montażowe — tylko w PDF.** Pytanie Claude'a: dopisywać do pliku Kornera numer formatki
+  („S3-04”, ulepszenie 19) i notatkę montażową (ulepszenie 14)? Darek: **„Nic — tylko PDF (Polecane)”**. Znaczy: plik Kornera bez
+  zmian (bez kolumny numeru i notatek); numery i notatki są w PDF, na liście formatek i na naklejkach. Stan: tak jest w kodzie
+  (`KornerPanel` bez zmian); `opisy/formatki.md`, `opisy/zamowienie.md`. Zapisał: Claude.
+- **Plan (1): pomiar przed zamówieniem — tylko informuj.** Pytanie Claude'a: czy niezmierzone wymiary pomieszczenia mają blokować
+  zamówienie / plik Kornera? Darek: **„Tylko informuj (Polecane)”**. Znaczy: „Zamówienia” i panel Korner pokazują uwagę „Nie
+  wszystkie wymiary pomieszczenia są zmierzone — sprawdź je przed cięciem płyt.” (z pokojami), ale niczego nie blokują. Stan: tak jest
+  w kodzie (`UwagaPomiaru`, `zamowienie-pomiar-uwaga`, `korner-pomiar-uwaga`); `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`.
+  Zapisał: Claude.
+- **Plan (8): blokada ściany — sama po „zmierzony”.** Pytanie Claude'a: zmierzona ściana ma się blokować sama czy tylko ręcznie (🔒)?
+  Darek: **„Sama po „zmierzony” (Polecane)”**. Znaczy: oznaczenie długości ściany jako zmierzonej blokuje ją (🔒); zdjęcie ostatniego
+  „zmierzony” odblokowuje; ręczne 🔒 / „Odblokuj wszystko” zostają. Stan: tak jest w kodzie (`ustawPomiar`, `przelaczBlokade`);
+  `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`. Zapisał: Claude.
+
+### 2026-12-16
+
+- **Ulepszenia z propozycji GPT: 18, 3, 19, 14, 1, 8 — do zrobienia; 17 — nie.** Claude opisał Darkowi siedem z 20 propozycji GPT
+  (`PROPOZYCJE_ULEPSZEN_GPT.md`). Darek: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł,
+  1 też fajny pomysł, 8 super, rób wszytskie naraz albo po kolei ale tak czy inaczej do skutku.” Znaczy: robimy — **3** z ostrzeżenia
+  do szafki (Plan i Uwagi, poprzednia / następna), **14** notatka montażowa wskazująca element na rysunku, **19** etykiety montażowe ze
+  stałym ID formatki, **18** różnice zamówień między rewizjami, **1** tryb pomiaru w Planie, **8** blokada pomierzonych ścian;
+  **17** (wymiary kontrolne po złożeniu w PDF) — nie. Sprawy szczegółowe (np. zmieniona formatka: nowa czy przycięta stara; etykiety:
+  rozmiar arkusza, ID w pliku Kornera; notatki w Kornerze czy tylko PDF; minimum pomiaru przed zamówieniem; blokada automatyczna czy
+  ręczna) — rozsądne domyślne, pytania do Darka na końcu serii. Stan: **3 zrobione 2026-12-16** (`mpPlanKontrole` → `cele`, okno Planu
+  „Pokaż” / „◀ ▶” / „Edytuj szafkę”, `openingMsgs` → `cele`, Uwagi „→ szafka” i „◀ ▶”; `opisy/plan.md` §3, `opisy/ciagi.md`; suita
+  `audyt-uwaga-do-szafki`); **14 zrobione 2026-12-16** (notatki z numerem na widoku szafki z przodu `cab.notatki`, z formatką,
+  w PDF na widokach, liście i przy formatce; notatki na ścianie w Planie `plan.notatki`, w PDF projektu; do Kornera nie idą — potwierdzone
+  2026-12-17 „Nic — tylko PDF”; `opisy/korpus.md`, `opisy/plan.md` §2, `opisy/zamowienie.md`; suita `audyt-notatki-rysunek`); **19 zrobione
+  2026-12-16** (stały numer szafki `it.nr` + `nrSzafekMax`, numery formatek „S3-04” w kolumnie „Nr”, w PDF i na rysunku w PDF,
+  okno „Naklejki” — A4 3 × 8 naklejek 70 × 37 mm, po sztuce, szkic oklejenia, notatka z 14, wspólne płyty ciągu „C1-…”; numer na rysunku
+  w PDF w wolnym miejscu, bez nachodzenia na wymiary — `rozmiescNumeryFormatek`, 2026-12-17;
+  do Kornera numery nie idą — potwierdzone 2026-12-17 „Nic — tylko PDF”, rozmiar naklejek domyślny; `opisy/formatki.md`; suita `audyt-etykiety-formatek`;
+  `testy/dane/start.json` z numerami i oczekiwane z kolumną „Nr” — wpis w `start.oczekiwane.json`); **18 zrobione 2026-12-17**
+  (okno „Zamówienia”: „Zapisz jako zamówione” — formatki z blatami i okucia całego projektu z datą w `project.zamowienia`;
+  „Co się zmieniło”: nowe / zmienione (było → jest) / niepotrzebne / okucia ±, po stałym numerze szafki; zmieniona = nowa sztuka
+  z podpowiedzią „da się przyciąć ze starej” — ZASTĄPIONE 2026-12-17 („Przytnij starą”: zmieniona przycinana ze starej, nowa
+  sztuka tylko gdy stara za mała); druk zmian i plik Kornera z „nowe + zmienione” (od 2026-12-17: nowe + „nowa sztuka”);
+  `opisy/zamowienie.md`; suita `audyt-zamowienia-zmiany`); **1 i 8 zrobione 2026-12-17** (Plan: panel „Pomiar na budowie”,
+  stan wymiaru zmierzony / szacunkowy / brak / zmieniony po pomiarze, kolory na rzucie, „Do zmierzenia” w kolejności ściany → przekątne
+  → wysokości → otwory, przekątna „nie zamyka się o N mm” (tolerancja 5 mm); 🔒 — narożnika nie przeciągniesz, wpisana zmiana pyta
+  „Zmieniasz zmierzony wymiar — na pewno?”, „Odblokuj wszystko”; uwaga przed zamówieniem w „Zamówienia” i w Korner — tylko informuje;
+  zmierzona ściana blokuje się sama — potwierdzone 2026-12-17: „Tylko informuj”, „Sama po „zmierzony””;
+  `opisy/plan.md` §9; suita `audyt-plan-pomiar-blokada`). 17 — nie robimy. Zapisał: Claude.
+- **Plan: cztery reguły GPT z paczki 48 zostają (DR65-02, -04, -13, -22).** Pytanie Claude'a: GPT dodał je bez decyzji, które zostawić
+  (niezaznaczone do usunięcia). Darek zaznaczył **wszystkie**: „DR65-02 opaski nachodzą, DR65-04 opaska poza ścianą, DR65-13 różne
+  długości, DR65-22 niski sufit nad drzwiami”. Znaczy: opaski dwóch otworów nachodzą na siebie — żółte ostrzeżenie; opaska wychodzi
+  poza lico ściany (narożnik, sufit) — żółte z brakującymi mm; dwa ciągi przy tej samej ścianie z różnymi długościami — pytanie
+  o wspólną długość, „Zapisz plan” czeka; obniżenie sufitu wchodzi w otwór drzwi — czerwona kolizja. Stan: zrobione (kod GPT
+  `e4e8c8a`, przeniesiony bez zmian na `claude/paczka-48-2026-12-16`); gdzie: `mpPlanIssues`, `mpPlanKontrole`, `opisy/plan.md` §3,
+  suity `audyt-dr65-drzwi`, `audyt-dr65-opaska-sciana`, `audyt-dr65-dlugosci-dwa-ciagi`, `audyt-dr65-otwor-niski-sufit`. Zapisał: Claude.
+- **Wiercenia, para przegród na styku (WI65-04): bliskie wkręty — jeden.** Doprecyzowuje „WI65-04: gdzie 2 wkręty” (2026-12-15).
+  Pytanie Claude'a: przy przegrodzie płytkiej 110 mm przedni i tylny wkręt wypadają 10 mm od siebie (nie w tym samym miejscu) —
+  połączyć? Darek: **„Połącz bliskie w 1 (Polecane)”**. Znaczy: osie bliżej siebie niż 20 mm (`PARA_BLISKO`) — jeden wkręt w środku
+  między nimi (720 × 110: 2 wkręty, 55 mm od przedniej krawędzi; 300 × 150 z półką: 1 wkręt); dalej od siebie — osobno. Stan:
+  zrobione 2026-12-16 (`szafki.jsx`, pętla par przegród w planie wierceń; `opisy/korpus.md`; `funkcje.mjs`). Zapisał: Claude.
+
 ### 2026-12-15
 
 - **Pod sprzętem w słupku mniej niż 100 mm — ostrzeżenie i dwie propozycje (6 runda).** Zastępuje: przycisk Claude'a „Bez szuflad pod
@@ -55,8 +148,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Claude'a z wpisu „Słupek z dwoma sprzętami” niżej potwierdzony (`MAK_SZUFL_NISKA` 100). Stan: **zrobione**. Zapisał: Claude.
 - **WI65-04: przegroda niska i płytka naraz (240 × 140) — 1 wkręt (6 runda).** Doprecyzowuje wpis „WI65-04: gdzie 2 wkręty” niżej.
   Pytanie Claude'a: 1 wkręt (z zasady „×2 → po 1”) czy 2? Darek: „1 wkręt”. Znaczy: w przegrodzie jednocześnie niskiej i płytkiej
-  (na `main` 4 wkręty w jednym punkcie) — 1 wkręt. Stan: **do zrobienia — GPT** (WI65-04, suita `audyt-wiercen-wkrety-dwie-plyty`).
-  Zapisał: Claude.
+  (na `main` 4 wkręty w jednym punkcie) — 1 wkręt. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16`
+  (WI65-04, suita `audyt-wiercen-wkrety-dwie-plyty`, `funkcje`). Zapisał: Claude.
 - **Spis „obszar → zasady → testy” w `KONTROLA.md`.** Pytanie Claude'a (spis z przeglądu GPT): dopisać do `KONTROLA.md` dla każdego
   obszaru, które decyzje z tego pliku go dotyczą i które suity uruchomić? Darek: „Tak, dopisz (Polecane)”. Znaczy: `KONTROLA.md` §6 —
   tabela obszar → opis → decyzje → suity i audyty. Po zmianie w obszarze agent puszcza suity z jego wiersza na obu buildach; nowa
@@ -69,8 +162,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   od krawędzi). Płytka (720 × 100) — 2 wkręty, 100 mm od dołu i od góry, w jednej osi głębokości. Bez rozstawu zastępczego GPT.
   Przegroda niska i płytka naraz (240 × 140; na `main` 4 wkręty w jednym punkcie) — tego przypadku nie było na rysunku; z tej zasady
   wychodzi 1 wkręt, a Darek pisał o 2 — **pytanie do Darka** (odpowiedź 6 runda: 1 wkręt, wpis wyżej). Kolejność montażu (do sprawdzenia przy wdrożeniu): wkręt na wysokości
-  półki wkręca się przed jej włożeniem. Stan: **do zrobienia — GPT** (WI65-04, `opisy/korpus.md` „Dwie przegrody na styku”,
-  suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+  półki wkręca się przed jej włożeniem. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (WI65-04,
+  `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`): wkręty o tej samej osi na płycie — jeden,
+  dopisek „jeden wkręt zamiast N” i „wkręcić przed włożeniem półki”. Poprawka odczytu: przy niskiej z półką wkręty stoją
+  70 mm od krawędzi (`PARA_PRZY_POLCE`, jak na `main` — „tak jak było”), a nie 50 mm, jak omyłkowo zapisał wyżej Claude.
+  Zapisał: Claude.
 - **Zabudowa lodówki: wnęka z karty lodówki, dół drzwi 10 mm, wzmocnienie 100 mm (4 runda pytań).** Zastępuje: 2026-12-15 „Lodówka:
   nigdy w słupku…” w zakresie „nad lodówką pusto 30–100 mm”. Pytania Claude'a z przyciskami (schemat A/B `zabudowa-lodowki.png`):
   1. wysokość wnętrza zabudowy: A — lodówka + 60 mm (30–100), B — wnęka z karty lodówki? Darek: „B: wnęka z karty lodówki”. Znaczy:
@@ -125,8 +221,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   4 wkrętów się pokrywają (przegroda niska albo płytka), para dostaje **2 osobne wkręty**, nie 4 ściśnięte przy rogach i nie dwa
   w jednym otworze. Rozstaw zastępczy GPT (4 wkręty) — **nie**. Gdzie dokładnie 2 wkręty (niska: na jednej wysokości z przodu
   i z tyłu; płytka: w połowie głębokości u dołu i u góry; niska i płytka naraz) — pytanie do Darka (→ odpowiedź 2026-12-15, wpis
-  wyżej: jak na rysunku, po 1 wkręcie tam, gdzie było „×2”). Stan: **do zrobienia — GPT**
-  na swojej gałęzi (WI65-04; `opisy/korpus.md` „Dwie przegrody na styku”, suita `audyt-wiercen-wkrety-dwie-plyty`). Zapisał: Claude.
+  wyżej: jak na rysunku, po 1 wkręcie tam, gdzie było „×2”). Stan: **zrobione 2026-12-16 — Claude** na
+  `claude/paczka-48-2026-12-16` (wpis wyżej). Zapisał: Claude.
 - **Słupek: ostrzeżenie przy 3 i więcej sprzętach.** Uzupełnia wpis niżej („najwyżej 2 sprzęty”). Pytanie Claude'a: dodać
   ostrzeżenie w Uwagach, gdy w jednym słupku są 3+ sprzęty? Darek: „Tak, ostrzeżenie (Polecane)”. Znaczy: Uwagi szafki — ostrzeżenie
   (nie błąd), słupek z 3 i więcej sprzętami jest niewygodny w użyciu; zamówienia nie blokuje. Stan: **zrobione 2026-12-15**
@@ -154,14 +250,16 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   Claude'a: dolna 720 z 2 półkami (światła ok. 216 mm) — „1 szuflada” daje „Za mało miejsca”; opcje: 220 wszędzie / w dolnej
   170 / 200 mm jak w „Szuflada + drzwi” / proponować usunięcie półki. Darek: „b i c z pytaniem”. Znaczy: program nie odmawia,
   tylko pyta (przyciski): niższa szuflada 170 / 200 mm (jak w „Szuflada + drzwi”) albo usunięcie półki, żeby weszła szuflada 220.
-  Stan: **do zrobienia — GPT** na `gpt/audyt-plan-drzwi-2026-12-14` (MK65-08, `makWysSzuflNaDole`; test `makieta-szuflady-paleta`
-  zmieni oczekiwanie). Zapisał: Claude.
+  Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (zamiast GPT): przyciski „Niższa szuflada — na całe
+  światło” i „Usuń półkę nad / pod światłem — szuflada 220” (`makSzufladyWSwietle`, `pytanieSwiatla`; testy
+  `audyt-makieta-szuflady-w-swietle`, `makieta-szuflady-paleta`). Zapisał: Claude.
 - **Makieta, szuflady w świetle (MK65-08): nad modułem szuflad zostaje ≥ 60 mm.** Pytanie Claude'a: program sam dokłada półkę
   (światło 300 → szuflada 220 + przegródka 62). Darek: „raczej ostrzeżenie o zwiększeniu szuflad lub dołożeniu półki na przyciskach
   i jak dołożenie półki to pytanie czy drzwi czy klapa i jak drzwi to czy 1 czy 2”. Znaczy: **bez** automatycznej półki; ostrzeżenie
   z dwoma przyciskami — „zwiększ szuflady” (szuflady na całe światło) albo „dołóż półkę”; przy „dołóż półkę” pytanie o front nad nią:
-  drzwi czy klapa, a przy drzwiach — 1 czy 2 skrzydła. Stan: **do zrobienia — GPT** (MK65-08; zachowanie z poprawki GPT, nie scalonej,
-  do zmiany). Zapisał: Claude.
+  drzwi czy klapa, a przy drzwiach — 1 czy 2 skrzydła. Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16`:
+  „Zwiększ szuflady — na całe światło” / „Dołóż półkę nad szufladami” → „Drzwi” (→ „1 skrzydło” / „2 skrzydła”), „Klapa ↑”,
+  „Klapa ↓” (kierunek klapy jako dwa przyciski — bez osobnego pytania). Zapisał: Claude.
 - **Słupek: najwyżej 2 sprzęty w jednym słupku (uwaga Darka).** Przy pytaniu o słupki ze sprzętem w teście startowym Darek: „w jednym
   słupku wstawiłeś 4 sprzęty agd? to troche sporo raczej nie powinno być więcej niż 2 bo to będzie niewygodne.” Znaczy: w jednym
   słupku najwyżej 2 sprzęty (wygoda). Test startowy jest zgodny — ma 3 słupki: piekarnik + mikrofala (2), sam ekspres, sama lodówka
@@ -192,6 +290,11 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   w dwóch sesjach”). Zapisał: Claude.
 
 ### 2026-12-14
+
+- **Makieta szczegółowa — klocek szuflad we wskazanym świetle.** Użytkownik: „mamy na przykład trzy półki i na przykład od dna do pierwszej półki chcemy sobie wrzucić szuflady” oraz „to jest rzecz do zrobienia, do poprawy … i to trzeba wytestować”.
+  **Znaczy:** zwykle miejsce na dole, ale decyduje wskazanie; klocki 1–4 pokazują wolne światło, nie zastępują całej kolumny. Zachować pozostałe półki, podziały i wyposażenie. Jeśli wybrane miejsce jest zajęte albo za małe, podać powód bez zmiany innych miejsc. Akcja karty bez wskazania konkretnego światła zachowuje dotychczasowe znaczenie.
+  **Stan:** w kandydacie roboczym, celowane próby obu buildów zielone, pełny odbiór i przegląd Claude’a przed wdrożeniem. **Gdzie:** `makSzufladyWSwietle`, `audyt-makieta-szuflady-w-swietle`, `makiety/ZALOZENIA.md`. **Zapisał:** GPT (audyt grudniowy, osobna gałąź).
+  **Uwaga Claude'a (przegląd paczki 48, 2026-12-16):** słowa użytkownika to tylko dwa cytaty wyżej; reszta „Znaczy” to odczyt GPT. Zdanie „jeśli … za małe, podać powód bez zmiany” i automatyczna półka nad modułem są **zastąpione** decyzjami MK65-08 niżej (2026-12-14 „b i c z pytaniem”, 2026-12-15 „raczej ostrzeżenie … na przyciskach”). Stan: **zrobione 2026-12-16 — Claude** na `claude/paczka-48-2026-12-16` (`makSzufladyWSwietle`, `pytanieSwiatla`).
 
 - **Plan: tabela drzwi GPT zostaje, próg 40 mm.** Na pytanie o otwór „80” (880 / 895 w tabeli, 900–920 w sklepach i u Erkado):
   „Mamy tabelę od GPT i możliwość wpisania własnych wartości. Nie wybieramy firmy drzwi tylko sam typ jak coś jest możliwość poprawy”;

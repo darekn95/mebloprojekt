@@ -136,6 +136,49 @@ panel nad listą. Tekst bierze tę samą listę, którą pokazuje karta (Szafka 
 - **Wymiar**: Korner tnie dokładnie na podany wymiar i nie odejmuje obrzeża — podajemy wymiar gotowej formatki (automat szlifuje
   krawędź przed oklejaniem, wyżej; potwierdzone przez użytkownika 2026-12-03).
 
+## Numery formatek i naklejki (ulepszenie 19, 2026-12-16)
+
+Darek: „19 super” (propozycja GPT „Etykiety montażowe ze stałym ID formatki”, `DECYZJE.md` 2026-12-16).
+
+- **Numer szafki** — stały, przy pozycji projektu (`it.nr`), nie w `cab` (kopia szafki, szablon i schowek go nie niosą).
+  - Nadaje go `numerySzafek` w `naprawProjekt`, więc przy każdej zmianie projektu i przy wczytaniu.
+  - Starszy projekt dostaje numery po kolei.
+  - Nowa szafka, kopia i szafka z importu dostają kolejny wolny numer.
+  - Edycja, przesunięcie i usunięcie innej szafki numeru nie zmieniają.
+  - Numer usuniętej szafki nie wraca: `nrSzafekMax` jest w zapisie, pliku i „Wyślij do Claude”.
+  - Dwie pozycje z tym samym numerem (kopia): numer zostaje przy tej, która miała go wcześniej (ten sam `cab`), druga dostaje nowy.
+- **Numer formatki** — „S<nr szafki>-<nr na liście>”, np. S3-04, w kolejności listy formatek szafki (`formatkiSzafki`, z ramieniem
+  narożnika i wstawką w rogu). Zmiana tej szafki (np. nowa półka) może przesunąć numery jej formatek, a zmiana innej szafki — nie.
+  Wspólne płyty ciągu (cokół, blat / wieniec, dno ciągu) mają numer „C<nr ciągu>-<nr>”.
+- **Gdzie widać numer:**
+  - kolumna „Nr” w formatkach szafki (`formatka-id`) i linia „Numer szafki S3” (`szafka-numer`);
+  - PDF szafki: kolumna „Nr” (`pdf-formatka-id`), linia `pdf-szafka-numer` i numery na rysunku z przodu (`formatka-id-rysunek`):
+    na widoku zamkniętym drzwi, fronty szuflad i klapy, na otwartym boki, dno, wieniec, półki i przegrody.
+  - Element dostaje numer tylko wtedy, gdy pasuje do jednego wiersza listy: po nazwie (`kluczeFormatki`) i co do milimetra
+    w wymiarze (fronty 236 i 237 mm to dwa wiersze). Inaczej zostaje bez numeru.
+  - Numer na rysunku to zwykły napis rysunku: w druku rośnie jak opisy (ok. 2,6 mm), z białą obwódką. Każdy ma kilka miejsc
+    do wyboru (na froncie pod / nad wymiarem i przy krawędziach, na boku i przegrodzie pionowo, na płycie poziomej albo tuż
+    nad / pod nią). Przed drukiem `rozmiescNumeryFormatek` liczy pola wszystkich napisów rysunku tak, jak urosną w druku,
+    i stawia numer w pierwszym wolnym miejscu — bez nachodzenia na wymiary, nóżki, uchwyty szuflad i notatki
+    (`pdfczytelnosc`, `audyt-pdf-cztery-rzuty-a4`). Nie ma wolnego miejsca — numeru na rysunku nie ma (jest w tabeli
+    i na naklejce).
+  - W liście całego projektu numerów nie ma, bo wiersz zbiera formatki kilku szafek.
+- **Naklejki** — przycisk „Naklejki” obok „Zestawienie PDF”, okno z podglądem (`etykiety-okno`).
+  - Jedna naklejka na każdą sztukę: „Bok × 2” daje „szt. 1/2” i „2/2”.
+  - Na naklejce: numer, nazwa, wymiar z grubością, szafka (przy kilku pomieszczeniach — z pomieszczeniem), płyta, słoje, okleina
+    słownie i szkic z oklejonymi krawędziami. Na szkicu długość jest poziomo, przód na dole, tył u góry, boki po bokach,
+    oklejona krawędź to gruba kreska. Jest też notatka przy formatce z ulepszenia 14.
+  - Zakres: cały projekt / to pomieszczenie / ta szafka.
+  - Kolejność: po szafkach (do składania) albo po płytach (jak schodzą z piły).
+  - „Zacznij od naklejki nr N” omija pola na napoczętym arkuszu.
+  - Arkusz A4 to 3 × 8 naklejek 70 × 37 mm (`ETYKIETA_W` / `_H`, `ETYKIETY_KOL` / `_WIER`); w oknie druku skala 100%, bez marginesów.
+  - Przy otwartym oknie druk (przycisk i Ctrl+P) daje same naklejki (`DrukEtykiet`, `ETYKIETY_CSS`), po zamknięciu — zestawienie.
+- **Korner** (Darek 2026-12-17: „Nic — tylko PDF”, `DECYZJE.md`): numery formatek do pliku Kornera nie idą, CSV bez zmian.
+  Rozmiar naklejek / papier — domyślny (A4 3 × 8), do zmiany na prośbę.
+- **Kod:** `numerySzafek`, `nrSzafki`, `idFormatki`, `zIdFormatek`, `NumeryFormatekRysunek`, `etykietyFormatek`, `EtykietaFormatki`,
+  `SzkicNaklejki`, `ArkuszeEtykiet`, `OknoEtykiet`, `DrukEtykiet`; `projectParts` — znacznik `ciag` przy wspólnych płytach.
+  Suita `audyt-etykiety-formatek`.
+
 ## Wąskie formatki (reguła 60 / 30 mm)
 
 Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższą niż
@@ -169,3 +212,12 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 - **Kolidujące opisy CSV** (N360): jeśli różne pełne nazwy skracają się identycznie, Opis zachowuje końcówkę z numerem, a program pokazuje legendę. Nazwa na rysunku i w PDF nie zmienia się.
 - **Nazwa kopii CSV** (`kornerPlik`, N379): projekt ma sam tytuł, a pomieszczenie i szafka dopisek z typem, numerem w projekcie i nazwą. Przy długim tytule program skraca tytuł, nie dopisek. Zawartość CSV jest od tego niezależna.
 - **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
+
+### Licznik w zestawieniu PDF
+Nagłówki rozróżniają szafki mające kartę od osobnych pozycji AGD bez korpusu. Wbudowany sprzęt w szafce nie jest osobną pozycją w tym liczniku. Rozdzielenie liczników nie zmienia formatek sprzętu, np. frontu zmywarki.
+
+CSV Kornera dla listwy dystansowej: po podziale i zaokrągleniu żaden odcinek nie może przekraczać użytecznego wymiaru arkusza. Jeśli powstałaby zbyt długa reszta, jej długość jest rozdzielana na odcinki bez zmiany sumy dla każdej warstwy (KO65-01).
+
+Automatyczny kod Kornera nie jest przypisywany przy jawnym rozmiarze arkusza różnym od katalogowego, nawet gdy kolor i grubość się zgadzają (KO65-02). Ręcznie podany kod jest eksportowany, ale nie potwierdza dostępności.
+
+Gdy w projekcie występuje ten sam materiał w różnych rozmiarach arkusza, ustawienia kodu i eksportu są oddzielne. Jeżeli stary wspólny kod nie pozwala rozpoznać rozmiaru, program prosi o sprawdzenie symboli zamiast samemu przypisywać kod do obu (KO65-03).
