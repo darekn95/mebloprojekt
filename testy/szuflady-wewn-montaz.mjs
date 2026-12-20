@@ -31,7 +31,7 @@ try {
       } }] }));
     }, { system, listwa, side, atDepth, przed: label.endsWith("za listwą") });
     await page.goto(url);
-    await page.getByRole("checkbox", { name: "Dodaj szuflady wewnętrzne, zachowaj drzwi i półki" }).waitFor();
+    await page.getByRole("checkbox", { name: "Dodaj szuflady za drzwiami, zachowaj drzwi i półki" }).waitFor();
     assert.equal(await page.getByText(/oś mocowania prowadnicy wypada|koliduje ze wzmocnieniem pionowym/).count() > 0, !!wanted, label);
     if (wanted) {
       assert(await page.getByText(wanted).count(), label);
@@ -73,7 +73,7 @@ try {
         obstacles:cfg.obstacles||[],cutout:cfg.cutout,cutoutR:cfg.cutoutR,levels:[{cols:[col]}]}}]}));
     },{cfg,n});
     await p.goto(url);
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await p.getByText(wzor).count(),blocked?n:0,label);
     assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),blocked?0:n,label);
     await p.close();
@@ -89,7 +89,7 @@ try {
          levels:[{cols:[col]}]}}]}));
     });
     await p.goto(url);
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),1,"jedna poprawna szuflada z czterech");
     assert.equal(await p.getByText(/nad bokiem skrzynki 80 mm zostaje 2 mm luzu/).count(),3,"trzy zbyt ciasne szuflady");
     await p.evaluate(()=>{window.print=()=>{

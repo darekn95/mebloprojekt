@@ -26,7 +26,7 @@ try {
   const left=p.getByRole("button",{name:/^Dystans prowadnicy — lewy/});
   const right=p.getByRole("button",{name:/^Dystans prowadnicy — prawy/});
   if(lakier?.ukryte) {
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert(await p.locator("tr").filter({hasText:/Dystans prowadnicy — lewy/}).count());
   } else await left.waitFor();
   await p.getByRole("button",{name:"3D",exact:true}).first().click();

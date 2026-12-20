@@ -25,7 +25,7 @@ try {
       }));
     },{noDiv,corner});
     await page.goto(url);
-    await page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await page.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await page.getByText(/brakuje płyty pod prawą prowadnicę/).count()>0,!ok,label);
     assert.equal(await page.getByText(/pełny wysuw za drzwiami od ok/).count()>0,ok,label);
     const fmt=page.getByRole("row").filter({hasText:/Dystans prowadnicy —/});

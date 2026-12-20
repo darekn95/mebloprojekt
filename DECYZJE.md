@@ -27,6 +27,19 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-20
 
+- **Szuflady za drzwiami na zawiasach: dystans prowadnicy i jego mocowanie.** Słowa użytkownika (rozmowa przy odbiorze
+  `gpt/szuflady-wewnetrzne-zawiasy`): „musi być podwójna płyta, czyli nie może być jedna, bo wtedy nie ma regulacji zawiasem… Ona musi
+  być po prostu sklejona… to będzie 36 mm na 60 mm na długość prowadnicy”; „to są szuflady wewnętrzne w momencie, w którym mamy drzwi
+  przed szufladami… to nie jest szuflada wewnętrzna, tylko szuflada z frontem wewnątrz. To są dwa różne typy”; „Może być dystans
+  prowadnicy, to też była dobra nazwa”; przykręcanie od wewnątrz, „zostałbym jednak przy tym wkręcie 4 na 50”; „może być zawsze 3”.
+  Znaczy: tylko szuflady za drzwiami na zawiasach (nie szuflada z frontem wewnątrz / wpuszczanym), od strony zawiasu — formatka
+  „Dystans prowadnicy”: zawsze dwie płyty 18 mm sklejone, 36 × 60 mm (wysokość do zmiany, najmniej 60), długość jak prowadnica; liczby
+  warstw nie zmieniamy. Przykręcany od środka (przez obie warstwy w bok) zawsze 3 wkrętami 4 × 50 na dystans, przed założeniem prowadnicy,
+  nad jej wkrętami; łeb równo z licem (przy boku 18 mm zostaje 4 mm do zewnętrznej strony — Darek świadomie przy 4 × 50). Dystanse po obu
+  stronach jednej przegrody na tej samej wysokości — wkręty drugiego przesunięte o 30 mm (dobrał Claude, żeby się nie spotkały). Nazwa
+  w interfejsie: „Szuflady za drzwiami” (zaproponował Claude, żeby nie mylić z frontem „wewnątrz”). Stan: zrobione 2026-12-20
+  (`szafki.jsx`: `DYST_WKRETY`, `dystansWkretyX`, `dystansWkretY`, formatka i wiercenia w `computeGeoLiczy`; `opisy/szuflady.md`;
+  suita `szuflady-wewn-mocowanie-dystansu`). Zapisał: Claude, `claude/project-thread-3rsw6r`.
 - **Miarka: wymiary elementu i odległość między punktami.** Słowa użytkownika: „nie nazywałbym tego miarką odstępu, tylko samą miarką”. Znaczy: wspólne narzędzie w 2D i 3D; wybrana formatka pokazuje wymiary, a pomiar odległości przyciąga do wskazanych punktów i pokazuje oba zaczepy. Uzupełnienie użytkownika: w 3D mierzyć również przekątne między punktami o różnej wysokości i głębokości, nie projekcję na ekran. Jednostka wyświetlania do wyboru: mm lub cm, w obu trybach. Stan: opis na później, bez zmian w aplikacji. Gdzie: `POMYSLY.md` i `opisy/miarka.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Rysunek: bez zapisywanych zestawów warstw.** Słowa użytkownika: „na dzisiaj skreślamy ten pomysł” i „jednym guzikiem możemy sobie na szybko pomiary wszystkie wyłączyć”. Znaczy: nie dodawać osobnych zapisanych widoków „Pomiar / Kolizje / Meble”. Zachować obecne przełączniki, w tym „Pokaż/Ukryj wymiary”. Stan: odłożone, wykreślone z listy wdrożeń na dziś. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia.** Słowa użytkownika: „plan ze zdjęcia” i „jak najbardziej jest to pomysł do zapisania”. Znaczy: rozpoznawać ściany, wnęki, występy, skosy i zapisane wymiary, proponować 90° na narożnikach wyglądających na proste, a przy braku danych prosić o potrzebny pomiar bez zgadywania. Stan: propozycja do późniejszego wdrożenia, bez zmian w programie. Gdzie: `POMYSLY.md` i `opisy/plan-ze-zdjecia.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.

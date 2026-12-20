@@ -19,7 +19,7 @@ try {
   await p.goto(url);
   const sliding=p.getByText("Drzwi przesuwne zamiast drzwi na zawiasach",{exact:true});
   await sliding.waitFor();
-  const hinged=p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).first();
+  const hinged=p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).first();
   assert(await hinged.isDisabled());
   assert(await p.getByText(/Szuflady skonfigurowane za drzwiami na zawiasach są nieaktywne/).count());
   assert.equal(await p.getByText(/wybierz istniejące światło między półkami za zwykłymi drzwiami/).count(),0);

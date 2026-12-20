@@ -1449,6 +1449,13 @@ const cornerSpan = (n) => {
   };
 };
 const MIN_LEVEL = 100; // najnizszy sensowny poziom przy auto-dodawaniu
+/* Dystans prowadnicy szuflady za drzwiami na zawiasach (Darek 2026-12-20): dwie formatki 18 mm sklejone
+   (36 mm, jedna plyta nie zostawia miejsca na regulacje zawiasu), przykrecone od srodka do boku zawsze
+   3 wkretami 4 × 50 — przed zalozeniem prowadnicy, nad jej wkretami (os wkretow prowadnic do 37 mm nad spodem). */
+const DYST_WKRETY = 3, DYST_WKRET = "Wkręt 4 × 50", DYST_WKRET_DL = 50, DYST_GRUB = 36;
+const DYST_WKRETY_PRZESUN = 30;
+const dystansWkretyX = (d, przesun = 0) => [50 + przesun, Math.round(d / 2) + przesun, Math.round(d - 50) - przesun];
+const dystansWkretY = (h) => Math.max(Math.round(h / 2), Math.round(h - 12));
 
 /* Otwory pod prowadnice V-BOX wzdluz boku, od krawedzi korpusu (instrukcja
    Sevroll, str. 6 „Wymagana przestrzen i montaz prowadnic”). */
@@ -7807,7 +7814,7 @@ function computeGeoLiczy(cab, mat, ctx) {
   });
 
   dystanseSzuflad.forEach(q => P({ name: q.nazwa, qty: 2, a: q.h, b: q.d, matKey: q.matKey,
-    edges: { a1:false, a2:false, b1:false, b2:false }, note: "2 × 18 mm (razem 36 mm), pod prowadnicę, bez okleiny" }));
+    edges: { a1:false, a2:false, b1:false, b2:false }, note: `2 × 18 mm skleić w ${fmt(DYST_GRUB)} × ${fmt(q.h)} mm, pod prowadnicę, bez okleiny; przykręcić od środka do boku ${DYST_WKRETY} wkrętami 4 × ${DYST_WKRET_DL}` }));
   const supGroups = new Map();
   supportParts.forEach((f) => {
     const k = `${Math.round(f.h)}|${Math.round(f.d)}`;
@@ -8531,6 +8538,14 @@ function computeGeoLiczy(cab, mat, ctx) {
      Wszystko mierzone od DOLNEJ KRAWEDZI wierconej plyty, bo tak sie ja
      kladzie na stole. Zawias i prowadnica siedza na tej samej wysokosci po
      obu stronach kolumny, wiec wpisujemy je do obu plyt. */
+  /* Dystanse po obu stronach jednej przegrody na tej samej wysokosci: wkrety 4 × 50 od srodka wchodza w przegrode
+     z obu stron (po 14 mm przy 18 mm) i trafilyby w siebie (AGENTS.md, kolejnosc montazu) — w drugim przesuwamy je wzdluz. */
+  dystanseSzuflad.forEach((q1) => dystanseSzuflad.forEach((q2) => {
+    const gr = q2.x0 - q1.x1;
+    if (q1.strona !== "right" || q2.strona !== "left" || !(gr > 0 && gr <= 40)
+      || Math.min(q1.y1, q2.y1) - Math.max(q1.y0, q2.y0) <= 0) return;
+    q2.wkretyPrzesun = DYST_WKRETY_PRZESUN;   // drugi dystans — wkrety przesuniete wzdluz, mijaja sie w przegrodzie
+  }));
   const drillMap = new Map();
   const drillKey = (lvI, name) => (levels.length > 1 ? `Poziom ${lvI + 1} — ${name}` : name);
   // dwie przegrody na styku: dlugosc wkretu (nie wychodzi z drugiej plyty) i licznik do zamowienia
@@ -8892,7 +8907,7 @@ function computeGeoLiczy(cab, mat, ctx) {
               + (sb ? ` (${opisCofniecia}: ${fmt(sb)} mm)` : "")
             : dr.system === "dxs"
             ? `kreska — spód prowadnicy DXS-3D, NL ${fmt(dr.rail.d)}; przód prowadnicy ${fmt(DXS.odCzola + sb)} mm za przednią krawędzią`
-              + (sb ? ` (${DXS.odCzola} + ${opisCofniecia} ${fmt(sb)} mm)` : "")
+              + (sb ? ` (${DXS.odCzola} + ${opisCofniecia} ${fmt(sb)})` : "")
               + `; 3 wkręty w otwory prowadnicy, bez nawiercania (górny rząd ${DXS.wkretGora} mm nad kreską)`
             : dr.system === "tbx"
               /* Blum TANDEMBOX: 578 — otwory z tabeli „Standard applications” s. 7 (19 — opcjonalny); 576 (65 kg) — katalog s. 345
@@ -8948,6 +8963,14 @@ function computeGeoLiczy(cab, mat, ctx) {
           const lwD = (side) => ({ name: `Bok zabudowy szuflad${lv.cols.length > 1 ? ` — kolumna ${c.j + 1}` : ""}${dwa ? " (2 szt., lustrzanie)" : side === "left" ? " (przy lewej ściance)" : " (przy prawej ściance)"}`, base: lv.y0, strona: "", lw: true });
           const pod = side => { const q = dr.dystanseWewn?.find(z => z.strona === side);
             return q && { name: q.nazwa, base: q.y0, strona: "", lw: true }; };
+          dr.dystanseWewn?.forEach((q) => {
+            const bok = q.strona === "left" ? p.left : p.right;
+            const wy = dystansWkretY(q.h), xs = dystansWkretyX(q.d, q.wkretyPrzesun || 0).map((x) => fmt(x)).join(", ");
+            if (bok) drillAdd(lv.i, bok.name, bok.base, "dystans prowadnicy", q.y0,
+              `dolna krawędź dystansu (2 × 18 mm sklejone, ${fmt(DYST_GRUB)} × ${fmt(q.h)} × ${fmt(q.d)} mm); przód ${fmt(q.z0)} mm za przednią krawędzią; przykręcony od środka — bez wiercenia w boku${bok.strona || ""}`);
+            drillAdd(lv.i, q.nazwa, q.y0, `wkręty 4 × ${DYST_WKRET_DL} do boku (${DYST_WKRETY} szt.)`, q.y0 + wy,
+              `od strony prowadnicy przez obie warstwy w bok, ${xs} mm od przedniej krawędzi${q.wkretyPrzesun ? " (przesunięte — po drugiej stronie przegrody jest dystans na tej samej wysokości)" : ""}; łeb równo z licem, przed założeniem prowadnicy`);
+          });
           const pl = pod("left") || (zbD.L ? lwD("left") : wsp && c.fix.side === "left" ? wsp : p.left),
                 pr = pod("right") || (zbD.R ? (dwa ? null : lwD("right")) : wsp && c.fix.side === "right" ? wsp : p.right);
           drillAdd(lv.i, pl.name, pl.base, "prowadnica", dr.rail.y0, (pl.lw ? noteL : note) + pl.strona);
@@ -10309,6 +10332,11 @@ function computeGeoLiczy(cab, mat, ctx) {
       unit: "szt.",
     });
 
+  if (dystanseSzuflad.length) {
+    hardware.push({ name: DYST_WKRET, use: "dystans prowadnicy — od środka przez obie warstwy w bok, przed założeniem prowadnicy",
+      spec: `${DYST_WKRETY} szt. na dystans × ${dystanseSzuflad.length}`, qty: DYST_WKRETY * dystanseSzuflad.length, unit: "szt." });
+    montazKolejnosc.push(`Szuflady za drzwiami: dystans prowadnicy — skleić dwie formatki 18 mm, przykręcić od środka do boku od strony zawiasu ${DYST_WKRETY} wkrętami 4 × ${DYST_WKRET_DL} (nad wkrętami prowadnicy, łeb równo z licem), dopiero potem prowadnica.`);
+  }
   if (nadstawkaWkr) hardware.push({ name: "Wkręt 4 × 30", use: "nadstawka — dno do wieńca szafy, od środka nadstawki",
     spec: `nadstawka na szafie: ${nadstawkaWkr} szt., dwa rzędy`, qty: nadstawkaWkr, unit: "szt." });
   // wkretow do zawiasow i prowadnic nie liczymy — ida w komplecie z okuciem
@@ -30009,7 +30037,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         && (mozeDodacSzufladyWewn(k.c, cab) || k.c.szuflWewn?.n) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
-              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); })}>Szuflady wewnętrzne</Btn>,
+              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); })}>Szuflady za drzwiami</Btn>,
             <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
           ], "mak-kolumna")
         ] : []),
@@ -42551,14 +42579,14 @@ export default function App() {
                             {przesuwneOn(cab) && <p>Nieaktywne przy drzwiach przesuwnych. Ustawienia są zachowane.</p>}
                             <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}
                               onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, project.active)); else delete k.szuflWewn; })} />
-                              Dodaj szuflady wewnętrzne, zachowaj drzwi i półki</label>
+                              Dodaj szuflady za drzwiami, zachowaj drzwi i półki</label>
                             {!!rawCol.szuflWewn?.n && <>
                               <label className="flex items-center gap-2">Światło między półkami
                                 <select value={rawCol.szuflWewn.pole ?? 0} onChange={e=>editLevels(ls=>{ls[lv.i].cols[c.j].szuflWewn.pole=Number(e.target.value);})}>
                                   {(c.openings || []).map((o,k)=><option key={k} value={k}>{k+1} od dołu · {fmt(o.h)} mm</option>)}
                                 </select>
                               </label>
-                              {[["n","Liczba szuflad",1,4,1],["front","Wysokość frontu szuflady (mm)",80,1200,170],["listwa","Wysokość dystansu (mm)",35,300,60],["cof","Cofnięcie za front (mm)",3,200,3]].map(([key,label,min,max,d])=>
+                              {[["n","Liczba szuflad",1,4,1],["front","Wysokość frontu szuflady (mm)",80,1200,170],["listwa","Wysokość dystansu (mm)",60,300,60],["cof","Cofnięcie za front (mm)",3,200,3]].map(([key,label,min,max,d])=>
                                 <label key={key} className="flex items-center gap-2">{label}
                                   <WymiarSzufladyWewn min={min} max={max} value={rawCol.szuflWewn[key] ?? d}
                                     onSave={v=>editLevels(ls=>{const iw = ls[lv.i]?.cols?.[c.j]?.szuflWewn; if (iw) iw[key]=v;})}/></label>)}

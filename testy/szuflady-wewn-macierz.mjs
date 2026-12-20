@@ -4,7 +4,7 @@
    upływu limitu. Niezgodności logujemy z kompletnym zapisem wymiarów. */
 import pw from "./pw.mjs";
 const url=process.env.PLAN_URL || (process.env.STD?'http://127.0.0.1:5199/standalone-local.html':'http://127.0.0.1:5205/mebloprojekt-app.html');
-const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/tmp/chromium'});
+const b=await pw.chromium.launch({executablePath:process.env.CHROMIUM || '/opt/pw-browsers/chromium'});
 const duration=process.env.QA_SECONDS ? Number(process.env.QA_SECONDS)*1000 : Infinity;
 const cases=Number(process.env.QA_CASES || (process.env.QA_SECONDS ? Infinity : 36));
 
@@ -33,7 +33,7 @@ try {
         window.__audytBryl=[];
       },f);
       await p.goto(url);
-      await p.getByRole('checkbox',{name:'Dodaj szuflady wewnętrzne, zachowaj drzwi i półki'}).waitFor();
+      await p.getByRole('checkbox',{name:'Dodaj szuflady za drzwiami, zachowaj drzwi i półki'}).waitFor();
       const cut=await p.getByRole('row').filter({hasText:/Dystans prowadnicy —/}).evaluateAll(rows=>rows.map(r=>[...r.cells].map(c=>c.textContent.trim())));
       const uw=await p.getByText(/pełny wysuw za drzwiami od ok|do pełnego wysuwu potrzeba ok/).allTextContents();
       if(cut.some(c=>c[4]!=='2')) throw new Error('Dystans nie występuje jako para: '+JSON.stringify(cut));
@@ -48,8 +48,9 @@ try {
       }
       if(pageerrors.length) throw new Error(pageerrors.join('; '));
       seen++;
+      console.log('  OK   '+JSON.stringify(f));
       if(seen%10===0) console.log('passed',seen,'flags',flags,'elapsed_sec',((Date.now()-start)/1000).toFixed(0));
-    } catch(e) { flags++; console.log('REVIEW', JSON.stringify(f), e.message); if(flags>=10)break; }
+    } catch(e) { flags++; console.log('  BLAD REVIEW', JSON.stringify(f), e.message); if(flags>=10)break; }
     finally {await p.close();}
   }
 } finally { await b.close(); }

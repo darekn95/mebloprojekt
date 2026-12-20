@@ -22,7 +22,7 @@ try {
         }]}]}}]}));
     },{hinge,nDoors});
     await page.goto(url);
-    const ctrl = page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"});
+    const ctrl = page.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"});
     const fmt = page.getByRole("row").filter({hasText:/Dystans prowadnicy —/});
     const front = page.getByRole("row").filter({hasText:/^Drzwi nakładane/}).first();
     await ctrl.waitFor();
@@ -70,7 +70,7 @@ try {
       }]}));
     },frontMode);
     await page.goto(url);
-    const ctrl = page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"});
+    const ctrl = page.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"});
     await ctrl.check();
     const sys = page.getByRole("combobox",{name:"Prowadnice szuflad wewnętrznych"});
     assert.equal(await sys.inputValue(),"dxs","dziedziczy DXS z istniejącej szuflady");
@@ -126,7 +126,7 @@ try {
     },zapisane);
     await page.goto(url);
     await page.getByRole("row").filter({hasText:/Element stały/}).first().waitFor();
-    const opt = page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"});
+    const opt = page.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"});
     assert.equal(await opt.count(),zapisane ? 1 : 0,"nie oferuj nieobsługiwanej opcji przy stałym elemencie");
     assert.equal(await page.getByRole("row").filter({hasText:/Dystans prowadnicy —/}).count(),0);
     if(zapisane) {

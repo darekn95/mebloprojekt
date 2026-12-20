@@ -52,7 +52,7 @@ try {
     assert.deepEqual({closed:result.closed,open:result.open},{closed:false,open:true});
   });
   for (const ukryte of [false,true]) await jedna("Dystans i ustawienie lakierowania ukrytych części: "+ukryte,"techniczny",{korpus:true,ukryte},async p=>{
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     const standard=p.locator('[data-el="formatka-nazwa"]').filter({hasText:/Dystans prowadnicy — lewy/});
     assert.equal(await standard.count(),ukryte?0:1);
     const dowolny=p.getByRole("row").filter({hasText:/Dystans prowadnicy — lewy/});

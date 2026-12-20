@@ -25,7 +25,7 @@ try {
       }));
     },{sys,ts,tf});
     await page.goto(url);
-    await page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await page.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await page.getByText(/płyta półek ma [0-9]+ mm — sprawdź szerokość skrzynki/).count()>0,warning,`${sys} ${ts} mm`);
     if(sys.includes("tandem") && warning) assert(await page.getByText(/Blum TANDEM 560F jest na skrzynkę z płyty 17–19 mm/).count());
     assert.equal(await page.getByText(/frontu nie da się przykręcić od środka/).count()>0,dl===null);
@@ -70,7 +70,7 @@ try {
          levels:[{cols:[col]}]}}]}));
     },{W,cof,system});
     await p.goto(url);
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     if(system==="tandem-push") {
       const odcinki=await p.getByText(/profil 1140 mm — dociąć/).allTextContents();
       assert.equal(odcinki.length>0,W<=1251,JSON.stringify(odcinki));

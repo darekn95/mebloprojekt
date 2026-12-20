@@ -192,3 +192,24 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 ## Szuflady za drzwiami przesuwnymi (2026-11-16)
 
 W szafie z drzwiami przesuwnymi szuflady stoją w zabudowie (dwa boki 18 mm przy ściankach kolumny i wieniec = półka nad szufladami), cofniętej o 80 mm za tory. Front jest wewnętrzny, z podfrezem. Dolna prowadnica 18 mm nad dnem, front 13 mm. Bok V-BOX „auto” jak wszędzie (najwyższy, jaki się zmieści); opcja szafy przesuwnej — niski 127. Szczegóły: `opisy/przesuwne.md`.
+
+## Szuflady za drzwiami na zawiasach (2026-12-20)
+
+Inny typ niż szuflada z frontem wewnątrz (wpuszczanym): to szuflady **za** zwykłymi drzwiami na zawiasach, w wybranym świetle
+między półkami (Techniczny → „Szuflady za drzwiami”, Makieta szczegółowa → przycisk „Szuflady za drzwiami”; dane `col.szuflWewn`).
+Do 4 szuflad, drzwi i półki zostają. Front wewnętrzny bez uchwytu, cofnięty od wewnętrznej strony drzwi (`cofSzufladWewn`; przy
+drzwiach wpuszczanych + grubość frontu). Prowadnice z szafki, potem ciągu i pomieszczenia (`systemWewWkontekscie`).
+
+- **Dystans prowadnicy** (Darek 2026-12-20, `DECYZJE.md`): od strony zawiasu (przy dwojgu drzwiach — z obu stron) zawsze **dwie płyty
+  18 mm sklejone** w 36 × 60 mm (wysokość do zmiany, najmniej 60), długość jak prowadnica — jedna płyta nie zostawia miejsca na regulację
+  zawiasu. Skrzynka i front węższe o 36 mm na każdy dystans (564 → 528 / 492). Formatka „Dystans prowadnicy — lewy/prawy, poziom, kolumna,
+  szuflada” (2 szt., bez okleiny, z płyty korpusu albo półek 18 mm; inna grubość — błąd).
+- **Mocowanie**: od środka przez obie warstwy w bok, zawsze **3 wkręty 4 × 50** (`DYST_WKRETY`) na dystans — 50 mm od przodu, w połowie,
+  50 mm od tyłu (`dystansWkretyX`), 12 mm pod górną krawędzią (`dystansWkretY`, nad wkrętami prowadnic — oś do 37 mm), przed założeniem
+  prowadnicy. Dystanse po obu stronach jednej przegrody na tej samej wysokości — wkręty drugiego przesunięte o 30 mm. Plan wierceń:
+  na boku wiersz „dystans prowadnicy” (dolna krawędź, odległość przodu od krawędzi, bez wiercenia), na dystansie wkręty i prowadnica
+  (otwory od przedniej krawędzi dystansu). Zamówienie: „Wkręt 4 × 50”; kolejność montażu: skleić, przykręcić, potem prowadnica.
+- **Kontrole**: zawias omija pasma dystansów (jak półkę); dystans za niski na oś wkrętów prowadnicy, nachodzące dystanse, wzmocnienie,
+  wycięcie narożnika, element kolizyjny — błąd i bez wierceń prowadnicy. Wysuw: obrót skrzydła i uchwytu 90–110° w modelu (bez ramienia
+  zawiasu) — „od ok. N°” to podpowiedź, nie dowód dopasowania zawiasu.
+- **Testy**: `szuflady-za-drzwiami`, `szuflady-wewn-*` (w tym `szuflady-wewn-mocowanie-dystansu`, `szuflady-wewn-macierz`), `szuflady-mieszane-systemy`.
