@@ -18,6 +18,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-20 | Dziesięć kolejnych usterek wyłącznie w szufladach za drzwiami | Brak podparcia, edycja i praca z półkami, instrukcje i wkręty do okuć, przeszkoda po 90°, rysunki i ukryte części w lakierni. [Raport z odtworzeniem i regresjami](audyt/szuflady-10-2026-12-20/README.md) | ten commit |
 | 2026-12-20 | Kolejna runda (10 nowych): mieszane rodziny prowadnic; bok zamiast przekątnej, położenie mierzonego okna, notatka na usuwanej ścianie; dwa błędy montażu listew; trzy błędy zamówienia/rozkroju i kolejność autozapisu | Oddzielne regresje z przypadkami sprzed naprawy, poprawkami i kontrolami obu wersji: [raport](audyt/runda-10-2026-12-20/README.md) | ten commit |
 | 2026-12-20 | Stały boczny element: formularz pozwalał włączyć szuflady, których projekt nie mógł wykonać | Makieta i Techniczny nie oferują dodania w niedostępnej konfiguracji. Stary wpis nadal można usunąć. Test: `szuflady-za-drzwiami` | ten commit |
 | 2026-12-20 | Szuflady za drzwiami: przy froncie wpuszczanym nakładanie o 15 mm, wpis 75 mm obcinał każdą cyfrę, przełącznik wspólnych prowadnic zostawiał V-BOX | Cofnięcie od wewnętrznej płaszczyzny drzwi; zatwierdzanie pól po Enter/Tab, wybór i dziedziczenie prowadnic oraz zapis i ujednolicenie szuflad wewnętrznych. Regresja: `szuflady-za-drzwiami` | ten commit |
