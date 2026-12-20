@@ -25,6 +25,31 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20
+
+- **Sprzęty: płyta grzewcza nad przednim wzmocnieniem — żółte ostrzeżenie, najpierw „Usuń całe przednie wzmocnienie”.** Pytanie
+  Claude'a (po poprawce przodu blatu — blat 600 przy D560 wystaje 17 mm, płyta 50 mm od przodu blatu wypada 13 mm za licem i wchodzi
+  w przednie wzmocnienie): co robić z płytą nad przednim wzmocnieniem? Darek: **„w miejscu gdzie jest wstawiana płyta indukcyjna po
+  prostu trzeba nie dawać wzmocnienia z przodu bo sie zazwyczaj nie mieści i i tak jest w sporej części do wycięcia. także
+  automatycznie powinno sie pokazać ostrzeżenie z przyciskiem usuń przednie wzmocnienie”**; dopytany o kolor i kolejność: **„Żółte,
+  Usuń pierwsze (Polecane)”**. Znaczy: korpus płyty wchodzi w przednie wzmocnienie (leżące albo stojące) — **ostrzeżenie** (żółte,
+  nie błąd) z radą „Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części idzie do wycięcia) — usuń je.
+  Inaczej: …”; pierwszy przycisk **„Usuń całe przednie wzmocnienie”**, dalej jak dotąd „Wzmocnienie stojące”, „Wycięcie we
+  wzmocnieniu” / „Wycięcie N mm od przodu blatu”. Tak samo ostrzeżenie „przy wycięciu zostaje pasek N mm, za wąski” pod płytą —
+  rada „usuń je” i „Usuń” pierwsze. Kaseta płyty z przodu (makieta) dalej na pomarańczowo — wzmocnienie dalej w nią wchodzi. **Zlew**
+  i **wzmocnienia tylne** — bez zmian (błąd, „Usuń” na końcu); błędy „rozpada się na dwa kawałki” / „nie ma gdzie go przykręcić” —
+  bez zmian. Domyślne 50 mm od przodu blatu — bez zmian (przy domyślnej parze wzmocnień ostrzeżenie pojawia się samo). Stan: zrobione
+  2026-12-20 (`szafki.jsx` `worktopMsgs` — `podPlyta`, `zglos`, `koliz`; uwagi szafki „z wycięciem … pasek” — `podPlyta`; makieta —
+  `zle` także dla `koliz`; `opisy/sprzety.md`). Testy zmienione wg tej decyzji: `funkcje` (płyta 50 / 480 / 80 — `warn`, kolejność
+  `usun|stoj|…`, pasek 13 — `wzmblatusun` przed `wzmstoj`; nowy: zlew dalej `error`), `sprzety` (przyciski
+  „Usuń / Wzmocnienie stojące / Wycięcie we wzmocnieniu”, „Usuń / Wzmocnienie stojące” przy pasku, „Usuń / Wycięcie 57 mm…” przy
+  stojącym), `audyt-wyciecie-wzmocnienie-nawis` (C — ostrzeżenie z radą), `makieta-usun-wzmocnienie-agd` (`exact` — przycisk
+  „✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst). Zapisał: Claude (gałąź `claude/ulepszenia-2026-12-16`).
+- **Scalenie: testy, potem scal.** Pytanie Claude'a: paczka 48 + ulepszenia (3, 14, 19, 18, 1, 8) + poprawki Kuchni test 1 czekają
+  na gałęzi — scalić do `main`? Darek: **„Testy, potem scal (Polecane)”**. Znaczy: pełny przebieg obu wersji (z losowymi edycjami);
+  zielone — PR i scalenie do `main` (publikacja na GitHub Pages). Zgoda dotyczy tego jednego scalenia. Stan: w toku 2026-12-20.
+  Zapisał: Claude.
+
 ### 2026-12-17
 
 - **Zamówienia (18): zmieniona formatka — przytnij starą.** Zastępuje: 2026-12-16, „Ulepszenia z propozycji GPT…” w części

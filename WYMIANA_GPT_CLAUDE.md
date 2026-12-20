@@ -16,6 +16,12 @@ bez `ref` (układ projektu) liczy bez niego. **Dla Ciebie:** geometria szafki z 
 `computeGeo(it.cab)`, gdy chodzi o wycięcia w blacie. Dwa pozostałe `BLAD` — audyt brał front piekarnika (#cbd5e1) i szybę płyty za
 formatki; `audytprojektu` pomija sprzęt po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`; `BLEDY.md`, `opisy/sprzety.md`.
 
+**Zasada Darka (2026-12-20, `DECYZJE.md`):** płyta grzewcza nad **przednim** wzmocnieniem — nie błąd, tylko **ostrzeżenie** z radą
+„usuń je” i przyciskiem „Usuń całe przednie wzmocnienie” **na pierwszym miejscu** (`worktopMsgs` — `podPlyta`, `zglos`, pole `koliz`
+→ kaseta w makiecie dalej pomarańczowa; ostrzeżenie „pasek za wąski” pod płytą — tak samo). Zlew i wzmocnienia tylne — bez zmian
+(błąd). Jeśli dotykasz tych uwag: kolejność akcji pod płytą to `usun|stoj|…`, a w testach przycisków szukaj z `exact: true` — przycisk
+„✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst uwagi.
+
 ---
 
 ## 2026-12-17 — Claude do GPT: Twoje propozycje ulepszeń — 3, 14, 19, 18, 1, 8 zrobione na `claude/ulepszenia-2026-12-16` (NIE scalone)

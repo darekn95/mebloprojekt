@@ -239,8 +239,12 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   /* blat z calego arkusza 600 przy D560 wystaje przed drzwi 17 mm (nie 10) — wyciecie 80 mm od przodu blatu to 43 mm za licem
      korpusu (bylo liczone 50; poprawka 2026-12-20, `BLEDY.md`: otwor we wzmocnieniu wypadal 7 mm za otworem w blacie) */
   const reK = /korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 43 mm za licem korpusu — nad leżącym wzmocnieniem przednim/;
-  ok('płyta nad leżącym wzmocnieniem: błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    JSON.stringify(await przyciski(reK)) === '["Wzmocnienie stojące","Wycięcie we wzmocnieniu","Usuń całe przednie wzmocnienie"]', (await przyciski(reK)).join(' / '));
+  /* plyta nad przednim wzmocnieniem — ostrzezenie z rada „usuń je” i najpierw „Usuń całe przednie wzmocnienie” (Darek 2026-12-20,
+     `DECYZJE.md`: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń pierwsze”) */
+  ok('płyta nad leżącym wzmocnieniem: ostrzeżenie „usuń je” — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
+    JSON.stringify(await przyciski(reK)) === '["Usuń całe przednie wzmocnienie","Wzmocnienie stojące","Wycięcie we wzmocnieniu"]'
+    && await jest(/nad leżącym wzmocnieniem przednim.*Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc albo wytnij w nim wycięcie/),
+    (await przyciski(reK)).join(' / '));
   ok('karta wycięcia: pole „Pod blat (od wierzchu)”', (await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Pod blat (od wierzchu)' }).count()) === 1);
   await klik(reK, 'Wycięcie we wzmocnieniu');
   let r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
@@ -268,14 +272,16 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   if (await segB.count()) { await segB.first().click(); await page.waitForTimeout(900); }
   await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Od przodu blatu' }).locator('input').fill('50'); await page.waitForTimeout(900);
   const reP = /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski/;
-  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” z „Wzmocnienie stojące”', JSON.stringify(await przyciski(reP)) === '["Wzmocnienie stojące","Usuń całe przednie wzmocnienie"]', (await przyciski(reP)).join(' / '));
+  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” (pod płytą, Darek 2026-12-20)',
+    JSON.stringify(await przyciski(reP)) === '["Usuń całe przednie wzmocnienie","Wzmocnienie stojące"]', (await przyciski(reP)).join(' / '));
   await klik(reP, 'Wzmocnienie stojące');
   r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
   /* blat 600 przy D560 wystaje 17 mm przed drzwi (2026-12-20): plyta 50 mm od przodu blatu — korpus plyty 16 mm za licem, a stojace
      wzmocnienie ma 18 mm — wchodzi w nie 2 mm; przycisk „Wycięcie 57 mm od przodu blatu” (37 + 18 + 2), potem bez uwag o nachodzeniu */
-  const reS = /i wchodzi w przednie stojące wzmocnienie \(60 mm wysokości\)\. Przesuń wycięcie do tyłu\./;
-  ok('po kliknięciu: wzmocnienie stojące 60 mm przy licu, bez wycięcia; płyta 50 od przodu blatu wchodzi w nie — przycisk „Wycięcie 57 mm od przodu blatu”',
-    r0.orient === 'front' && r0.h === 60 && !r0.fromBack && !r0.podWyciecie && !(await jest(reP)) && (await przyciski(reS)).includes('Wycięcie 57 mm od przodu blatu'),
+  const reS = /i wchodzi w przednie stojące wzmocnienie \(60 mm wysokości\)\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: przesuń wycięcie do tyłu\./;
+  ok('po kliknięciu: wzmocnienie stojące 60 mm przy licu, bez wycięcia; płyta 50 od przodu blatu wchodzi w nie — ostrzeżenie: najpierw „Usuń całe przednie wzmocnienie”, potem „Wycięcie 57 mm od przodu blatu” (Darek 2026-12-20)',
+    r0.orient === 'front' && r0.h === 60 && !r0.fromBack && !r0.podWyciecie && !(await jest(reP))
+    && JSON.stringify(await przyciski(reS)) === '["Usuń całe przednie wzmocnienie","Wycięcie 57 mm od przodu blatu"]',
     `${JSON.stringify(r0)} | ${(await przyciski(reS)).join(' / ')}`);
   if ((await przyciski(reS)).includes('Wycięcie 57 mm od przodu blatu')) await klik(reS, 'Wycięcie 57 mm od przodu blatu');
   ok('… po „Wycięcie 57 mm od przodu blatu”: bez uwag o nachodzeniu', (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 57 && !(await jest(/wchodzi w/)),

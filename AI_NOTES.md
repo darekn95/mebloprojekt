@@ -1861,3 +1861,10 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   projektu) liczy bez blatu (`cabDoGeo(…, false, true)`) — inaczej `runTop` → `projectLayout` → `cabDoGeo` → `runTop`.
   [AI-INFO] Geometrię szafki z projektu bierz przez `cabDoGeo` (albo `geoZProjektu`), nie `computeGeo(it.cab)` — inaczej otwór we
   wzmocnieniu wyjdzie z nawisem 10 mm. `audytprojektu` pomija sprzęt AGD po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`.
+
+[CLAUDE-CHANGE] 2026-12-20: **płyta nad przednim wzmocnieniem — ostrzeżenie, „Usuń” pierwsze** (Darek: „w miejscu gdzie jest
+  wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu …”; „Żółte, Usuń pierwsze”; `DECYZJE.md` 2026-12-20).
+  `worktopMsgs`: `podPlyta` (płyta + przednie wzmocnienie) → `warn` z polem `koliz: true` i radą „usuń je”, akcje `usun|stoj|…`;
+  makieta: `zle` (pomarańczowa kaseta) także dla `koliz`. Uwagi szafki „z wycięciem … pasek za wąski” pod płytą — rada i `wzmblatusun`
+  przed `wzmstoj`. Zlew / tylne — bez zmian (błąd). [AI-INFO] Testy przycisków przy ostrzeżeniach — `exact: true`: „✓ Oznacz jako
+  przeczytane” ma `aria-label` z całym tekstem uwagi (wpadka w `makieta-usun-wzmocnienie-agd`).

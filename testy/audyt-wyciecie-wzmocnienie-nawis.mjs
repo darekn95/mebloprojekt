@@ -82,7 +82,9 @@ ok('B: formatka wzmocnienia — wycięcie 560 × 70, bez ostrzeżenia o pasku', 
 // C — wzmocnienie lezace bez wyciecia: kontrola pod wycieciem z prawdziwa krawedzia blatu
 await wczytaj(projekt([przednie, lezace(false)]));
 u = await uwagi();
-ok('C: błąd — wycięcie zaczyna się 23 mm za licem korpusu, nad leżącym wzmocnieniem przednim', /wycięcie zaczyna się 23 mm za licem korpusu — nad leżącym wzmocnieniem przednim/.test(u),
+// plyta nad przednim wzmocnieniem — ostrzezenie z rada „usuń je” (Darek 2026-12-20, `DECYZJE.md`)
+ok('C: ostrzeżenie — wycięcie zaczyna się 23 mm za licem korpusu, nad leżącym wzmocnieniem przednim; rada „usuń je”',
+  /wycięcie zaczyna się 23 mm za licem korpusu — nad leżącym wzmocnieniem przednim[^\n]*Pod płytą przedniego wzmocnienia zwykle się nie daje/.test(u),
   (u.match(/[^\n]*nad leżącym wzmocnieniem[^\n]*/) || [u.slice(0, 300)])[0]);
 
 ok('strona bez błędów', !errors.length, errors.join('; ').slice(0, 300));

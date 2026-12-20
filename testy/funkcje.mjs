@@ -1147,12 +1147,16 @@ console.log('\n== Wycięcia w blacie: płyta i zlew nad szafką (użytkownik 202
   /* blat z calego arkusza 600 przy D560 wystaje przed drzwi 17 mm — wyciecie 50 mm od przodu blatu to 13 mm za licem korpusu (bylo
      liczone z nawisem 10 mm: 20 mm; poprawka 2026-12-20, `BLEDY.md`). „Wycięcie 67 mm od przodu” zostawiloby za wycieciem 490 mm tylko
      43 mm blatu (co najmniej 50) — bez tego przycisku; przycisk przy plycie plytszej — nizej (480 mm) */
-  ok('płyta 50 od przodu nad parą wzmocnień: błąd — korpus płyty (60 od wierzchu, 22 pod blat) wchodzi w leżące wzmocnienie (13 mm za licem — blat 600 wystaje 17 mm); „Wzmocnienie stojące”, pasek 13 mm, bez „Wycięcie N mm od przodu” (za wycięciem zostałoby 43 mm)',
-    m2.some((t) => /^error .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 13 mm.*\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:usun$/.test(t)), m2.join(' // '));
+  /* plyta nad przednim wzmocnieniem — ostrzezenie (zolte), pierwszy przycisk „Usuń całe przednie wzmocnienie”, potem stojace / wyciecie
+     (Darek 2026-12-20: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń
+     pierwsze”, `DECYZJE.md`); bledu przy plycie juz nie ma — zlew dalej blad (nizej) */
+  ok('płyta 50 od przodu nad parą wzmocnień: ostrzeżenie — korpus płyty (60 od wierzchu, 22 pod blat) wchodzi w leżące wzmocnienie (13 mm za licem — blat 600 wystaje 17 mm); najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące”, pasek 13 mm, bez „Wycięcie N mm od przodu” (za wycięciem zostałoby 43 mm)',
+    m2.some((t) => /^warn .*korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek 13 mm[^|]*\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj$/.test(t))
+    && !m2.some((t) => /^error .*korpus płyty/.test(t)), m2.join(' // '));
   const P2b = projW([szW('Płyta', 600, [{ typ: 'plyta', d: 480 }]), szW('B', 600)]);
   const m2c = G.worktopMsgs(P2b, P2b.runs[0]).map((x) => `${x.level} ${x.text}`);
   ok('… wycięcie 480 mm w głąb: przycisk „Wycięcie 67 mm od przodu blatu” (pasek 30 mm przed wycięciem, za nim 53 mm)',
-    m2c.some((t) => /^error .*a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim.*\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:67\|wzmblat:0:0:0:0:usun$/.test(t)), m2c.join(' // '));
+    m2c.some((t) => /^warn .*a wycięcie zaczyna się 13 mm za licem korpusu — nad leżącym wzmocnieniem przednim[^|]*\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj\|wycblatu:0:0:odPrzodu:67$/.test(t)), m2c.join(' // '));
   ok('płyta 20 mm od początku blatu: ostrzeżenie „za blisko końca blatu” (co najmniej 30 mm, uzytkownik 2026-11-13) z przyciskiem przesunięcia o 10', m2.some((t) => /^warn .*za blisko końca blatu — między wycięciem a końcem blatu musi zostać co najmniej 30 mm blatu\.\|wycblatu:0:0:przesun:10$/.test(t)), m2.join(' // '));
   const P3 = projW([szW('Płyta', 450, [{ typ: 'plyta', przesun: 100 }]), szW('B', 600)]);
   const m3 = G.worktopMsgs(P3, P3.runs[0]).map((x) => `${x.level} ${x.text}`);
@@ -1253,8 +1257,15 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   const P1 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }]), szK('B', 600)]);
   const m1 = msgs(P1);
   // blat 600 przy D560 wystaje 17 mm przed drzwi: 80 mm od przodu blatu = 43 mm za licem (2026-12-20; bylo liczone 50)
-  ok('płyta 80 od przodu (zostaje pasek 43): błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    m1.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 43 mm\)\.\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc\|wzmblat:0:0:0:0:usun$/.test(t)), m1.join(' // '));
+  ok('płyta 80 od przodu (zostaje pasek 43): ostrzeżenie (Darek 2026-12-20) — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
+    m1.some((t) => /^warn .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), korpus płyty w nie wchodzi\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc albo wytnij w nim wycięcie \(zostaje pasek 43 mm\)\.\|wzmblat:0:0:0:0:usun\|wzmblat:0:0:0:0:stoj\|wzmblat:0:0:0:0:wyc$/.test(t))
+    && !m1.some((t) => /^error .*korpus płyty w nie wchodzi/.test(t)), m1.join(' // '));
+  /* zlew nad przednim wzmocnieniem — bez zmian: blad, „Usuń całe przednie wzmocnienie” na koncu (zasada Darka 2026-12-20 dotyczy tylko plyty) */
+  const Pz = projK([szK('Zlew', 800, [{ typ: 'zlew', rozm: '1', odPrzodu: 80 }]), szK('B', 600)]);
+  const mz = msgs(Pz);
+  ok('zlew 80 od przodu nad leżącym przednim wzmocnieniem: dalej błąd, „Usuń całe przednie wzmocnienie” ostatni (ostrzeżenie zamiast błędu tylko pod płytą — Darek 2026-12-20)',
+    mz.some((t) => /^error .*nad leżącym wzmocnieniem przednim \(100 mm w głąb\), komora zlewu w nie wchodzi\. Postaw je na sztorc[^|]*\|wzmblat:0:0:0:0:stoj\|[^|]+\|wzmblat:0:0:0:0:usun$/.test(t))
+    && !mz.some((t) => /^warn .*komora zlewu w nie wchodzi/.test(t)) && !mz.some((t) => /Pod płytą przedniego wzmocnienia/.test(t)), mz.join(' // '));
   const wyc = (cab) => { cab.levels[0].cols[0].rails[0].podWyciecie = true; };
   const P2 = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }], null, wyc), szK('B', 600)]);
   const g2 = G.computeGeo(G.cabDoGeo(P2, P2.items[0]), P2.items[0].mat);
@@ -1287,8 +1298,9 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   const g3 = G.computeGeo(G.cabDoGeo(P3, P3.items[0]), P3.items[0].mat);
   /* blat 600 przy D560 wystaje 17 mm przed drzwi: plyta 50 mm od przodu blatu to 13 mm za licem (2026-12-20; bylo liczone 20) —
      pasek 13 mm, konfirmat (i wkret) sie w nim nie miesci: blad przy obu bokach z „Wzmocnienie stojące” i „Wkręty 4 × 30” */
-  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” z „Wzmocnienie stojące”; przy obu bokach błąd „nie ma gdzie go przykręcić”',
-    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski.*\|wzmstoj:0:0:0\|wzmblatusun:0:0:0$/.test(x.text))
+  /* pod plyta najpierw „Usuń całe przednie wzmocnienie” z rada „usuń je” (Darek 2026-12-20, `DECYZJE.md`) */
+  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — rada „usuń je”, najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące”; przy obu bokach błąd „nie ma gdzie go przykręcić”',
+    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski[^|]*\. Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je\. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu\.\|wzmblatusun:0:0:0\|wzmstoj:0:0:0$/.test(x.text))
     && ['lewym', 'prawym'].every((b) => g3.msgs.some((x) => x.level === 'error' && new RegExp(`z wycięciem: przy ${b} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia\\. Daj wzmocnienie stojące albo wkręty 4 × 30 \\(wchodzą płycej\\)\\.\\|wzmstoj:0:0:0\\|wzmmoc:0:0:0:wkrety`).test(x.text))),
     g3.msgs.map((x) => x.text).join(' // '));
   const P4 = projK([szK('A', 600), szK('Zlew', 800, [{ typ: 'zlew' }], [{ kind: 'drawers', w: null, drawers: [{ h: 'auto' }, { h: 'auto' }, { h: 'auto' }] }])]);

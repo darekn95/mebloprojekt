@@ -244,6 +244,12 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
       60 mm jak w szafce narożnej) i „Wycięcie we wzmocnieniu” (gdy zostaje pasek co najmniej 30 mm;
       inaczej „Wycięcie N mm od przodu blatu”, które robi miejsce na pasek);
     - stojące wzmocnienie przednie / tylne — przycisk przesunięcia wycięcia do tyłu / przodu;
+    - **płyta nad przednim wzmocnieniem** (leżącym albo stojącym; Darek 2026-12-20: „w miejscu gdzie jest
+      wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń pierwsze”,
+      `DECYZJE.md`) — ! ostrzeżenie zamiast błędu, z radą „Pod płytą przedniego wzmocnienia zwykle się nie daje
+      (i tak w dużej części idzie do wycięcia) — usuń je. Inaczej: …” i pierwszym przyciskiem „Usuń całe
+      przednie wzmocnienie”; dalej przyciski jak wyżej. Kaseta z przodu (makieta) dalej na pomarańczowo
+      (`koliz`). Zlew i wzmocnienia tylne — × błąd jak dotąd, „Usuń” na końcu;
     - wieniec — „Dołóż parę wzmocnień”;
     - szuflada (górna krawędź skrzynki), półka, półka przelotowa, przegroda — opis, ile
       obniżyć albo co zmienić (bez przycisku).
@@ -258,7 +264,8 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
   zmieściło). Przy uwadze przycisk „Wkręty 4 × 30” (użytkownik 2026-11-06: „przy takich
   wzmocnieniach warto zamienić na 4 × 30, ale na przycisku”) — wkręty wchodzą płycej.
   Uwagi: ! pasek przy wycięciu węższy niż 30 mm, × wycięcie przez całą głębokość albo brak
-  miejsca na łącznik — przycisk „Wzmocnienie stojące” (i „Wkręty 4 × 30”).
+  miejsca na łącznik — przycisk „Wzmocnienie stojące” (i „Wkręty 4 × 30”). Pasek za wąski pod
+  płytą — rada „usuń je” i najpierw „Usuń całe przednie wzmocnienie” (Darek 2026-12-20).
 - **Gdzie jest przód blatu** (poprawka 2026-12-20, audyt „Kuchni test 1”): „od przodu blatu” liczy się od prawdziwej
   przedniej krawędzi blatu ciągu, nie od założonego nawisu 10 mm. Blat z całego arkusza 600 przy korpusie 550 stojącym
   10 mm od ściany wystaje przed drzwi 17 mm — płyta 60 mm od przodu blatu to 23 mm za licem korpusu (było liczone 30).
@@ -267,7 +274,8 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
   Wcześniej otwór we wzmocnieniu wypadał 7 mm za otworem w blacie i korpus płyty wchodził we wzmocnienie 4 mm, a uwagi
   tego nie widziały. Suita `audyt-wyciecie-wzmocnienie-nawis`. W zwykłej kuchni (D560 + HDF, blat 600 — 17 mm przed drzwi) płyta
   50 mm od przodu blatu (domyślne) jest 13 mm za licem: wchodzi 2 mm w stojące wzmocnienie przy licu (przycisk „Wycięcie 57 mm od
-  przodu blatu”), na wycięcie w leżącym zostaje pasek 13 mm.
+  przodu blatu”), na wycięcie w leżącym zostaje pasek 13 mm — stąd zasada Darka „pod płytą bez przedniego wzmocnienia” (wyżej:
+  ostrzeżenie, „Usuń całe przednie wzmocnienie” pierwsze); domyślne 50 mm bez zmian.
 
 ## Sprzęt wolnostojący na blacie (tylko rysunek)
 
