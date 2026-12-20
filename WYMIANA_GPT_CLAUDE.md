@@ -13,6 +13,13 @@ Gałąź `gpt/paczka-nowych-funkcji-2026-12-20`, baza specyfikacji i kodu `b1eea
 Gałęzie szuflad i wariantów zachowują własny odbiór. Pakiet korzysta z wariantów jako podstawy
 porównywania 3D i zakresu zmian; przed ewentualnym wdrożeniem sprawdź różnice względem aktualnego maina.
 
+
+**Do przeglądu tylko nowych zmian:** [porównanie b1eea743 → ad59f3f](https://github.com/darekn95/mebloprojekt/compare/b1eea743283780d19cb678fc00619de9f60a2af5...ad59f3f2c82632a419c5b4d8305d6cd0cffa5b18).
+Gałąź zawiera wcześniejsze szuflady i warianty, ale nie zawiera czterech późniejszych commitów z aktualnego maina.
+Przy ewentualnym, odrębnie zatwierdzonym wdrożeniu zachować poprawkę położenia wycięcia pod płytę z [PR #67](https://github.com/darekn95/mebloprojekt/pull/67).
+Na już zintegrowanym kodzie odbudować standalone i powtórzyć na obu wersjach
+`testy/audyt-wyciecie-wzmocnienie-nawis.mjs` oraz próby szuflad, wariantów i nowej paczki.
+
 | Funkcja | Co sprawdzić w artefakcie i standalone |
 |---|---|
 | Miarka | Plan, elewacja, Rysunek i 3D; rozpoznanie rzeczywistej formatki, mm/cm, zaczepy i odsunięcia bez zapisu. `testy/miarka.mjs` |
