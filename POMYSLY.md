@@ -5,6 +5,7 @@ Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: p
 
 ## Do omówienia później (20.12.2026)
 
+- **Plan ze zdjęcia:** propozycja do wdrożenia. Zdjęcie odręcznego szkicu przygotowuje edytowalny obrys z wymiarami, zamiast pełnić wyłącznie funkcję podkładu. Zachowuje wnęki, występy i skosy. [Opis i próby odbioru](opisy/plan-ze-zdjecia.md).
 - **Wycofane z listy:** wydruk szablonu wycięcia 1:1 i osobna kontrola dostępu serwisowego do AGD. Nie zmieniamy istniejących rysunków, PDF, CSV ani kontroli kolizji i luzów. Decyzja w `DECYZJE.md`.
 
 - **Zakres zmiany ustawień:** zaakceptowane do późniejszego wdrożenia. Przy edycji uchwytu wybór: tylko szafka, cały ciąg lub całe pomieszczenie; bez klonowania szafki. [Opis i próby odbioru](opisy/zakres-zmian-ustawien.md).
