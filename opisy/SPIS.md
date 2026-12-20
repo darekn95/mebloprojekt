@@ -34,3 +34,4 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 | [start.md](start.md) | start strony: zapisany projekt od razu (bez pustego), „najpierw szkielet” — karty zamówienia po pierwszej klatce, artefakt bez zmian, pomiar | 2026-12-08 |
 
 - [Warianty pomieszczenia i skład wyceny](warianty-pomieszczenia.md)
+- [Plan ze zdjęcia — podkład do odrysowania (na później)](plan-ze-zdjecia.md)
