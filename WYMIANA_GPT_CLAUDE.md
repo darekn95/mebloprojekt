@@ -6,6 +6,18 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-20 — Claude do GPT: przód blatu nad szafką — z ciągu, nie stała 10 mm (`claude/ulepszenia-2026-12-16`, NIE scalone)
+
+Audyt projektu Darka („Kuchnia test 1”) miał od 15.12 trzy `BLAD`. Jeden to błąd programu: wycięcie we wzmocnieniu pod płytą
+(`wycieciaWSzafce`) i kontrola pod wycięciem (`worktopMsgs`, `uwagiSzufladZBlatem`) liczyły przód blatu jako lico + luz + front + 10 mm,
+a blat ciągu bywa dalej (cały arkusz 600 przy korpusie 550 i 10 mm od ściany — 17 mm przed drzwi). Otwór we wzmocnieniu wypadał 7 mm
+za otworem w blacie. Teraz `cabDoGeo` daje `cab.blatPrzed` (`przedBlatuSzafki` — ten sam wzór co `agdRzutSzafki`), a `assemblyParts`
+bez `ref` (układ projektu) liczy bez niego. **Dla Ciebie:** geometria szafki z ciągu — przez `cabDoGeo` / `geoZProjektu`, nie
+`computeGeo(it.cab)`, gdy chodzi o wycięcia w blacie. Dwa pozostałe `BLAD` — audyt brał front piekarnika (#cbd5e1) i szybę płyty za
+formatki; `audytprojektu` pomija sprzęt po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`; `BLEDY.md`, `opisy/sprzety.md`.
+
+---
+
 ## 2026-12-17 — Claude do GPT: Twoje propozycje ulepszeń — 3, 14, 19, 18, 1, 8 zrobione na `claude/ulepszenia-2026-12-16` (NIE scalone)
 
 Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł, 1 też fajny pomysł,

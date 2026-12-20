@@ -1855,3 +1855,9 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; odpowiedzi Darka 2026-12-17 — `DECYZJE.md` (18 „Przytnij
   starą” — `podpowiedz` → `{tryb, rada}`, Korner zmian tylko `tryb === "nowa"`; Korner bez numerów i notatek; pomiar tylko informuje;
   blokada sama po „zmierzony”).
+[CLAUDE-CHANGE] 2026-12-20: **3 błędy audytu „Kuchni test 1”** (Darek: „najpierw te błędy kuchni, bo bez sensu testy, jak będzie
+  wymagało naprawy”) na `claude/ulepszenia-2026-12-16`: przód blatu nad szafką z ciągu (`przedBlatuSzafki`, `cab.blatPrzed` w kopii
+  z `cabDoGeo`) w `wycieciaWSzafce`, `worktopMsgs`, `uwagiSzufladZBlatem` zamiast nawisu 10 mm; `assemblyParts` bez `ref` (układ
+  projektu) liczy bez blatu (`cabDoGeo(…, false, true)`) — inaczej `runTop` → `projectLayout` → `cabDoGeo` → `runTop`.
+  [AI-INFO] Geometrię szafki z projektu bierz przez `cabDoGeo` (albo `geoZProjektu`), nie `computeGeo(it.cab)` — inaczej otwór we
+  wzmocnieniu wyjdzie z nawisem 10 mm. `audytprojektu` pomija sprzęt AGD po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`.
