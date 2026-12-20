@@ -5254,8 +5254,13 @@ function computeGeoLiczy(cab, mat, ctx) {
           const przod = Math.round(o.z0 - g2.z0), tyl = Math.round(g2.z0 + g2.zLen - o.z1);
           if (przod < 1 && tyl < 1)
             add("error", `${kto} pod ${o.nazwa} — wycięcie przecina je na całej głębokości (${fmt(Math.round(g2.zLen))} mm), wzmocnienie rozpada się na dwa kawałki. Daj wzmocnienie stojące.${stoj}${usun}`);
-          else if (Math.max(przod, tyl) < WZM_PASEK_MIN)
-            add("warn", `${kto} pod ${o.nazwa} — przy wycięciu zostaje pasek ${fmt(Math.max(przod, tyl))} mm, za wąski, żeby trzymał boki i blat (co najmniej ${WZM_PASEK_MIN} mm). Daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${stoj}${usun}`);
+          else if (Math.max(przod, tyl) < WZM_PASEK_MIN) {
+            /* pod plyta najpierw „Usuń całe przednie wzmocnienie” (Darek 2026-12-20, jak przy nachodzeniu w `worktopMsgs`) */
+            const podPlyta = o.typ === "plyta" && !!usun;
+            add("warn", `${kto} pod ${o.nazwa} — przy wycięciu zostaje pasek ${fmt(Math.max(przod, tyl))} mm, za wąski, żeby trzymał boki i blat (co najmniej ${WZM_PASEK_MIN} mm). `
+              + (podPlyta ? `Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${usun}${stoj}`
+                : `Daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${stoj}${usun}`));
+          }
         });
         const nazwaL = (l) => (l.moc === "konfirmaty" ? "konfirmaty" : l.moc === "trojkaty" ? "trójkąty" : l.moc === "mimosrody" ? "mimośrody" : "wkręty");
         g2.laczniki.filter((l) => !l.poz.length && l.moc !== "ciagle").forEach((l) =>
@@ -11098,7 +11103,8 @@ const assemblyParts = (project, runs, ref) =>
     const mount = tierMountY(project, run);
     let x = 0;
     const cabs = runItems(project, run.id).map(({ it, i: index }, i, arr) => {
-      const geo = computeGeo(cabDoGeo(project, it), it.mat, armCtxOf(ref, index));
+      // bez `ref` to uklad projektu (`projectLayout`) — z niego liczy sie blat, wiec bez polozenia blatu (`cabDoGeo` bezBlatu)
+      const geo = computeGeo(cabDoGeo(project, it, false, !ref), it.mat, armCtxOf(ref, index));
       const mat = texMat(matRysunku(it.cab, it.mat), it.cab.texture, it.cab.textureDir);
       /* Cokol pod korpusem podnosi szafke, cokol w obrysie siedzi juz w H.
          Nozki podnosza tak samo, ale schowane w cokole nie dokladaja nic —
@@ -13203,9 +13209,10 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
                  plyty / komora zlewu na glebokosc z karty modelu */
               ...(onPick ? (rt.wyciecia || []).map((q, i) => {
                 const cx = ox + (q.x0 + q.x1) / 2, w = q.x1 - q.x0, sw = q.sw > 0 ? q.sw : w, xs = mx(cx - sw / 2, sw);
-                /* kaseta / komora na pomaranczowo, gdy pod nia cos przeszkadza (makieta „Dodaj”) — blad w uwagach blatu dla tego wyciecia */
+                /* kaseta / komora na pomaranczowo, gdy pod nia cos przeszkadza (makieta „Dodaj”) — blad w uwagach blatu dla tego wyciecia albo
+                   ostrzezenie o kolizji (`koliz`: plyta nad przednim wzmocnieniem, Darek 2026-12-20 — zolte, ale wzmocnienie dalej wchodzi) */
                 const kto = `Blat ciągu „${g.run.name}”, ${q.krotka} nad szafką „${q.nazwaSzafki}”`;
-                const zle = (bledyBlatu(g.run) || []).some((m) => m.level === "error" && m.text.startsWith(kto));
+                const zle = (bledyBlatu(g.run) || []).some((m) => (m.level === "error" || m.koliz) && m.text.startsWith(kto));
                 const kolK = zle ? WARNC : "#57534e";
                 const kom = q.typ === "plyta" ? [[cx - (q.kw || w) / 2, q.kw || w]] : q.rozm === "2" ? [[cx - (w - 60) / 2, (w - 80) / 2], [cx + 10, (w - 80) / 2]]
                   : q.ociekacz ? [[q.ociekacz === "L" ? cx + w / 2 - 30 - w * 0.5 : cx - w / 2 + 30, w * 0.5]] : [[cx - (w - 60) / 2, w - 60]];
@@ -21459,9 +21466,11 @@ const wycieciaSzafki = (cab) => ((cab && cab.blatWyciecia) || []).map((q, k) => 
   return out;
 });
 /* Wyciecie w ukladzie szafki pod nim: x od lewej krawedzi korpusu, z od lica w glab. Blat wystaje
-   przed lico o luz zawiasu i front (przy frontach wpuszczanych — nie) i o nawis `WORKTOP_OVERHANG`. */
+   przed lico o luz zawiasu i front (przy frontach wpuszczanych — nie) i o nawis `WORKTOP_OVERHANG` — tak liczymy, gdy nie wiemy
+   wiecej. W ciagu z blatem `cabDoGeo` daje prawdziwe polozenie przedniej krawedzi blatu (`cab.blatPrzed`, `przedBlatuSzafki`). */
+const przedBlatuDomyslny = (cab, tf) => (cab.frontMode === "inset" ? 0 : HINGE_PLAY + tf) + WORKTOP_OVERHANG;
 const wycieciaWSzafce = (cab, W, tf) => {
-  const przed = (cab.frontMode === "inset" ? 0 : HINGE_PLAY + tf) + WORKTOP_OVERHANG;
+  const przed = Number.isFinite(cab.blatPrzed) ? cab.blatPrzed : przedBlatuDomyslny(cab, tf);
   return wycieciaSzafki(cab).map((q) => {
     const sr = W / 2 + q.przesun, z0 = q.odPrzodu - przed;
     return { ...q, x0: Math.round(sr - q.w / 2), x1: Math.round(sr + q.w / 2), z0, z1: z0 + q.d, przed };
@@ -21609,6 +21618,26 @@ const runTop = (project, run, bezRogu = false) => {
   const k = bezRogu ? "b" : "n";
   if (!(k in e)) e[k] = runTopLiczy(project, run, bezRogu);
   return e[k];
+};
+/* Przednia krawedz blatu ciagu nad szafka — ile mm przed licem jej korpusu (Kuchnia test 1, 2026-12-20: blat z calego arkusza
+   600 przy korpusie 550 i 10 mm od sciany wystaje przed drzwi 17 mm, a wyciecie we wzmocnieniu i kontrola pod wycieciem liczyly
+   nawis 10 mm — otwor we wzmocnieniu wypadal 7 mm za otworem w blacie, korpus plyty grzewczej wchodzil we wzmocnienie 4 mm).
+   Ten sam wzor co polozenie wyciecia na rysunkach i w 3D (`agdRzutSzafki`). null — szafka nie lezy pod blatem roboczym ciagu
+   (wtedy `przedBlatuDomyslny`). Straznik: liczenie blatu nie wola samo siebie (uklad projektu bez blatu — `assemblyParts`). */
+const PRZED_BLATU_LICZE = new WeakSet();
+const przedBlatuSzafki = (project, idx) => {
+  const it = project && (project.items || [])[idx];
+  const run = it && it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
+  if (!run || !run.worktop || PRZED_BLATU_LICZE.has(project)) return null;
+  PRZED_BLATU_LICZE.add(project);
+  try {
+    const rt = runTop(project, run);
+    if (!rt || !rt.worktop || !(rt.pokryte || []).includes(idx)) return null;
+    const n = projectLayout(project).info.get(run.id), c = n && n.g.cabs.find((q) => q.index === idx);
+    if (!c) return null;
+    const gs = wallGapOf(run, null);
+    return Math.round(rt.depth + gs.bottom - gs.top - n.depth - c.offset);
+  } finally { PRZED_BLATU_LICZE.delete(project); }
 };
 const runTopLiczy = (project, run, bezRogu = false) => {
   const { joints, list } = runJoints(project, run);
@@ -22559,7 +22588,7 @@ const NA_PODLODZE = new WeakMap();
 /* Szafka wysunieta z lica (`item.offset`, np. slupek 600 w ciagu 560) w ciagu z cokolem: cokol ciagu idzie prosto po licu
    reszty szafek, wiec jej przedni rzad nozek cofa sie o wysuniecie (`cab.nozkiCofnij` w `computeGeo`) — inaczej nozki
    staly w plycie cokolu (audyt projektu uzytkownika 2026-11-12: „cokół 18 × 100 × 2454 × noga 40 × 40 × 100”). */
-const cabDoGeo = (project, it, bezWyrownania = false) => {
+const cabDoGeo = (project, it, bezWyrownania = false, bezBlatu = false) => {
   if (!it || !it.cab) return it && it.cab;
   const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
   const stoi = ciagStoi(run) && !it.cab.naPodlodze;
@@ -22569,11 +22598,16 @@ const cabDoGeo = (project, it, bezWyrownania = false) => {
     : (() => { const ix = (project.items || []).indexOf(it); return ix >= 0 ? offsetSzafki(project, ix) : Math.round(Number(it.offset) || 0); })();
   const off = run && offIt > 0 && pl && pl.on && it.cab.legs && it.cab.legs.on ? offIt : 0;
   const bl = !!(run && run.worktop && it.cab.sprzetCiagu);   // pozycja ciagu z blatem — „wystaje przed blat” liczy ciag
-  if (!stoi && !off && !bl) return it.cab;
+  /* wyciecie w blacie nad szafka: prawdziwa przednia krawedz blatu ciagu (`przedBlatuSzafki`) — otwor we wzmocnieniu pod plyta / zlewem
+     tam, gdzie otwor w blacie (2026-12-20). `bezBlatu` — uklad projektu (same polozenia), z niego liczy sie blat. */
+  const prz = !bezWyrownania && !bezBlatu && run && run.worktop && wycieciaSzafki(it.cab).length
+    ? przedBlatuSzafki(project, (project.items || []).indexOf(it)) : null;
+  if (!stoi && !off && !bl && prz == null) return it.cab;
   let m = NA_PODLODZE.get(it.cab);
   if (!m) { m = new Map(); NA_PODLODZE.set(it.cab, m); }
-  const k = `${stoi ? 1 : 0}|${off}|${bl ? 1 : 0}`;
-  if (!m.has(k)) m.set(k, { ...it.cab, ...(stoi ? { naPodlodze: true } : {}), ...(off ? { nozkiCofnij: off } : {}), ...(bl ? { blatCiagu: true } : {}) });
+  const k = `${stoi ? 1 : 0}|${off}|${bl ? 1 : 0}|${prz ?? ""}`;
+  if (!m.has(k)) m.set(k, { ...it.cab, ...(stoi ? { naPodlodze: true } : {}), ...(off ? { nozkiCofnij: off } : {}), ...(bl ? { blatCiagu: true } : {}),
+    ...(prz != null ? { blatPrzed: prz } : {}) });
   return m.get(k);
 };
 const maZawieszki = (cab) => {
@@ -23026,7 +23060,7 @@ const uwagiSzufladZBlatem = (msgs, project, idx, run) => {
   const pod = worktopLevel(project, run)?.pod.find((c) => c.idx === idx);
   if (!pod) return msgs;
   const { geo, it, x0 } = pod, cab = it.cab;
-  const przed = (cab.frontMode === "inset" ? 0 : HINGE_PLAY + geo.tf) + WORKTOP_OVERHANG;
+  const przed = przedBlatuSzafki(project, idx) ?? przedBlatuDomyslny(cab, geo.tf);
   const pasuje = (a) => {
     const [, li, j, k, v] = a.split(":");
     const lv = geo.levels.find((q) => q.i === +li);
@@ -23156,11 +23190,14 @@ const worktopMsgs = (project, run) => {
          polkami i przegrodami. Przy lezacym wzmocnieniu przednim: „Wzmocnienie stojące” albo „Wycięcie
          we wzmocnieniu” (gdy zostaje pasek co najmniej `WZM_PASEK_MIN`), inaczej przesuniecie wyciecia. */
       const pod = lvl && lvl.pod.find((c) => c.idx === q.idx);
-      const gPod = pod && pod.geo;
+      /* prawdziwa krawedz blatu (2026-12-20) — i geometria z nia (otwor we wzmocnieniu), gdy blat wystaje inaczej niz 10 mm przed drzwi */
+      const przedAkt = pod ? przedBlatuSzafki(project, q.idx) : null;
+      const przedDom = pod ? przedBlatuDomyslny(pod.it.cab, pod.geo.tf) : 0;
+      const gPod = pod && (przedAkt != null && przedAkt !== przedDom ? computeGeo(cabDoGeo(project, pod.it), pod.it.mat) : pod.geo);
       const podBlat = q.podBlatem - (rt.th || 0);   // ile pod spod blatu
       if (gPod && !gPod.bezKorpusu && podBlat > 0) {
         const Hc = pod.it.cab.H, cd = gPod.carcassDepth;
-        const przed = (pod.it.cab.frontMode === "inset" ? 0 : HINGE_PLAY + gPod.tf) + WORKTOP_OVERHANG;
+        const przed = przedAkt ?? przedDom;
         const z0 = q.odPrzodu - przed, z1 = z0 + q.d;   // od lica korpusu w glab
         const xs0 = q.x0 - pod.x0, xs1 = q.x1 - pod.x0, yB = Hc - podBlat;
         const nach = (x0, x1, y0, y1, za, zb) => nachodziZakres(x0, x1, xs0, xs1)
@@ -23180,15 +23217,27 @@ const worktopMsgs = (project, run) => {
             const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
             const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
             const usun = czyPrzednieWzmocnienie(rawRail) ? `|wzmblat:${adr}:usun` : "";
+            /* Plyta nad przednim wzmocnieniem (Darek 2026-12-20: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie
+               dawać wzmocnienia z przodu, bo się zazwyczaj nie mieści i i tak jest w sporej części do wycięcia”; „Żółte, Usuń pierwsze”):
+               ostrzezenie zamiast bledu, pierwszy przycisk „Usuń całe przednie wzmocnienie”, stojace / wyciecie zostaja jako inne wyjscia.
+               Zlew i wzmocnienia tylne — jak dotad (blad). */
+            const podPlyta = q.typ === "plyta" && !!usun;
+            const zglos = (text) => (podPlyta ? out.push({ level: "warn", text: `${kto}: ${text}`, koliz: true }) : blad(text));
+            const rada = podPlyta ? "Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części idzie do wycięcia) — usuń je. Inaczej: " : "";
+            const mala = (t) => (podPlyta ? t.charAt(0).toLowerCase() + t.slice(1) : t);
             if (g2.orient === "shelf") {
               const pasek = Math.round(Math.max(z0 - g2.z0, g2.z0 + g2.zLen - z1));
-              blad(`${opis}, a wycięcie zaczyna się ${fmt(Math.max(0, Math.round(z0)))} mm za licem korpusu — nad leżącym wzmocnieniem ${rawRail?.fromBack ? "tylnym" : "przednim"} (${fmt(Math.round(g2.zLen))} mm w głąb), ${co} w nie wchodzi. `
-                + (pasek >= WZM_PASEK_MIN ? `Postaw je na sztorc albo wytnij w nim wycięcie (zostaje pasek ${fmt(pasek)} mm).`
+              const reszta = `|wzmblat:${adr}:stoj` + (pasek >= WZM_PASEK_MIN ? `|wzmblat:${adr}:wyc` : odPrz(przed + g2.z0 + WZM_PASEK_MIN));
+              zglos(`${opis}, a wycięcie zaczyna się ${fmt(Math.max(0, Math.round(z0)))} mm za licem korpusu — nad leżącym wzmocnieniem ${rawRail?.fromBack ? "tylnym" : "przednim"} (${fmt(Math.round(g2.zLen))} mm w głąb), ${co} w nie wchodzi. `
+                + rada + mala(pasek >= WZM_PASEK_MIN ? `Postaw je na sztorc albo wytnij w nim wycięcie (zostaje pasek ${fmt(pasek)} mm).`
                   : `Postaw je na sztorc — na wycięcie we wzmocnieniu zostałby pasek ${fmt(Math.max(0, pasek))} mm (co najmniej ${WZM_PASEK_MIN}); wycięcie dalej od przodu blatu daje miejsce na pasek.`)
-                + `|wzmblat:${adr}:stoj` + (pasek >= WZM_PASEK_MIN ? `|wzmblat:${adr}:wyc` : odPrz(przed + g2.z0 + WZM_PASEK_MIN)) + usun);
-            } else if (g2.orient === "front")
-              blad(`${opis} i wchodzi w ${g2.przyTyle ? "tylne" : "przednie"} stojące wzmocnienie (${fmt(Math.round(g2.y1 - g2.y0))} mm wysokości). Przesuń wycięcie ${g2.przyTyle ? "do przodu" : "do tyłu"}.`
-                + odPrz(g2.przyTyle ? przed + g2.z0 - q.d - 2 : przed + g2.z0 + g2.zLen + 2) + usun);
+                + (podPlyta ? usun + reszta : reszta + usun));
+            } else if (g2.orient === "front") {
+              const przes = odPrz(g2.przyTyle ? przed + g2.z0 - q.d - 2 : przed + g2.z0 + g2.zLen + 2);
+              zglos(`${opis} i wchodzi w ${g2.przyTyle ? "tylne" : "przednie"} stojące wzmocnienie (${fmt(Math.round(g2.y1 - g2.y0))} mm wysokości). `
+                + rada + mala(`Przesuń wycięcie ${g2.przyTyle ? "do przodu" : "do tyłu"}.`)
+                + (podPlyta ? usun + przes : przes + usun));
+            }
             else blad(`${opis} i wchodzi w pionowe wzmocnienie przy ${g2.x0 < gPod.W / 2 ? "lewym" : "prawym"} boku.`);
           });
           (c.drawers || []).forEach((dr) => {

@@ -236,24 +236,30 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
     levels: [{ h: null, cols: [{ kind: 'doors', doors: W > 500 ? 2 : 1, w: null, shelfTargets: [null], rails: para }] }], ...o }, runId: 'c1', offset: 0 });
   await seedP({ name: 'P', active: 1, prices: {}, runs: [{ id: 'c1', name: 'Ściana A', wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PLw, worktop: true, corner: null }],
     items: [sz('A', 400), sz('Płyta', 600, { blatWyciecia: [{ typ: 'plyta', odPrzodu: 80 }] }), sz('B', 600)] });
-  const reK = /korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 50 mm za licem korpusu — nad leżącym wzmocnieniem przednim/;
-  ok('płyta nad leżącym wzmocnieniem: błąd z „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
-    JSON.stringify(await przyciski(reK)) === '["Wzmocnienie stojące","Wycięcie we wzmocnieniu","Usuń całe przednie wzmocnienie"]', (await przyciski(reK)).join(' / '));
+  /* blat z calego arkusza 600 przy D560 wystaje przed drzwi 17 mm (nie 10) — wyciecie 80 mm od przodu blatu to 43 mm za licem
+     korpusu (bylo liczone 50; poprawka 2026-12-20, `BLEDY.md`: otwor we wzmocnieniu wypadal 7 mm za otworem w blacie) */
+  const reK = /korpus płyty sięga 60 mm od wierzchu blatu \(22 mm pod blat\), a wycięcie zaczyna się 43 mm za licem korpusu — nad leżącym wzmocnieniem przednim/;
+  /* plyta nad przednim wzmocnieniem — ostrzezenie z rada „usuń je” i najpierw „Usuń całe przednie wzmocnienie” (Darek 2026-12-20,
+     `DECYZJE.md`: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń pierwsze”) */
+  ok('płyta nad leżącym wzmocnieniem: ostrzeżenie „usuń je” — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” i „Wycięcie we wzmocnieniu”',
+    JSON.stringify(await przyciski(reK)) === '["Usuń całe przednie wzmocnienie","Wzmocnienie stojące","Wycięcie we wzmocnieniu"]'
+    && await jest(/nad leżącym wzmocnieniem przednim.*Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: postaw je na sztorc albo wytnij w nim wycięcie/),
+    (await przyciski(reK)).join(' / '));
   ok('karta wycięcia: pole „Pod blat (od wierzchu)”', (await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Pod blat (od wierzchu)' }).count()) === 1);
   await klik(reK, 'Wycięcie we wzmocnieniu');
   let r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
   const formatki = await page.evaluate(() => { const sec = [...document.querySelectorAll('section')].find((q) => /^(▼ )?Formatki do zamówienia/.test((q.querySelector('h2') || {}).textContent || '')); return sec ? sec.innerText.replace(/\s+/g, ' ') : ''; });
-  ok('po kliknięciu: wzmocnienie z wycięciem, formatka „Wzmocnienie poziome — wycięcie 560 × 50 z tyłu, 2 mm od lewej”, bez błędu',
-    r0.podWyciecie === true && /Wzmocnienie poziome — wycięcie 560 × 50 z tyłu, 2 mm od lewej/.test(formatki) && !(await jest(reK)), formatki.slice(0, 300));
-  const reKo = /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 13 i 38 mm od lica, prawy koniec 13 i 38 mm od lica\./;
+  ok('po kliknięciu: wzmocnienie z wycięciem, formatka „Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej”, bez błędu',
+    r0.podWyciecie === true && /Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej/.test(formatki) && !(await jest(reK)), formatki.slice(0, 300));
+  const reKo = /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 11 i 32 mm od lica, prawy koniec 11 i 32 mm od lica\./;
   ok('… informacja: konfirmaty przestawione przed wycięcie (po 2 na koniec) z „Wkręty 4 × 30”', JSON.stringify(await przyciski(reKo)) === '["Wkręty 4 × 30"]', (await przyciski(reKo)).join(' / '));
   await widok('Z góry');
   ok('rzut z góry szafki: wycięcie we wzmocnieniu i 4 łączniki', (await ile('[data-el="wyciecie-wzmocnienia"]')) === 1 && (await ile('[data-el="lacznik-wzmocnienia"]')) === 4,
     `${await ile('[data-el="wyciecie-wzmocnienia"]')} / ${await ile('[data-el="lacznik-wzmocnienia"]')}`);
   await klik(reKo, 'Wkręty 4 × 30');
   r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
-  ok('„Wkręty 4 × 30”: wzmocnienie na wkrętach — po jednym na stronę, 25 mm od lica; w karcie „Mocowanie: Wkręty 4 × 30”',
-    r0.mocowanie === 'wkrety' && await jest(/wkręty przez boki przestawione poza wycięcie — lewy koniec 25 mm od lica, prawy koniec 25 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)/)
+  ok('„Wkręty 4 × 30”: wzmocnienie na wkrętach — po jednym na stronę, 22 mm od lica; w karcie „Mocowanie: Wkręty 4 × 30”',
+    r0.mocowanie === 'wkrety' && await jest(/wkręty przez boki przestawione poza wycięcie — lewy koniec 22 mm od lica, prawy koniec 22 mm od lica \(miejsca tylko na jeden — po jednym na stronę\)/)
     && (await ile('[data-el="lacznik-wzmocnienia"]')) === 2, JSON.stringify(r0));
   const segB = page.locator('[data-el="mocowanie-wzmocnienia"] button').filter({ hasText: /^Konfirmaty$/ });
   if (await segB.count()) { await segB.first().click(); await page.waitForTimeout(900); }
@@ -265,12 +271,21 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   ok('„Trójkąty”: wzmocnienie na trójkątach meblowych', (await zap()).items[1].cab.levels[0].cols[0].rails[0].mocowanie === 'trojkaty');
   if (await segB.count()) { await segB.first().click(); await page.waitForTimeout(900); }
   await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Od przodu blatu' }).locator('input').fill('50'); await page.waitForTimeout(900);
-  const reP = /z wycięciem pod płytę — przy wycięciu zostaje pasek 20 mm, za wąski/;
-  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 20 mm” z „Wzmocnienie stojące”', JSON.stringify(await przyciski(reP)) === '["Wzmocnienie stojące","Usuń całe przednie wzmocnienie"]', (await przyciski(reP)).join(' / '));
+  const reP = /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski/;
+  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” (pod płytą, Darek 2026-12-20)',
+    JSON.stringify(await przyciski(reP)) === '["Usuń całe przednie wzmocnienie","Wzmocnienie stojące"]', (await przyciski(reP)).join(' / '));
   await klik(reP, 'Wzmocnienie stojące');
   r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
-  ok('po kliknięciu: wzmocnienie stojące 60 mm przy licu, bez wycięcia i bez uwag o nachodzeniu',
-    r0.orient === 'front' && r0.h === 60 && !r0.fromBack && !r0.podWyciecie && !(await jest(/wchodzi w/)) && !(await jest(reP)), JSON.stringify(r0));
+  /* blat 600 przy D560 wystaje 17 mm przed drzwi (2026-12-20): plyta 50 mm od przodu blatu — korpus plyty 16 mm za licem, a stojace
+     wzmocnienie ma 18 mm — wchodzi w nie 2 mm; przycisk „Wycięcie 57 mm od przodu blatu” (37 + 18 + 2), potem bez uwag o nachodzeniu */
+  const reS = /i wchodzi w przednie stojące wzmocnienie \(60 mm wysokości\)\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\. Inaczej: przesuń wycięcie do tyłu\./;
+  ok('po kliknięciu: wzmocnienie stojące 60 mm przy licu, bez wycięcia; płyta 50 od przodu blatu wchodzi w nie — ostrzeżenie: najpierw „Usuń całe przednie wzmocnienie”, potem „Wycięcie 57 mm od przodu blatu” (Darek 2026-12-20)',
+    r0.orient === 'front' && r0.h === 60 && !r0.fromBack && !r0.podWyciecie && !(await jest(reP))
+    && JSON.stringify(await przyciski(reS)) === '["Usuń całe przednie wzmocnienie","Wycięcie 57 mm od przodu blatu"]',
+    `${JSON.stringify(r0)} | ${(await przyciski(reS)).join(' / ')}`);
+  if ((await przyciski(reS)).includes('Wycięcie 57 mm od przodu blatu')) await klik(reS, 'Wycięcie 57 mm od przodu blatu');
+  ok('… po „Wycięcie 57 mm od przodu blatu”: bez uwag o nachodzeniu', (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 57 && !(await jest(/wchodzi w/)),
+    JSON.stringify((await zap()).items[1].cab.blatWyciecia));
 }
 
 console.log('\n== sprzęt w ciągu bez korpusu (użytkownik 2026-11-05): zmywarka i lodówka wolnostojąca ==');
