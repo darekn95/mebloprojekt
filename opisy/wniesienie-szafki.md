@@ -1,6 +1,6 @@
 # Próba wniesienia i postawienia szafki
 
-**Zaakceptowane do wdrożenia przez Darka 20.12.2026, zakres zawężony i doprecyzowany tego samego dnia. Opis zamknięty, bez kodu.**
+**Zaakceptowane do wdrożenia przez Darka 20.12.2026, zakres zawężony i doprecyzowany tego samego dnia. Implementacja na gałęzi roboczej; bez publikacji.**
 
 Darek: „samo wniesienie przez drzwi i możliwość wstawienia szafki do pokoju na konkretną ścianę — czy da się w ogóle postawić taką
 szafkę na swoim miejscu”. Bez korytarzy, klatek schodowych i zakrętów poza pokojem.
@@ -13,7 +13,7 @@ Dla każdej szafki stojącej w pomieszczeniu, które ma plan z drzwiami (`plan.o
    (fronty, cokół i blat montuje się na miejscu). Szafka przechodzi, gdy jej najmniejszy wymiar mieści się w szerokości przejścia,
    a drugi co do wielkości — w wysokości przejścia (wnoszenie „bokiem” lub „na płasko”). Liczymy przy najlepszych drzwiach pokoju;
    wynik podaje, przez które. Szerokość przejścia: **światło ościeżnicy** (Darek 20.12.2026) — z rozmiaru drzwi (np. „80” ≈ 800 mm), z możliwością
-   poprawienia wymiarem wpisanym przy drzwiach (wpis ma pierwszeństwo).
+   poprawienia wymiarem wpisanym w polu „Światło ościeżnicy (mm)” przy drzwiach (wpis ma pierwszeństwo). Przy otworze bez skrzydła używana jest szerokość otworu; przy skrzydle bez rozmiaru podaj rzeczywiste światło.
 2. **Postawienie na miejscu.** Szafkę wnosi się leżącą i podnosi do pionu przy jej ścianie. Przy obrocie przez tył lub przód
    potrzeba wysokości równej przekątnej boku: √(głębokość² + wysokość korpusu bez nóżek/cokołu). Porównujemy z najniższym sufitem
    nad miejscem szafki (sufit ściany, obniżenie, pas sufitu, skos — ten sam sufit co obecna kontrola wysokości). Jeśli obrót przez
@@ -37,7 +37,11 @@ jako całość (jeśli ramię jest osobnym korpusem, liczy się osobno).
 Wymagany luz **10 mm** (Darek 20.12.2026) — przy przejściu przez drzwi (szerokość i wysokość) i przy podnoszeniu pod sufitem.
 Mniejszy luz daje uwagę.
 
+Wyniki są dostępne w „Uwagach” szafki oraz pod „Próba wniesienia i postawienia szafki” w Planie. Sufit liczy się tylko dla szafki z położeniem na Planie; próba nie symuluje drogi obrotu ani kolizji z innymi meblami.
+
 ## Próby odbioru
+
+Suita: `testy/plan-wniesienie-szafki.mjs` (oba buildy).
 1. Szafa 600 × 2400 × 600 (szer. × wys. × gł.), drzwi z przejściem 800 × 2000: przechodzi. Ta sama przy przejściu 580 mm: uwaga
    z brakującymi 20 mm (+ zapas).
 2. Wysoki słupek 600 × 2600 × 600 w pokoju z sufitem 2650: przekątna √(600² + 2600²) ≈ 2668 mm — uwaga „nie postawisz”, z liczbami.

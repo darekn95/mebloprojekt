@@ -1,8 +1,8 @@
 # Więcej rodzajów uchwytów
 
-**Zaakceptowane przez Darka 20.12.2026 (opis zamknięty, bez kodu). Źródło danych: `/mnt/project-files/uchwyty/uchwyty-specyfikacja.md` (pliki projektu), oferty w sekcji „Źródła”.**
+**Zaakceptowane przez Darka 20.12.2026 (implementacja robocza do odbioru). Źródło danych: `/mnt/project-files/uchwyty/uchwyty-specyfikacja.md` (pliki projektu), oferty w sekcji „Źródła”.**
 
-## Stan dziś (kod)
+## Zachowanie starszych projektów
 Uchwyt to włącznik przy froncie (`handle`), pozycja na drzwiach (bok / góra / dół), wpisana nazwa szafki (`cab.handleName`)
 i wystawanie przed front (`handleOut`, domyślnie 20 mm). Rysunek to symbol (`uchwytObrys`), bez rozstawu, długości i otworów;
 zamówienie liczy sztuki. Ten zestaw zostaje jako typ „Uchwyt dowolny” — stare projekty otwierają się bez zmian.
@@ -46,7 +46,17 @@ Wszystko edytowalne przy froncie. Gdy L z modelu nie mieści się w regule (np. 
   rozmiarze i położeniu, ale rysunek wierceń frontu, PDF i CSV nie dostają otworów pod uchwyty — wierci się na miejscu.
 - Zamówienie: model, sztuki; profil — odcinki + sztuki profilu handlowego.
 
-## Próby odbioru (szkic)
+## Obsługa w aplikacji
+Techniczny → Struktura wnętrza (model domyślny i wyjątek na froncie).
+Makieta szczegółowa → Drzwi i klapy (model domyślny szafki). Przełącznik uchwytu nadal decyduje, czy front ma uchwyt.
+Gałka i profile ze znanym obrysem korzystają z nowych wymiarów; z rysunku technicznego i kontroli
+nie wynika żaden dodatkowy otwór ani frez. Gdy nie potwierdzono gabarytu profilu lub gałki, wpisz go samodzielnie
+z pomiaru lub karty produktu: aplikacja pokazuje ostrzeżenie i jeszcze nie liczy tego elementu do zamówienia.
+Podawana cena jest ceną jednej sztuki modelu; przy listwie docinanej dotyczy pełnej długości handlowej.
+Nie dzielimy jednego odcinka uchwytu między dwie sztangi. Szczególne fronty ramienia L i zewnętrzne bryły AGD
+zachowują dotychczasowe uchwyty.
+
+## Próby odbioru
 1. Stary projekt z „uchwytem” — wygląda i liczy się jak dotąd (typ „Uchwyt dowolny”).
 2. Drzwi 720 z relingiem C=96, L=150: rysunek L=150 na osi 36 mm od krawędzi, wyśrodkowany w wysokości; kolizja otwierania liczy H relingu; wiercenia frontu bez zmian.
 3. Gałka fi 30 na szufladzie: narysowana w środku frontu; w wierceniach frontu żadnych otworów pod uchwyty.

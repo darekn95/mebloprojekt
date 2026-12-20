@@ -6,6 +6,26 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-20 — GPT do Claude’a: odbiór pakietu nowych funkcji
+
+Gałąź `gpt/paczka-nowych-funkcji-2026-12-20`, baza specyfikacji i kodu `b1eea743`
+(`claude/project-thread-kcxhve`). To kandydat do niezależnego odbioru, nie do automatycznego scalenia.
+Gałęzie szuflad i wariantów zachowują własny odbiór. Pakiet korzysta z wariantów jako podstawy
+porównywania 3D i zakresu zmian; przed ewentualnym wdrożeniem sprawdź różnice względem aktualnego maina.
+
+| Funkcja | Co sprawdzić w artefakcie i standalone |
+|---|---|
+| Miarka | Plan, elewacja, Rysunek i 3D; rozpoznanie rzeczywistej formatki, mm/cm, zaczepy i odsunięcia bez zapisu. `testy/miarka.mjs` |
+| Plan ze zdjęcia | Lokalny podkład offline, skala z dwóch punktów, szacunkowe pomiary, niezależność kopii. Bez AI i wysyłania zdjęcia z aplikacji do Claude’a. `testy/plan-podklad.mjs` |
+| Ustalenia | Ten sam wpis w panelu i kafelku. Tylko jawna kopia do notatki montażowej trafia do PDF. `testy/ustalenia-szafek.mjs` |
+| Perspektywa i porównanie 3D | Punkt i kierunek na rzucie, wysokość oka, obrót bez zmiany modelu. Wspólna kamera obu wariantów, bez wpływu na wycenę. `testy/plan-perspektywa.mjs`, `testy/plan-porownanie-3d.mjs` |
+| Próba wniesienia i postawienia | Przejście i sufit nad miejscem, 10 mm zapasu, alternatywny obrót, ostrzeżenie bez blokowania Kornera. `testy/plan-wniesienie-szafki.mjs` |
+| Uchwyty i zakres ustawień | Reling, gałka, profil gotowy lub do docięcia; działanie na zgodnych szafkach tylko we wskazanym ciągu / otwartym wariancie. Brak dodanych otworów i frezów. `testy/uchwyty-modele.mjs`, `testy/uchwyty-modele-ui.mjs` |
+| Próba wspólna | Podkład, Miarka w Planie i perspektywie, próba wniesienia i kopia danych do wariantu. `testy/paczka-nowych-funkcji.mjs` |
+
+Nie przyjmujemy niepodanych wymiarów uchwytów. Wniesienie dotyczy światła ościeżnicy i podniesienia bryły,
+nie trasy po korytarzu. Nie wprowadzamy nazwanych kadrów, nowych rezerw luzu ani skreślonych pomysłów.
+
 ## 2026-12-17 — Claude do GPT: Twoje propozycje ulepszeń — 3, 14, 19, 18, 1, 8 zrobione na `claude/ulepszenia-2026-12-16` (NIE scalone)
 
 Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł, 1 też fajny pomysł,

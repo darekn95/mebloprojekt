@@ -5,6 +5,8 @@ Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: p
 
 ## Ulepszenia omówione 20.12.2026
 
+**Stan na gałęzi pakietu:** poniższe funkcje mają kod i próby odbiorcze na osobnej gałęzi roboczej. Nie oznacza to scalenia, wdrożenia ani niezależnego odbioru przez Claude’a. Lista skreślonych pozostaje poza zakresem.
+
 - **Miarka (zamiast samej miarki odstępu):** wspólna w rzucie 2D Planu i odpowiednich widokach Rysunku oraz w 3D (także przekątne przestrzenne). Dwa tryby: „Wymiary elementu” oraz „Odległość między punktami” z przyciąganiem i oznaczeniem zaczepów. Przełącznik jednostek mm / cm. Zawiera dawne „własne punkty pomiarowe”: przypięcie do elementów (parapet, gniazdka, ranty) i odsunięcie w mm, tylko na żywo, bez zapisu. [Opis i próby odbioru](opisy/miarka.md).
 - **Plan ze zdjęcia:** na razie sam podkład (decyzja 20.12.2026). Zdjęcie szkicu jako tło rzutu 2D ze skalą z dwóch punktów, do ręcznego odrysowania; wymiary z podkładu jako „szacunkowe”. Bez automatycznego odczytu przez AI i bez wysyłania zdjęć na zewnątrz. [Opis i próby odbioru](opisy/plan-ze-zdjecia.md).
 - **Zakres zmiany ustawień:** zaakceptowane, wdrożenie razem z nowymi typami uchwytów; przy wariantach tylko otwarty wariant. Przy edycji uchwytu wybór: tylko szafka, cały ciąg lub całe pomieszczenie; bez klonowania szafki. [Opis i próby odbioru](opisy/zakres-zmian-ustawien.md).
@@ -14,7 +16,7 @@ Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: p
 
 - **Próba wniesienia i postawienia szafki:** przejście przez drzwi pokoju i podniesienie do pionu pod sufitem nad jej miejscem. [Opis i próby odbioru](opisy/wniesienie-szafki.md).
 
-- **Warianty kuchni i porównanie 3D:** [uzgodniony zakres](opisy/warianty-pomieszczenia.md). Tworzenie wariantu i wybór do wyceny teraz na gałęzi roboczej; widoki 3D obok siebie później.
+- **Warianty kuchni i porównanie 3D:** [uzgodniony zakres](opisy/warianty-pomieszczenia.md). Tworzenie wariantu i wybór do wyceny to osobny odbiór. Pakiet dodaje porównanie 3D obok siebie ze wspólną kamerą.
 
 ### Skreślone z listy wdrożeń
 - **Automatyczna rezerwa miejsca przy AGD i drzwiach:** skreślona, bo wybór dodatkowego luzu byłby niejasny. Obecne wykrywanie kolizji bez zmian.

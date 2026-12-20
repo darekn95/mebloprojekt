@@ -52,25 +52,25 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 ### 2026-12-20 · Miarka: nazwa i przycisk pomiaru w Planie
 - **Słowa użytkownika:** wybór „Zmień też Tryb pomiaru”.
 - **Znaczy:** nowe narzędzie — „📏 Miarka”; przycisk „📏 Tryb pomiaru” w Planie dostaje napis „✓ Pomiar na budowie”, działanie bez zmian.
-- **Stan i gdzie:** przy wdrożeniu Miarki; [opis](opisy/miarka.md).
+- **Stan i gdzie:** do odbioru na gałęzi roboczej; [opis](opisy/miarka.md), `useMiarka` i `MpPlanEditor`.
 - **Zapisał:** Claude, `claude/project-thread-kcxhve`.
 
 ### 2026-12-20 · Własne punkty pomiarowe — połączone z Miarką
 - **Słowa użytkownika:** „do samego wyświetlania sobie live w programie bez zapisów”; wybór „Tak, jedno narzędzie”.
 - **Znaczy:** nie ma osobnych zapisywanych punktów. Miarka dostaje przypięcie do elementów (narożniki, ranty okien i wnęk, parapet, gniazdka) i odsunięcie w mm od elementu lub poprzedniego punktu; wszystko tylko na żywo, nic nie trafia do projektu, PDF ani listy „Do zmierzenia”.
-- **Stan i gdzie:** do wdrożenia razem z Miarką, bez kodu; [opis](opisy/miarka.md). Zastępuje: „Punkt 7. Własne punkty pomiarowe” w `opisy/zaakceptowane-ulepszenia-2026-12-20.md`.
+- **Stan i gdzie:** do odbioru w Miarkę na gałęzi roboczej; [opis](opisy/miarka.md). Zastępuje: „Punkt 7. Własne punkty pomiarowe” w `opisy/zaakceptowane-ulepszenia-2026-12-20.md`.
 - **Zapisał:** Claude, `claude/project-thread-kcxhve`.
 
 ### 2026-12-20 · Próba wniesienia i postawienia szafki — zakres
 - **Słowa użytkownika:** „samo wniesienie przez drzwi i możliwość wstawienia szafki do pokoju na konkretną ścianę — czy da się w ogóle postawić taką szafkę na swoim miejscu”; wybory: „Światło ościeżnicy”, „10 mm”.
 - **Znaczy:** wnoszony korpus bez frontów, cokołu i blatu; przejście = światło ościeżnicy z rozmiaru drzwi (wpis przy drzwiach ma pierwszeństwo); postawienie = przekątna boku pod najniższym sufitem nad miejscem szafki (przez tył, potem na bok); zapas 10 mm; wynik — żółta uwaga, bez blokady zamówienia. Bez korytarzy i klatek.
-- **Stan i gdzie:** do wdrożenia później, bez kodu; [opis](opisy/wniesienie-szafki.md).
+- **Stan i gdzie:** zrobione na gałęzi roboczej; `mpPlanProbyWniesienia`, `testy/plan-wniesienie-szafki.mjs`; [opis](opisy/wniesienie-szafki.md).
 - **Zapisał:** Claude, `claude/project-thread-kcxhve`.
 
 ### 2026-12-20 · Plan ze zdjęcia: sam podkład, bez automatu AI
 - **Słowa użytkownika:** „wysyłanie na zewnątrz odpada”, „aplikacja będzie publiczna […] nie chcę dawać tam moich danych ani zbierać u siebie danych od innych i nie chcę by to było połączone z moim kontem”, „jak na razie podkład ze zdjęcia bez automatu z AI tak zapisujemy”.
 - **Znaczy:** zdjęcie szkicu jest tłem rzutu 2D (skala z dwóch punktów, przesunięcie, obrót, przezroczystość), obrys odrysowuje się ręcznie; długości z podkładu mają stan „szacunkowy”. Zdjęcie zostaje na urządzeniu, bez żądań sieciowych, bez konta autora. Automatyczny odczyt (AI w Chrome, model w aplikacji, własny klucz użytkownika) — ewentualnie później, osobną decyzją.
-- **Stan i gdzie:** do wdrożenia później, bez kodu; [opis](opisy/plan-ze-zdjecia.md). Zastępuje: 2026-12-20, „Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia”.
+- **Stan i gdzie:** przygotowane na osobnej gałęzi do odbioru; `MpPlanEditor`, [opis](opisy/plan-ze-zdjecia.md), próby `testy/plan-podklad.mjs`. Zastępuje: 2026-12-20, „Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia”.
 - **Zapisał:** Claude, `claude/project-thread-kcxhve`.
 
 ### 2026-12-20 · Automatyczna rezerwa miejsca przy AGD i drzwiach — skreślona

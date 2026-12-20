@@ -1,6 +1,6 @@
 # Plan ze zdjęcia szkicu — podkład do odrysowania
 
-**Zakres zmieniony przez Darka 20.12.2026: na razie podkład ze zdjęcia, bez automatycznego odczytu przez AI. Bez zmian w aplikacji.**
+**Zakres zmieniony przez Darka 20.12.2026: na razie podkład ze zdjęcia, bez automatycznego odczytu przez AI. Gotowe na gałęzi roboczej do odbioru.**
 
 Darek: „jak na razie podkład ze zdjęcia bez automatu z AI tak zapisujemy”. Aplikacja będzie publiczna: nie wysyłamy zdjęć na zewnątrz,
 nie łączymy jej z kontem autora i nie zbieramy danych użytkowników. Zdjęcie zostaje na urządzeniu użytkownika.
@@ -17,7 +17,9 @@ nie łączymy jej z kontem autora i nie zbieramy danych użytkowników. Zdjęcie
 4. **Stan wymiarów:** długości przeniesione z podkładu dostają stan „szacunkowy” (pomiar na budowie, `opisy/plan.md` §9), nie
    „zmierzony”. Skosy i nieprostokątny obrys sprawdzają istniejące przekątne planu (n − 3); program niczego nie domyka po cichu.
 5. **Zapis:** podkład należy do pomieszczenia i zapisuje się w projekcie na urządzeniu (zmniejszony do rozsądnego rozmiaru);
-   „Usuń podkład” zdejmuje go bez zmiany obrysu. Podkład nie trafia do PDF, rozkroju, zamówienia ani pliku Kornera.
+   „Usuń podkład” zdejmuje go bez zmiany obrysu. Aplikacja zapisuje skompresowaną kopię JPEG (maks. 1600 px,
+   zapis do ok. 196 KiB na zdjęcie), bez metadanych pliku. Zwykły zapis lokalnego pliku projektu JSON zawiera kopię.
+   Podkład nie trafia do PDF, rozkroju, zamówienia, pliku Kornera ani funkcji „Wyślij do Claude”.
    Podkład jest opcjonalny — plan bez zdjęcia działa jak dotąd. Jeśli pomieszczenie ma podkład, „Utwórz wariant” kopiuje go do
    nowego wariantu razem z planem (Darek 20.12.2026: „jeśli wgrane do planu pomieszczenia i tworzymy wariant, to może się kopiować”).
 

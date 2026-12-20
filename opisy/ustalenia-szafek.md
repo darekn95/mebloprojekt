@@ -12,6 +12,8 @@
 - **Wyjście do montażu:** wpis jest domyślnie prywatną informacją projektu. Tylko świadomie wybrany wpis można przekazać do istniejącej notatki montażowej/PDF; nie eksportować całego dziennika. Treść nie zmienia geometrii, zamówienia, wierceń, wyceny ani ostrzeżeń. Jeśli potrzebna jest sprawdzalna strefa wolna na rurę, to osobny wymiarowany warunek, bez automatycznego czytania notatek.
 - **Do ewentualnego doprecyzowania:** czy jawne potwierdzenie pomiaru powinno automatycznie dopisywać wartość i datę do ustaleń. Nie rejestrować każdego kliknięcia ani narzucać obowiązkowej notatki.
 
+**Zapis i montaż:** wpisy są zapisywane z projektem (także w JSON) przy szafce identyfikowanej stałym numerem S. Przycisk „Kopiuj do notatki montażowej” dopisuje kopię wybranego tekstu do istniejącej notatki bez usuwania jej treści; ponowne kliknięcie nie dubluje identycznego wpisu. Późniejsza edycja lub usunięcie prywatnego wpisu nie modyfikuje przekazanej kopii — ją można zmienić w notatce montażowej. Pole przyjmuje do 4000 znaków.
+
 ## Próby odbioru
 1. Dwie szafki o tej samej nazwie w różnych ciągach. Dodaj wpis przez plus do pustej, w tym samym momencie sprawdź jego obecność w panelu właściwej szafki.
 2. Edytuj wpis ołówkiem w kafelku, potem w panelu; widok zbiorczy zawsze pokazuje aktualny tekst. Zmiana nazwy lub kolejności szafki i ponowne wczytanie projektu nie przenosi wpisu do innej szafki.

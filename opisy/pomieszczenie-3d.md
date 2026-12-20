@@ -1,6 +1,6 @@
 # Pełne pomieszczenie 3D z punktem patrzenia
 
-**Zaakceptowany kierunek na później (Darek 20.12.2026), doprecyzowany tego samego dnia. Opis zamknięty, bez kodu.**
+**Zaakceptowany kierunek na później (Darek 20.12.2026), doprecyzowany tego samego dnia. Opis zamknięty. Próbna implementacja na gałęzi roboczej; do niezależnego odbioru przed wdrożeniem.**
 
 ## Zachowanie
 1. Nowy widok obok obecnego uproszczonego podglądu 3D w Planie: pomieszczenie (ściany, otwory, obniżenia, skosy) i meble widziane
@@ -26,3 +26,8 @@
 4. Wysokość oka 1200 mm — szafki górne widać bardziej od spodu; wpis ponad sufit lub poniżej 0 — poprawiony do granicy z informacją.
 5. Projekt po obejrzeniu identyczny (zapis i porównanie); żadnych zapisanych kadrów.
 6. Kuchnia z obniżeniem sufitu i skosem — oba widoczne w tym samym miejscu co w rzucie i elewacji.
+
+## Implementacja
+- W Planie akcja „Widok z wnętrza 3D” obok „Podgląd 3D”. W małym rzucie: „Wskaż punkt” i „Wskaż kierunek”. Kierunek można zmienić także klawiszami lub przeciągnięciem obrazu.
+- Tryb nie umieszcza mebli bez powiązania z Planem; położenia bierze z przypiętych ciągów i szafek ustawionych na ścianach. Bryły mebli korzystają z tych samych funkcji co 3D zabudowy/szafki. Obraz stosuje obcinanie w przestrzeni kamery i bufor głębokości, a bez WebGL wyświetla zastępczy podgląd SVG.
+- Sprawdzenie aplikacji: `testy/plan-perspektywa.mjs`.
