@@ -50,4 +50,47 @@ try {
     await ctx.close();
     console.log(`  OK   ${sys} ${ts}+${tf} mm: grubość, wzornik, zamówienie, PDF`);
   }
+  for (const [W,cof,system,nl] of [
+    [1230,3,"tandem-push",null], [1251,3,"tandem-push",null],
+    [1255,3,"tandem-push",null], [1300,3,"tandem-push",null],
+    [1230,3,"vbox-push",null], [1278,3,"vbox-push",null], [1279,3,"vbox-push",null], [1300,3,"vbox-push",null],
+    [300,3,"tbx-push",null], [309,3,"tbx-push",null], [310,3,"tbx-push",null],
+    [600,3,"tbx-65",500], [600,75,"tbx-65",450], [600,80,"tbx-65",null],
+    [600,3,"tbx-65-push",500], [600,75,"tbx-65-push",450], [600,80,"tbx-65-push",null],
+  ]) {
+    const p=await b.newPage({viewport:{width:1460,height:1040}}), errors=[];
+    p.on("pageerror",e=>errors.push(e.message));
+    await p.addInitScript(({W,cof,system})=>{
+      localStorage.setItem("mp-tryb","techniczny");
+      const box=system.startsWith("tbx");
+      const col={kind:"doors",doors:1,hinge:"left",shelfTargets:box?[850,null]:[500],
+        szuflWewn:{n:1,pole:box?1:0,listwa:60,front:box?230:170,cof,system}};
+      localStorage.setItem("szafki:projekt",JSON.stringify({name:"Granice katalogu",active:0,runs:[],items:[{cab:{version:6,W,H:box?1800:1300,D:550,
+         levels:[{cols:[col]}]}}]}));
+    },{W,cof,system});
+    await p.goto(url);
+    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    if(system==="tandem-push") {
+      const odcinki=await p.getByText(/profil 1140 mm — dociąć/).allTextContents();
+      assert.equal(odcinki.length>0,W<=1251,JSON.stringify(odcinki));
+      if(W<=1251) assert(odcinki.some(e=>e.includes(String(W-111))));
+      assert.equal((await p.getByText(/profil synchronizacji T57.1140S pasuje/).count())>0,W>1251);
+    } else if(system==="vbox-push") {
+      const rod=await p.getByText(/223774/).allTextContents();
+      assert.equal(rod.length>0,W<=1278,JSON.stringify(rod));
+      if(W<=1278) assert(rod.some(x=>x.includes(String(W-178))),JSON.stringify(rod));
+      else assert(await p.getByText(/drążek i jego mocowania pominięto/).count());
+    } else if(system==="tbx-push") {
+      assert.equal((await p.getByText(/T60B3330/).count())>0,W>=310);
+      assert.equal((await p.getByText(/od szerokości wnętrza 238 mm/).count())>0,W<310);
+    } else {
+      const szyny=await p.getByText(/NL [0-9]+ mm, 65 kg \(prowadnica 576\)/).allTextContents();
+      assert.equal(szyny.length>0,nl!=null,JSON.stringify(szyny));
+      if(nl!=null) assert(szyny.every(e=>e.includes("NL "+nl+" mm")),JSON.stringify(szyny));
+      else assert(await p.getByText(/korpus za płytki na prowadnicę TANDEMBOX antaro/).count());
+    }
+    assert.deepEqual(errors,[]);
+    await p.close();
+    console.log("  OK   granice katalogu: "+[W,cof,system,nl].join(", "));
+  }
 } finally { await b.close(); }

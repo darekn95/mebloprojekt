@@ -18,6 +18,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-20 | Kolejne błędy szuflad za drzwiami: wybrane dystanse bez podświetlenia, pojedynczy blok 36 mm w 3D, nieprawidłowy wysuw przy kolizjach lub zbyt małym luzie, ukryty front pod dnem, niedostępne pozycje okuć oraz 100-mm uchwyt ignorowany przez drzwi w Planie | Geometria 3D zgodna z formatkami, osobne kontrole montażu i katalogu, wykrycie obu kierunków kolizji z uchwytem. Szczegóły i testy: [audyt](audyt/szuflady-ciagly-2026-12-20/README.md) | ten commit |
 | 2026-12-20 | Dziesięć kolejnych usterek wyłącznie w szufladach za drzwiami | Brak podparcia, edycja i praca z półkami, instrukcje i wkręty do okuć, przeszkoda po 90°, rysunki i ukryte części w lakierni. [Raport z odtworzeniem i regresjami](audyt/szuflady-10-2026-12-20/README.md) | ten commit |
 | 2026-12-20 | Kolejna runda (10 nowych): mieszane rodziny prowadnic; bok zamiast przekątnej, położenie mierzonego okna, notatka na usuwanej ścianie; dwa błędy montażu listew; trzy błędy zamówienia/rozkroju i kolejność autozapisu | Oddzielne regresje z przypadkami sprzed naprawy, poprawkami i kontrolami obu wersji: [raport](audyt/runda-10-2026-12-20/README.md) | ten commit |
 | 2026-12-20 | Stały boczny element: formularz pozwalał włączyć szuflady, których projekt nie mógł wykonać | Makieta i Techniczny nie oferują dodania w niedostępnej konfiguracji. Stary wpis nadal można usunąć. Test: `szuflady-za-drzwiami` | ten commit |

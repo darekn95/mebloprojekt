@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20
+
+- **AGD: bez osobnej kontroli dostępu serwisowego.** Słowa użytkownika: „też bez sensu, też do skreślenia”. Znaczy: usunąć pomysł weryfikacji dostępu serwisowego, bez wyłączania obecnych kontroli kolizji, montażu i wymaganych luzów. Stan: odrzucony. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
+- **PDF: bez szablonu wycięcia 1:1.** Słowa użytkownika: „Wydruk szablonu wycięcia w skali 1 do 1 to wywalamy”. Znaczy: usunąć pomysł z listy planowanych ulepszeń, bez zmieniania istniejących rysunków, PDF ani CSV. Stan: odrzucony. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
+- **Uchwyty krawędziowe: nazwa i warianty na później.** Słowa użytkownika: „są i gotowe i właśnie listwa do docięcia”. Znaczy: uchwyt krawędziowy nakładany, wariant gotowy lub profil do docięcia. Po 30 mm od krawędzi frontu to przykład realizacji, nie obowiązkowa wartość. Stan: uzgodniony kierunek, bez wdrożenia. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
+
 ### 2026-12-17
 
 - **Zamówienia (18): zmieniona formatka — przytnij starą.** Zastępuje: 2026-12-16, „Ulepszenia z propozycji GPT…” w części

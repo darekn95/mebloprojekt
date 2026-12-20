@@ -3,6 +3,12 @@
 Lista rzeczy, które program robi poprawnie, ale mógłby lepiej, oraz braków znalezionych przy analizach całych projektów.
 Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: przenieś go do `BLEDY.md` (naprawione) albo skreśl tu.
 
+## Do omówienia później (20.12.2026)
+
+- **Wycofane z listy:** wydruk szablonu wycięcia 1:1 i osobna kontrola dostępu serwisowego do AGD. Nie zmieniamy istniejących rysunków, PDF, CSV ani kontroli kolizji i luzów. Decyzja w `DECYZJE.md`.
+
+- **Więcej rodzajów uchwytów meblowych.** Zachować dotychczasowy uchwyt dwupunktowy. Dodać propozycję gałki z jednym punktem montażu oraz uchwytu krawędziowego nakładanego: gotowego na określoną długość albo listwy do docięcia. Przykład Darka: odcinki z jednego profilu, ułożone pionowo przy bocznej krawędzi lub poziomo u góry frontu. Rozdzielić długość handlową od listy odcinków do docięcia, bez zakładania z góry 2,5 lub 3 m. Darek podał przykład poziomy: po 30 mm od lewej i prawej krawędzi samego frontu, np. 600 − 30 − 30 = 540 mm cięcia. Odstępy powinny być edytowalne. W przykładzie ze zdjęć profil zagięty obejmuje krawędź frontu: orientacyjnie ok. 40 mm całkowitej głębokości i ok. 20 mm przed licem; to wartości przykładowe do potwierdzenia, nie domyślne. W kolizjach odróżnić wystawanie przed lico od obrysu przy krawędzi i długości odcinka. Każdy typ powinien mieć swój rzeczywisty obrys do kolizji i regułę montażu; nie przenosić automatycznie dwupunktowego wiercenia na gałkę ani listwę. Konkretne typy, wymiary, otwory, długości i pozycje do ustalenia przed wdrożeniem. Status: propozycja zapisana, bez kodu i bez zlecenia wdrożenia.
+
 ## Pełna analiza 2026-11-21 (prośba użytkownika: „od rozpoczęcia nowego projektu przez kuchnię, salon, pokój dziecka, szafy na
 zawiasach i zabudowy przesuwne na całą ścianę; wysokie pomieszczenia — ogranicza nas płyta”)
 

@@ -54,4 +54,51 @@ try {
     await ctx.close();
     console.log(`  OK   ${label}: uwagi, plan wierceń`);
   }
+  for (const [label, cfg, n, wzor, blocked] of [
+    ["zachodzące dystanse", {listwa:200}, 2, /sąsiednie listwy dystansowe nachodzą/, true],
+    ["osobne dystanse", {listwa:60}, 2, /sąsiednie listwy dystansowe nachodzą/, false],
+    ["element kolizyjny", {obstacles:[{on:true,side:"left",fromSide:20,w:20,fromBack:100,d:80,fullHeight:false,fromBottom:22,h:25}]}, 1, /koliduje z elementem kolizyjnym nr 1/, true],
+    ["dolne wzmocnienie poziome", {rails:[{orient:"shelf",pos:"bottom",depth:200,atDepth:0}]}, 1, /koliduje ze wzmocnieniem nr 1/, true],
+  ]) {
+    const p=await browser.newPage({viewport:{width:1440,height:1100}});
+    await p.addInitScript(({cfg,n})=>{
+      localStorage.setItem("mp-tryb","techniczny");
+      const col={kind:"doors",doors:1,hinge:"left",shelfTargets:[500],rails:cfg.rails||[],
+        szuflWewn:{n,pole:0,listwa:cfg.listwa||60,front:170,cof:3,system:"vbox"}};
+      localStorage.setItem("szafki:projekt",JSON.stringify({name:"Dystanse", active:0,runs:[],items:[{cab:{version:6,W:600,H:1300,D:550,
+        obstacles:cfg.obstacles||[],levels:[{cols:[col]}]}}]}));
+    },{cfg,n});
+    await p.goto(url);
+    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    assert.equal(await p.getByText(wzor).count(),blocked?n:0,label);
+    assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),blocked?0:n,label);
+    await p.close();
+    console.log("  OK   "+label);
+  }
+  {
+    const p=await browser.newPage({viewport:{width:1440,height:1100}});
+    await p.addInitScript(()=>{
+      localStorage.setItem("mp-tryb","techniczny");
+      const col={kind:"doors",doors:1,hinge:"left",shelfTargets:[850,null],
+        szuflWewn:{n:4,pole:1,listwa:60,front:100,cof:80,system:"vbox"}};
+      localStorage.setItem("szafki:projekt",JSON.stringify({name:"Niezależna ocena szuflad",active:0,runs:[],items:[{cab:{version:6,W:600,H:1800,D:550,
+         levels:[{cols:[col]}]}}]}));
+    });
+    await p.goto(url);
+    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),1,"jedna poprawna szuflada z czterech");
+    assert.equal(await p.getByText(/nad bokiem skrzynki 80 mm zostaje 2 mm luzu/).count(),3,"trzy zbyt ciasne szuflady");
+    await p.evaluate(()=>{window.print=()=>{
+      window.__rows=[...document.querySelectorAll(".print-only table")].find(x=>/Otwory pod/.test(x.querySelector("thead")?.textContent||""))
+         ?.querySelectorAll("tbody tr");
+      window.__dystanse=[...(window.__rows||[])].filter(x=>/Dystans prowadnicy/.test(x.innerText)).map(x=>x.innerText);
+    };});
+    await p.getByRole("button",{name:"Zestawienie PDF",exact:true}).first().click();
+    await p.waitForFunction(()=>window.__dystanse!=null);
+    const rows=await p.evaluate(()=>window.__dystanse);
+    assert.equal(rows.length,1,JSON.stringify(rows));
+    assert.match(rows[0],/szuflada 1/);
+    await p.close();
+    console.log("  OK   niepoprawne skrzynki nie zatwierdzają wysuwu; zdrowa szuflada niezablokowana");
+  }
 } finally { await browser.close(); }

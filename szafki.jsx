@@ -6115,7 +6115,7 @@ function computeGeoLiczy(cab, mat, ctx) {
       let dhi = dIn ? insHi : lv.ovlDrawHi;
       /* dno cofniete o grubosc frontu (biurko wiszace, 2026-11-22): front wpuszczany najnizszej szuflady schodzi przed dno do spodu korpusu
          (`cab.frontPodDnem` — tyle nizej, np. 10 mm na chwyt) */
-      if (dIn && dnoCof >= tf - 0.5 && lv.i === 0) dlo = Math.round(bottomY - Math.max(0, Math.min(50, Number(cab.frontPodDnem) || 0)));
+      if (!wewn && dIn && dnoCof >= tf - 0.5 && lv.i === 0) dlo = Math.round(bottomY - Math.max(0, Math.min(50, Number(cab.frontPodDnem) || 0)));
       if (topFixGeo) dhi = Math.min(dhi, topFixGeo.y - g.between);
       if (dCof && spz) { dlo = Math.max(dlo, spz.y0 ?? -Infinity); dhi = Math.min(dhi, spz.y1 ?? Infinity); }
       const dbandH = Math.round(dhi - dlo);
@@ -6400,6 +6400,13 @@ function computeGeoLiczy(cab, mat, ctx) {
       };
       let y = dlo;
       ds.forEach((d, i) => {
+        const pierwszaUwaga = msgs.length;
+        const blokujBlednaWewnetrzna = (dr) => {
+          // Błędy tego egzemplarza blokują wysuw i wiercenia; sąsiadujące
+          // szuflady nie dziedziczą jego błędów.
+          if (wewn && dr && msgs.slice(pierwszaUwaga).some(m => m.level === "error"))
+            dr.bladDystansu = true;
+        };
         const fhFull = fr.sizes[i];
         /* Gorny front nakladany zachodzi na plyte nad soba (wieniec, przegroda,
            wzmocnienie przy licu) — podfrez od jego gory dalby palcom tylko
@@ -6417,7 +6424,9 @@ function computeGeoLiczy(cab, mat, ctx) {
           ? "podfrez pozostawia front bez wysokości. Zmniejsz podfrez albo zwiększ wysokość pasma szuflady."
           : "front nie ma wysokości. Zwiększ wysokość pasma szuflady."}`);
         if (systemSzuflady(d) === "dxs") {
+          const iloscPrzed = c.drawers.length;
           szufladaDxs(d, i, fhFull, fh);
+          if (c.drawers.length > iloscPrzed) blokujBlednaWewnetrzna(c.drawers.at(-1));
           y += fhFull + drGap;
           return;
         }
@@ -6472,10 +6481,17 @@ function computeGeoLiczy(cab, mat, ctx) {
         const zaSkrzynka = (c.rails || []).filter((r) => (r.z0 > 0 || r.y0 < railY0) && r.y0 < railY0 + BX.gora(hClass) && r.y1 > railY0   // na licu — gdy schodzi pod spod skrzynki (N363)
           && r.x1 > dsx0 && r.x0 < dsx1);
         const limTyl = zaSkrzynka.length ? Math.min(...zaSkrzynka.map((r) => r.z0)) : null;
+        // Wewnętrzna szuflada nie ma ręcznego NL i nie może przejąć
+        // długości innego systemu z tabeli zbiorczej całej kolumny.
+        const tabelaAuto = wewn && BX.sys === "tbx" && hClass === 79.5
+          ? BX.nl.filter(v => TBX.nlN.includes(v)) : BX.nl;
+        const maxWewn = wewn ? maxNlFor(dsx0, dsx1, dInsetExtra, lv.y0, lv.y1, tabelaAuto) : colMaxNL;
+        if (wewn && maxWewn === null && colMaxNL !== null && tabelaAuto.length)
+          add("error", `${where}, szuflada ${i + 1}: korpus za płytki na prowadnicę ${BX.nazwa}; najkrótsza NL ${tabelaAuto[0]} mm potrzebuje ${tabelaAuto[0] + 3 + dInsetExtra} mm do pleców. Zmniejsz cofnięcie lub zmień prowadnicę.`);
         const nlTyl = limTyl === null ? null
-          : ([...BX.nl].reverse().find((v) => v + 4 + dInsetExtra <= limTyl) ?? null);
-        const nlMaxTu = nlPrzedElementem(limTyl === null ? colMaxNL
-          : colMaxNL === null ? null : nlTyl === null ? null : Math.min(colMaxNL, nlTyl), BX.nl, railY0 + Math.min(BX.odProw(hClass), BX.dno(hClass)), railY0 + BX.gora(hClass));
+          : ([...tabelaAuto].reverse().find((v) => v + 4 + dInsetExtra <= limTyl) ?? null);
+        const nlMaxTu = nlPrzedElementem(limTyl === null ? maxWewn
+          : maxWewn === null ? null : nlTyl === null ? null : Math.min(maxWewn, nlTyl), tabelaAuto, railY0 + Math.min(BX.odProw(hClass), BX.dno(hClass)), railY0 + BX.gora(hClass));
         const nlAuto = num(rawCol.nl) ?? nlMaxTu;
         const nl = num(d.nl) ?? nlAuto; // NL tej konkretnej szuflady
         // V-BOX: otwory wymagane w instrukcji s. 6 muszą wypaść w rzeczywistej płycie.
@@ -6582,8 +6598,9 @@ function computeGeoLiczy(cab, mat, ctx) {
           if (BX.sys === "tbx") { const kT = `${hClass}|${nl}|${tbx65(d) ? 65 : 30}`; tbxGroups.set(kT, (tbxGroups.get(kT) || 0) + 1);
             // TIP-ON BLUMOTION (push): zestaw wg NL i wagi, synchronizacja wg LW, przy najnizszej szufladzie w korpusie ≥ 750 — uchwyt i katownik
             if (pushSzuflady(d) && nl !== null) {
-              const J = tiponJednostka(d, nl), kJ = `${J}|${nl}`; tiponGroups.set(kJ, (tiponGroups.get(kJ) || 0) + 1);
-              if (LW < TIPON_TBX.lwMin) add("error", `${where}, szuflada ${i + 1}: TIP-ON BLUMOTION do TANDEMBOX — od szerokości wnętrza ${TIPON_TBX.lwMin} mm, tu ${fmt(LW)} mm. Zmień na TANDEMBOX z uchwytem.|sysszuf:${lv.i}:${j}:${i}:tbx${tbx65(d) ? "-65" : ""}`);
+              const J = tiponJednostka(d, nl), kJ = `${J}|${nl}`;
+              if (!wewn || LW >= TIPON_TBX.lwMin) tiponGroups.set(kJ, (tiponGroups.get(kJ) || 0) + 1);
+              if (LW < TIPON_TBX.lwMin) add("error", `${where}, szuflada ${i + 1}: TIP-ON BLUMOTION do TANDEMBOX — od szerokości wnętrza ${TIPON_TBX.lwMin} mm, tu ${fmt(LW)} mm. ${wewn ? "Zestaw pominięto w zamówieniu. " : ""}Zmień na TANDEMBOX z uchwytem.|sysszuf:${lv.i}:${j}:${i}:tbx${tbx65(d) ? "-65" : ""}`);
               else tiponSync.push(LW >= TIPON_TBX.lwReling ? { typ: "reling", L: Math.round(LW - 240) } : { typ: "kw", L: Math.round(LW - 214) });
               if (i === 0 && LW + 2 * t >= TIPON_TBX.kbUchwyt) tiponUchwyt++;
             } }
@@ -6594,7 +6611,12 @@ function computeGeoLiczy(cab, mat, ctx) {
         }
         /* V-BOX PUSH II: drazek synchronizujacy, LS = LW − 106 (katalog Sevroll 2026 s. 43) — przy froncie szerszym niz 500 mm
            (uzytkownik 2026-11-23: „ostatnio już przy 550 był problem, także powyżej 500”); wezsze — bez drazka */
-        if (BX.sys === "vbox" && pushSzuflady(d) && dsx1 - dsx0 > VBOX_PUSH.drazekOdFrontu) drazkiPush.push(Math.round(LW - VBOX_PUSH.lsOdLW));
+        if (BX.sys === "vbox" && pushSzuflady(d) && dsx1 - dsx0 > VBOX_PUSH.drazekOdFrontu) {
+          const ls = Math.round(LW - VBOX_PUSH.lsOdLW);
+          if (wewn && ls > VBOX_PUSH.drazekL)
+            add("warn", `${where}, szuflada ${i + 1}: potrzebny drążek synchronizujący ma ${fmt(ls)} mm, a V-BOX PUSH II oferuje profil ${VBOX_PUSH.drazekL} mm — drążek i jego mocowania pominięto w zamówieniu. Sprawdź kompatybilny profil albo zmień szerokość lub system szuflady.`);
+          else drazkiPush.push(ls);
+        }
         if (BX.sys === "vbox" && pushSzuflady(d)) pushVbox += 1;
         if (d.reling) relingGroups.set(nl ?? 0, (relingGroups.get(nl ?? 0) || 0) + 1);
 
@@ -6750,6 +6772,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           drawerParts.push({ kind: "dno", a: LW - 75, b: nl - 24 });
           drawerParts.push({ kind: "tyl", a: LW - 87, b: backH });
         }
+        blokujBlednaWewnetrzna(dr);
         y += fhFull + drGap;
       });
       /* Rozne NL w jednej kolumnie (np. gorna 500 przed wzmocnieniem przy plecach,
@@ -6807,6 +6830,15 @@ function computeGeoLiczy(cab, mat, ctx) {
                   dr.bladDystansu = true;
                   add("error", `${miejsce} ${k + 1}: dystans ma ${fmt(h)} mm wysokości, a oś mocowania prowadnicy wypada ${fmt(osMocowania)} mm od dołu, poza płytą lub na jej krawędzi. Podnieś wysokość dystansu.`);
                 }
+                if (kol.some(other => {
+                  const druga = other.dr?.rail;
+                  return other !== f && druga?.d > 0
+                    && Math.min(rail.y0 + h, druga.y0 + h) > Math.max(rail.y0, druga.y0)
+                    && Math.min(rail.setback + rail.d, druga.setback + druga.d) > Math.max(rail.setback, druga.setback);
+                })) {
+                  dr.bladDystansu = true;
+                  add("error", `${miejsce} ${k + 1}: sąsiednie listwy dystansowe nachodzą na siebie.`);
+                }
                 for (const strona of ["left", "right"]) {
                   if (!(strona === "left" ? L : R)) continue;
                   const nazwa = `Dystans prowadnicy — ${strona === "left" ? "lewy" : "prawy"}, poziom ${lv.i + 1}, kolumna ${j + 1}, szuflada ${k + 1}`;
@@ -6818,19 +6850,24 @@ function computeGeoLiczy(cab, mat, ctx) {
                     add("error", `${miejsce} ${k + 1}: ${nazwa} nie mieści się lub wchodzi w miejsce zawiasu. Zmień wysokość albo położenie.`);
                   }
                   const q = { nazwa, strona, matKey, x0, x1: x0 + 36, y0: hy0, y1: hy1, z0, z1, h, d: rail.d };
-                  // Pionowe wzmocnienie przy boku może nie sięgać skrzynki
-                  // (jest odsunięta o 36 mm), ale zajmować miejsce samej listwy.
-                  const nrKolizji = (c.rails || []).findIndex(r => r.orient === "vertical"
-                    && Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
+                  // Wzmocnienie może omijać skrzynkę, a jednak zajmować miejsce listwy.
+                  const nrKolizji = (c.rails || []).findIndex(r =>
+                    Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
                     && Math.min(q.y1, r.y1) - Math.max(q.y0, r.y0) > 0.5
                     && Math.min(q.z1, r.z0 + r.zLen) - Math.max(q.z0, r.z0) > 0.5);
                   if (nrKolizji !== -1) {
                     dr.bladDystansu = true;
-                    add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje ze wzmocnieniem pionowym nr ${nrKolizji + 1}. Przesuń wzmocnienie lub zmień położenie szuflady.`);
+                    add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje ze wzmocnieniem${c.rails[nrKolizji].orient === "vertical" ? " pionowym" : ""} nr ${nrKolizji + 1}. Przesuń wzmocnienie lub zmień położenie szuflady.`);
                   }
-                  if (dystanseSzuflad.some(s => s.nazwa.split(", szuflada")[0] === nazwa.split(", szuflada")[0] && s.y1 > hy0 && s.y0 < hy1)) {
+                  const nrElementu = obsWlaczone.findIndex(ob => {
+                    const e = obrysElementu(ob), m = ob.mask ? ts : 0;
+                    return Math.min(q.x1, e.ox1 + m) - Math.max(q.x0, e.ox0 - m) > 0.5
+                      && Math.min(q.y1, e.oy1) - Math.max(q.y0, e.oy0) > 0.5
+                      && Math.min(q.z1, carcassDepth - e.oz0) - Math.max(q.z0, carcassDepth - e.oz1 - m) > 0.5;
+                  });
+                  if (nrElementu !== -1) {
                     dr.bladDystansu = true;
-                    add("error", `${miejsce} ${k + 1}: sąsiednie listwy dystansowe nachodzą na siebie.`);
+                    add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje z elementem kolizyjnym nr ${nrElementu + 1}. Przesuń element albo zmień położenie szuflady.`);
                   }
                   dystanseSzuflad.push(q); pod.push(q);
                 }
@@ -6857,7 +6894,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                 dr.katDostepu = kat ?? null;
                 if (kat != null && !dr.bladDystansu) drzwiWewn.forEach(d => { d.katDostepuWewn = Math.max(d.katDostepuWewn || 0, kat); });
                 if (kat == null) add("error", `${miejsce} ${k + 1}: front lub uchwyt blokuje pełny wysuw także przy 110°.`);
-                else if (kat > 100) add("warn", `${miejsce} ${k + 1}: do pełnego wysuwu potrzeba ok. ${kat}° otwarcia. Sprawdź zawias i miejsce obok szafki.`);
+                else if (kat > 100 && !dr.bladDystansu) add("warn", `${miejsce} ${k + 1}: do pełnego wysuwu potrzeba ok. ${kat}° otwarcia. Sprawdź zawias i miejsce obok szafki.`);
                 else if (!dr.bladDystansu) add("info", `${miejsce} ${k + 1}: pełny wysuw za drzwiami od ok. ${kat}° w modelu. Sprawdź zakres wybranego zawiasu.`);
               });
               c.drawers = [...(c.drawers || []), ...(cS.drawers || [])];
@@ -9628,8 +9665,9 @@ function computeGeoLiczy(cab, mat, ctx) {
     + `(instrukcja Sevroll: „${DXS.nadDnem} (min.)”) — przykręcaj do kreski z planu wierceń, nie kładź prowadnicy na dnie.`);
   // TANDEM TIP-ON: synchronizacja na szuflade (zalecana przez Blum), front 3,5 mm od korpusu
   if (tandemSync.length) {
-    hardware.push({ name: "Reling synchronizacji TIP-ON do TANDEM", use: "szuflady TANDEM z TIP-ON", spec: `${TANDEM_TIPON.sync}, profil 1140 mm — dociąć: ${[...new Set(tandemSync)].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ")} (LW − ${TANDEM_TIPON.syncOdLW})`, qty: tandemSync.length, unit: "szt.", docinki: tandemSync.slice() });
-    add("info", `Szuflady TANDEM z TIP-ON (${tandemSync.length}): front co najmniej ${fmt(TANDEM_TIPON.fs).replace(".", ",")} mm od korpusu (FS) — inaczej nie da się go nacisnąć; synchronizacja w zamówieniu (Blum ją zaleca); uchwyt niepotrzebny.`);
+    const pasujace = tandemSync.filter((v) => v > 0 && v + TANDEM_TIPON.syncOdLW <= TANDEM_TIPON.lwMax);
+    if (pasujace.length) hardware.push({ name: "Reling synchronizacji TIP-ON do TANDEM", use: "szuflady TANDEM z TIP-ON", spec: `${TANDEM_TIPON.sync}, profil 1140 mm — dociąć: ${[...new Set(pasujace)].sort((a2, b2) => a2 - b2).map((v) => `${fmt(v)} mm`).join(", ")} (LW − ${TANDEM_TIPON.syncOdLW})`, qty: pasujace.length, unit: "szt.", docinki: pasujace });
+    add("info", `Szuflady TANDEM z TIP-ON (${tandemSync.length}): front co najmniej ${fmt(TANDEM_TIPON.fs).replace(".", ",")} mm od korpusu (FS) — inaczej nie da się go nacisnąć; ${pasujace.length ? `synchronizacja w zamówieniu dla ${pasujace.length} pasujących szuflad (Blum ją zaleca); ` : ""}uchwyt niepotrzebny.`);
     if (tandemSync.some((v) => v + TANDEM_TIPON.syncOdLW > TANDEM_TIPON.lwMax)) add("warn", `Szuflady TANDEM z TIP-ON: profil synchronizacji ${TANDEM_TIPON.sync} pasuje do wnętrza do ${TANDEM_TIPON.lwMax} mm — szersza szuflada bez synchronizacji otwiera się słabiej.`);
   }
   // DXS-3D: komplet na szuflade (prowadnice, zaczepy przednie i tylne)
@@ -14685,6 +14723,12 @@ const rysujOkap3D = (emit, ok, x, y, w, t, cd) => {
   else emit(a, y - 2, 0, b, y, Math.min(gl, cd), "#94a3b8", "okap", { typ: "okap" });
 };
 
+// Jeden dystans montażowy składa się z dwóch formatek 18 mm.
+const warstwyDystansuSzuflady = ({ x0, x1 }) => {
+  const xm = (x0 + x1) / 2;
+  return [[x0, xm], [xm, x1]];
+};
+
 function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn, agd = true, szuflady = true }) {
   useAudytWidoku();
   /* `kto` — szafka, do ktorej nalezy biezaca bryla (klik w widoku 45° zaznacza szafke; uzytkownik 2026-11-12: „na widoku
@@ -14939,7 +14983,11 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       };
       przesuwneBryly(c.geo.przesuwne, c.frontColor, "#a8a29e", open, (x0, y0, z0, x1, y1, z1, kol, nazwa, alfa, tag) =>
         box(c.x + x0, c.base + y0, z0, c.x + x1, c.base + y1, z1, kol, null, alfa, !!nazwa, 0, tag), bf);
-      (c.geo.dystanseSzuflad || []).forEach(q => box(c.x+q.x0,c.base+q.y0,q.z0,c.x+q.x1,c.base+q.y1,q.z1,bf,null,1,false,wGlab,"dystans-szuflady"));
+      (c.geo.dystanseSzuflad || []).forEach(q => {
+        const color = q.matKey === "shelf" ? shc3 : bf;
+        warstwyDystansuSzuflady(q).forEach(([x0, x1]) =>
+          box(c.x+x0,c.base+q.y0,q.z0,c.x+x1,c.base+q.y1,q.z1,color,null,1,false,wGlab,"dystans-szuflady"));
+      });
       c.geo.doors.filter((d) => d.w > 0 && d.h > 0).forEach((d) => {
         // jak w 3D szafki: lustro w kolorze lustra, blenda z plyty frontow (audyt GPT N43)
         const col = d.mirror ? c.mat.mirror.color : c.frontColor;
@@ -15919,7 +15967,9 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
               )
             )
         )}
-      {open && (geo.dystanseSzuflad || []).map((q,i) => <rect key={`dyst-szuf-${i}`} data-el="dystans-szuflady-2d" x={q.x0} y={fy(q.y1)} width={q.x1-q.x0} height={q.y1-q.y0} fill={bf} stroke={INK} strokeWidth="1" />)}
+      {open && (geo.dystanseSzuflad || []).flatMap((q,i) =>
+        warstwyDystansuSzuflady(q).map(([x0, x1], j) => <rect key={`dyst-szuf-${i}-${j}`} data-el="dystans-szuflady-2d" x={x0} y={fy(q.y1)} width={x1-x0} height={q.y1-q.y0}
+          fill={q.matKey === "shelf" ? shc : bf} stroke={INK} strokeWidth="1" />))}
       {geo.doors.filter(d => open || !d.wewnetrzna).map((d) =>
         d.type === "klapa" ? (
           <g key={d.key}>
@@ -18751,7 +18801,14 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
     fk = zFk;
   };
 
-  (geo.dystanseSzuflad || []).forEach(q => box(q.x0,q.y0,q.z0,q.x1,q.y1,q.z1,bf,null,1,false,"dystans-szuflady"));
+  (geo.dystanseSzuflad || []).forEach(q => {
+    const color = q.matKey === "shelf" ? shc : bf;
+    const prev = fk;
+    fk = q.nazwa;
+    warstwyDystansuSzuflady(q).forEach(([x0, x1]) =>
+      box(x0,q.y0,q.z0,x1,q.y1,q.z1,color,null,1,false,"dystans-szuflady"));
+    fk = prev;
+  });
   geo.doors.forEach((d) => {
     // kazdy front wg wlasnego montazu (kolumna szuflad moze miec inny niz szafka)
     const z0 = (d.inset ? 0 : -tf) + (d.cof || 0);
@@ -24057,16 +24114,20 @@ const sztywnyKat = (s, b) => {
 };
 // Dodatkowy zakres tylko dla drzwi potrzebujących większego rozwarcia do pełnego wysuwu szuflady.
 const swingDostepWewnKat = (s, b) => {
-  if (!(s.katDostepuWewn > 90) || !(s.tfDostepWewn > 0)
-    || Math.min(s.z1, b.z1) - Math.max(s.z0, b.z0) <= SWING_TOL) return null;
+  if (!(s.katDostepuWewn > 0) || Math.min(s.z1, b.z1) - Math.max(s.z0, b.z0) <= SWING_TOL) return null;
+  const uchwyt = s.uchwytDostepWewn;
+  const maUchwyt = uchwyt && Math.min(uchwyt.z1, b.z1) - Math.max(uchwyt.z0, b.z0) > SWING_TOL;
+  const maPlyte = s.katDostepuWewn > 90 && s.tfDostepWewn > 0;
+  if (!maPlyte && !maUchwyt) return null;
   const przeszkoda = [{x:b.x0,y:b.y0},{x:b.x1,y:b.y0},{x:b.x1,y:b.y1},{x:b.x0,y:b.y1}];
-  for (let kat = 90; kat <= s.katDostepuWewn; kat += SZTYWNE_KROK) {
+  for (let kat = maUchwyt ? 0 : 90; kat <= s.katDostepuWewn; kat += SZTYWNE_KROK) {
     const t = kat * Math.PI / 180, c = Math.cos(t), si = Math.sin(t);
-    const skrzydlo = [[0,0],[s.r,0],[s.r,-s.tfDostepWewn],[0,-s.tfDostepWewn]].map(([u,v]) => {
+    const trafia = (u0,u1,v0,v1) => mpPlanZachodzi([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v]) => {
       const a = u*c-v*si, f = u*si+v*c;
       return {x:s.hx+a*s.ax+f*s.bx,y:s.hy+a*s.ay+f*s.by};
-    });
-    if (mpPlanZachodzi(skrzydlo, przeszkoda, SWING_TOL)) return kat - SZTYWNE_KROK;
+    }), przeszkoda, SWING_TOL);
+    if ((maPlyte && kat >= 90 && trafia(0,s.r,-s.tfDostepWewn,0))
+      || (maUchwyt && trafia(uchwyt.u0,uchwyt.u1,0,uchwyt.gleb))) return Math.max(0, kat - SZTYWNE_KROK);
   }
   return null;
 };
@@ -24312,8 +24373,14 @@ const swingBodies = (L, project) => {
           : null;
         // fix w tej kolumnie (slepy narożnik) — przycisk „szerszy fix, wezsze drzwi” przy kolizji
         const fixK = kol.fix && kol.fix.side !== "none" && Number(kol.fix.w) > 0 ? { idx: c.index, side: kol.fix.side, w: Math.round(Number(kol.fix.w)) } : null;
+        const obUchwytu = d.katDostepuWewn && d.handle && uchwyt > 0 ? uchwytObrys(d) : null;
+        const uchwytDostepWewn = obUchwytu && {
+          u0: prawe ? d.x+d.w-obUchwytu.x1 : obUchwytu.x0-d.x,
+          u1: prawe ? d.x+d.w-obUchwytu.x0 : obUchwytu.x1-d.x,
+          z0: zBase+obUchwytu.y0, z1: zBase+obUchwytu.y1, gleb: uchwyt,
+        };
         skrzydla.push(swingLeaf(n, hu, lico, prawe ? -1 : 1, d.w, z0, z1,
-          { ...kto, klucz, szer: d.w, alt, fixK, fixTam, katDostepuWewn:d.katDostepuWewn, tfDostepWewn:geo.tf,
+          { ...kto, klucz, szer: d.w, alt, fixK, fixTam, katDostepuWewn:d.katDostepuWewn, tfDostepWewn:geo.tf, uchwytDostepWewn,
             flip: alt ? { idx: c.index, lvl: d.lvl, col: d.colJ, side: nowaStrona } : null }));
       });
       /* Sprzet w zabudowie (uzytkownik 2026-11-04): front i uchwyt to przeszkoda dla innych, a drzwi —
@@ -33301,7 +33368,19 @@ const mpPlanWObrysie = (p, q, tol = 2) => {
 /* Rozmieszczenie z programu na planie: ciagi lancuchow z przypietym ciagiem, kazda szafka (z cokolem / nozkami), ramie szafki w L
    i blat jako bryly w ukladzie planu, przy scianie, pod ktora stoi tyl ciagu. */
 const mpPlanUklad = (project, roomId, p) => {
-  const wyn = { ciagi: [], bryly: [], cokoly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
+  const wyn = { ciagi: [], bryly: [], uchwyty: [], cokoly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
+  const uchwytySkrzydla = (cab, geo, t, v, y, xy, wlasciciel) => {
+    (geo.doors || []).forEach(d => {
+      if (d.wewnetrzna || !d.handle || !(d.w > 0) || !(d.h > 0)) return;
+      const wysun = uchwytOut(d, cab);
+      if (!(wysun > 0)) return;
+      const ob = uchwytObrys(d);
+      const wObrysie = d.inset === true || (d.type !== "drawer" && cab.frontMode === "inset");
+      const lico = v + (wObrysie ? 0 : geo.tf || 0);
+      wyn.uchwyty.push({wlasciciel,z0:y+ob.y0,z1:y+ob.y1,
+        pts:[xy(t+ob.x0,lico),xy(t+ob.x1,lico),xy(t+ob.x1,lico+wysun),xy(t+ob.x0,lico+wysun)]});
+    });
+  };
   let L = null;
   try { L = projectLayout(project).pokoje.get(roomId) || null; } catch (e) { L = null; }
   const walls=mpPlanWalls(p), s=mpPlanStrona(p);
@@ -33322,6 +33401,7 @@ const mpPlanUklad = (project, roomId, p) => {
       z0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
       co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,blenda:blendaH(cab),
       kolorKorpusu:mat.board.color,kolorFrontu:mat.front.color});
+    uchwytySkrzydla(cab, geo, t0, d-(cab.frontMode==="inset"?0:geo.tf||0), korpus0, xy, wyn.bryly.at(-1));
     if (geo.isBlat && geo.hasTop && geo.blatDepth > 0) {
       const od = t0 + geo.topX0, doX = t0 + geo.topX1, tyl = -Math.max(0,Number(geo.blat?.overBack)||0);
       const gr = geo.tW || geo.t, gora = z0 + cabTopY(cab,geo);
@@ -33420,6 +33500,7 @@ const mpPlanUklad = (project, roomId, p) => {
       // Indywidualne podniesienie górnej szafki, RTV lub wiszącego biurka to wolny prześwit.
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(dolMocowania, c.base), c.base + (Number(c.cab.H) || 0),
         { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), cokWspolny: !!rp && !c.cab.plinth?.local, lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
+      uchwytySkrzydla(c.cab, geo, u0, cdV1, c.base, P, wyn.bryly.at(-1));
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
@@ -33733,10 +33814,18 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
        - przejscie: pas szerokosci otworu, w glab pokoju na szerokosc skrzydla (bez danych — na szerokosc otworu) — zolta uwaga.
        Bryla juz zgloszona przy tym otworze (zachodzi na otwor / z sasiedniej sciany) — bez drugiego komunikatu. */
     const g = mpPlanSkrzydlo(w, s, o), dz = (b) => zach(b.z0, b.z1, 0, o.h);
+    const pierwszeUchwyty = new Map();
+    if (g?.doPokoju) (uk.uchwyty || []).filter(dz).forEach(h => {
+      const kat = mpPlanKatSkrzydla(g,h.pts), poprz = pierwszeUchwyty.get(h.wlasciciel);
+      if (kat != null && (poprz == null || kat < poprz)) pierwszeUchwyty.set(h.wlasciciel,kat);
+    });
     if (g && g.doPokoju) uk.bryly.filter((b) => !zgl.has(b) && dz(b)).forEach(zB((b) => {
-      const kat = mpPlanKatSkrzydla(g, b.pts); if (kat == null) return;
+      const kat = mpPlanKatSkrzydla(g, b.pts);
+      const katUchwytu = pierwszeUchwyty.get(b);
+      if (kat == null && katUchwytu == null) return;
       zgl.add(b);
-      out.push(`Kolizja fizyczna: ${w.label}: skrzydło drzwi (${g.r} mm, ${g.opis}) uderza w ${opis(b)} przy otwarciu ok. ${kat}° — drzwi nie otworzą się do 90°.`);
+      const tylkoUchwyt = katUchwytu != null && (kat == null || katUchwytu < kat);
+      out.push(`Kolizja fizyczna: ${w.label}: skrzydło drzwi (${g.r} mm, ${g.opis}) uderza w ${tylkoUchwyt ? "uchwyt — " + opis(b) : opis(b)} przy otwarciu ok. ${tylkoUchwyt ? katUchwytu : kat}° — drzwi nie otworzą się do 90°.`);
     }));
     const D = g ? g.r : o.w;
     const przejscie = [PT(t0, 0), PT(t1, 0), PT(t1, D), PT(t0, D)];
