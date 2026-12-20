@@ -100,8 +100,11 @@ try {
     await p.getByRole("button",{name:"Zestawienie PDF",exact:true}).first().click();
     await p.waitForFunction(()=>window.__dystanse!=null);
     const rows=await p.evaluate(()=>window.__dystanse);
-    assert.equal(rows.length,1,JSON.stringify(rows));
-    assert.match(rows[0],/szuflada 1/);
+    // na dystansie dwa wiersze (prowadnica i wkręty 4 × 50, DECYZJE.md 2026-12-20) — tylko zdrowa szuflada 1
+    const nazwy=[...new Set(rows.map(r=>(/Dystans prowadnicy — [^,]+, poziom \d+, kolumna \d+, szuflada \d+/.exec(r)||[r])[0]))];
+    assert.equal(nazwy.length,1,JSON.stringify(rows));
+    assert.match(nazwy[0],/szuflada 1$/);
+    assert(rows.some(r=>/prowadnica/.test(r))&&rows.some(r=>/wkręty 4 × 50/.test(r)),JSON.stringify(rows));
     await p.close();
     console.log("  OK   niepoprawne skrzynki nie zatwierdzają wysuwu; zdrowa szuflada niezablokowana");
   }

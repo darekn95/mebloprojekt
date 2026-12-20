@@ -86,7 +86,8 @@ try {
     await k.focus(); await k.press("ControlOrMeta+a"); await k.press("Backspace"); await k.pressSequentially("80"); await k.press("Escape");
     assert.equal(await k.inputValue(),"60");
     await k.focus(); await k.press("ControlOrMeta+a"); await k.pressSequentially("10"); await k.press("Tab");
-    assert.equal(await k.inputValue(),"35");
+    // najmniej 60 mm (DECYZJE.md 2026-12-20: dystans 36 × 60, węższej formatki firma nie tnie)
+    assert.equal(await k.inputValue(),"60");
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem("szafki:projekt"))?.items?.[0]?.cab.levels[1].cols[0].szuflWewn?.system==="dxs");
     await page.reload(); await ctrl.waitFor(); assert.equal(await sys.inputValue(),"dxs");
     await page.evaluate(()=>{window.__audytBryl=[];});
