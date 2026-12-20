@@ -6789,6 +6789,13 @@ function computeGeoLiczy(cab, mat, ctx) {
                 const dr = f.dr, rail = dr?.rail;
                 if (!rail?.d) return;
                 const pod = [];
+                const osMocowania = dr.system === "dxs"
+                  ? (dr.blum ? (dr.tipon ? TANDEM_TIPON.wkret : TANDEM.wkret) : DXS.wkretGora)
+                  : dr.system === "tbx" ? TBX.osOtworow : null;
+                if (osMocowania != null && h <= osMocowania) {
+                  dr.bladDystansu = true;
+                  add("error", `${miejsce} ${k + 1}: dystans ma ${fmt(h)} mm wysokości, a oś mocowania prowadnicy wypada ${fmt(osMocowania)} mm od dołu, poza płytą lub na jej krawędzi. Podnieś wysokość dystansu.`);
+                }
                 for (const strona of ["left", "right"]) {
                   if (!(strona === "left" ? L : R)) continue;
                   const nazwa = `Dystans prowadnicy — ${strona === "left" ? "lewy" : "prawy"}, poziom ${lv.i + 1}, kolumna ${j + 1}, szuflada ${k + 1}`;
@@ -6800,6 +6807,16 @@ function computeGeoLiczy(cab, mat, ctx) {
                     add("error", `${miejsce} ${k + 1}: ${nazwa} nie mieści się lub wchodzi w miejsce zawiasu. Zmień wysokość albo położenie.`);
                   }
                   const q = { nazwa, strona, matKey, x0, x1: x0 + 36, y0: hy0, y1: hy1, z0, z1, h, d: rail.d };
+                  // Pionowe wzmocnienie przy boku może nie sięgać skrzynki
+                  // (jest odsunięta o 36 mm), ale zajmować miejsce samej listwy.
+                  const nrKolizji = (c.rails || []).findIndex(r => r.orient === "vertical"
+                    && Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0.5
+                    && Math.min(q.y1, r.y1) - Math.max(q.y0, r.y0) > 0.5
+                    && Math.min(q.z1, r.z0 + r.zLen) - Math.max(q.z0, r.z0) > 0.5);
+                  if (nrKolizji !== -1) {
+                    dr.bladDystansu = true;
+                    add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje ze wzmocnieniem pionowym nr ${nrKolizji + 1}. Przesuń wzmocnienie lub zmień położenie szuflady.`);
+                  }
                   if (dystanseSzuflad.some(s => s.nazwa.split(", szuflada")[0] === nazwa.split(", szuflada")[0] && s.y1 > hy0 && s.y0 < hy1)) {
                     dr.bladDystansu = true;
                     add("error", `${miejsce} ${k + 1}: sąsiednie listwy dystansowe nachodzą na siebie.`);
@@ -6869,16 +6886,19 @@ function computeGeoLiczy(cab, mat, ctx) {
         + (needNl <= sp.sdMax ? `|wspgl:${lv.i}:${j}:${needNl}` : ""));
   }));
 
-  /* Szuflady V-BOX i DXS-3D w jednej szafce — dziala, ale zwykle to pomylka
-     (uzytkownik 2026-10-21: „domyslnie ten sam typ na szafke”). Przyciski:
-     wszystkie na jeden system albo zostaw (`cab.szufladyMieszane`). */
+  /* Różne rodziny prowadnic w szafce są dozwolone, ale można je ujednolicić.
+     Używamy geometrii faktycznie wyliczonych szuflad, nie ukrytych ustawień.
+     Odmiany PUSH/nośności nie tworzą osobnej rodziny w tym ostrzeżeniu. */
   {
     const sys = levels.flatMap((lv) => lv.cols.flatMap((c) => (c.drawers || []).map((dr) => dr.system)));
-    const nV = sys.filter((v) => v === "vbox").length, nD = sys.filter((v) => v === "dxs").length;
-    if (nV && nD) {
-      const tekst = `W szafce są szuflady V-BOX (${nV}) i DXS-3D (${nD})`;
+    const rodziny = Object.keys(SYSTEMY_SZUFLAD).map(v => [v, sys.filter(x => x === v).length]);
+    const obecne = rodziny.filter(([, n]) => n > 0);
+    if (obecne.length > 1) {
+      const tekst = `W szafce są szuflady ${new Intl.ListFormat("pl", { type: "conjunction" })
+        .format(obecne.map(([v,n]) => `${SYSTEMY_SZUFLAD[v]} (${n})`))}`;
+      const akcje = rodziny.filter(([v]) => v !== "tbx" || obecne.some(([w]) => w === v)).map(([v]) => `szufsys:${v}`);
       if (cab.szufladyMieszane) add("info", `${tekst} — zostawione tak (wybrane).|szufmixnie`);
-      else add("warn", `${tekst} — zwykle jeden system na szafkę.|szufsys:vbox|szufsys:dxs|szufmix`);
+      else add("warn", `${tekst} — zwykle jeden system na szafkę.|${akcje.join("|")}|szufmix`);
     }
   }
 
@@ -19173,12 +19193,14 @@ const MAT_ORDER = { worktop: 0, front: 1, board: 2, shelf: 2, mirror: 3, back: 4
    szafki w L moze isc z plyty sasiedniej sciany (`zPlyty`, uzytkownik
    2026-09-30) — wtedy formatka niesie wlasny material. */
 const plytaFormatki = (p, mat) => p.zPlyty || (mat || {})[p.matKey];
+// Formatki o tym samym obrysie mogą mieć różne otwory, także gdy opisy mają te same wymiary wycięcia.
+const kluczOtworowFormatki = (p) => JSON.stringify((p.otwory || []).map(o => [o.u, o.v, o.du, o.dv]).sort());
 const groupPanels = (panels) => {
   const map = new Map();
   panels.forEach((p) => {
     const e = p.edges;
     const z = p.zPlyty ? [p.zPlyty.name, p.zPlyty.color, p.zPlyty.thickness, p.zPlyty.decor].join("/") : "";
-    const key = [p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, z, p.bezOkleinyProfil || "", p.sloje || "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : ""].join("|");
+    const key = [p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, z, p.bezOkleinyProfil || "", p.sloje || "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : "", kluczOtworowFormatki(p)].join("|");
     if (map.has(key)) { const g = map.get(key); g.qty += p.qty;
       // wiersz z kilku formatek z wlasnym kluczem wyjatkow (N200) — zmiana w wierszu idzie do kazdej
       if (p.klucz || g.klucz || g.klucze) g.klucze = [...kluczeWiersza(g), ...kluczeWiersza(p)].filter((k, n, t) => t.indexOf(k) === n); }
@@ -25783,11 +25805,12 @@ const wierszeZamowienia = (project) => {
       const sl = slojeFormatki(p, part.ust || part.grainMatters);
       const plyta = matLabelOf(pl, p.matKey, ambig), t = Math.round((Number(pl.thickness) || 0) * 10) / 10;
       const okl = ZAM_KRAWEDZIE.map((k) => (p.edges && p.edges[k] ? "1" : "0")).join("");
-      const klucz = [g.k, p.name, plyta, t, p.a, p.b, okl, sl].join("|");
+      const matId = tozsamoscPlyty(pl);
+      const klucz = [g.k, p.name, matId, t, p.a, p.b, okl, sl].join("|");
       const e = m.get(klucz);
       if (e) { e.qty += p.qty; e.korner.qty += p.qty; return; }
       const ark = p.matKey === "worktop" ? arkuszBlatu(p, part.mat) : null;
-      m.set(klucz, { g: g.k, gn: g.n, name: p.name, a: p.a, b: p.b, t, plyta, okl, sl, mk: p.matKey, qty: p.qty, lakier: jestLakier(p),
+      m.set(klucz, { g: g.k, gn: g.n, name: p.name, a: p.a, b: p.b, t, plyta, matId, okl, sl, mk: p.matKey, qty: p.qty, lakier: jestLakier(p),
         korner: { name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKorneraMaterialu(pl, p.matKey, ark, warianty, project.korner),
           matName: ark ? etykietaBlatu(plyta, ark) : plyta, matColor: pl.color, sloje: sl, kornerDom: kornerDomyslne(pl, p.matKey),
           pozaPaleta: kornerInnyArkusz(pl, p.matKey), ...(p.otwory ? { otwory: p.otwory } : {}),
@@ -25815,6 +25838,7 @@ const zamowieniaZPliku = (z) => (Array.isArray(z) ? z : [])
   .map((q) => ({ nr: Math.round(Number(q.nr)), data: String(q.data || ""),
     formatki: q.formatki.filter((w) => w && typeof w.g === "string" && typeof w.name === "string" && Number(w.a) > 0 && Number(w.b) > 0 && Number(w.qty) > 0)
       .map((w) => ({ g: w.g, gn: String(w.gn || ""), name: w.name, a: Number(w.a), b: Number(w.b), t: Number(w.t) || 0, plyta: String(w.plyta || ""),
+        matId: typeof w.matId === "string" ? w.matId : "",
         okl: /^[01]{4}$/.test(String(w.okl)) ? String(w.okl) : "0000", sl: String(w.sl || "dow"), mk: String(w.mk || ""), qty: Number(w.qty) })),
     okucia: (Array.isArray(q.okucia) ? q.okucia : []).filter((h) => h && typeof h.k === "string" && Number.isFinite(Number(h.qty)))
       .map((h) => ({ k: h.k, name: String(h.name || ""), cecha: String(h.cecha || ""), unit: String(h.unit || "szt."), qty: Number(h.qty) })) }));
@@ -25823,9 +25847,13 @@ const nazwaZamowienia = (z) => `Zamówienie ${z.nr}${dataZamowienia(z.data) ? ` 
 const oklejenieZam = (okl) => { const n = ["przód", "tył", "bok", "bok"].filter((x, i) => String(okl)[i] === "1"); return n.length ? n.join(", ") : "bez okleiny"; };
 const wymiarZam = (w) => `${fmt(w.a)} × ${fmt(w.b)}${w.t ? ` × ${fmt(w.t)}` : ""}`;
 const roznicaZamowien = (zam, teraz, okuciaTeraz) => {
-  const klucz = (w) => [w.g, w.name, w.plyta, w.t].join("|"), wariant = (w) => [w.a, w.b, w.okl, w.sl].join("|");
+  const grupa = (w) => JSON.stringify([w.g, w.name, w.t]);
+  const klucz = (w) => JSON.stringify([grupa(w), w.matId || w.plyta]);
+  const wariant = (w) => JSON.stringify([w.a, w.b, w.okl, w.sl]);
+  // Nie myl identycznych podpisów różnych płyt. Stary zapis bez identyfikatora porównuj tak jak dotąd.
+  const taSamaPlyta = (a, b) => a.matId && b.matId ? a.matId === b.matId : a.plyta === b.plyta;
   const grupy = new Map();
-  const dodaj = (w, strona) => { const k = klucz(w); if (!grupy.has(k)) grupy.set(k, { s: [], n: [] }); grupy.get(k)[strona].push(w); };
+  const dodaj = (w, strona) => { const k = grupa(w); if (!grupy.has(k)) grupy.set(k, { s: [], n: [] }); grupy.get(k)[strona].push(w); };
   (zam.formatki || []).forEach((w) => dodaj(w, "s"));
   teraz.forEach((w) => dodaj(w, "n"));
   const szt = (l) => l.flatMap((w) => Array.from({ length: Math.max(0, Math.round(w.qty)) }, () => w));
@@ -25833,12 +25861,15 @@ const roznicaZamowien = (zam, teraz, okuciaTeraz) => {
   let bezZmian = 0;
   grupy.forEach(({ s, n }) => {
     const wolne = szt(s), reszta = [];
-    szt(n).forEach((w) => { const i = wolne.findIndex((x) => wariant(x) === wariant(w)); if (i >= 0) { wolne.splice(i, 1); bezZmian += 1; } else reszta.push(w); });
+    szt(n).forEach((w) => { const i = wolne.findIndex((x) => taSamaPlyta(x, w) && wariant(x) === wariant(w)); if (i >= 0) { wolne.splice(i, 1); bezZmian += 1; } else reszta.push(w); });
     const pole = (w) => w.a * w.b;
     reszta.sort((x, y) => pole(y) - pole(x)); wolne.sort((x, y) => pole(y) - pole(x));
-    const par = Math.min(reszta.length, wolne.length);
-    for (let i = 0; i < par; i++) zm.push({ s: wolne[i], n: reszta[i] });
-    nowe.push(...reszta.slice(par)); zbedne.push(...wolne.slice(par));
+    reszta.forEach((w) => {
+      const i = wolne.findIndex((x) => taSamaPlyta(x, w));
+      if (i < 0) nowe.push(w);
+      else zm.push({ s: wolne.splice(i, 1)[0], n: w });
+    });
+    zbedne.push(...wolne);
   });
   const zbierz = (l, k, f) => { const m = new Map(); l.forEach((x) => { const kk = k(x), e = m.get(kk); if (e) e.qty += 1; else m.set(kk, { ...f(x), qty: 1 }); }); return [...m.values()]; };
   const miesci = (n, s) => (n.a <= s.a && n.b <= s.b) || (n.sl === "dow" && n.a <= s.b && n.b <= s.a);
@@ -25847,6 +25878,7 @@ const roznicaZamowien = (zam, teraz, okuciaTeraz) => {
      sie kierunek slojow przy tym samym wymiarze. */
   const podpowiedz = (s, n) => {
     if (n.lakier) return { tryb: "nowa", rada: "nowa sztuka (lakierowana — nie przycinamy)" };
+    if (s.sl !== n.sl) return { tryb: "nowa", rada: "nowa sztuka — zmienił się kierunek słojów" };
     if (s.a === n.a && s.b === n.b) {
       const dok = [0, 1, 2, 3].filter((i) => n.okl[i] === "1" && s.okl[i] !== "1"), zdj = [0, 1, 2, 3].some((i) => s.okl[i] === "1" && n.okl[i] !== "1");
       return dok.length && !zdj && s.sl === n.sl ? { tryb: "oklej", rada: `dokleić okleinę na starej: ${dok.map((i) => ["przód", "tył", "bok", "bok"][i]).join(", ")}` }
@@ -26186,7 +26218,7 @@ function ReportCutPlan({ project, projectName }) {
     // te same pozycje z roznych szafek lacza sie w jedna
     const merged = new Map();
     rows.forEach((r) => {
-      const k = [r.matLabel, r.matId, r.a, r.b, r.name, r.rotatable, r.sheet ? `${r.sheet.w}x${r.sheet.h}` : ""].join("|");
+      const k = [r.matLabel, r.matId, r.a, r.b, r.name, r.rotatable, r.sheet ? `${r.sheet.w}x${r.sheet.h}` : "", kluczOtworowFormatki(r)].join("|");
       if (merged.has(k)) merged.get(k).qty += r.qty;
       else merged.set(k, { ...r });
     });
@@ -34012,7 +34044,8 @@ const mpPlanOpisMm = (k, mm) => {
 };
 const mpPlanPrzekatne = (p) => (p.przekatne || []).map((d) => {
   const ia = p.points.findIndex((q) => q.id === d.a), ib = p.points.findIndex((q) => q.id === d.b);
-  if (ia < 0 || ib < 0) return null;
+  const odst = Math.abs(ia - ib);
+  if (ia < 0 || ib < 0 || odst <= 1 || (p.closed && odst === p.points.length - 1)) return null;
   const a = p.points[ia], b = p.points[ib], plan = Math.round(Math.hypot(b.x - a.x, b.y - a.y)), roznica = plan - d.mm;
   const [na, nb] = [ia + 1, ib + 1].sort((x, y) => x - y);
   return { ...d, na, nb, plan, roznica, ok: Math.abs(roznica) <= MP_PLAN_PRZEKATNA_TOL };
@@ -34071,7 +34104,15 @@ const mpPlanZmianyZablokowanych = (stary, nowy) => {
     const v0 = mpPlanWartoscPomiaru(stary, k, Ws), v1 = mpPlanWartoscPomiaru(nowy, k, Wn);
     if (v0 === null || v0 === v1 || v1 === zmierzono(k)) return;
     const o = stary.openings.find((q) => q.id === k.slice(2)), w = Ws.find((q) => q.id === o.wallId);
-    out.push({ k, label: MP_PLAN_OTWOR(o) + " na „" + (w ? w.label : "") + "”", co: v1 === null ? "usunięcie otworu" : "otwór", z: mpPlanOpisMm(k, v0), na: v1 === null ? null : mpPlanOpisMm(k, v1) });
+    const nast = nowy.openings.find(q => q.id === o.id), wn = Wn.find(q => q.id === nast?.wallId);
+    const opis = (wartosc, plan, sciana, otwor) => {
+      const [at, szer, , z] = String(wartosc).split("|").map(Number);
+      return mpPlanOpisMm(k, wartosc)
+        + (sciana ? ", od lewej " + mpPlanLewo(sciana, mpPlanStrona(plan), at, szer) + " mm" : "")
+        + (otwor?.kind === "okno" ? ", nad podłogą " + z + " mm" : "");
+    };
+    out.push({ k, label: MP_PLAN_OTWOR(o) + " na „" + (w ? w.label : "") + "”", co: v1 === null ? "usunięcie otworu" : "otwór",
+      z: opis(v0, stary, w, o), na: v1 === null ? null : opis(v1, nowy, wn, nast) });
   });
   return out;
 };
@@ -34528,10 +34569,13 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     point(x,y,from);
   };
   const wolnaPrzyScianie=id=>project.items.some(it=>!it.runId&&it.roomId===room.id&&it.planWolna?.roomId===room.id&&it.planWolna.wallId===id);
-  const wallDeps=id=>blokady.has(id)||p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id)||wolnaPrzyScianie(id);
+  const notatkaPrzyScianie=id=>(p.notatki||[]).some(n=>n.wallId===id);
+  const wallDeps=id=>blokady.has(id)||p.openings.some(o=>o.wallId===id)||p.mounts.some(m=>m.wallId===id)||p.fixtures.some(f=>f.wallId===id)||wolnaPrzyScianie(id)||notatkaPrzyScianie(id);
   const blokadaSciany=(id,opis)=>blokady.has(id)?komunikatBlokady(walls.find(w=>w.id===id)||{label:"Ściana"})
     : wolnaPrzyScianie(id)
     ? "Nie usunięto "+opis+": są do niej przypisane szafki wolnostojące."
+    : notatkaPrzyScianie(id)
+    ? "Nie usunięto "+opis+": są do niej przypisane notatki. Najpierw usuń notatki z tej ściany."
     : "Najpierw zdejmij otwory, elementy i ciągi z "+opis+".";
   const pickWall=id=>{
     if(id===wall?.id){setView("wall");return true;}
@@ -36486,26 +36530,36 @@ export default function App() {
   const [konfliktZapisu, setKonfliktZapisu] = useState(null);   // { value } — wersja zapisana w innej karcie
   const [zapisUszkodzony, setZapisUszkodzony] = useState(null); // tekst zapisu, ktorego nie dalo sie wczytac (kopia pod KLUCZ_USZKODZONEGO)
   const godzina = () => new Date().toLocaleTimeString("pl-PL");
-  const zapiszTeraz = useCallback(async (mimoInnej = false) => {
-    const json = zapisCzeka.current;
-    if (json == null) return;
-    try {
-      // odczyt, ktory sie nie udal (magazyn artefaktu bez wpisu moze zglosic blad) — bez kontroli, zapis jak dawniej
-      let jest;
-      try { const r = await projectStore.get(KLUCZ_PROJEKTU); jest = r ? r.value : null; } catch (e) { jest = undefined; }
-      if (!mimoInnej && jest !== undefined && zapisOstatni.current !== undefined && jest !== zapisOstatni.current && jest !== json) {
-        setKonfliktZapisu({ value: jest });
-        setSaved("niezapisane — projekt zmieniony w innej karcie");
-        return;
+  const kolejkaZapisu = useRef(Promise.resolve());
+  const zapiszTeraz = useCallback((mimoInnej = false) => {
+    // Magazyn artefaktu jest asynchroniczny: wolny starszy zapis nie może
+    // dojść do skutku po nowszym. Pobierz bieżący oczekujący stan dopiero,
+    // gdy poprzedni zapis zakończył się (albo zgłosił błąd).
+    const zatwierdzony = mimoInnej ? zapisCzeka.current : null;
+    const wykonaj = async () => {
+      if (mimoInnej && zatwierdzony !== zapisCzeka.current) return;
+      const json = zapisCzeka.current;
+      if (json == null) return;
+      try {
+        // odczyt, ktory sie nie udal (magazyn artefaktu bez wpisu moze zglosic blad) — bez kontroli, zapis jak dawniej
+        let jest;
+        try { const r = await projectStore.get(KLUCZ_PROJEKTU); jest = r ? r.value : null; } catch (e) { jest = undefined; }
+        if (!mimoInnej && jest !== undefined && zapisOstatni.current !== undefined && jest !== zapisOstatni.current && jest !== json) {
+          setKonfliktZapisu({ value: jest });
+          setSaved("niezapisane — projekt zmieniony w innej karcie");
+          return;
+        }
+        await projectStore.set(KLUCZ_PROJEKTU, json);
+        zapisOstatni.current = json;
+        if (zapisCzeka.current === json) zapisCzeka.current = null;
+        setKonfliktZapisu(null);
+        setSaved("zapisano " + godzina());
+      } catch (e) {
+        setSaved("nie udało się zapisać");
       }
-      await projectStore.set(KLUCZ_PROJEKTU, json);
-      zapisOstatni.current = json;
-      if (zapisCzeka.current === json) zapisCzeka.current = null;
-      setKonfliktZapisu(null);
-      setSaved("zapisano " + godzina());
-    } catch (e) {
-      setSaved("nie udało się zapisać");
-    }
+    };
+    kolejkaZapisu.current = kolejkaZapisu.current.then(wykonaj);
+    return kolejkaZapisu.current;
   }, []);
   const wczytajZInnejKarty = useCallback((value) => {
     let proj = null;
@@ -38789,7 +38843,7 @@ export default function App() {
         const sl = slojeFormatki(p, part.ust || part.grainMatters);
         const arkPlyty = p.matKey === "worktop" ? null : arkuszWlasnej(project, m).sheet;
         const key = [tozsamoscPlyty(m), p.matKey, p.a, p.b, e.a1, e.a2, e.b1, e.b2, p.name, sl,
-          p.matKey === "worktop" ? arkuszBlatu(p, part.mat) : arkPlyty ? `${arkPlyty.w}x${arkPlyty.h}` : "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : ""].join("|");
+          p.matKey === "worktop" ? arkuszBlatu(p, part.mat) : arkPlyty ? `${arkPlyty.w}x${arkPlyty.h}` : "", p.dociac ? `${p.dociac.a}x${p.dociac.b}` : "", kluczOtworowFormatki(p)].join("|");
         if (map.has(key)) {
           const g2 = map.get(key);
           g2.qty += p.qty;
