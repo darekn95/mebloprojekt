@@ -250,6 +250,11 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
       (i tak w dużej części idzie do wycięcia) — usuń je. Inaczej: …” i pierwszym przyciskiem „Usuń całe
       przednie wzmocnienie”; dalej przyciski jak wyżej. Kaseta z przodu (makieta) dalej na pomarańczowo
       (`koliz`). Zlew i wzmocnienia tylne — × błąd jak dotąd, „Usuń” na końcu;
+    - **płyta — każde górne przednie wzmocnienie pod nią**, także gdy nic w nie nie wchodzi (wycięcie we
+      wzmocnieniu z paskiem ≥ 30, stojące przy licu, płyta płytka; Darek 2026-12-20: „Tak, zawsze pod płytą”) —
+      ! „pod płytą jest przednie wzmocnienie (leżące / leżące, z wycięciem pod płytę / stojące) … — usuń je.”
+      z jednym przyciskiem „Usuń całe przednie wzmocnienie”; bez powtórki, gdy to wzmocnienie ma już uwagę
+      o nachodzeniu albo uwagę szafki z „Usuń” (pasek za wąski i in.); kaseta nie jest pomarańczowa;
     - wieniec — „Dołóż parę wzmocnień”;
     - szuflada (górna krawędź skrzynki), półka, półka przelotowa, przegroda — opis, ile
       obniżyć albo co zmienić (bez przycisku).

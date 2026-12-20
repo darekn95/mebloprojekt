@@ -1868,3 +1868,8 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   makieta: `zle` (pomarańczowa kaseta) także dla `koliz`. Uwagi szafki „z wycięciem … pasek za wąski” pod płytą — rada i `wzmblatusun`
   przed `wzmstoj`. Zlew / tylne — bez zmian (błąd). [AI-INFO] Testy przycisków przy ostrzeżeniach — `exact: true`: „✓ Oznacz jako
   przeczytane” ma `aria-label` z całym tekstem uwagi (wpadka w `makieta-usun-wzmocnienie-agd`).
+
+[CLAUDE-CHANGE] 2026-12-20 (po #67): **płyta — ostrzeżenie przy każdym przednim wzmocnieniu pod nią** (Darek: „Tak, zawsze pod
+  płytą”; `DECYZJE.md`). `worktopMsgs`: po kontroli nachodzenia blok dla `q.typ === "plyta"` — górne przednie wzmocnienie
+  (`czyPrzednieWzmocnienie`, nie `pos: "bottom"`, przy wierzchu korpusu) w szerokości wycięcia → `warn` z `|wzmblat:…:usun`; pomija
+  `zgloszone` (uwaga o nachodzeniu) i wzmocnienia z `|wzmblatusun:…|` w `gPod.msgs`. Na gałęzi, nie w `main`.

@@ -27,6 +27,18 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-20
 
+- **Sprzęty: płyta — ostrzeżenie przy każdym przednim wzmocnieniu pod nią, także bez kolizji.** Uzupełnia wpis niżej (ten sam
+  dzień). Pytanie Claude'a: płyta nad przednim wzmocnieniem, w którym jest już wycięcie z paskiem co najmniej 30 mm (nic nie
+  koliduje) — dziś bez uwagi; pokazywać też żółte ostrzeżenie z „Usuń całe przednie wzmocnienie”? Darek: **„Tak, zawsze pod
+  płytą”**. Znaczy: każde górne przednie wzmocnienie (leżące, leżące z wycięciem, stojące) w szerokości wycięcia pod płytę daje
+  ostrzeżenie „pod płytą jest przednie wzmocnienie (…). Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części
+  idzie do wycięcia) — usuń je.” z jednym przyciskiem „Usuń całe przednie wzmocnienie” (można odhaczyć ✓). Bez powtórki: gdy dla
+  tego wzmocnienia jest już uwaga o nachodzeniu albo uwaga szafki z „Usuń” (pasek za wąski, rozpada się, nie ma gdzie przykręcić).
+  Kaseta w makiecie nie jest wtedy pomarańczowa (nic nie przeszkadza). Zlew — bez tej uwagi. Stan: zrobione 2026-12-20, na gałęzi
+  `claude/ulepszenia-2026-12-16` po scaleniu #67 — **nie w `main`** (scalenie tylko na osobną prośbę) (`szafki.jsx` `worktopMsgs` —
+  blok „każde górne przednie wzmocnienie pod nią”, `zgloszone`; `opisy/sprzety.md`). Testy: `funkcje` (nowe: wycięcie z paskiem
+  43, stojące 60, bez powtórki przy pasku 13, zlew bez uwagi), `sprzety` (nowe: po „Wycięcie we wzmocnieniu” i po „Wycięcie 57 mm”
+  zostaje ostrzeżenie z jednym przyciskiem). Zapisał: Claude.
 - **Sprzęty: płyta grzewcza nad przednim wzmocnieniem — żółte ostrzeżenie, najpierw „Usuń całe przednie wzmocnienie”.** Pytanie
   Claude'a (po poprawce przodu blatu — blat 600 przy D560 wystaje 17 mm, płyta 50 mm od przodu blatu wypada 13 mm za licem i wchodzi
   w przednie wzmocnienie): co robić z płytą nad przednim wzmocnieniem? Darek: **„w miejscu gdzie jest wstawiana płyta indukcyjna po

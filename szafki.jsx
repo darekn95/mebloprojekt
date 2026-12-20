@@ -22890,6 +22890,7 @@ const worktopMsgs = (project, run) => {
       const przedDom = pod ? przedBlatuDomyslny(pod.it.cab, pod.geo.tf) : 0;
       const gPod = pod && (przedAkt != null && przedAkt !== przedDom ? computeGeo(cabDoGeo(project, pod.it), pod.it.mat) : pod.geo);
       const podBlat = q.podBlatem - (rt.th || 0);   // ile pod spod blatu
+      const zgloszone = new Set();   // wzmocnienia z uwaga o nachodzeniu — bez drugiej uwagi „pod płytą” nizej
       if (gPod && !gPod.bezKorpusu && podBlat > 0) {
         const Hc = pod.it.cab.H, cd = gPod.carcassDepth;
         const przed = przedAkt ?? przedDom;
@@ -22910,6 +22911,7 @@ const worktopMsgs = (project, run) => {
             const ax0 = Math.max(g2.x0, xs0), ax1 = Math.min(g2.x1, xs1), az0 = Math.max(g2.z0, z0), az1 = Math.min(g2.z0 + g2.zLen, z1);
             if ((g2.otwory || []).some((o) => o.x0 <= ax0 + 0.5 && o.x1 >= ax1 - 0.5 && o.z0 <= az0 + 0.5 && o.z1 >= az1 - 0.5)) return;
             const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
+            zgloszone.add(adr);
             const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
             const usun = czyPrzednieWzmocnienie(rawRail) ? `|wzmblat:${adr}:usun` : "";
             /* Plyta nad przednim wzmocnieniem (Darek 2026-12-20: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie
@@ -22980,6 +22982,23 @@ const worktopMsgs = (project, run) => {
           if (nach(dv.x, dv.x + gPod.t, dv.y0, dv.y1, 0, cd))
             blad(`${opis} i wchodzi w przegrodę ${k + 1} — pod ${q.nazwa} jedna kolumna albo przesuń wycięcie nad jedną z kolumn.`);
         });
+      }
+      /* Plyta: kazde gorne przednie wzmocnienie pod nia (w jej szerokosci) — zolte ostrzezenie z „Usuń całe przednie wzmocnienie”,
+         takze gdy nic w nie nie wchodzi (wyciecie we wzmocnieniu z paskiem >= 30, plyta plytka) — Darek 2026-12-20: „Tak, zawsze pod
+         płytą” (wczesniej: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”). Bez
+         powtorek: wzmocnienie z uwaga o nachodzeniu (wyzej) albo z uwaga szafki z „Usuń” (pasek za waski, rozpada sie, nie ma gdzie
+         przykrecic) — pomijamy. Bez `koliz` — kaseta w makiecie nie jest pomaranczowa, bo nic nie przeszkadza. */
+      if (q.typ === "plyta" && gPod && !gPod.bezKorpusu) {
+        const Hc = pod.it.cab.H, xs0 = q.x0 - pod.x0, xs1 = q.x1 - pod.x0, tGory = gPod.tW || gPod.t || 18;
+        (gPod.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => (c.rails || []).forEach((g2) => {
+          const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
+          const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
+          if (!czyPrzednieWzmocnienie(rawRail) || rawRail.pos === "bottom" || Hc - g2.y1 > tGory + 1 || !nachodziZakres(g2.x0, g2.x1, xs0, xs1)) return;
+          if (zgloszone.has(adr) || (gPod.msgs || []).some((m) => `${m.text}|`.includes(`|wzmblatusun:${lv.i}:${c.j}:${g2.ri}|`))) return;
+          const jakie = g2.orient === "front" ? "stojące" : g2.podWyciecie ? "leżące, z wycięciem pod płytę" : "leżące";
+          out.push({ level: "warn", text: `${kto}: pod płytą jest przednie wzmocnienie (${jakie}). Pod płytą przedniego wzmocnienia zwykle się nie daje `
+            + `(i tak w dużej części idzie do wycięcia) — usuń je.|wzmblat:${adr}:usun` });
+        })));
       }
     });
   }

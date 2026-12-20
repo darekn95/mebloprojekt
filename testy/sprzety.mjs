@@ -251,6 +251,10 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   const formatki = await page.evaluate(() => { const sec = [...document.querySelectorAll('section')].find((q) => /^(▼ )?Formatki do zamówienia/.test((q.querySelector('h2') || {}).textContent || '')); return sec ? sec.innerText.replace(/\s+/g, ' ') : ''; });
   ok('po kliknięciu: wzmocnienie z wycięciem, formatka „Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej”, bez błędu',
     r0.podWyciecie === true && /Wzmocnienie poziome — wycięcie 560 × 57 z tyłu, 2 mm od lewej/.test(formatki) && !(await jest(reK)), formatki.slice(0, 300));
+  /* nic juz nie wchodzi, ale pod plyta zostaje przednie wzmocnienie — zolte „usuń je” z jednym przyciskiem (Darek 2026-12-20: „Tak, zawsze pod płytą”) */
+  const reU = /pod płytą jest przednie wzmocnienie \((leżące, z wycięciem pod płytę|stojące)\)\. Pod płytą przedniego wzmocnienia zwykle się nie daje/;
+  ok('… i ostrzeżenie „pod płytą jest przednie wzmocnienie (leżące, z wycięciem pod płytę)” z „Usuń całe przednie wzmocnienie”',
+    (await jest(/pod płytą jest przednie wzmocnienie \(leżące, z wycięciem pod płytę\)/)) && JSON.stringify(await przyciski(reU)) === '["Usuń całe przednie wzmocnienie"]', (await przyciski(reU)).join(' / '));
   const reKo = /konfirmaty przez boki przestawione poza wycięcie — lewy koniec 11 i 32 mm od lica, prawy koniec 11 i 32 mm od lica\./;
   ok('… informacja: konfirmaty przestawione przed wycięcie (po 2 na koniec) z „Wkręty 4 × 30”', JSON.stringify(await przyciski(reKo)) === '["Wkręty 4 × 30"]', (await przyciski(reKo)).join(' / '));
   await widok('Z góry');
@@ -284,7 +288,9 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
     && JSON.stringify(await przyciski(reS)) === '["Usuń całe przednie wzmocnienie","Wycięcie 57 mm od przodu blatu"]',
     `${JSON.stringify(r0)} | ${(await przyciski(reS)).join(' / ')}`);
   if ((await przyciski(reS)).includes('Wycięcie 57 mm od przodu blatu')) await klik(reS, 'Wycięcie 57 mm od przodu blatu');
-  ok('… po „Wycięcie 57 mm od przodu blatu”: bez uwag o nachodzeniu', (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 57 && !(await jest(/wchodzi w/)),
+  ok('… po „Wycięcie 57 mm od przodu blatu”: bez uwag o nachodzeniu, zostaje „pod płytą jest przednie wzmocnienie (stojące)” z „Usuń całe przednie wzmocnienie”',
+    (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 57 && !(await jest(/wchodzi w/))
+    && (await jest(/pod płytą jest przednie wzmocnienie \(stojące\)/)) && JSON.stringify(await przyciski(reU)) === '["Usuń całe przednie wzmocnienie"]',
     JSON.stringify((await zap()).items[1].cab.blatWyciecia));
 }
 

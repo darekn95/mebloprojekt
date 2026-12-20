@@ -1303,6 +1303,20 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
     g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski[^|]*\. Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je\. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu\.\|wzmblatusun:0:0:0\|wzmstoj:0:0:0$/.test(x.text))
     && ['lewym', 'prawym'].every((b) => g3.msgs.some((x) => x.level === 'error' && new RegExp(`z wycięciem: przy ${b} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia\\. Daj wzmocnienie stojące albo wkręty 4 × 30 \\(wchodzą płycej\\)\\.\\|wzmstoj:0:0:0\\|wzmmoc:0:0:0:wkrety`).test(x.text))),
     g3.msgs.map((x) => x.text).join(' // '));
+  /* plyta — kazde gorne przednie wzmocnienie pod nia: zolte ostrzezenie z „Usuń całe przednie wzmocnienie”, takze gdy nic nie
+     wchodzi (Darek 2026-12-20: „Tak, zawsze pod płytą”, `DECYZJE.md`); bez powtorki, gdy szafka sama ma juz uwage z „Usuń” (pasek 13) */
+  const mP2 = msgs(P2);
+  ok('płyta 80 od przodu nad wzmocnieniem z wycięciem (pasek 43 — nic nie wchodzi): ostrzeżenie „pod płytą jest przednie wzmocnienie (leżące, z wycięciem pod płytę)” z „Usuń całe przednie wzmocnienie”, bez koliz',
+    mP2.some((t) => /^warn .*płyta nad szafką „Płyta”: pod płytą jest przednie wzmocnienie \(leżące, z wycięciem pod płytę\)\. Pod płytą przedniego wzmocnienia zwykle się nie daje \(i tak w dużej części idzie do wycięcia\) — usuń je\.\|wzmblat:0:0:0:0:usun$/.test(t))
+    && !G.worktopMsgs(P2, P2.runs[0]).some((x) => x.koliz) && !mP2.some((t) => /korpus płyty w nie wchodzi/.test(t)), mP2.join(' // '));
+  const mP3 = msgs(P3);
+  ok('… płyta 50 (pasek 13): uwaga szafki ma już „Usuń” — bez drugiej uwagi „pod płytą jest przednie wzmocnienie”', !mP3.some((t) => /pod płytą jest przednie wzmocnienie/.test(t)), mP3.join(' // '));
+  const Pst = projK([szK('Płyta', 600, [{ typ: 'plyta', odPrzodu: 80 }], null, (cab) => { Object.assign(cab.levels[0].cols[0].rails[0], { orient: 'front', h: 60 }); }), szK('B', 600)]);
+  const mPst = msgs(Pst);
+  ok('… stojące przednie wzmocnienie 60 przy licu, płyta 80 od przodu (nic nie wchodzi): ostrzeżenie „(stojące)” z „Usuń”',
+    mPst.some((t) => /^warn .*pod płytą jest przednie wzmocnienie \(stojące\)\. .*— usuń je\.\|wzmblat:0:0:0:0:usun$/.test(t)) && !mPst.some((t) => /wchodzi w przednie stojące/.test(t)), mPst.join(' // '));
+  const Pzw = projK([szK('Zlew', 800, [{ typ: 'zlew', rozm: '1', odPrzodu: 80 }], null, wyc), szK('B', 600)]);
+  ok('… zlew nad wzmocnieniem z wycięciem: bez uwagi „pod płytą” (zasada tylko dla płyty)', !msgs(Pzw).some((t) => /pod płytą jest przednie wzmocnienie/.test(t)), msgs(Pzw).join(' // '));
   const P4 = projK([szK('A', 600), szK('Zlew', 800, [{ typ: 'zlew' }], [{ kind: 'drawers', w: null, drawers: [{ h: 'auto' }, { h: 'auto' }, { h: 'auto' }] }])]);
   const m4 = msgs(P4);
   ok('zlew (200 od wierzchu) nad szafką z szufladami: błąd „wchodzi w szufladę 3” (górna)', m4.some((t) => /^error .*zlew nad szafką „Zlew”: komora zlewu sięga 200 mm od wierzchu blatu \(162 mm pod blat\) i wchodzi w szufladę \d.*[Pp]od zlew daj drzwi/.test(t)), m4.join(' // '));
