@@ -29924,8 +29924,8 @@ const POLA_MODELU_UCHWYTU = {
 };
 function EdytorModeluUchwytu({ value, onChange, front = false }) {
   const wzor = Object.hasOwn(MODELE_UCHWYTOW,value?.model) ? MODELE_UCHWYTOW[value.model] : null;
-  const style = "rounded border border-stone-300 bg-white px-1.5 py-1 text-xs";
-  return <div data-el={front ? "model-uchwytu-frontu" : "model-uchwytu-szafki"} className="space-y-1.5 text-xs">
+  const style = "min-w-0 max-w-full rounded border border-stone-300 bg-white px-1.5 py-1 text-xs";
+  return <div data-el={front ? "model-uchwytu-frontu" : "model-uchwytu-szafki"} className="min-w-0 max-w-full space-y-1.5 text-xs">
     <label className="flex flex-wrap items-center gap-2">
       {front ? "Model na tym froncie" : "Domyślny model uchwytu"}
       <select value={value?.model || (front ? "domyslny" : "dowolny")} data-el="uchwyt-model"
@@ -40040,8 +40040,6 @@ export default function App() {
                                     className="h-3.5 w-3.5 accent-teal-700" />
                                   <span className="text-[11px] text-stone-500">uchwyt</span>
                                 </label>
-                                {rawCol.drawers[dr.i]?.handle !== false && !rawCol.fingerGrip && <EdytorModeluUchwytu front
-                                  value={rawCol.drawers[dr.i]?.handleModel} onChange={handleModel=>setDrawer(lv.i,jA,dr.i,{handleModel})} />}
                                 {dr.system === "dxs" ? (
                                   <label className="flex shrink-0 items-center gap-1" data-el="dxs-tyl"
                                     title="Wysokość tyłu skrzynki (mm) — puste: bok − 10, góra równo z bokami">
@@ -40090,6 +40088,13 @@ export default function App() {
                                 </select>
                                 {(c.drawers || []).length > 1 && (
                                   <MiniBtn onClick={() => removeDrawer(lv.i, jA, dr.i)} title="Usuń szufladę">×</MiniBtn>
+                                )}
+                                {rawCol.drawers[dr.i]?.handle !== false && !rawCol.fingerGrip && (
+                                  <details className="min-w-0 max-w-full basis-full" data-el="szuflada-model-uchwytu">
+                                    <summary className="cursor-pointer text-[11px] text-stone-600">Model uchwytu</summary>
+                                    <EdytorModeluUchwytu front value={rawCol.drawers[dr.i]?.handleModel}
+                                      onChange={handleModel=>setDrawer(lv.i,jA,dr.i,{handleModel})} />
+                                  </details>
                                 )}
                               </div>
                             ))}

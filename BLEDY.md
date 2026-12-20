@@ -19,6 +19,7 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-20 | `tylkol`: po dodaniu wyboru uchwytu prawa kolumna przykrywała przycisk „tył” szuflady. | Kontrolka uchwytu miała 489 px w wierszu o szerokości 374 px. Osobne rozwijane ustawienia modelu i ograniczenie szerokości edytora. Obie wersje: po 22 kontrole OK. | `a4bdaf0117` |
 | 2026-12-20 | `przypiety`: dodatkowy pasek Miarki wywoływał wewnętrzne przewijanie nawet przy wysokim oknie. `reload`: pierwszy wzór po odczycie nie odpowiadał kierunkowi płyty. | Miarka w pasku powiększenia również w Rysunku technicznym. Wzory bazowe w zapisanym kierunku przed dodatkowymi wzorami dla samych drzwi. Powtórki na obu wersjach: 24 + 11 kontroli, także `sloje` i nowe uchwyty. | `8af3a2131e` |
 | 2026-12-20 | Makieta: `makieta12`, wysokość opisu frontu spadła z 13 px do 11 px po dodaniu Miarki | Zamknięta Miarka zajmowała osobny wiersz i zmniejszała pole dopasowania rysunku. Przycisk dołączony do paska powiększenia, panel rozwijany. Na obu wersjach ponownie 13 px i 71 zaliczonych kontroli w suicie. | `e20f1d0` |
 | 2026-12-20 | Warianty: materiał z pominiętego układu zmieniał nazwę płyty i pomijał jej ręczną cenę; cena innego zawiasu mogła przejść przez regułę starszych kluczy | Kontekst materiałów i uwag obejmuje tylko liczone warianty; słownik rozpoznaje współczesne klucze wszystkich okuć, ale nie dodaje ich do zamówienia. | Testy wariantów i wyceny okuć, oba buildy |
