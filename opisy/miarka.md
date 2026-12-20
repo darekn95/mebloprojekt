@@ -1,5 +1,5 @@
 # Miarka
-Opis do późniejszego wdrożenia. Jeden przycisk „Miarka”, dostępny w Planie pomieszczenia, odpowiednich rzutach 2D Rysunku i w widoku 3D. Nie zmienia istniejącego pokazywania wymiarów i nie dodaje osobnego trybu kamery.
+Opis do późniejszego wdrożenia. Jeden przycisk „📏 Miarka”, dostępny w Planie pomieszczenia, odpowiednich rzutach 2D Rysunku i w widoku 3D. Nie zmienia istniejącego pokazywania wymiarów i nie dodaje osobnego trybu kamery.
 
 - **Wymiary elementu.** Wskaż półkę, front albo inną formatkę. Podświetl tylko wybrany element i pokaż jego rzeczywiste wymiary z modelu (np. szerokość, głębokość i grubość półki), nawet jeśli nie każdy z nich jest widoczny w danym rzucie. Nie pokazuj wymiarów obwiedni całej szafki jako wymiarów formatki. Jeśli uproszczony Plan nie pokazuje półki lub frontu osobno, nie udawaj, że można je tam wskazać: szczegółowy wybór należy do Rysunku.
 - **Odległość.** Wskaż dwa punkty. Podczas najechania pokaż proponowany zaczep, a po kliknięciu zaznacz oba dokładne punkty i narysuj linię z odległością w wybranej jednostce (mm lub cm). Domyślne przyciąganie do widocznych narożników i krawędzi, z możliwością świadomego wyboru wolnego punktu. Przykłady: od końca frontu do końca listwy uchwytu, między uchwytami sąsiednich szafek albo od krawędzi blatu wyspy do ciągu. Korzystaj z rzeczywistej widocznej krawędzi, nie z obrysu korpusu zamiast blatu czy uchwytu; jeśli element nie jest w danym widoku odwzorowany, nie zgaduj.
@@ -9,6 +9,8 @@ Opis do późniejszego wdrożenia. Jeden przycisk „Miarka”, dostępny w Plan
 - **Jednostki.** W Miarkę dodać przełącznik „mm / cm”, dostępny w obu trybach oraz w 2D i 3D. Zmienić wyłącznie sposób wyświetlania już wskazanego wyniku i wymiarów elementu. Nie zmieniać danych, formatek ani ustawień jednostek innych części programu. Przeliczać z niezaokrąglonego wyniku modelu i wyraźnie pokazać jednostkę (np. 537 mm = 53,7 cm).
 
 - **Punkty przypięte i odsunięcie** (dawne „Własne punkty pomiarowe”, połączone z Miarką przez Darka 20.12.2026: „do samego wyświetlania sobie live w programie bez zapisów”, wybór „Tak, jedno narzędzie”). Przyciąganie obejmuje też narożniki i ranty okien, boki wnęk, a na widoku ściany parapet i punkty elektryczne (gniazdka, wyłączniki, puszki). Podpowiedź mówi, do czego punkt zostanie przypięty; przyciąganie można wyłączyć i postawić punkt swobodnie. Do wskazanego punktu można dodać odsunięcie wpisane w mm w osi ściany (w prawo / w lewo / w górę / w dół), np. „80 mm w prawo od lewego rantu wnęki”; następny punkt może się odsuwać od poprzedniego. Gdy w trakcie pomiaru zmieni się element odniesienia (np. przesunięty otwór), punkt jedzie za nim, a odsunięcie zostaje. Wszystko tylko na żywo: zamknięcie Miarki kasuje punkty, nic nie trafia do zapisu, PDF ani listy „Do zmierzenia”.
+
+- **Nazwa** (Darek 20.12.2026, wybór „Zmień też Tryb pomiaru”): przycisk „📏 Miarka”; dotychczasowy „📏 Tryb pomiaru” w Planie zmienia napis na „✓ Pomiar na budowie” (jak nazwa jego panelu), bez zmiany działania.
 
 ## Próby odbioru
 1. Wybierz na Rysunku półkę i front; sprawdź różne wymiary formatek, w tym grubość.
