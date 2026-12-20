@@ -6859,6 +6859,14 @@ function computeGeoLiczy(cab, mat, ctx) {
                     dr.bladDystansu = true;
                     add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje ze wzmocnieniem${c.rails[nrKolizji].orient === "vertical" ? " pionowym" : ""} nr ${nrKolizji + 1}. Przesuń wzmocnienie lub zmień położenie szuflady.`);
                   }
+                  const kolizjaWyciecia = backBlocks.some(b => b.rodzaj === "wyciecie"
+                    && Math.min(q.x1, b.x1 + (b.x0 === 0 ? b.sciana : 0)) - Math.max(q.x0, b.x0 - (b.x1 === W ? b.sciana : 0)) > 0.5
+                    && Math.min(q.y1, b.y1) - Math.max(q.y0, b.y0) > 0.5
+                    && q.z1 - Math.max(q.z0, b.free) > 0.5);
+                  if (kolizjaWyciecia) {
+                    dr.bladDystansu = true;
+                    add("error", `${miejsce} ${k + 1}: ${nazwa} koliduje z tylnym wycięciem narożnika. Zmień położenie szuflady albo wymiary wycięcia.`);
+                  }
                   const nrElementu = obsWlaczone.findIndex(ob => {
                     const e = obrysElementu(ob), m = ob.mask ? ts : 0;
                     return Math.min(q.x1, e.ox1 + m) - Math.max(q.x0, e.ox0 - m) > 0.5
@@ -8853,13 +8861,14 @@ function computeGeoLiczy(cab, mat, ctx) {
           const sb0 = dr.rail.setback || 0;
           /* na listwie pod prowadnice (za drzwiami przesuwnymi) odleglosci od jej przedniej krawedzi — listwa cofnieta jak przegrody */
           const notka = (sb) => { const otw = prowadnicaOtwory(dr.rail.d).map((x) => fmt(x + sb)).join(", ");
+          const opisCofniecia = dr.dystanseWewn ? "cofnięcie montażowe" : "grubość frontu";
           return dr.system === "dxs" && dr.blum
             // Blum TANDEM 17–19: kreska spodu prowadnicy, wkrety w osi 37 mm nad nia, pierwszy 37 od przedniej krawedzi (rozstaw 32) — katalog Blum 2026 s. 455
             ? `kreska — spód prowadnicy Blum TANDEM 560F${dr.tipon ? " z TIP-ON" : ""}, NL ${fmt(dr.rail.d)}; wkręty w osi ${dr.tipon ? TANDEM_TIPON.wkret : TANDEM.wkret} mm nad kreską, pierwszy ${fmt(37 + sb)} mm od przedniej krawędzi, dalej w otwory prowadnicy`
-              + (sb ? ` (cofnięta o grubość frontu ${fmt(sb)} mm)` : "")
+              + (sb ? ` (${opisCofniecia}: ${fmt(sb)} mm)` : "")
             : dr.system === "dxs"
             ? `kreska — spód prowadnicy DXS-3D, NL ${fmt(dr.rail.d)}; przód prowadnicy ${fmt(DXS.odCzola + sb)} mm za przednią krawędzią`
-              + (sb ? ` (${DXS.odCzola} + grubość frontu ${fmt(sb)})` : "")
+              + (sb ? ` (${DXS.odCzola} + ${opisCofniecia} ${fmt(sb)} mm)` : "")
               + `; 3 wkręty w otwory prowadnicy, bez nawiercania (górny rząd ${DXS.wkretGora} mm nad kreską)`
             : dr.system === "tbx"
               /* Blum TANDEMBOX: 578 — otwory z tabeli „Standard applications” s. 7 (19 — opcjonalny); 576 (65 kg) — katalog s. 345
@@ -10377,7 +10386,12 @@ function geoPrzesuwne(cab, mat, ctx) {
      18 mm od dna” — front w swietle zabudowy (wpuszczany), cofniety za strefe torow; podfrez, chyba ze kolumna ma recznie wybrane uchwyty
      (`fingerGrip: false`). Wieniec zabudowy to polka nad szufladami (granica poziomu kolumny albo gora poziomu). */
   const szufl = (c) => ({ ...c, drawerMode: "inset", ...(c.fingerGrip == null ? { fingerGrip: true, drawers: (c.drawers || []).map((d) => ({ ...d, handle: false })) } : {}) });
-  const bezDrzwi = (c) => (!c ? c : c.kind === "drawers" ? szufl(c) : c.kind === "blenda" || c.sprzet ? c : { ...c, doors: 0, klapa: undefined });
+  const bezDrzwi = (c) => {
+    if (!c) return c;
+    // Uśpiona konfiguracja zostaje w projekcie, ale nie jest składnikiem wnętrza przesuwnego.
+    const { szuflWewn, ...k } = c;
+    return k.kind === "drawers" ? szufl(k) : k.kind === "blenda" || k.sprzet ? k : { ...k, doors: 0, klapa: undefined };
+  };
   const kolumna = (c) => { const k = bezDrzwi(c); return Array.isArray(c.segmenty) ? { ...k, segmenty: c.segmenty.map(bezDrzwi) } : k; };
   const zSzufladami = (c) => c.kind === "drawers" || (c.segmenty || []).some((sg) => sg && sg.kind === "drawers");
   /* podwojne boki (uzytkownik 2026-11-16): `przesuwne.podwBoki = { L, R }` — z tej strony bok wewnetrzny cofniety o strefe drzwi
@@ -10408,6 +10422,8 @@ function geoPrzesuwne(cab, mat, ctx) {
     g = computeGeoLiczy(wewn, mat, ctx);
   }
   const msgs = [...g.msgs], add = (level, text) => msgs.push({ level, text });
+  if ((cab.levels || []).some(lv => (lv.cols || []).some(c => c.szuflWewn?.n > 0)))
+    add("info", "Szuflady skonfigurowane za drzwiami na zawiasach są nieaktywne przy drzwiach przesuwnych. Wrócą po przełączeniu na drzwi na zawiasach.");
   const tf = g.tf, n = w.n;
   // GTV_NOVO_S_18_instrukcja.pdf, s. 22–23: ten wariant ma wzory i okucia dla płyty 18 mm.
   const wypelnienieGr = 18;
@@ -42462,8 +42478,9 @@ export default function App() {
 
                         {c.kind === "drawers" && uiSzuflad(lv, c, rawCol, c.j)}
                         {(rawCol.szuflWewn?.n || (!c.fix && mozeDodacSzufladyWewn(rawCol, cab))) && (
-                          <fieldset className="space-y-2 rounded border border-stone-200 p-2 text-xs" data-el="szuflady-za-drzwiami">
+                          <fieldset className="space-y-2 rounded border border-stone-200 p-2 text-xs" data-el="szuflady-za-drzwiami" disabled={przesuwneOn(cab)}>
                             <legend>Szuflady za drzwiami</legend>
+                            {przesuwneOn(cab) && <p>Nieaktywne przy drzwiach przesuwnych. Ustawienia są zachowane.</p>}
                             <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}
                               onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, project.active)); else delete k.szuflWewn; })} />
                               Dodaj szuflady wewnętrzne, zachowaj drzwi i półki</label>

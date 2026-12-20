@@ -20,3 +20,9 @@ Punkt wyjścia: `85b9be2`. Gałąź robocza, bez scalenia i publikacji. Poniżej
 Testy obszaru: `testy/szuflady-wewn-obrot.mjs`, `testy/szuflady-wewn-dystanse-3d.mjs`, `testy/szuflady-wewn-montaz.mjs`, `testy/szuflady-wewn-okucia-katalog.mjs`, `testy/plan-drzwi-uchwyty.mjs`. Dane syntetyczne. Propozycja innych uchwytów jest tylko wpisem w `POMYSLY.md`; zdjęcia użytkownika pozostają poza repozytorium.
 
 Stan zapisu: poprawki z pierwszej części badań, trwają dalsze próby. Regresje przeglądarkowe uruchomiono dla obu buildów; `667` sprawdzeń funkcji zaliczonych, bez błędów.
+
+### Dodatkowe przypadki z dalszych prób
+
+- Tylny narożnik mógł odciąć fragment powierzchni pod listwą mimo gotowości do wysuwu; kontrola liczy rzeczywisty zasięg wycięcia, w tym jego osłonę.
+- Przy przełączeniu na drzwi przesuwne ustawienia dla drzwi na zawiasach nie aktywują się i nie generują fałszywego błędu. Pozostają zapisane; dotychczasowe szuflady przeznaczone do zabudowy przesuwnej nadal działają.
+- W opisie wierceń po stronie bez dystansu całkowite cofnięcie prowadnicy nie jest nazywane „grubością frontu”. Położenie otworów nie zmieniło się.
