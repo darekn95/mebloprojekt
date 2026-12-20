@@ -276,8 +276,14 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
   if (await segB.count()) { await segB.first().click(); await page.waitForTimeout(900); }
   await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Od przodu blatu' }).locator('input').fill('50'); await page.waitForTimeout(900);
   const reP = /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski/;
-  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące” (pod płytą, Darek 2026-12-20)',
-    JSON.stringify(await przyciski(reP)) === '["Usuń całe przednie wzmocnienie","Wzmocnienie stojące"]', (await przyciski(reP)).join(' / '));
+  /* Darek 2026-12-20 („wszystkie trzy”): przy pasku za waskim pod plyta trzy wyjscia — usun, przesun plyte do tylu (pasek 30), stojace */
+  ok('wycięcie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — „Usuń całe przednie wzmocnienie”, „Przesuń płytę do tyłu o 17 mm”, „Wzmocnienie stojące” (pod płytą, Darek 2026-12-20)',
+    JSON.stringify(await przyciski(reP)) === '["Usuń całe przednie wzmocnienie","Przesuń płytę do tyłu o 17 mm","Wzmocnienie stojące"]', (await przyciski(reP)).join(' / '));
+  await klik(reP, 'Przesuń płytę do tyłu o 17 mm');
+  ok('… po „Przesuń płytę do tyłu o 17 mm”: płyta 67 od przodu blatu, wzmocnienie z wycięciem zostaje, bez „pasek za wąski”',
+    (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 67 && (await zap()).items[1].cab.levels[0].cols[0].rails[0].podWyciecie === true
+    && !(await jest(/zostaje pasek \d+ mm, za wąski/)), JSON.stringify((await zap()).items[1].cab.blatWyciecia));
+  await page.locator('[data-el="wyciecie-blatu-karta"] label').filter({ hasText: 'Od przodu blatu' }).locator('input').fill('50'); await page.waitForTimeout(900);
   await klik(reP, 'Wzmocnienie stojące');
   r0 = (await zap()).items[1].cab.levels[0].cols[0].rails[0];
   /* blat 600 przy D560 wystaje 17 mm przed drzwi (2026-12-20): plyta 50 mm od przodu blatu — korpus plyty 16 mm za licem, a stojace
@@ -292,6 +298,44 @@ console.log('\n== pod wycięciem w blacie (użytkownik 2026-11-05): nachodzenie,
     (await zap()).items[1].cab.blatWyciecia[0].odPrzodu === 57 && !(await jest(/wchodzi w/))
     && (await jest(/pod płytą jest przednie wzmocnienie \(stojące\)/)) && JSON.stringify(await przyciski(reU)) === '["Usuń całe przednie wzmocnienie"]',
     JSON.stringify((await zap()).items[1].cab.blatWyciecia));
+}
+
+console.log('\n== płyta wstawiana nad szafkę: przednie wzmocnienie znika samo, „Przywróć wzmocnienie” (Darek 2026-12-20: „wszystkie trzy”) ==');
+{
+  const PLw = { on: true, height: 100, mode: 'under', setback: 0 };
+  const para = [{ orient: 'shelf', pos: 'top', depth: 100, atDepth: 0, fromBack: false, paraPodBlat: true },
+    { orient: 'front', pos: 'top', h: 100, atDepth: 0, fromBack: true, paraPodBlat: true }];
+  const sz = (name, W, o = {}) => ({ cab: { name, W, H: 720, D: 560, plinth: PLw, joints: { topL: 'none', topR: 'none' },
+    levels: [{ h: null, cols: [{ kind: 'doors', doors: W > 500 ? 2 : 1, w: null, shelfTargets: [null], rails: para }] }], ...o }, runId: 'c1', offset: 0 });
+  await seedP({ name: 'P', active: 1, prices: {}, runs: [{ id: 'c1', name: 'Ściana A', wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PLw, worktop: true, corner: null }],
+    items: [sz('A', 400), sz('Płyta', 600), sz('B', 600)] });
+  const karta = page.locator('[data-el="wyciecia-blatu"]');
+  await karta.getByRole('button', { name: '+ płyta grzewcza', exact: true }).click(); await page.waitForTimeout(900);
+  let c0 = (await zap()).items[1].cab.levels[0].cols[0];
+  ok('„+ płyta grzewcza” nad szafką z parą pod blat: przednie leżące wzmocnienie znika, tylne zostaje, usunięte w `wzmPodPlyta`',
+    c0.rails.length === 1 && c0.rails[0].fromBack === true && (c0.wzmPodPlyta || []).length === 1 && c0.wzmPodPlyta[0].orient === 'shelf', JSON.stringify(c0));
+  const reI = /przednie wzmocnienie usunięte — nad nim stoi płyta grzewcza/;
+  ok('… informacja „przednie wzmocnienie usunięte — nad nim stoi płyta grzewcza” z „Przywróć wzmocnienie”; bez „pod płytą jest przednie wzmocnienie”',
+    JSON.stringify(await przyciski(reI)) === '["Przywróć wzmocnienie"]' && !(await jest(/pod płytą jest przednie wzmocnienie/)), (await przyciski(reI)).join(' / '));
+  await klik(reI, 'Przywróć wzmocnienie');
+  c0 = (await zap()).items[1].cab.levels[0].cols[0];
+  ok('… po „Przywróć wzmocnienie”: wzmocnienie wraca (2 w kolumnie, bez `wzmPodPlyta`), ostrzeżenie z „Usuń całe przednie wzmocnienie” (płyta 50 od przodu wchodzi w nie — uwaga o nachodzeniu)',
+    c0.rails.length === 2 && c0.rails.some((r) => r.orient === 'shelf' && !r.fromBack) && !c0.wzmPodPlyta
+    && (await notes()).some((x) => /płyta nad szafką „Płyta”/.test(x.txt) && x.btns.filter((y) => y !== '✓')[0] === 'Usuń całe przednie wzmocnienie') && !(await jest(reI)),
+    JSON.stringify(c0) + ' | ' + JSON.stringify((await notes()).filter((x) => /Płyta/.test(x.txt)).map((x) => x.btns)));
+  // drugi raz: usuniete przy wstawianiu, potem plyta usunieta — ostrzezenie „płyty już tu nie ma — przywróć je”
+  await page.locator('[data-el="wyciecie-blatu-karta"]').getByRole('button', { name: 'usuń', exact: true }).click(); await page.waitForTimeout(900);
+  await karta.getByRole('button', { name: '+ płyta grzewcza', exact: true }).click(); await page.waitForTimeout(900);
+  ok('… usunięta płyta i wstawiona drugi raz: przednie wzmocnienie znowu usunięte', ((await zap()).items[1].cab.levels[0].cols[0].wzmPodPlyta || []).length === 1);
+  await page.locator('[data-el="wyciecie-blatu-karta"]').getByRole('button', { name: 'usuń', exact: true }).click(); await page.waitForTimeout(900);
+  const reB = /przednie wzmocnienie usunięte pod płytę grzewczą, a płyty już tu nie ma — przywróć je/;
+  ok('… płyta usunięta: ostrzeżenie „płyty już tu nie ma — przywróć je” z „Przywróć wzmocnienie”', JSON.stringify(await przyciski(reB)) === '["Przywróć wzmocnienie"]', (await przyciski(reB)).join(' / '));
+  await klik(reB, 'Przywróć wzmocnienie');
+  c0 = (await zap()).items[1].cab.levels[0].cols[0];
+  ok('… po „Przywróć wzmocnienie”: para pod blat jak na początku, bez uwagi', c0.rails.length === 2 && !c0.wzmPodPlyta && !(await jest(reB)), JSON.stringify(c0));
+  // zlew — bez zmian (zasada tylko dla plyty)
+  await karta.getByRole('button', { name: '+ zlew', exact: true }).click(); await page.waitForTimeout(900);
+  ok('„+ zlew”: wzmocnienia zostają', (await zap()).items[1].cab.levels[0].cols[0].rails.length === 2);
 }
 
 console.log('\n== sprzęt w ciągu bez korpusu (użytkownik 2026-11-05): zmywarka i lodówka wolnostojąca ==');

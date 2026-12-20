@@ -1299,8 +1299,8 @@ console.log('\n== Pod wycięciem w blacie: nachodzenie, wzmocnienie stojące / z
   /* blat 600 przy D560 wystaje 17 mm przed drzwi: plyta 50 mm od przodu blatu to 13 mm za licem (2026-12-20; bylo liczone 20) —
      pasek 13 mm, konfirmat (i wkret) sie w nim nie miesci: blad przy obu bokach z „Wzmocnienie stojące” i „Wkręty 4 × 30” */
   /* pod plyta najpierw „Usuń całe przednie wzmocnienie” z rada „usuń je” (Darek 2026-12-20, `DECYZJE.md`) */
-  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — rada „usuń je”, najpierw „Usuń całe przednie wzmocnienie”, potem „Wzmocnienie stojące”; przy obu bokach błąd „nie ma gdzie go przykręcić”',
-    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski[^|]*\. Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je\. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu\.\|wzmblatusun:0:0:0\|wzmstoj:0:0:0$/.test(x.text))
+  ok('wycięcie we wzmocnieniu przy płycie 50 od przodu: ostrzeżenie „zostaje pasek 13 mm” — rada „usuń je”, najpierw „Usuń całe przednie wzmocnienie”, potem „Przesuń płytę do tyłu o 17 mm” (pasek 30, Darek 2026-12-20: „wszystkie trzy”) i „Wzmocnienie stojące”; przy obu bokach błąd „nie ma gdzie go przykręcić”',
+    g3.msgs.some((x) => x.level === 'warn' && /z wycięciem pod płytę — przy wycięciu zostaje pasek 13 mm, za wąski[^|]*\. Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je\. Inaczej: przesuń płytę o 17 mm do tyłu \(pasek 30 mm\) albo daj wzmocnienie stojące\.\|wzmblatusun:0:0:0\|plytatyl:0:67:17\|wzmstoj:0:0:0$/.test(x.text))
     && ['lewym', 'prawym'].every((b) => g3.msgs.some((x) => x.level === 'error' && new RegExp(`z wycięciem: przy ${b} boku nie ma gdzie go przykręcić — wycięcie zabiera całe czoło wzmocnienia\\. Daj wzmocnienie stojące albo wkręty 4 × 30 \\(wchodzą płycej\\)\\.\\|wzmstoj:0:0:0\\|wzmmoc:0:0:0:wkrety`).test(x.text))),
     g3.msgs.map((x) => x.text).join(' // '));
   /* plyta — kazde gorne przednie wzmocnienie pod nia: zolte ostrzezenie z „Usuń całe przednie wzmocnienie”, takze gdy nic nie

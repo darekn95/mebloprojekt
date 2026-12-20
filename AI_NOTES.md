@@ -1873,3 +1873,10 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   płytą”; `DECYZJE.md`). `worktopMsgs`: po kontroli nachodzenia blok dla `q.typ === "plyta"` — górne przednie wzmocnienie
   (`czyPrzednieWzmocnienie`, nie `pos: "bottom"`, przy wierzchu korpusu) w szerokości wycięcia → `warn` z `|wzmblat:…:usun`; pomija
   `zgloszone` (uwaga o nachodzeniu) i wzmocnienia z `|wzmblatusun:…|` w `gPod.msgs`. Na gałęzi, nie w `main`.
+
+[CLAUDE-CHANGE] 2026-12-20: **płyta nad przednim wzmocnieniem — trzy wyjścia** (Darek: „wszystkie trzy”; `DECYZJE.md`) na
+  `claude/project-thread-5vmdrh` (od `claude/ulepszenia-2026-12-16`, nie w `main`). `przedniePodPlyta(cab, mat, k)` — te same
+  wzmocnienia co blok „zawsze pod płytą” w `worktopMsgs`; `usunPrzedniePodPlyta` wołane przy „+ płyta grzewcza”, makiecie „Dodaj”
+  (`zmienCel`) i `przeniesBlat`; usunięte w `col.wzmPodPlyta` → uwaga szafki z `|wzmprzywroc:li:j` (`NoteLine`, `editLevels`).
+  „pasek za wąski” pod płytą: `|plytatyl:k:odPrzodu:ile` (`runFix`, `setCab`); `otworyWzm` niesie teraz `k` i `odPrzodu`.
+  Suity: `sprzety`, `funkcje`, nowa `audyt-plyta-makieta-wzmocnienie`.
