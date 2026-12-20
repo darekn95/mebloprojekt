@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Zakres zmian ustawień: razem z typami uchwytów, tylko otwarty wariant
+- **Słowa użytkownika:** wybory „Razem z typami uchwytów” i „Tylko otwarty wariant”.
+- **Znaczy:** wybór szafka / ciąg / pomieszczenie wchodzi jedną paczką razem z nowymi typami uchwytów (gałka, listwa); do tego czasu bez wdrożenia. „Całe pomieszczenie” przy wariantach zmienia tylko otwarty wariant.
+- **Stan i gdzie:** czeka na typy uchwytów; [opis](opisy/zakres-zmian-ustawien.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Miarka: nazwa i przycisk pomiaru w Planie
 - **Słowa użytkownika:** wybór „Zmień też Tryb pomiaru”.
 - **Znaczy:** nowe narzędzie — „📏 Miarka”; przycisk „📏 Tryb pomiaru” w Planie dostaje napis „✓ Pomiar na budowie”, działanie bez zmian.
