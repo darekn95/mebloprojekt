@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-20 · Pełne pomieszczenie 3D: rozglądanie się i wysokość oka
+- **Słowa użytkownika:** wybory „Stoję i rozglądam się” i „1600 mm, można zmienić”.
+- **Znaczy:** punkt i kierunek wybiera się na rzucie; w 3D tylko obrót głowy, bez chodzenia. Oko domyślnie 1600 mm, pole do zmiany. „Porównaj w 3D” wariantów używa tej samej kamery.
+- **Stan i gdzie:** na później, bez kodu; [opis](opisy/pomieszczenie-3d.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Ustalenia przy szafce: tryby i warianty
 - **Słowa użytkownika:** wybory „Szczegółowa i Techniczny” i „Tak, kopiuj”.
 - **Znaczy:** sekcja „Ustalenia” w panelu szafki tylko w Makiecie szczegółowej i trybie Technicznym; „Utwórz wariant” kopiuje wpisy razem z szafkami, potem warianty są niezależne.

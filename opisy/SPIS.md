@@ -36,3 +36,4 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 - [Warianty pomieszczenia i skład wyceny](warianty-pomieszczenia.md)
 - [Plan ze zdjęcia — podkład do odrysowania (na później)](plan-ze-zdjecia.md)
 - [Próba wniesienia i postawienia szafki (na później)](wniesienie-szafki.md)
+- [Pełne pomieszczenie 3D z punktem patrzenia (na później)](pomieszczenie-3d.md)
