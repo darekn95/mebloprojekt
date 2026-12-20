@@ -39053,18 +39053,30 @@ export default function App() {
   const wyborWariantowProjektu = (() => {
     const grupy = [...grupyWariantow(roomsOf(project)).entries()].filter(([, pokoje]) => pokoje.length > 1);
     if (!grupy.length) return null;
+    const zajete = new Set(grupy.map(([, wersje]) => wersje[0].nazwaGrupyWariantow));
+    const uzyte = new Set();
     return <div data-el="warianty-wyceny" className="flex flex-wrap gap-2">
-      {grupy.map(([id, wersje]) => <label key={id} className="flex items-center gap-1 text-xs text-stone-700">
-        Do wyceny: {wersje[0].nazwaGrupyWariantow}
-        <select data-el="wariant-do-wyceny" aria-label={"Wariant do wyceny: " + wersje[0].nazwaGrupyWariantow}
-          className="rounded border border-stone-300 bg-white px-1 py-0.5"
-          value={wariantDoWyceny(wersje).id} onChange={(e) => {
-            const id = e.target.value;
-            setProject((p) => ustawWariantDoWyceny(p, id));
-          }}>
-          {wersje.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-      </label>)}
+      {grupy.map(([id, wersje]) => {
+        // Po dołączeniu drugiego projektu nazwy kuchni mogą być identyczne,
+        // ale to dwie niezależne grupy. Pokaż rozróżnienie bez zmiany nazw rysunków.
+        const baza = wersje[0].nazwaGrupyWariantow;
+        let nazwa = baza, n = 2;
+        if (uzyte.has(baza)) {
+          do { nazwa = baza + " (" + n++ + ")"; } while (zajete.has(nazwa) || uzyte.has(nazwa));
+        }
+        uzyte.add(nazwa);
+        return <label key={id} className="flex items-center gap-1 text-xs text-stone-700">
+          Do wyceny: {nazwa}
+          <select data-el="wariant-do-wyceny" aria-label={"Wariant do wyceny: " + nazwa}
+            className="rounded border border-stone-300 bg-white px-1 py-0.5"
+            value={wariantDoWyceny(wersje).id} onChange={(e) => {
+              const id = e.target.value;
+              setProject((p) => ustawWariantDoWyceny(p, id));
+            }}>
+            {wersje.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>;
+      })}
     </div>;
   })();
   /* Formatki, rozkroj, produkty i wycena — po jednej karcie z przyciskami
