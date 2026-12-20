@@ -15,6 +15,7 @@ Kandydat do niezależnego odbioru. Bez scalenia i publikacji. Punkt 5 i 7 to [os
 - Wszystkie cztery pola liczbowe w tej opcji można normalnie przepisać. Zakres stosuje się po zatwierdzeniu Enterem albo opuszczeniu pola; Escape anuluje wpis.
 - Nowa szuflada wewnętrzna bierze prowadnice z szafki, potem ciągu i pomieszczenia. Wybrany wariant jest zapisany, można go zmienić w Technicznym; akcja ujednolicenia rodziny prowadnic obejmuje też szuflady za drzwiami. Stare zapisy bez wariantu nadal odtwarzają V-BOX.
 - W regresji: fizyczny odstęp frontów nakładanych i wpuszczanych w bryle i rzucie, klawiatura i zapis dystansu, odziedziczenie DXS-3D, ujednolicenie i odtworzenie po przeładowaniu, lewy/prawy i dwa zawiasy na przeciwnych stronach.
+- Przy stałym elemencie bocznym nie ma niedziałającego przełącznika dodawania; jeśli taka opcja przetrwała w starszym zapisie, można ją wyłączyć.
 - Wykryty osobno wyścig suity palety: odczyt stanu kończy się przed zamknięciem strony. Bez zmiany scenariusza ani oczekiwań.
 
 ## Wyniki i co sprawdzić w odbiorze

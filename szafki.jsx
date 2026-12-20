@@ -3228,6 +3228,9 @@ const runsInRoom = (project, roomId) => (project.runs || []).filter((r) => roomO
    i w pomieszczeniu. Nowa szuflada bierze system kolumny, szafki, ciagu,
    pomieszczenia — a bez zadnych szuflad V-BOX. Inny niz reszta — ostrzezenie
    z przyciskami „zmien” / „zostaw” (`szufladyMsgs`, `geo` — w samej szafce). */
+const mozeDodacSzufladyWewn = (c, cab) => c.kind === "doors" && c.doors > 0 && !c.sprzet
+  && !c.klapa && !(c.podzial || []).length && !przesuwneOn(cab)
+  && !((c.fix?.side === "left" || c.fix?.side === "right") && Math.round(c.fix.w || 0) > 0);
 const opcjaSzufladWewn = (system) => ({n:1,pole:0,listwa:60,front:170,cof:3,system});
 const systemSzufladWewn = (opcja) => MAK_SYSTEMY_SZUF.some(([id]) => id === opcja?.system) ? opcja.system : "vbox";
 const szufladaWewnDane = (opcja, front) => ({
@@ -3237,8 +3240,7 @@ const cofSzufladWewn = (opcja, inset, tf) => Math.max(3, Math.round(Number(opcja
 const wariantyWSzafce = (cab) => ((cab && cab.levels) || []).flatMap((lv) => (lv.cols || [])
   .flatMap((c) => [
     ...zbiorySzuflad(c).flatMap((z) => (z.drawers || []).map(wartoscSystemu)),
-    ...(c.kind === "doors" && c.doors > 0 && c.szuflWewn?.n > 0 && !cab.przesuwne?.on && !c.sprzet
-      && !c.klapa && !(c.podzial || []).length ? Array(Math.min(4, Math.max(1, Math.round(Number(c.szuflWewn.n) || 1)))).fill(systemSzufladWewn(c.szuflWewn)) : []),
+    ...(c.szuflWewn?.n > 0 && mozeDodacSzufladyWewn(c, cab) ? Array(Math.min(4, Math.max(1, Math.round(Number(c.szuflWewn.n) || 1)))).fill(systemSzufladWewn(c.szuflWewn)) : []),
   ]));
 const systemyWSzafce = (cab) => wariantyWSzafce(cab).map(v => {
   const b = podstawaSystemu(v);
@@ -29785,7 +29787,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           }), "mak-kolumna")];
       })() : []),
       ...(tryb === "szczegolowa" && k.nr == null && !przesuwneOn(cab)
-        && ((k.c.kind === "doors" && k.c.doors > 0 && !k.c.klapa && !k.c.sprzet && !(k.c.podzial || []).length) || k.c.szuflWewn) ? [
+        && (mozeDodacSzufladyWewn(k.c, cab) || k.c.szuflWewn?.n) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
               onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); })}>Szuflady wewnętrzne</Btn>,
@@ -42268,7 +42270,7 @@ export default function App() {
                         </div>
 
                         {c.kind === "drawers" && uiSzuflad(lv, c, rawCol, c.j)}
-                        {(rawCol.szuflWewn || (c.kind === "doors" && rawCol.doors > 0 && !rawCol.klapa && !rawCol.sprzet && !(rawCol.podzial || []).length && !cab.przesuwne?.on)) && (
+                        {(rawCol.szuflWewn?.n || (!c.fix && mozeDodacSzufladyWewn(rawCol, cab))) && (
                           <fieldset className="space-y-2 rounded border border-stone-200 p-2 text-xs" data-el="szuflady-za-drzwiami">
                             <legend>Szuflady za drzwiami</legend>
                             <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}

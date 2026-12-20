@@ -109,4 +109,33 @@ try {
     await ctx.close();
     console.log(`  OK    ${frontMode}, odstęp 3 mm w 3D, dziedziczenie DXS, zmiana i ponowne wczytanie, Escape/Tab`);
   }
+  for (const zapisane of [false,true]) {
+    const ctx = await browser.newContext({viewport:{width:1440,height:1000}});
+    const page = await ctx.newPage();
+    await page.addInitScript(zapisane=>{
+      if(localStorage.getItem("szafki:projekt"))return;
+      localStorage.setItem("mp-tryb","techniczny");
+      localStorage.setItem("szafki:projekt",JSON.stringify({
+        name:"Element stały",active:0,rooms:[{id:"r1",name:"Test"}],runs:[],items:[{roomId:"r1",
+          cab:{name:"Szafka testowa",version:6,W:600,H:900,D:550,levels:[{cols:[{
+            kind:"doors",hinge:"left",doors:1,fix:{side:"right",w:100,mode:"overlay"},shelfTargets:[null],
+            ...(zapisane ? {szuflWewn:{n:1,pole:0,listwa:60,front:170,cof:3}} : {}),
+          }]}]}
+        }]
+      }));
+    },zapisane);
+    await page.goto(url);
+    await page.getByRole("row").filter({hasText:/Element stały/}).first().waitFor();
+    const opt = page.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"});
+    assert.equal(await opt.count(),zapisane ? 1 : 0,"nie oferuj nieobsługiwanej opcji przy stałym elemencie");
+    assert.equal(await page.getByRole("row").filter({hasText:/Dystans prowadnicy —/}).count(),0);
+    if(zapisane) {
+      assert(await opt.isChecked());
+      await opt.click(); // po usunięciu kontrolka znika, zamiast pozostać odznaczona
+      await opt.waitFor({state:"detached"});
+      await page.waitForFunction(()=>!JSON.parse(localStorage.getItem("szafki:projekt"))?.items?.[0]?.cab.levels[0].cols[0].szuflWewn);
+    }
+    await ctx.close();
+    console.log(`  OK   element stały: ${zapisane ? "stary wpis można wyłączyć" : "brak niedziałającej opcji"}`);
+  }
 } finally { await browser.close(); }
