@@ -61,7 +61,8 @@ try{
  });
  const L=[[0,0],[4000,0],[4000,1000],[1000,1000],[1000,4000],[0,4000]];
  await inRoom(box(L),async({d,btn,move,odczyt})=>{
-   const a=await odczyt();assert.ok(a.x<1000||a.y<1000);assert.ok(Math.abs(Math.hypot(a.x-2000,a.y-2000)-1000)<1);
+   const a=await odczyt();assert.ok(a.x<1000||a.y<1000);// najbliższy punkt z odstępem 300 mm od ścian (kamera tuż przy ścianie widziała tło zamiast niej)
+   assert.ok(Math.abs(Math.hypot(a.x-2000,a.y-2000)-1300)<1,JSON.stringify(a));
    await move(2000,2000);
    assert.deepEqual(await odczyt(),a);
    const info=d.locator('[data-el="plan-perspektywa"] [role=status]');
