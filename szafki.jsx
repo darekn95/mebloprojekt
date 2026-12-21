@@ -5139,7 +5139,7 @@ function computeGeoLiczy(cab, mat, ctx) {
       const plytaP = j === ostKol ? postSide !== "right" : !rawCol.noDiv;
       const przyPrzegr = [];   // pary wzmocnien przy przegrodzie po lewej (jedna uwaga na kolumne)
       // wyciecia w blacie nad lezacym wzmocnieniem — czesc wspolna w ukladzie szafki
-      const otworyWzm = (g) => wycieciaWSzafce(cab, W, tf).map((q) => ({ typ: q.typ, nazwa: q.nazwa,
+      const otworyWzm = (g) => wycieciaWSzafce(cab, W, tf).map((q) => ({ typ: q.typ, nazwa: q.nazwa, k: q.k, odPrzodu: q.odPrzodu,
         x0: Math.max(g.x0, q.x0), x1: Math.min(g.x1, q.x1), z0: Math.max(g.z0, q.z0), z1: Math.min(g.z0 + g.zLen, q.z1) }))
         .filter((o) => o.x1 - o.x0 > 0.5 && o.z1 - o.z0 > 0.5);
       c.rails.forEach((g2, k) => {
@@ -5218,8 +5218,11 @@ function computeGeoLiczy(cab, mat, ctx) {
           else if (Math.max(przod, tyl) < WZM_PASEK_MIN) {
             /* pod plyta najpierw „Usuń całe przednie wzmocnienie” (Darek 2026-12-20, jak przy nachodzeniu w `worktopMsgs`) */
             const podPlyta = o.typ === "plyta" && !!usun;
+            /* „Przesuń płytę do tyłu o N mm” — tyle, zeby z przodu zostal pasek WZM_PASEK_MIN (Darek 2026-12-20: „wszystkie trzy”) */
+            const oIle = Math.ceil(WZM_PASEK_MIN - przod);
+            const tyl2 = podPlyta && o.k != null && oIle > 0 ? `|plytatyl:${o.k}:${o.odPrzodu + oIle}:${oIle}` : "";
             add("warn", `${kto} pod ${o.nazwa} — przy wycięciu zostaje pasek ${fmt(Math.max(przod, tyl))} mm, za wąski, żeby trzymał boki i blat (co najmniej ${WZM_PASEK_MIN} mm). `
-              + (podPlyta ? `Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je. Inaczej: daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${usun}${stoj}`
+              + (podPlyta ? `Pod płytą przedniego wzmocnienia zwykle się nie daje — usuń je. Inaczej: ${tyl2 ? `przesuń płytę o ${fmt(oIle)} mm do tyłu (pasek ${WZM_PASEK_MIN} mm) albo daj wzmocnienie stojące` : "daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu"}.${usun}${tyl2}${stoj}`
                 : `Daj wzmocnienie stojące albo przesuń wycięcie dalej od przodu blatu.${stoj}${usun}`));
           }
         });
@@ -5233,6 +5236,16 @@ function computeGeoLiczy(cab, mat, ctx) {
             + (przest.some((l) => l.poz.length === 1) ? " (miejsca tylko na jeden — po jednym na stronę)." : ".")
             + wkr);
       });
+      /* Przednie wzmocnienie usuniete samo przy wstawianiu plyty grzewczej (`usunPrzedniePodPlyta`, Darek 2026-12-20: „wszystkie
+         trzy”) — informacja z „Przywróć wzmocnienie”; plyty juz nad nim nie ma — ostrzezenie, zeby nie zostala szafka bez przodu. */
+      const wzmPP = (rawCol.wzmPodPlyta || []).filter(Boolean);
+      if (wzmPP.length) {
+        const plytaNad = wycieciaWSzafce(cab, W, tf).some((q) => q.typ === "plyta" && Math.min(q.x1, c.x1) - Math.max(q.x0, c.x0) > 0.5);
+        const ile = wzmPP.length > 1 ? `${wzmPP.length} przednie wzmocnienia usunięte` : "przednie wzmocnienie usunięte";
+        add(plytaNad ? "info" : "warn", plytaNad
+          ? `${where}: ${ile} — nad nim stoi płyta grzewcza (pod płytą przedniego wzmocnienia zwykle się nie daje).|wzmprzywroc:${lv.i}:${j}`
+          : `${where}: ${ile} pod płytę grzewczą, a płyty już tu nie ma — przywróć je.|wzmprzywroc:${lv.i}:${j}`);
+      }
       /* Przegroda nizsza po lewej tej kolumny: co jest nad nia i czy wszystko sie domyka */
       const lewaN = j > 0 ? lv.cols[j - 1] : null;
       if (lewaN && lewaN.przegrodaNizsza) {
@@ -20261,6 +20274,24 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
         },
       };
     }
+    if (action.startsWith("wzmprzywroc:")) {
+      // „wzmprzywroc:<poziom>:<kolumna>” — przednie wzmocnienie usuniete przy wstawianiu plyty wraca (`col.wzmPodPlyta`, 2026-12-20)
+      const [, li, j] = action.split(":");
+      return {
+        label: "Przywróć wzmocnienie",
+        run: () => editLevels && editLevels((L) => {
+          const col = kolumnaW(L, li, j);
+          if (!col || !(col.wzmPodPlyta || []).length) return;
+          col.rails = [...(col.rails || []), ...col.wzmPodPlyta.filter(Boolean)];
+          delete col.wzmPodPlyta;
+        }),
+      };
+    }
+    if (action.startsWith("plytatyl:")) {
+      // „plytatyl:<nr wyciecia>:<od przodu blatu>:<o ile>” — plyta dalej od przodu, pasek wzmocnienia z wycieciem WZM_PASEK_MIN (2026-12-20)
+      const [, , , ile] = action.split(":");
+      return { label: `Przesuń płytę do tyłu o ${fmt(Number(ile))} mm`, run: () => runFix && runFix(action) };
+    }
     if (action.startsWith("wzmwys:")) {
       // „wzmwys:<poziom>:<kolumna>:<nr wzmocnienia>:<mm>” — wysokosc wzmocnienia (pionowe nad polka, N100)
       const [, li, j, k, mm] = action.split(":");
@@ -21233,6 +21264,34 @@ const lacznikiWzmocnienia = (g, otw, moc, konce = {}) => {
 };
 const WZM_PASEK_MIN = 30;       // wezszy pasek wzmocnienia przy wycieciu nie trzyma (jak waska formatka)
 const czyPrzednieWzmocnienie = (r) => !!r && !r.fromBack && (r.orient === "front" || r.orient === "shelf");
+/* Plyta grzewcza wstawiana nad szafke — przednie wzmocnienie pod nia znika samo (Darek 2026-12-20: „wszystkie trzy” — „Usuń”
+   w uwadze, samo znika przy wstawianiu i „Przesuń płytę do tyłu”). Te same wzmocnienia co w ostrzezeniu „pod płytą jest przednie
+   wzmocnienie” w `worktopMsgs`: gorne przednie (lezace / stojace, nie `pos: "bottom"`, przy wierzchu korpusu) w szerokosci wyciecia.
+   Usuniete ida do kolumny (`col.wzmPodPlyta`) — uwaga szafki daje „Przywróć wzmocnienie”. */
+const przedniePodPlyta = (cab, mat, k) => {
+  const g = computeGeo(cab, mat);
+  if (!g || g.bezKorpusu) return [];
+  const q = wycieciaWSzafce(cab, g.W, g.tf).find((x) => x.k === k && x.typ === "plyta");
+  if (!q) return [];
+  const Hc = cab.H, tGory = g.tW || g.t || 18, out = [];
+  (g.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => (c.rails || []).forEach((g2) => {
+    const raw = (kolumnaW(cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
+    if (!czyPrzednieWzmocnienie(raw) || raw.pos === "bottom" || Hc - g2.y1 > tGory + 1 || !nachodziZakres(g2.x0, g2.x1, q.x0, q.x1)) return;
+    out.push({ li: lv.i, j: c.j, ri: g2.ri });
+  })));
+  return out;
+};
+// zmienia `cab.levels` (kopie) — zwraca liczbe usunietych
+const usunPrzedniePodPlyta = (cab, mat, k) => {
+  const lista = przedniePodPlyta(cab, mat, k);
+  [...lista].sort((a, b) => b.ri - a.ri).forEach(({ li, j, ri }) => {
+    const col = kolumnaW(cab.levels || [], li, j), r = col && (col.rails || [])[ri];
+    if (!r) return;
+    col.rails.splice(ri, 1);
+    col.wzmPodPlyta = [...(col.wzmPodPlyta || []), r];
+  });
+  return lista.length;
+};
 const WZM_STOJACE_H = 60;       // przednie wzmocnienie na sztorc pod wycieciem — 60 mm jak w narożnej (uzytkownik 2026-11-08)
 /* Blat kupuje sie w gotowym pasie 600 albo 1200 mm i nie docina z glebokosci,
    dopoki wystaje przed drzwi najwyzej tyle — do sciany i tak dopasowuje sie go
@@ -22890,6 +22949,7 @@ const worktopMsgs = (project, run) => {
       const przedDom = pod ? przedBlatuDomyslny(pod.it.cab, pod.geo.tf) : 0;
       const gPod = pod && (przedAkt != null && przedAkt !== przedDom ? computeGeo(cabDoGeo(project, pod.it), pod.it.mat) : pod.geo);
       const podBlat = q.podBlatem - (rt.th || 0);   // ile pod spod blatu
+      const zgloszone = new Set();   // wzmocnienia z uwaga o nachodzeniu — bez drugiej uwagi „pod płytą” nizej
       if (gPod && !gPod.bezKorpusu && podBlat > 0) {
         const Hc = pod.it.cab.H, cd = gPod.carcassDepth;
         const przed = przedAkt ?? przedDom;
@@ -22910,6 +22970,7 @@ const worktopMsgs = (project, run) => {
             const ax0 = Math.max(g2.x0, xs0), ax1 = Math.min(g2.x1, xs1), az0 = Math.max(g2.z0, z0), az1 = Math.min(g2.z0 + g2.zLen, z1);
             if ((g2.otwory || []).some((o) => o.x0 <= ax0 + 0.5 && o.x1 >= ax1 - 0.5 && o.z0 <= az0 + 0.5 && o.z1 >= az1 - 0.5)) return;
             const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
+            zgloszone.add(adr);
             const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
             const usun = czyPrzednieWzmocnienie(rawRail) ? `|wzmblat:${adr}:usun` : "";
             /* Plyta nad przednim wzmocnieniem (Darek 2026-12-20: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie
@@ -22980,6 +23041,23 @@ const worktopMsgs = (project, run) => {
           if (nach(dv.x, dv.x + gPod.t, dv.y0, dv.y1, 0, cd))
             blad(`${opis} i wchodzi w przegrodę ${k + 1} — pod ${q.nazwa} jedna kolumna albo przesuń wycięcie nad jedną z kolumn.`);
         });
+      }
+      /* Plyta: kazde gorne przednie wzmocnienie pod nia (w jej szerokosci) — zolte ostrzezenie z „Usuń całe przednie wzmocnienie”,
+         takze gdy nic w nie nie wchodzi (wyciecie we wzmocnieniu z paskiem >= 30, plyta plytka) — Darek 2026-12-20: „Tak, zawsze pod
+         płytą” (wczesniej: „w miejscu gdzie jest wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”). Bez
+         powtorek: wzmocnienie z uwaga o nachodzeniu (wyzej) albo z uwaga szafki z „Usuń” (pasek za waski, rozpada sie, nie ma gdzie
+         przykrecic) — pomijamy. Bez `koliz` — kaseta w makiecie nie jest pomaranczowa, bo nic nie przeszkadza. */
+      if (q.typ === "plyta" && gPod && !gPod.bezKorpusu) {
+        const Hc = pod.it.cab.H, xs0 = q.x0 - pod.x0, xs1 = q.x1 - pod.x0, tGory = gPod.tW || gPod.t || 18;
+        (gPod.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => (c.rails || []).forEach((g2) => {
+          const rawRail = (kolumnaW(pod.it.cab.levels || [], lv.i, c.j)?.rails || [])[g2.ri];
+          const adr = `${q.idx}:${lv.i}:${c.j}:${g2.ri}`;
+          if (!czyPrzednieWzmocnienie(rawRail) || rawRail.pos === "bottom" || Hc - g2.y1 > tGory + 1 || !nachodziZakres(g2.x0, g2.x1, xs0, xs1)) return;
+          if (zgloszone.has(adr) || (gPod.msgs || []).some((m) => `${m.text}|`.includes(`|wzmblatusun:${lv.i}:${c.j}:${g2.ri}|`))) return;
+          const jakie = g2.orient === "front" ? "stojące" : g2.podWyciecie ? "leżące, z wycięciem pod płytę" : "leżące";
+          out.push({ level: "warn", text: `${kto}: pod płytą jest przednie wzmocnienie (${jakie}). Pod płytą przedniego wzmocnienia zwykle się nie daje `
+            + `(i tak w dużej części idzie do wycięcia) — usuń je.|wzmblat:${adr}:usun` });
+        })));
       }
     });
   }
@@ -30694,7 +30772,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
       if (!a || !b || !poz) return p;
       const { przesun, ...bez } = poz;
       return { ...p, active: cel, items: p.items.map((x, i) => (i === pa.idx ? { ...x, cab: { ...x.cab, [pole]: x.cab[pole].filter((_, k) => k !== pa.k) } }
-        : i === cel ? { ...x, cab: { ...x.cab, [pole]: [...(x.cab[pole] || []), bez] } } : x)) };
+        : i === cel ? { ...x, cab: (() => {
+          const nowa = { ...JSON.parse(JSON.stringify(x.cab)), [pole]: [...(x.cab[pole] || []), bez] };
+          // plyta na nowej szafce — przednie wzmocnienie pod nia znika (Darek 2026-12-20)
+          if (!pa.nb && bez.typ !== "zlew") usunPrzedniePodPlyta(nowa, x.mat, nowa[pole].length - 1);
+          return nowa;
+        })() } : x)) };
     });
     setSelAgd({ i: cel, rodz: pa.nb ? "nb" : "wyc", k: ((doc.cab[pole]) || []).length });
     return true;
@@ -31351,8 +31434,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
         setKomunikat(`„${a.nazwa}” upuść na szafkę pod blatem roboczym${a.rodz === "blat" ? "" : " (albo blatem ciągu)"}.`); return;
       }
       zmienCel(c.idx, (cab) => {
-        if (a.rodz === "blat") cab.blatWyciecia = [...(cab.blatWyciecia || []), { typ: a.typ, rozm: ROZM_WYCIEC_DOM[a.typ] }];
-        else cab.naBlacie = [...(cab.naBlacie || []), { typ: a.typ }];
+        if (a.rodz === "blat") {
+          cab.blatWyciecia = [...(cab.blatWyciecia || []), { typ: a.typ, rozm: ROZM_WYCIEC_DOM[a.typ] }];
+          if (a.typ === "plyta") usunPrzedniePodPlyta(cab, it.mat, cab.blatWyciecia.length - 1);
+        } else cab.naBlacie = [...(cab.naBlacie || []), { typ: a.typ }];
       });
       const sel = { i: c.idx, rodz: a.rodz === "blat" ? "wyc" : "nb", k: ((a.rodz === "blat" ? it.cab.blatWyciecia : it.cab.naBlacie) || []).length };
       if (zmienCel === zmien) pokazAgd(sel);
@@ -36886,6 +36971,15 @@ export default function App() {
     }
     /* „sprzetdno:<poziom>” / „sprzet1sz:<poziom>” — pod sprzetem w slupku mniej niz MAK_SZUFL_NISKA (6 runda 2026-12-15): wypelnienie
        znika (sprzet na dno) albo 1 szuflada MAK_SZUFL_NISKA i sprzet wyzej (`makSlupekBezWypelnienia`, `makSlupekJednaSzuflada`) */
+    /* „plytatyl:<nr wyciecia>:<od przodu blatu>:<o ile>” — plyta grzewcza dalej od przodu blatu (Darek 2026-12-20: „wszystkie trzy”) */
+    if (action.startsWith("plytatyl:")) {
+      const [, k, mm] = action.split(":");
+      setCab((cur) => {
+        if (!(cur.blatWyciecia || [])[+k]) return cur;
+        return { ...cur, blatWyciecia: cur.blatWyciecia.map((x, i) => (i === +k ? { ...x, odPrzodu: Math.round(Number(mm)) } : x)) };
+      });
+      return;
+    }
     if (action.startsWith("sprzetdno:") || action.startsWith("sprzet1sz:")) {
       const [co, li] = action.split(":"), x = Number(li);
       if (!geo) return;
@@ -41145,7 +41239,12 @@ export default function App() {
                     );
                   })}
                   <div className="flex gap-2">
-                    <MiniBtn onClick={() => set({ blatWyciecia: [...(cab.blatWyciecia || []), { typ: "plyta", rozm: ROZM_WYCIEC_DOM.plyta }] })}>+ płyta grzewcza</MiniBtn>
+                    <MiniBtn onClick={() => {
+                      // przednie wzmocnienie pod nowa plyta znika samo (Darek 2026-12-20: „wszystkie trzy”), „Przywróć” w uwagach
+                      const nowa = { ...JSON.parse(JSON.stringify(cab)), blatWyciecia: [...(cab.blatWyciecia || []), { typ: "plyta", rozm: ROZM_WYCIEC_DOM.plyta }] };
+                      usunPrzedniePodPlyta(nowa, mat, nowa.blatWyciecia.length - 1);
+                      set({ blatWyciecia: nowa.blatWyciecia, levels: nowa.levels });
+                    }}>+ płyta grzewcza</MiniBtn>
                     <MiniBtn onClick={() => set({ blatWyciecia: [...(cab.blatWyciecia || []), { typ: "zlew", rozm: ROZM_WYCIEC_DOM.zlew }] })}>+ zlew</MiniBtn>
                   </div>
                 </div>
