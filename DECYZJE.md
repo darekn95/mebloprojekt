@@ -25,6 +25,15 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-21 · Formatki: kolejność alfabetyczna
+- **Słowa użytkownika:** „W formatkach mamy lekki bałagan. Trzeba by było to sortować alfabetycznie”, „Elementy.”
+- **Znaczy:** grupy płyt zostają (blat na górze, HDF na dole), w grupie wiersze po nazwie alfabetycznie (polskie litery, liczby
+  w nazwie po kolei), przy tej samej nazwie od większej długości. Numery formatek S<nr>-<nr> idą po nowej kolejności.
+- **Stan i gdzie:** zrobione, w `main` przez PR 72 (scalenie na prośbę Darka 2026-12-21: „scalamy do main”); `sortujFormatki` (używa `groupPanels`
+  i `projectCutList`), [opis](opisy/formatki.md), suita `formatki-alfabetycznie`. Jeśli Darek wybierze jedną listę bez grup
+  płyt — nowy wpis.
+- **Zapisał:** Claude, `claude/project-thread-gieoq6`.
+
 ### 2026-12-21
 
 - **Makieta szczegółowa: szuflady za drzwiami i montaż frontów szuflad.** Słowa użytkownika (zgłoszenie z artefaktu, salon): „zaznaczyłem
@@ -35,6 +44,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   dotąd szuflady z frontem (i kasuje szuflady za drzwiami razem z drzwiami). Nowy wiersz „fronty szuflad”: jak szafka / nakładane /
   wewnątrz korpusu (`drawerMode`, jak „fronty” w Technicznym). Stan: zrobione 2026-12-21 (`szafki.jsx`: `wewnK` w karcie Szuflady makiety,
   `mak-szuf-montaz`, `makUstawSzuflady`; suita `makieta-szuflady-za-drzwiami`). Zapisał: Claude, `claude/szuflady-za-drzwiami-widok`.
+- **Szuflady za drzwiami zdejmują półki na swojej drodze.** Słowa użytkownika: „tam nie powinno być półek. Bo jeżeli wrzucamy sobie
+  szuflady, pytanie, co było wcześniej. Jeżeli były półki, a wrzucamy szuflady, no to kwestia, że półki się powinny chyba usunąć, jeżeli
+  robimy z tego przycisku trzy szuflady”. Znaczy: przy włączeniu szuflad za drzwiami i zmianie ich liczby (karta Szuflady, klocek z palety)
+  znikają półki nad wybranym światłem, dopóki nie zmieszczą się fronty z luzami; półki wyżej zostają. Klocek „N szuflad” na kolumnie
+  z szufladami za drzwiami zmienia ich liczbę (drzwi zostają) — także w słupku. Tryb Techniczny bez zmian (półki ręcznie). Stan: zrobione
+  2026-12-21 (`makMiejsceSzufladWewn`, `wstawKlocek`; suita `makieta-szuflady-za-drzwiami`). Zapisał: Claude, `claude/szuflady-za-drzwiami-widok`.
 
 ### 2026-12-20 · Więcej rodzajów uchwytów: trzy rodzaje, bez otworów i frezów
 - **Słowa użytkownika:** „uchwyty na frontach dodawało się raczej dobrze, tak jak było do tej pory”; o otworach: „nie pokazywać, jest to do pominięcia”; o frezie: „możemy go pominąć”; zapis opisu: „Tak”.

@@ -148,7 +148,10 @@ ok('PDF D1: „Numer szafki S1”', pdf && /Numer szafki S1\b/.test(pdf.numer), 
 const idDrzwi = lista1.find((r) => /^Drzwi/.test(r.name))?.id, idBok = lista1.find((r) => r.name === 'Bok')?.id, idPolka = lista1.find((r) => /^Półka/.test(r.name))?.id;
 const ileNa = (id) => (pdf ? pdf.rysunek.filter((x) => x === id).length : 0);
 ok(`PDF D1: na rysunku drzwi ×2 (${idDrzwi}), boki ×2 (${idBok}), półka (${idPolka})`, ileNa(idDrzwi) === 2 && ileNa(idBok) === 2 && ileNa(idPolka) >= 1, pdf && pdf.rysunek.join(','));
-ok('PDF D2, widok zamknięty: fronty szuflad 237 mm (S2-03 ×2) i 236 mm (S2-07) — każdy z własnym numerem', pdf && JSON.stringify([...pdf.rysunekD2].sort()) === JSON.stringify(['S2-03', 'S2-03', 'S2-07']),
+// numery frontów z listy D2 (kolejność alfabetyczna od 2026-12-21: dziś S2-04 i S2-05)
+const idFr = (mm) => w2.find((r) => /^Front szuflady/.test(r.name) && Number(String(r.a).replace(/\s/g, '')) === mm)?.id;
+ok(`PDF D2, widok zamknięty: fronty szuflad 237 mm (${idFr(237)} ×2) i 236 mm (${idFr(236)}) — każdy z własnym numerem`,
+  pdf && idFr(237) && idFr(236) && JSON.stringify([...pdf.rysunekD2].sort()) === JSON.stringify([idFr(237), idFr(237), idFr(236)].sort()),
   pdf && pdf.rysunekD2.join(','));
 ok('zestawienie bez naklejek', pdf && pdf.naklejek === 0);
 

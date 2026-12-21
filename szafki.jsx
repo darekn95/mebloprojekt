@@ -19888,6 +19888,16 @@ const Check = ({ checked, onChange, label }) => (
    i najczesciej sie o niego pyta, HDF na dole, bo to drobiazg. Reszta zostaje
    w kolejnosci, w jakiej powstaje geometria. */
 const MAT_ORDER = { worktop: 0, front: 1, board: 2, shelf: 2, mirror: 3, back: 4 };
+/* Kolejnosc wierszy w formatkach (uzytkownik 2026-12-21: „w formatkach mamy lekki balagan, trzeba by to sortowac
+   alfabetycznie”): grupy plyt jak dotad (blat na gorze, HDF na dole), w grupie po nazwie alfabetycznie (polskie litery,
+   „Półka 2” przed „Półka 10”), przy tej samej nazwie od wiekszej dlugosci, potem szerokosci; reszta — jak przyszly. */
+const NAZWA_SORT = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
+const sortujFormatki = (lista) => lista
+  .map((p, i) => ({ p, i }))
+  .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2)
+    || NAZWA_SORT.compare(String(x.p.name || "").trim(), String(y.p.name || "").trim())
+    || (Number(y.p.a) || 0) - (Number(x.p.a) || 0) || (Number(y.p.b) || 0) - (Number(x.p.b) || 0) || x.i - y.i)
+  .map(({ p }) => p);
 /* Plyta formatki. Zwykle z materialow szafki po `matKey`, ale front ramienia
    szafki w L moze isc z plyty sasiedniej sciany (`zPlyty`, uzytkownik
    2026-09-30) — wtedy formatka niesie wlasny material. */
@@ -19905,10 +19915,7 @@ const groupPanels = (panels) => {
       if (p.klucz || g.klucz || g.klucze) g.klucze = [...kluczeWiersza(g), ...kluczeWiersza(p)].filter((k, n, t) => t.indexOf(k) === n); }
     else map.set(key, { ...p });
   });
-  return [...map.values()]
-    .map((p, i) => ({ p, i }))
-    .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2) || x.i - y.i)
-    .map(({ p }) => p);
+  return sortujFormatki([...map.values()]);
 };
 
 /* Lista formatek jednej szafki — ta sama w aplikacji i na wydruku. Cokol i blat
@@ -29074,6 +29081,22 @@ const makUsunPolke = (raw, o, k, ts) => {
   szufladyWewnPoUsunieciuPolki(raw, k);
   return true;
 };
+/* Szuflady za drzwiami zdejmuja polki, ktore na nie wchodza (Darek 2026-12-21: „tam nie powinno być półek … jeżeli były półki,
+   a wrzucamy szuflady, … półki się powinny usunąć”): dopoki swiatlo `pole` jest nizsze niz n frontow z luzami (jak w
+   sprawdzeniu `computeGeo`), znika polka nad nim — swiatlo laczy sie z wyzszym (`makUsunPolke`). `o` — swiatla kolumny z geometrii. */
+const makMiejsceSzufladWewn = (raw, cab, o, ts) => {
+  const op = raw && raw.szuflWewn;
+  if (!(op?.n > 0) || !(o || []).length) return;
+  const gp = (cab && cab.gaps) || {}, gi = Number(gp.inset) || 0, gb = Number(gp.between) || 0;
+  const n = Math.min(4, Math.max(1, Math.round(Number(op.n) || 1)));
+  const front = Math.min(1200, Math.max(80, Math.round(Number(op.front) || 170)));
+  const trzeba = 2 * gi + n * front + (n - 1) * gb, k = Math.max(0, Math.round(Number(op.pole) || 0));
+  let sw = o.map((q) => ({ h: q.h }));
+  while (sw[k] && sw[k + 1] && sw[k].h < trzeba - 0.1) {
+    if (!makUsunPolke(raw, sw, k, ts)) break;
+    sw = [...sw.slice(0, k), { h: sw[k].h + ts + sw[k + 1].h }, ...sw.slice(k + 2)];
+  }
+};
 /* Szuflady na dol kolumny w szafie z przegroda (uzytkownik 2026-11-16: „może być opcja szuflad w szafie, nie tylko półki”):
    nowa polka graniczna `hS` mm nad dnem kolumny (pierwsze swiatlo), kolumna dzielona na niej na poziomy — dolny dostaje `n`
    szuflad, gorny zostaje jak byl (polki, drazek; numery polek i granic wyzej o jeden). Kolumna z podzialem — nie (false). */
@@ -30910,9 +30933,11 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     /* Kolumna z szufladami za drzwiami (zgloszenie Darka 2026-12-21: „trzy szuflady i szuflady za drzwiami” dawalo zwykle
        szuflady z uchwytami bez drzwi): liczba 1–4, system i „usuń” dotycza szuflad za drzwiami, drzwi zostaja. */
     const wewnK = (k) => k.nr == null && k.c.kind !== "drawers" && k.c.szuflWewn?.n > 0;
+    const miejsceWewn = (k, kk, c) => { const lv = geoKarty && makLv(geoKarty, k.li), gc = lv && lv.cols.find((q) => q.j === k.j);
+      if (gc) makMiejsceSzufladWewn(kk, c, gc.openings, geoKarty.ts); };
     tresc = tylkoWybrana(edytowalne, (k) => [wiersz(`s${k.li}-${k.jA}`, wewnK(k) ? "szuflady za drzwiami" : nazwaK(k), (wewnK(k) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((n) =>
       <Btn key={n} el="mak-szuflady" v={n} on={wewnK(k) ? Math.round(Number(k.c.szuflWewn.n)) === n : k.c.kind === "drawers" && (k.c.drawers || []).length === n}
-        onClick={() => (wewnK(k) ? zmienKol(k.li, k.j, (kk) => { if (kk.szuflWewn) kk.szuflWewn.n = n; })
+        onClick={() => (wewnK(k) ? zmienKol(k.li, k.j, (kk, c) => { if (kk.szuflWewn) { kk.szuflWewn.n = n; miejsceWewn(k, kk, c); } })
           : slupekSzuflady(k, n) ? null : k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawSzuflady(kk, n)) : szufladyOdc(k, n))}>{n}</Btn>).concat(
       // usuwanie szuflad (uzytkownik 2026-11-11: „brak opcji usuwania”): kolumna / poziom wraca do jednych drzwi
       k.c.kind === "drawers" ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, "drzwi-1")) : frontOdc(k, "drzwi-1"))}>usuń szuflady</Btn>]
@@ -30953,7 +30978,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         && (mozeDodacSzufladyWewn(k.c, cab) || k.c.szuflWewn?.n) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
-              onClick={() => zmienKol(k.li,k.j,kk => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); })}>Szuflady za drzwiami</Btn>,
+              onClick={() => zmienKol(k.li,k.j,(kk, c) => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else { kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); miejsceWewn(k, kk, c); } })}>Szuflady za drzwiami</Btn>,
             <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
           ], "mak-kolumna")
         ] : []),
@@ -32431,6 +32456,23 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
       }
     }
     const ileSzuflad = /^szu-(\d)$/.exec(kl.id);
+    /* kolumna z szufladami za drzwiami (zgloszenie Darka 2026-12-21, rada Ziutka: paleta i slupek maja osobna droge do zwyklych
+       szuflad): klocek „N szuflad” zmienia liczbe szuflad za drzwiami, drzwi zostaja, polki na drodze szuflad znikaja */
+    if (ileSzuflad) {
+      let cW = c0 || (kolZ && kolZ.idx === project.active && kolZ.nr == null ? { idx: kolZ.idx, li: kolZ.li, j: kolZ.j } : null);
+      // klik bez wskazanej kolumny — ta sama kolumna, ktora wybralaby dalsza droga (`pasuje`)
+      if (!cW || cW.li == null) { const itA = project.items[cW ? cW.idx : project.active];
+        const f = itA && (itA.cab.levels || []).flatMap((lv, a) => (lv.cols || []).map((k, b) => ({ k, a, b })))
+          .find(({ k }) => k && makKolumnaProsta(k) && !k.sprzet && k.kind !== "blenda");
+        cW = f ? { idx: cW ? cW.idx : project.active, li: f.a, j: f.b } : null; }
+      const itW = cW && project.items[cW.idx], rawW = itW && cW.li != null ? kolumnaW(itW.cab.levels, cW.li, cW.j) : null;
+      if (rawW && rawW.kind !== "drawers" && rawW.szuflWewn?.n > 0) {
+        const gW = geoSzafki(cW.idx), lvW = gW && makLv(gW, cW.li), gcW = lvW && lvW.cols.find((q) => q.j === cW.j);
+        zmien(cW.idx, (c) => { const k = kolumnaW(c.levels, cW.li, cW.j); if (!k || !k.szuflWewn) return;
+          k.szuflWewn.n = Math.min(4, Number(ileSzuflad[1])); if (gcW) makMiejsceSzufladWewn(k, c, gcW.openings, gW.ts); });
+        return;
+      }
+    }
     if(ileSzuflad&&c0){
       const sw=szufladyCelSwiatla(c0,Number(ileSzuflad[1]));
       if(sw?.blad){setKomunikat(sw.blad);return;}
@@ -40750,11 +40792,9 @@ export default function App() {
       });
     });
     // czytelny opis "z której szafki" — przy jednej szafce bez liczby
-    // Kolejnosc taka sama jak w liscie jednej szafki: blat na gorze, HDF na dole.
-    return [...map.values()]
-      .map((p, i) => ({ p, i }))
-      .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2) || x.i - y.i)
-      .map(({ p }) => ({
+    // Kolejnosc taka sama jak w liscie jednej szafki: blat na gorze, HDF na dole, w grupie alfabetycznie (`sortujFormatki`).
+    return sortujFormatki([...map.values()])
+      .map((p) => ({
         ...p,
         fromLabel: opisZrodel(p.from, p.qty),
       }));

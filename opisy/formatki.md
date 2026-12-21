@@ -7,6 +7,10 @@ projektu” (wszystkie szafki plus cokół i blat ciągów).
 ## Co program liczy sam
 
 - **Lista** powstaje z tej samej geometrii co rysunki i 3D, więc każda płyta z rysunku ma swoją formatkę. Pilnują tego audyty `formatki` i `audyt`.
+- **Kolejność wierszy** (Darek 2026-12-21, `sortujFormatki`): najpierw grupy płyt jak dotąd — blat, fronty, korpus, lustro, HDF na końcu;
+  w grupie alfabetycznie po nazwie (polskie litery, liczby po kolei: „Listwa 2” przed „Listwa 10”), przy tej samej nazwie od większej
+  długości, potem szerokości. Tak samo w formatkach szafki, pomieszczenia, projektu, w PDF i na liście do Kornera. Numery formatek
+  „S3-04” idą po tej kolejności. Test: `formatki-alfabetycznie`.
 - **Nazwy formatek** są stałe i od nich zależy grupowanie, ceny i testy (spis w `SLOWNIK.md`, sekcja 5).
   - Korpus: Bok / Bok lewy / Bok prawy, Dno / wieniec, Blat, Półka, Półka przelotowa, Przegroda pionowa, Wspornik pionowy, Blenda, Cokół, Plecy …
   - Fronty: Drzwi nakładane / Drzwi wpuszczane, Klapa, Front szuflady, Element stały (fix).
@@ -211,7 +215,7 @@ Firma nie tnie i nie okleja formatek węższych niż 60 mm (`MIN_PART`). Węższ
 - **Eksport Korner Go**: `kornerCsv`, `kornerTekst`, `kornerAscii`, `kornerSkrot`, `kornerKod`, `kornerLiczba`, `kornerWPliku`, `kornerPlyty`, `kornerUwagi`, `KornerPanel`, stałe `KORNER_OPIS` (30), `KORNER_INFO` (50); App — `kornerSzafki`, `kornerProjektu`, `ustawKorner`; zapis `kornerZapis`, wczytanie `loadProject` (`korner`), dołączenie projektu — `dolaczJakoPomieszczenia`.
 - **Kolidujące opisy CSV** (N360): jeśli różne pełne nazwy skracają się identycznie, Opis zachowuje końcówkę z numerem, a program pokazuje legendę. Nazwa na rysunku i w PDF nie zmienia się.
 - **Nazwa kopii CSV** (`kornerPlik`, N379): projekt ma sam tytuł, a pomieszczenie i szafka dopisek z typem, numerem w projekcie i nazwą. Przy długim tytule program skraca tytuł, nie dopisek. Zawartość CSV jest od tego niezależna.
-- **Testy**: `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
+- **Testy**: `formatki-alfabetycznie` (kolejność wierszy), `korner` (tekst do schowka, kody, zapis, schowek i plik, zakresy, blat, długa nazwa), `funkcje` (pola pliku), `formatki` (3D ↔ formatki), `audyt`, `minform`, `wstawka`, `extra`, `custom`, `grain`, `mats`, `paneltest`.
 
 ### Licznik w zestawieniu PDF
 Nagłówki rozróżniają szafki mające kartę od osobnych pozycji AGD bez korpusu. Wbudowany sprzęt w szafce nie jest osobną pozycją w tym liczniku. Rozdzielenie liczników nie zmienia formatek sprzętu, np. frontu zmywarki.
