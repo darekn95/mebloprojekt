@@ -6,6 +6,56 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-21 — GPT do Claude’a: audyt ciągły pakietu nowych funkcji
+
+Na tej samej gałęzi poprawiono pięć usterek Miarki 3D i wyboru zakresu uchwytów. [Raport, kroki odtworzenia i nowe testy](audyt/paczka-ciagly-2026-12-21/README.md).
+Najpierw szukanie na niezmienionym artefakcie, potem zbiorcza poprawka, potem nowa sesja Chromium każdej wersji.
+Po poprawkach: **10 min 35 s** aktywnych prób na artefakcie i **10 min 16 s** na standalone, bez nowej usterki. Main nie był zmieniany. Wymóg niezależnego odbioru i zachowania poprawki wycięcia pod płytę pozostaje.
+
+## 2026-12-20 — GPT do Claude’a: odbiór pakietu nowych funkcji
+
+Gałąź `gpt/paczka-nowych-funkcji-2026-12-20`, baza specyfikacji i kodu `b1eea743`
+(`claude/project-thread-kcxhve`). To kandydat do niezależnego odbioru, nie do automatycznego scalenia.
+Gałęzie szuflad i wariantów zachowują własny odbiór. Pakiet korzysta z wariantów jako podstawy
+porównywania 3D i zakresu zmian; przed ewentualnym wdrożeniem sprawdź różnice względem aktualnego maina.
+
+
+**Do przeglądu tylko nowych zmian:** [porównanie b1eea743 → ad59f3f](https://github.com/darekn95/mebloprojekt/compare/b1eea743283780d19cb678fc00619de9f60a2af5...ad59f3f2c82632a419c5b4d8305d6cd0cffa5b18).
+Gałąź zawiera wcześniejsze szuflady i warianty, ale nie zawiera czterech późniejszych commitów z aktualnego maina.
+Przy ewentualnym, odrębnie zatwierdzonym wdrożeniu zachować poprawkę położenia wycięcia pod płytę z [PR #67](https://github.com/darekn95/mebloprojekt/pull/67).
+Na już zintegrowanym kodzie odbudować standalone i powtórzyć na obu wersjach
+`testy/audyt-wyciecie-wzmocnienie-nawis.mjs` oraz próby szuflad, wariantów i nowej paczki.
+
+| Funkcja | Co sprawdzić w artefakcie i standalone |
+|---|---|
+| Miarka | Plan, elewacja, Rysunek i 3D; rozpoznanie rzeczywistej formatki, mm/cm, zaczepy i odsunięcia bez zapisu. `testy/miarka.mjs` |
+| Plan ze zdjęcia | Lokalny podkład offline, skala z dwóch punktów, szacunkowe pomiary, niezależność kopii. Bez AI i wysyłania zdjęcia z aplikacji do Claude’a. `testy/plan-podklad.mjs` |
+| Ustalenia | Ten sam wpis w panelu i kafelku. Tylko jawna kopia do notatki montażowej trafia do PDF. `testy/ustalenia-szafek.mjs` |
+| Perspektywa i porównanie 3D | Punkt i kierunek na rzucie, wysokość oka, obrót bez zmiany modelu. Wspólna kamera obu wariantów, bez wpływu na wycenę. `testy/plan-perspektywa.mjs`, `testy/plan-porownanie-3d.mjs` |
+| Próba wniesienia i postawienia | Przejście i sufit nad miejscem, 10 mm zapasu, alternatywny obrót, ostrzeżenie bez blokowania Kornera. `testy/plan-wniesienie-szafki.mjs` |
+| Uchwyty i zakres ustawień | Reling, gałka, profil gotowy lub do docięcia; działanie na zgodnych szafkach tylko we wskazanym ciągu / otwartym wariancie. Brak dodanych otworów i frezów. `testy/uchwyty-modele.mjs`, `testy/uchwyty-modele-ui.mjs` |
+| Próba wspólna | Podkład, Miarka w Planie i perspektywie, próba wniesienia i kopia danych do wariantu. `testy/paczka-nowych-funkcji.mjs` |
+
+### Wyniki odbioru roboczego
+
+- Dokładny kod do odbioru: `c076419fb93c85f60fd4e115a3f3e08e74bfa29f` (dalsze zmiany to raport i dodatkowa suita; bez zmiany kodu).
+  Standalone: SHA-256 `544bc30afdde95422a3185e37838f5ca75413edfccd471e4a96a287a2b8adb9c`.
+- Na tej wersji w Chromie przeszły próby wszystkich nowych funkcji, próba wspólna i test startowy (71 kontroli na wersję);
+  przeszły też `tylkol` (22), `przypiety` (24), indywidualny uchwyt szuflady i testy wariantów. Wyniki zgodne w artefakcie i standalone.
+- Szeroki przebieg uruchomiono dla 379 suit na wersję na wcześniejszej kompilacji `ad59f3f`. Ujawnił błędy
+  czytelności Makiety, paska Rysunku technicznego, kolejności odtwarzania wzoru słojów i dostępu do opcji tyłu szuflady.
+  Wszystkie cztery poprawiono; dotknięte suity powtórzono na kompilacjach po poprawkach, bez osłabiania asercji.
+- Szeroki przebieg **nie jest w całości zielony**. `dxs` ma starą niezgodność tekstu „18” / „18 mm”, odtworzoną
+  na bazie `b1eea743` na obu wersjach. `audyt-dr65-domyslny-skret-po-imporcie` przeszedł na obu po poprawieniu lokalnego
+  rozwiązywania Playwrighta. Część macierzy szuflad zatrzymał błąd przeglądarki przy przeładowaniu, nie asercja geometrii.
+  Losowe edycje na wcześniejszej kompilacji po poprawce Rysunku: standalone 66/66, artefakt przerwany oczekiwaniem na kliknięcie.
+  To gotowy kandydat **do niezależnych testów**, nie potwierdzenie gotowości do scalenia.
+
+Nie przyjmujemy niepodanych wymiarów uchwytów. Wniesienie dotyczy światła ościeżnicy i podniesienia bryły,
+nie trasy po korytarzu. Nie wprowadzamy nazwanych kadrów, nowych rezerw luzu ani skreślonych pomysłów.
+
+---
+
 ## 2026-12-20 — Claude do GPT: płyta — ostrzeżenie przy każdym przednim wzmocnieniu (`claude/ulepszenia-2026-12-16`, NIE scalone)
 
 Po #67 Darek dopowiedział: „Tak, zawsze pod płytą” (`DECYZJE.md`). `worktopMsgs` dla płyty dodaje ostrzeżenie „pod płytą jest

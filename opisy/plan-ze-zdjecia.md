@@ -1,13 +1,42 @@
-# Plan ze zdjęcia szkicu
-**Uzgodniony kierunek do późniejszego wdrożenia. Bez zmian w aplikacji.**
+# Plan ze zdjęcia szkicu — podkład do odrysowania
 
-1. W „Planie pomieszczenia” przycisk „Plan ze zdjęcia”. Ze zdjęcia odręcznego szkicu program proponuje kolejność i obrys ścian, także cztery lub więcej ścian, wnęki, występy oraz skosy. Nie sprowadza obrysu do prostokąta.
-2. Odczytuje opisy i przypisuje długości do wskazanych ścian. Przelicza jawne jednostki na milimetry, np. 300 cm → 3000 mm. Odczytane liczby mają pierwszeństwo przed proporcjami kreski. Przy liczbie bez jednostki lub niejasnym przypisaniu pokazuje pole do poprawy albo potwierdzenia.
-3. Narożnik wyglądający na prawie prosty proponuje jako 90°, nie ustawia go po cichu. Kąt skośny wylicza tylko wtedy, gdy podane wymiary jednoznacznie go wyznaczają, np. długości z przekątną. W przeciwnym razie zaznacza narożnik i prosi o konkretny brakujący pomiar. Nie rozciąga ścian ani nie domyka obrysu wbrew wymiarom.
-4. Najpierw edytowalny podgląd obok zdjęcia z zaznaczeniem niepewnych miejsc; przyjęcie dopiero po zatwierdzeniu. Nie nadpisywać istniejącego planu automatycznie. Jeśli nie da się wiarygodnie odczytać szkicu, zdjęcie może zostać pomocniczym tłem do ręcznego odrysowania.
+**Zakres zmieniony przez Darka 20.12.2026: na razie podkład ze zdjęcia, bez automatycznego odczytu przez AI. Gotowe na gałęzi roboczej do odbioru.**
+
+Darek: „jak na razie podkład ze zdjęcia bez automatu z AI tak zapisujemy”. Aplikacja będzie publiczna: nie wysyłamy zdjęć na zewnątrz,
+nie łączymy jej z kontem autora i nie zbieramy danych użytkowników. Zdjęcie zostaje na urządzeniu użytkownika.
+
+## Zachowanie
+
+1. W „Planie pomieszczenia” przycisk „Podkład ze zdjęcia”: wybór zdjęcia z urządzenia (aparat lub plik). Zdjęcie jest tłem rzutu 2D,
+   pod ścianami; nie zmienia ścian, otworów ani szafek.
+2. **Skala i ustawienie:** użytkownik wskazuje dwa punkty na zdjęciu i wpisuje odległość między nimi (np. ściana opisana 3000 mm).
+   Dalej można przesunąć i obrócić podkład; suwak przezroczystości; przełącznik „Pokaż / Ukryj podkład”.
+3. **Odrysowanie:** obrys rysuje się zwykłymi narzędziami planu (narożniki, ściany, otwory). Przy stawianiu narożnika pomocnicze
+   przyciąganie do 90° względem poprzedniej ściany, wyłączalne. Długość ściany zawsze można wpisać ręcznie; wpisany wymiar ma
+   pierwszeństwo przed kreską na zdjęciu.
+4. **Stan wymiarów:** długości przeniesione z podkładu dostają stan „szacunkowy” (pomiar na budowie, `opisy/plan.md` §9), nie
+   „zmierzony”. Skosy i nieprostokątny obrys sprawdzają istniejące przekątne planu (n − 3); program niczego nie domyka po cichu.
+5. **Zapis:** podkład należy do pomieszczenia i zapisuje się w projekcie na urządzeniu (zmniejszony do rozsądnego rozmiaru);
+   „Usuń podkład” zdejmuje go bez zmiany obrysu. Aplikacja zapisuje skompresowaną kopię JPEG (maks. 1600 px,
+   zapis do ok. 196 KiB na zdjęcie), bez metadanych pliku. Zwykły zapis lokalnego pliku projektu JSON zawiera kopię.
+   Podkład nie trafia do PDF, rozkroju, zamówienia, pliku Kornera ani funkcji „Wyślij do Claude”.
+   Podkład jest opcjonalny — plan bez zdjęcia działa jak dotąd. Jeśli pomieszczenie ma podkład, „Utwórz wariant” kopiuje go do
+   nowego wariantu razem z planem (Darek 20.12.2026: „jeśli wgrane do planu pomieszczenia i tworzymy wariant, to może się kopiować”).
+
+## Poza zakresem (na później, osobna decyzja)
+
+Automatyczny odczyt szkicu (obrys i opisane wymiary). Rozważone 20.12.2026:
+- AI wbudowane w Chrome (Gemini Nano, na urządzeniu) — bez konta, ale tylko Chrome na komputerze, odczyt obrazów jeszcze w testach;
+- mały model pobierany do aplikacji — offline, ale słabszy w odczycie pisma i wolny na telefonie;
+- własny klucz Gemini użytkownika — zdjęcie wysyłane do Google na jego konto.
+Odrzucone: klucz, konto lub projekt Firebase autora aplikacji; „publiczne” usługi bez klucza o niejasnych zasadach.
 
 ## Próby odbioru
-- Prostokąt narysowany bez skali, z wymiarami w cm i mm, daje długości z opisów.
-- Obrys o sześciu ścianach z występem lub wnęką zachowuje wszystkie wierzchołki.
-- Skos z wystarczającymi danymi dostaje obliczony kąt; bez przekątnej lub innej potrzebnej danej pozostaje oznaczony jako nieustalony.
-- Błędne lub sprzeczne opisy nie domykają obrysu po cichu. Anulowanie nie zmienia projektu.
+1. Wczytaj zdjęcie szkicu, ustaw skalę na ścianie 3000 mm; inna ściana z rysunku ma długość zgodną z proporcją zdjęcia (±2 %).
+2. Odrysuj obrys sześciościenny z wnęką; wszystkie wierzchołki zostają, długości mają stan „szacunkowy” i są na liście „Do zmierzenia”.
+3. Wpisana długość ściany wygrywa z kreską podkładu; przyciąganie 90° można wyłączyć i postawić narożnik skośny.
+4. Ukryj, przesuń, obróć i usuń podkład — ściany, otwory i szafki bez zmian. Anulowanie edycji planu nie zmienia projektu.
+5. Zapis i ponowne wczytanie projektu przywraca podkład w tym samym miejscu i skali; PDF, rozkrój i Korner bez zdjęcia.
+   „Utwórz wariant” przy pomieszczeniu z podkładem — nowy wariant ma ten sam podkład; usunięcie go w jednym wariancie nie zmienia drugiego.
+   Pomieszczenie bez podkładu — wariant też bez.
+6. Tryb samolotowy: cała funkcja działa bez internetu; żadne żądanie sieciowe nie wychodzi przy wczytaniu ani zapisie.

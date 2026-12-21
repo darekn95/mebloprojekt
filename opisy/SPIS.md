@@ -34,9 +34,12 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 | [start.md](start.md) | start strony: zapisany projekt od razu (bez pustego), „najpierw szkielet” — karty zamówienia po pierwszej klatce, artefakt bez zmian, pomiar | 2026-12-08 |
 | [odbior-szuflady-za-drzwiami.md](odbior-szuflady-za-drzwiami.md) | odbiór szuflad za drzwiami na zawiasach (GPT, 2026-12-20): co się zmieniło, wyniki | 2026-12-20 |
 | [audyt-szuflady-za-drzwiami-2026-12-20.md](audyt-szuflady-za-drzwiami-2026-12-20.md) | dodatkowy audyt szuflad za drzwiami (3 błędy, poprawione) | 2026-12-20 |
-| [miarka.md](miarka.md) | Miarka (pomysł): wymiary elementu i odległość między punktami, 2D i 3D | 2026-12-20 |
-| [plan-ze-zdjecia.md](plan-ze-zdjecia.md) | Plan ze zdjęcia szkicu (pomysł) | 2026-12-20 |
-| [ustalenia-szafek.md](ustalenia-szafek.md) | Ustalenia przy szafce (pomysł) | 2026-12-20 |
-| [zakres-zmian-ustawien.md](zakres-zmian-ustawien.md) | zakres zmiany ustawienia: szafka / ciąg / pomieszczenie (pomysł) | 2026-12-20 |
+| [miarka.md](miarka.md) | Miarka: wymiary elementu i odległość między punktami, 2D i 3D | 2026-12-20 |
+| [plan-ze-zdjecia.md](plan-ze-zdjecia.md) | Plan ze zdjęcia szkicu | 2026-12-20 |
+| [ustalenia-szafek.md](ustalenia-szafek.md) | Ustalenia przy szafce | 2026-12-20 |
+| [zakres-zmian-ustawien.md](zakres-zmian-ustawien.md) | zakres zmiany ustawienia: szafka / ciąg / pomieszczenie | 2026-12-20 |
 | [zaakceptowane-ulepszenia-2026-12-20.md](zaakceptowane-ulepszenia-2026-12-20.md) | zaakceptowane ulepszenia z 2026-12-20 | 2026-12-20 |
 | [warianty-pomieszczenia.md](warianty-pomieszczenia.md) | warianty pomieszczenia: „Utwórz wariant”, wybór wariantu do wyceny projektu | 2026-12-21 |
+| [wniesienie-szafki.md](wniesienie-szafki.md) | próba wniesienia i postawienia szafki: światło ościeżnicy, sufit nad miejscem, zapas 10 mm | 2026-12-20 |
+| [pomieszczenie-3d.md](pomieszczenie-3d.md) | pełne pomieszczenie 3D z punktem patrzenia (oko 1600 mm), porównanie wariantów w 3D | 2026-12-20 |
+| [uchwyty.md](uchwyty.md) | więcej rodzajów uchwytów: reling, krawędziowy nakładany, gałka; zakres zmiany modelu | 2026-12-20 |

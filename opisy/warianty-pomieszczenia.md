@@ -4,4 +4,8 @@ Przy nazwie pomieszczenia jest akcja **Utwórz wariant**, dostępna też na liś
 
 Rysunek i zakres **Pomieszczenie** pokazują otwarty układ. Przy zakresie **Projekt** pole „Do wyceny” wybiera po jednym wariancie każdej kuchni; pozostałe pomieszczenia liczą się normalnie. Wybór jest wspólny dla wyceny, rozkroju i formatek, zbiorczych wydruków i zamówień. Otworzenie innego wariantu do edycji nie zmienia tego wyboru. Po skasowaniu wybranego wariantu do wyceny stosuje się pierwszy pozostały.
 
-**Zaakceptowane na później: Porównaj w 3D.** Pokaż dwa warianty obok siebie, z tym samym punktem i kierunkiem patrzenia. Domyślnie od środka pomieszczenia; obrót i zmiana widoku są wspólne. Bez zapisywania nazwanych kadrów i bez mieszania wariantów w wycenie.
+**Porównaj w 3D (gałąź pakietu, bez publikacji).** Pokaż dwa warianty obok siebie, z tym samym punktem i kierunkiem patrzenia. Domyślnie od środka pomieszczenia; obrót i zmiana widoku są wspólne. Bez zapisywania nazwanych kadrów i bez mieszania wariantów w wycenie.
+
+Implementacja robocza do odbioru: w Planie wariantu kliknij „Porównaj w 3D” i wybierz inny układ tej samej grupy. Oba muszą mieć poprawny, zamknięty obrys. Kamera ma jedną wspólną pozycję, kierunek, pochylenie i wysokość; gdy nie ma wspólnego punktu startowego, program wyjaśnia, dlaczego nie wyświetla porównania. Rzut pokazuje także obrys drugiego wariantu. Wybór do porównania nie zmienia wyboru „Do wyceny”, danych pokoju ani zamówienia. Próba: `testy/plan-porownanie-3d.mjs`.
+
+Porównanie korzysta z perspektywy Planu, wymaga domkniętych obrysów obu wariantów. Gdy nie mają wspólnego punktu wewnątrz, widok nie podstawia dwóch różnych kamer. Próba odbioru: `testy/plan-porownanie-3d.mjs`.

@@ -910,6 +910,7 @@ const WKRET_CENA_KLUCZ = "Wkręt 4 × 30";
 /* Prowadnica ma rozmiar w nazwie i NL w specyfikacji, wiec nie da sie jej
    zalatwic zwyklym wpisem w tabeli — stad osobne dopasowanie. */
 const hwDefaultPrice = (h) => {
+  if (h.cenaModelu != null) return h.cenaModelu;
   const sl = /^Prowadnica .*?(\d+) mm$/.exec(h.name || "");
   if (sl) {
     const bands = SLIDE_PRICES[Number(sl[1])];
@@ -948,6 +949,7 @@ const handleOutOf = (cab) => Math.max(0, Math.round(Number((cab || {}).handleOut
    uzytkownika 2026-09-28. Szuflada i klapa: poziomy na srodku. Zwraca obrys
    w ukladzie szafki (mm) dla bryly 3D i rzutu z gory. */
 const uchwytOut = (d, cab) => {
+  if (d.modelUchwytu) return wymiaryUchwytu(d).out;
   const w = num(d.handleOut);
   return w !== null ? Math.max(0, Math.round(w)) : handleOutOf(cab);
 };
@@ -1049,7 +1051,7 @@ const kolumnaW = (L, li, j) => {
    reszta poziomu jest zadana (jedna wezmie dokladnie to, co obie); inaczej `wTeraz` —
    szerokosc obu z rysunku, zeby sasiednie kolumny auto nie zmienily sie. `wnetrzeZ` — „P”:
    wnetrze prawej, gdy obie je maja (wybor w uwadze, audyt GPT N157). */
-const POLA_DRZWI = ["doorWidths", "mirrors", "handles", "hinges", "handleOuts", "handlePos", "otwieranie", "otwieranieMm"];
+const POLA_DRZWI = ["doorWidths", "mirrors", "handles", "hinges", "handleOuts", "handlePos", "handleModels", "otwieranie", "otwieranieMm"];
 const kolumnaZPrzelotu = (cols, j, wTeraz, wnetrzeZ = null) => {
   const a = cols[j], b = cols[j + 1];
   if (!a || !b) return cols;
@@ -1224,7 +1226,75 @@ const usunGranice = (col, k, zostaw = "dol") => {
 };
 const UCHWYT_OD_KRAWEDZI = 36;   // os uchwytu pionowego od wolnej krawedzi skrzydla
 const pozycjaUchwytuDrzwi = (v) => v === "gora" || v === "dol" ? v : "bok";
+// Puste parametry z katalogu pozostają niepotwierdzone. Nie przyjmujemy grubości
+// blachy, wysokości gałki ani długości sztangi bez danych konkretnego produktu.
+const MODELE_UCHWYTOW = {
+  reling96: { typ: "reling", nazwa: "Reling B&B 96", c: 96, l: 150, h: 32, d: 12 },
+  profil52: { typ: "profil", nazwa: "Profil Γ 32/52", c: 32, l: 52, polka: 40, scianka: 19, nos: 9, blacha: null },
+  profil80: { typ: "profil", nazwa: "Profil nakładany 64/80", c: 64, l: 80, polka: 37, scianka: 13, nos: null, blacha: null },
+  profilDocinany: { typ: "profil", nazwa: "Profil Γ do docięcia", polka: 40, scianka: 19, nos: 9, blacha: null, sztanga: null, od1: 30, od2: 30, tnij: true },
+  galka30: { typ: "galka", nazwa: "Gałka Ø30", d: 30, h: null },
+  reling: { typ: "reling", nazwa: "Reling — własny model", c: null, l: null, h: null, d: null },
+  profil: { typ: "profil", nazwa: "Profil nakładany — własny model", c: null, l: null, polka: null, scianka: null, nos: null, blacha: null },
+  profilWlasnyDocinany: { typ: "profil", nazwa: "Profil do docięcia — własny model", polka: null, scianka: null, nos: null, blacha: null, sztanga: null, od1: 30, od2: 30, tnij: true },
+  galka: { typ: "galka", nazwa: "Gałka — własny model", d: null, h: null },
+};
+const modelUchwytu = (cab, lokalny) => {
+  const m = lokalny ?? cab.handleModel;
+  const wzor = MODELE_UCHWYTOW[m?.model];
+  if (!Object.hasOwn(MODELE_UCHWYTOW, m?.model) || !wzor) return null;
+  const o = { id: m.model, ...wzor };
+  for (const k of [...Object.keys(wzor), "cena"]) {
+    if (k === "nazwa" && typeof m[k] === "string" && m[k].trim()) o[k] = m[k].trim().slice(0, 100);
+    else if (!["typ","tnij","nazwa"].includes(k) && m[k] !== undefined) o[k] = m[k] == null || m[k] === "" || !Number.isFinite(Number(m[k])) ? null : Math.max(0, Number(m[k]));
+  }
+  return o;
+};
+const wymiaryUchwytu = (d) => {
+  const m = d.modelUchwytu, krawedz = pozycjaUchwytuDrzwi(d.handlePos);
+  const pion = d.type === "door" && krawedz === "bok";
+  const dlKrawedzi = pion ? d.h : d.w;
+  const L = m.typ === "galka" ? m.d : m.tnij ? dlKrawedzi - (m.od1 || 0) - (m.od2 || 0) : m.l;
+  const grubosc = d.gruboscFrontu || 0;
+  let blad = "";
+  if (!(L > 0) || (pion ? L > d.h : L > d.w)) blad = "długość nie mieści się na froncie";
+  if (m.typ === "reling" && (!(m.d > 0) || !(m.h >= m.d) || !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij średnicę, wystawanie i rozstaw";
+  if (m.typ === "galka" && (!(m.h > 0) || !(m.d > 0))) blad ||= "uzupełnij wysokość i średnicę gałki";
+  if (m.typ === "profil") {
+    if (m.polka == null || m.scianka == null || m.nos == null || m.blacha == null || (!m.tnij && !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij wymiary profilu z pomiaru lub karty";
+    else if (m.polka <= grubosc) blad ||= "półka profilu nie wystaje przed lico";
+    if (m.tnij && (!(m.sztanga > 0) || L > m.sztanga)) blad ||= "sprawdź długość handlową profilu";
+  }
+  return { L: Math.max(0,L || 0), pion, krawedz, blad, out: Math.max(0, m.typ === "profil" ? (m.polka || 0) - grubosc : (m.h || 0)) };
+};
+const uchwytNowyObrys = (d) => {
+  const m = d.modelUchwytu, { L, pion, krawedz } = wymiaryUchwytu(d);
+  const lewy = d.hingeSide !== "left";
+  if (m.typ === "profil") {
+    const nos = m.nos ?? 0, blacha = m.blacha ?? 0;
+    if (pion) {
+      const od = m.tnij ? (m.od1 || 0) : (d.h - L) / 2;
+      const x = lewy ? d.x : d.x + d.w;
+      return { x0: x - (lewy ? blacha : nos), x1: x + (lewy ? nos : blacha), y0: d.y + od, y1: d.y + od + L };
+    }
+    const od = m.tnij ? (m.od1 || 0) : (d.w - L) / 2;
+    const dol = d.type === "klapa" ? d.uchwytKrawedz === "dol" : d.type === "door" && krawedz === "dol";
+    const y = d.y + (dol ? 0 : d.h);
+    return { x0:d.x+od, x1:d.x+od+L, y0:y-(dol?blacha:nos), y1:y+(dol?nos:blacha) };
+  }
+  const b = m.d || 0;
+  if (pion) {
+    const cx = lewy ? d.x + UCHWYT_OD_KRAWEDZI : d.x + d.w - UCHWYT_OD_KRAWEDZI;
+    const ym = d.y + d.h / 2, h = m.typ === "galka" ? b : L;
+    return { x0:cx-b/2,x1:cx+b/2,y0:ym-h/2,y1:ym+h/2 };
+  }
+  const cy = d.type === "klapa" ? klapaUchwytY(d) : d.type === "drawer" ? d.y + d.h - Math.min(50,d.h/2)
+    : d.y + (krawedz === "dol" ? Math.min(40,d.h/4) : d.h-Math.min(40,d.h/4));
+  const cx = d.type !== "door" ? d.x + d.w/2 : lewy ? d.x+30+L/2 : d.x+d.w-30-L/2;
+  return { x0:cx-L/2,x1:cx+L/2,y0:cy-b/2,y1:cy+b/2 };
+};
 const uchwytObrys = (d) => {
+  if (d.modelUchwytu) return uchwytNowyObrys(d);
   if (d.type === "drawer" || d.type === "klapa") {
     const cy = d.type === "klapa" ? klapaUchwytY(d) : d.y + d.h - Math.min(50, d.h / 2);
     return { x0: d.x + d.w / 2 - Math.min(120, d.w * 0.3), x1: d.x + d.w / 2 + Math.min(120, d.w * 0.3), y0: cy - 6, y1: cy + 6 };
@@ -1240,6 +1310,60 @@ const uchwytObrys = (d) => {
      przy zawiasie po prawej bylo 20 mm, po lewej 32 — audyt rysunkow 2D. */
   const cx = d.hingeSide === "left" ? d.x + d.w - UCHWYT_OD_KRAWEDZI : d.x + UCHWYT_OD_KRAWEDZI;
   return { x0: cx - 6, x1: cx + 6, y0: d.y + d.h / 2 - Math.min(90, d.h * 0.25), y1: d.y + d.h / 2 + Math.min(90, d.h * 0.25) };
+};
+/* Siatka uchwytu w obu widokach 3D – wspólny obrys z 2D i kolizjami.
+   Koło aproksymujemy cienkimi pasami; kolizja używa prostokąta obwiedni.
+   Rozstaw podpór relingu jest handlowym C, ale nie staje się wierceniem. */
+const rysujUchwyt3D = (d, z, depth, box) => {
+  const b = uchwytObrys(d), m = d.modelUchwytu;
+  const x = (b.x0+b.x1)/2, y = (b.y0+b.y1)/2;
+  const emit = (x0,y0,z0,x1,y1,z1) => {if(x1>x0 && y1>y0 && z1>z0) box(x0,y0,z0,x1,y1,z1);};
+  if (m?.typ === "galka" && m.d > 0) {
+    const r=m.d/2, step=m.d/11;
+    for(let i=0;i<11;i++){
+      const lo=b.y0+i*step, hi=lo+step, delta=(lo+hi)/2-y;
+      const half=Math.sqrt(Math.max(0,r*r-delta*delta));
+      emit(x-half,lo,z-depth,x+half,hi,z);
+    }
+    return;
+  }
+  if(m?.typ==="reling" && m.d > 0 && m.c > 0 && depth >= m.d){
+    const pi=wymiaryUchwytu(d).pion, r=m.d/2;
+    const luz=Math.max(0,(pi ? b.y1-b.y0 : b.x1-b.x0)-m.c)/2;
+    const rStem=Math.min(r,luz);
+    const mid=z-depth+r;
+    for(let i=0;i<7;i++){
+      const a=mid-r+i*m.d/7, bZ=a+m.d/7, delta=(a+bZ)/2-mid;
+      const q=Math.sqrt(Math.max(0,r*r-delta*delta));
+      if(pi) emit(x-q,b.y0,a,x+q,b.y1,bZ);
+      else emit(b.x0,y-q,a,b.x1,y+q,bZ);
+    }
+    for(const dir of [-1,1]){
+      const xs=x+(pi?0:dir*m.c/2), ys=y+(pi?dir*m.c/2:0);
+      emit(xs-rStem,ys-rStem,mid,xs+rStem,ys+rStem,z);
+    }
+    return;
+  }
+  if(m?.typ==="profil" && m.blacha > 0) {
+    const g=wymiaryUchwytu(d), t=m.blacha, gr=d.gruboscFrontu || 0;
+    const wybranaDol=d.type==="klapa" ? d.uchwytKrawedz==="dol" : d.type==="door" && g.krawedz==="dol";
+    if(g.pion){
+      const lewy=d.hingeSide!=="left", a=lewy?b.x0:b.x1-t;
+      emit(a,b.y0,z-depth,a+t,b.y1,z+gr);
+      emit(b.x0,b.y0,z-depth,b.x1,b.y1,Math.min(z,z-depth+t));
+      const stop=Math.max(0,m.scianka || 0);
+      if(lewy) emit(a,b.y0,z+gr,a+t+stop,b.y1,z+gr+t);
+      else emit(a-stop,b.y0,z+gr,a+t,b.y1,z+gr+t);
+    }else{
+      const a=wybranaDol?b.y0:b.y1-t, stop=Math.max(0,m.scianka || 0);
+      emit(b.x0,a,z-depth,b.x1,a+t,z+gr);
+      emit(b.x0,b.y0,z-depth,b.x1,b.y1,Math.min(z,z-depth+t));
+      if(wybranaDol) emit(b.x0,a,z+gr,b.x1,a+t+stop,z+gr+t);
+      else emit(b.x0,a-stop,z+gr,b.x1,a+t,z+gr+t);
+    }
+    return;
+  }
+  emit(b.x0,b.y0,z-depth,b.x1,b.y1,z);
 };
 // szerokosc pionowego wspornika w wewnetrznym rogu szafki naroznej
 /* Ramie katownika w rogu szafki w L. To nie jest liczba z powietrza: 60 mm to
@@ -1762,7 +1886,30 @@ const ruraWiersz = (pozycje) => {
     spec: `kupić ${ile.map(([d, n]) => `${n} × ${m(d)} m`).join(" + ")}: potrzeba ${fmt(z.potrzeba)} mm, odpad ${fmt(z.odpad)} mm. Cięcie: ${ciecie}` };
 };
 
+const grupujProfileUchwytow = (lista) => {
+  const profile = new Map(), wynik = [];
+  for (const h of lista) {
+    if (!(h.profilSztanga > 0) || !h.profilCiecia?.length) { wynik.push(h); continue; }
+    const k = JSON.stringify([h.name,h.model,h.profilSztanga]), o = profile.get(k);
+    if (o) o.profilCiecia.push(...h.profilCiecia);
+    else profile.set(k,{...h, profilCiecia: [...h.profilCiecia]});
+  }
+  for (const h of profile.values()) {
+    // Odcinka uchwytu nie wolno dzielić na kilka sztang. Sortowanie malejące i
+    // pierwsza pasująca sztanga nie zaniżają liczby sztuk przy ciasnym cięciu.
+    const sztangi = [];
+    for (const L of [...h.profilCiecia].sort((a,b)=>b-a)) {
+      let q = sztangi.find(q => q.u + L <= h.profilSztanga + 1e-8);
+      if (!q) { q = {u:0,c:[]}; sztangi.push(q); }
+      q.u += L; q.c.push(L);
+    }
+    wynik.push({...h,qty:sztangi.length,
+      spec:`${h.specSzt}. Cięcie: ${sztangi.map(q=>q.c.map(fmt).join(" + ")).join("; ")} mm`});
+  }
+  return wynik;
+};
 const scalOkucia = (lista) => {
+  lista = grupujProfileUchwytow(lista);
   const map = new Map();
   const listwy = lista.filter((h) => h.name === RAIL_NAME && h.unit === "mb");
   if (listwy.length) lista = [...lista.filter((h) => !listwy.includes(h)), listwaWiersz(listwy)];
@@ -2768,6 +2915,7 @@ const migrateCab = (rawCab, mat) => {
   const przedKolkami50 = !((Number((rawCab || {}).version) || 0) >= 6);
   if (!merged.top || typeof merged.top !== "object")
     merged.top = { mode: "wieniec", widthMode: "outside", overL: 0, overR: 0, overFront: 0, overBack: 0 };
+  if (Object.hasOwn(merged, "ustalenia")) merged.ustalenia = ustaleniaSzafki(merged);
   if (!Array.isArray(merged.extraParts)) merged.extraParts = [];
   // dodatkowe formatki: stale `id` (klucz wyjatkow slojow i oklejania, N200) — stare zapisy i powtorzone po scaleniu dostaja nowe
   { const byly = [];
@@ -5869,7 +6017,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                 uchwytKrawedz: rawCol.klapaUchwyt === "dol" || rawCol.klapaUchwyt === "gora"
                   ? rawCol.klapaUchwyt : (klapa === "gora" ? "dol" : "gora"),
                 // wlasne wystawanie uchwytu, jak przy skrzydle — dotad klapa brala to z calej szafki (audyt GPT N36)
-                handleOut: num((rawCol.handleOuts || [])[0]) };
+                handleOut: num((rawCol.handleOuts || [])[0]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[0]), uchwytWlasny: rawCol.handleModels?.[0]!=null, gruboscFrontu: tf };
               otwieranieFrontu(d, 0, klapa === "gora" ? ["dol", "tipon"] : ["podfrez", "tipon"]);
               doors.push(d);
               c.doors.push(d);
@@ -5919,7 +6067,7 @@ function computeGeoLiczy(cab, mat, ctx) {
               mirror: !!(rawCol.mirrors || [])[i],
               hinges: num((rawCol.hinges || [])[i]) ?? autoHinges(cbandH, dw, tf, zawiasSzeroki, (rawCol.mirrors || [])[i] ? wagaLustra(dw, cbandH, mat) : 0, zawiasyBlum(cab)),
               handle: (rawCol.handles || [])[i] !== false,
-              handleOut: num((rawCol.handleOuts || [])[i]),
+              handleOut: num((rawCol.handleOuts || [])[i]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[i]), uchwytWlasny: rawCol.handleModels?.[i]!=null, gruboscFrontu: tf,
               handlePos: pozycjaUchwytuDrzwi(rawCol.handlePos?.[i]),
               hingeSide:
                 cnt === 1
@@ -6448,7 +6596,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         doors.push({
           lvl: lv.i, key: `x${lv.i}-${j}-${i}`, type: "drawer", colKey: `${lv.i}-${jKol}`,
           x: dsx0, y, w: dsx1 - dsx0, h: fh, colW: LW, colX0: bx0, dr, nl,
-          handle: d.handle !== false, podfrez: grip > 0, iInGroup: 0, groupN: 1, inset: dIn, cof: dCof,
+          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), uchwytWlasny: d.handleModel!=null, gruboscFrontu: tf, podfrez: grip > 0, iInGroup: 0, groupN: 1, inset: dIn, cof: dCof,
           gWallL: gwL, gWallR: gwR, colY0: lv.y0, colY1: lv.y1,
           bandLo: (lv.dolny ?? lv.i === 0) ? null : dlo, bandHi: (lv.gorny ?? lv.i === L - 1) ? null : dhi,
         });
@@ -6663,7 +6811,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           colX0: bx0,
           dr,
           nl,
-          handle: d.handle !== false,
+          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), uchwytWlasny: d.handleModel!=null, gruboscFrontu: tf,
           // podfrez: front bez uchwytu i bez kreski-symbolu — palce lapia za gorna krawedz
           podfrez: grip > 0,
           iInGroup: 0,
@@ -7101,6 +7249,22 @@ function computeGeoLiczy(cab, mat, ctx) {
       : d.type === "blenda"
       ? "blenda"
       : "element stały";
+
+  // Zbadanie montażu bez wymuszania przesunięcia uchwytu lub wiercenia.
+  for (const d of doors) {
+    if (!d.handle || !d.modelUchwytu) continue;
+    const m = d.modelUchwytu, g = wymiaryUchwytu(d), o = uchwytObrys(d);
+    const tolerancja = m.typ === "profil" ? (m.blacha || 0) : 0;
+    const poza = o.x0 < d.x-tolerancja-0.01 || o.x1 > d.x+d.w+tolerancja+0.01
+      || o.y0 < d.y-tolerancja-0.01 || o.y1 > d.y+d.h+tolerancja+0.01;
+    d.uchwytNiepasuje = g.blad || poza;
+    if (d.uchwytNiepasuje) add("warn", `Uchwyt „${m.nazwa}” (${nameOf(d)} ${d.key}): ${g.blad || "nie mieści się w wybranym położeniu"}. Sprawdź model przed zamówieniem.`);
+    if (m.typ === "profil" && m.blacha > 0 && doors.some(q => q !== d && q.w > 0 && q.h > 0
+      && (q.cof || 0) === (d.cof || 0) && !!q.inset === !!d.inset
+      && Math.min(q.x+q.w, o.x1) - Math.max(q.x, o.x0) > 0.01
+      && Math.min(q.y+q.h, o.y1) - Math.max(q.y, o.y0) > 0.01))
+      add("warn", `Uchwyt krawędziowy „${m.nazwa}” (${nameOf(d)} ${d.key}) zachodzi na sąsiedni front. Sprawdź szczelinę.`);
+  }
 
   /* Drzwi dluzsze od dolu: pod nimi nie moze byc innego frontu, front wpuszczany nie
      moze wejsc w plyte pod nim (dno, polka graniczna, polka przelotowa — audyt GPT N82),
@@ -7816,6 +7980,10 @@ function computeGeoLiczy(cab, mat, ctx) {
   doors.forEach((d) => {
     // tylko wlasciwe drzwi — szuflady, fix i blenda maja osobne formatki
     if (d.type !== "door") return;
+    const nazwa = d.lodowka ? `Front lodówki${d.lodowka.nazwa ? ` — ${d.lodowka.nazwa}` : ""}`
+      : cab.frontMode === "overlay" ? "Drzwi nakładane" : "Drzwi wpuszczane";
+    const stan = cab.sloje?.[nazwa];
+    if (stan === "dl" || stan === "szer") d.teksturaSlojow = stan === "dl" ? "v" : "h";
     // front lodowki osobno (uzytkownik 2026-11-05) — w zamowieniu widac, ktory to front i jak wisi
     const lod = d.lodowka ? `|${d.lodowka.nazwa}|${d.lodowka.montaz}` : "";
     const k = `${Math.round(d.h)}x${Math.round(d.w)}${lod}`;
@@ -9867,7 +10035,20 @@ function computeGeoLiczy(cab, mat, ctx) {
     });
   });
 
-  if (handleCount)
+  for (const d of doors) {
+    if (!d.handle || !d.modelUchwytu) continue;
+    handleCount -= 1;
+    if (d.uchwytNiepasuje) continue;
+    const m = d.modelUchwytu, g = wymiaryUchwytu(d);
+    const wymiary = m.typ === "reling" ? `C ${fmt(m.c)}, L ${fmt(m.l)}, H ${fmt(m.h)}, Ø ${fmt(m.d)} mm`
+      : m.typ === "galka" ? `Ø ${fmt(m.d)}, H ${fmt(m.h)} mm`
+      : `${m.tnij ? `sztanga ${fmt(m.sztanga)}` : `C ${fmt(m.c)}, L ${fmt(m.l)}`}, półka ${fmt(m.polka)}, ścianka ${fmt(m.scianka)}, nosek ${fmt(m.nos)}, blacha ${fmt(m.blacha)} mm`;
+    const model = JSON.stringify([m.typ, wymiary, m.cena ?? null]);
+    hardware.push({ name: m.nazwa, pk: "Uchwyt", wariant: wymiary, model,
+      spec: wymiary, specSzt: wymiary, qty: 1, unit: "szt.", cenaModelu: m.cena ?? 0,
+      ...(m.tnij ? { profilSztanga: m.sztanga, profilCiecia: [g.L] } : {}) });
+  }
+  if (handleCount > 0)
     hardware.push({
       name: cab.handleName || "Uchwyt",
       pk: "Uchwyt",
@@ -10935,24 +11116,33 @@ const WzorSlojow = ({ c, dir }) => (
 const GrainDefs = ({ mat, on, dir }) => {
   if (!on) return null;
   const cols = [...new Set(TEX_KEYS.map((k) => (mat[k] || {}).color).filter(Boolean))];
-  return <defs>{cols.map((c) => <WzorSlojow key={c} c={c} dir={dir} />)}</defs>;
+  return <defs>{[dir === "h" ? "h" : "v", dir === "h" ? "v" : "h"].flatMap(k => cols.map(c=><WzorSlojow key={grainId(c,k)} c={c} dir={k} />))}</defs>;
 };
 /* Wzory slojow wszystkich szafek projektu, ktore je rysuja — kazda ze swoimi
    kolorami i kierunkiem. Rysunek ciagu bral wzory tylko z pierwszej szafki
    i szafka w innym kolorze zostawala bez wypelnienia. */
 const GrainDefsProjektu = ({ project }) => {
-  const wz = new Map();
+  const wz = new Map(), dodatkowe = new Map();
   (project.items || []).forEach(({ cab, mat }) => {
     if (!cab || !cab.texture || !mat) return;
-    const m = matRysunku(cab, mat);
+    const m = matRysunku(cab, mat), dir = cab.textureDir === "h" ? "h" : "v";
+    const drugi = dir === "h" ? "v" : "h";
     TEX_KEYS.forEach((k) => {
       const c = (m[k] || {}).color;
-      if (c) wz.set(grainId(c, cab.textureDir), [c, cab.textureDir]);
+      if (c) {
+        wz.set(grainId(c,dir),[c,dir]);
+        dodatkowe.set(grainId(c,drugi),[c,drugi]);
+      }
     });
   });
+  // Domyślne wzory projektu zachowują kolejność i kierunek po odczycie.
+  for(const [id,v] of dodatkowe) if(!wz.has(id)) wz.set(id,v);
   if (!wz.size) return null;
   return <defs>{[...wz].map(([id, [c, dir]]) => <WzorSlojow key={id} c={c} dir={dir} />)}</defs>;
 };
+
+const kolorSlojowDrzwi = (d, fill) => d.teksturaSlojow && /^url\(#gr[hv][a-f0-9]{6}\)$/i.test(String(fill))
+  ? `url(#${grainId(hexKoloru(fill), d.teksturaSlojow)})` : fill;
 
 /* Lico szafki naroznej za maskownica katownika jest otwarte — tamtedy siega sie
    w rog. Samo jasne pole czytalo sie jak dziura albo jak brakujaca plyta, wiec
@@ -12078,8 +12268,10 @@ function SprzetElewacja({ geo, fy, mx = (x) => x }) {
 }
 function UchwytElewacja({ d, fy, dx = 0 }) {
   const ob = uchwytObrys(d);
+  const id = d.type === "door" ? `uchwyt-${d.handlePos}` : d.type === "klapa" ? `uchwyt-klapy-${d.uchwytKrawedz || "dol"}` : d.type === "drawer" ? "uchwyt-szuflady" : undefined;
+  if (d.modelUchwytu?.typ === "galka") return <circle data-miarka-krawedz="uchwyt" data-el={id} cx={(ob.x0+ob.x1)/2+dx} cy={fy((ob.y0+ob.y1)/2)} r={(ob.x1-ob.x0)/2} fill="#52525b" />;
   return (
-    <rect data-el={d.type === "door" ? `uchwyt-${d.handlePos}` : d.type === "klapa" ? `uchwyt-klapy-${d.uchwytKrawedz || "dol"}` : d.type === "drawer" ? "uchwyt-szuflady" : undefined}
+    <rect data-miarka-krawedz="uchwyt" data-el={id}
       x={ob.x0 + dx} y={fy(ob.y1)} width={ob.x1 - ob.x0} height={ob.y1 - ob.y0}
       rx="5" fill="#52525b" opacity="0.9" />
   );
@@ -12142,13 +12334,13 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
         {symbol}
         {/* klapa otwarta widziana od czola — pasek przy krawedzi zawiasow, po
             stronie korpusu (jak skrzydlo przed bokiem i jak w bryle 3D) */}
-        <rect x={X} y={gora ? fy(yZaw) : fy(yZaw) - tf} width={d.w} height={tf}
+        <rect {...miarkaPart("Front klapy",d.w,d.h,tf)} x={X} y={gora ? fy(yZaw) : fy(yZaw) - tf} width={d.w} height={tf}
           fill={ff} stroke={INK} strokeWidth="2" />
         {/* uchwyt otwartej klapy sterczy od lica — nad osia przy klapie do gory,
             pod nia przy opadanej (jak w bryle 3D) */}
         {d.handle && uchOut > 0 && (() => {
           const ob = uchwytObrys(d);
-          return <rect data-el="uchwyt-otwarte" x={ob.x0 + x0} y={gora ? fy(yZaw) - uchOut : fy(yZaw)}
+          return <rect data-miarka-krawedz="uchwyt" data-el="uchwyt-otwarte" x={ob.x0 + x0} y={gora ? fy(yZaw) - uchOut : fy(yZaw)}
             width={ob.x1 - ob.x0} height={uchOut} rx="3" fill="#52525b" opacity="0.9" />;
         })()}
         {zawiasy}
@@ -12178,7 +12370,7 @@ function KlapaElewacja({ d, fy, ff, open, tf, showDims, showHardware, lustro, x0
     );
   return (
     <g data-el="klapa">
-      <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+      <rect {...miarkaPart("Front klapy",d.w,d.h,tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
       {d.mirror && d.w > 2 && d.h > 2 && (
         <rect x={X + 0.5} y={fy(d.y + d.h) + 0.5} width={d.w - 1} height={d.h - 1}
           fill={lustro} stroke={INK} strokeWidth="1" opacity="0.85" />
@@ -12364,7 +12556,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
   const mx = (x, w) => (rear ? W - x - w : x); // od tylu wszystko w lustrze
   const side = (key, x, y, h, topCap, botCap) => (
     <g key={key}>
-      <rect x={x} y={y} width={t} height={h} fill={bf} />
+      <rect {...miarkaPart("Bok",h,geo.carcassDepth,t)} x={x} y={y} width={t} height={h} fill={bf} />
       <line x1={x} y1={y} x2={x} y2={y + h} stroke={INK} strokeWidth="2" />
       <line x1={x + t} y1={y} x2={x + t} y2={y + h} stroke={INK} strokeWidth="2" />
       {topCap && <line x1={x} y1={y} x2={x + t} y2={y} stroke={INK} strokeWidth="2" />}
@@ -12386,11 +12578,11 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
         geo.topR === "between", geo.botR === "between")}
       {/* kawalki — osobne wience / dna przy dwoch przegrodach na styku */}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} x={mx(q.x0, q.x1 - q.x0)} y={fy(H)} width={q.x1 - q.x0} height={geo.tW || t}
+        <rect key={"wk" + k} {...miarkaPart("Wieniec",q.x1-q.x0,geo.carcassDepth+(geo.isBlat?geo.blat.overFront+geo.blat.overBack:0),geo.tW||t)} x={mx(q.x0, q.x1 - q.x0)} y={fy(H)} width={q.x1 - q.x0} height={geo.tW || t}
           fill={bf} stroke={INK} strokeWidth="2" strokeLinejoin="miter" />
       ))}
       {geo.hasBot && (geo.dnoKawalki || [{ x0: geo.botX0, x1: geo.botX1 }]).map((q, k) => (
-        <rect key={"dk" + k} x={mx(q.x0, q.x1 - q.x0)} y={fy(geo.bottomY + t)} width={q.x1 - q.x0} height={t}
+        <rect key={"dk" + k} {...miarkaPart("Dno",q.x1-q.x0,geo.carcassDepth-(geo.dnoCof||0),t)} x={mx(q.x0, q.x1 - q.x0)} y={fy(geo.bottomY + t)} width={q.x1 - q.x0} height={t}
           fill={bf} stroke={INK} strokeWidth="2" strokeLinejoin="miter" />
       ))}
       {geo.plinthInBody && (
@@ -12423,16 +12615,16 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
 
       {/* polki przelotowe, przegrody i polki w kolumnach */}
       {!rear && geo.sepShelves.map((s, i) => (
-        <rect key={"sep" + i} x={mx(geo.interior.x0, geo.innerW)} y={fy(s.y + t)} width={geo.innerW} height={t}
+        <rect key={"sep" + i} {...miarkaPart("Półka przelotowa",geo.innerW,geo.shelfDepth,t)} x={mx(geo.interior.x0, geo.innerW)} y={fy(s.y + t)} width={geo.innerW} height={t}
           fill={bf} stroke={INK} strokeWidth="2" />
       ))}
       {!rear && geo.dividers.map((d, i) => (
-        <rect key={"div" + i} x={mx(d.x, t)} y={fy(d.y1)} width={t} height={d.h}
+        <rect key={"div" + i} {...miarkaPart("Przegroda",d.h,geo.dividerDepth,t)} x={mx(d.x, t)} y={fy(d.y1)} width={t} height={d.h}
           fill={bf} stroke={INK} strokeWidth="2" />
       ))}
       {!rear && geo.levels.flatMap((lv) => lv.cols.flatMap((c) =>
         (c.shelves || []).map((s, k) => (
-          <rect key={`s${lv.i}-${c.j}-${k}`} x={mx(c.shX0 ?? c.x0, c.shW ?? c.w)} y={fy(s.y + geo.ts)} width={c.shW ?? c.w} height={geo.ts}
+          <rect key={`s${lv.i}-${c.j}-${k}`} {...miarkaPart("Półka",c.shW??c.w,s.d??c.shD??geo.shelfDepth,geo.ts)} x={mx(c.shX0 ?? c.x0, c.shW ?? c.w)} y={fy(s.y + geo.ts)} width={c.shW ?? c.w} height={geo.ts}
             fill={shc} stroke={INK} strokeWidth="2" />
         ))
       ))}
@@ -12484,7 +12676,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
         if (d.type === "fix" || d.type === "blenda")
           return (
             <g key={d.key}>
-              <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+              <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
               {d.type === "fix" && (
                 <>
                   <line x1={X} y1={fy(d.y + d.h)} x2={X + d.w} y2={fy(d.y)} stroke={INK} strokeWidth="1.5" opacity="0.4" />
@@ -12503,7 +12695,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
               {/* szuflada wewnetrzna za drzwiami przesuwnymi (`d.cof`) — pod frontem widac prowadnice (2026-11-17) */}
               {d.cof > 0 && !showHardware && <SkrzynkaZaPrzesuwnymi d={d} geo={geo} fy={fy} mx={mx} shc={shelfColorOf(cab, mat)} />}
               {/* front szuflady zostaje na miejscu, tylko przygaszony */}
-              <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h}
+              <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h}
                 fill={ff} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
               {/* jak w widoku samej szafki: uchwyt tylko, gdy jest — bez uchwytu nic (kreska wygladala jak uchwyt, uzytkownik 2026-11-23) */}
               {d.handle && uchwytOut(d, cab) > 0 && <UchwytElewacja d={d} fy={fy} dx={X - d.x} />}
@@ -12513,11 +12705,11 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
               <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h}
                 fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
               <SymbolDrzwi d={d} x={X} strona={hinge} fy={fy} />
-              <rect x={hinge === "right" ? X + d.w - geo.tf : X} y={fy(d.y + d.h)}
+              <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={hinge === "right" ? X + d.w - geo.tf : X} y={fy(d.y + d.h)}
                 width={geo.tf} height={d.h} fill={ff} stroke={INK} strokeWidth="2" />
               {d.handle && uchwytOut(d, cab) > 0 && (() => {
                 const ob = uchwytObrys(d), out = uchwytOut(d, cab);
-                return <rect data-el="uchwyt-otwarte" x={hinge === "right" ? X + d.w : X - out}
+                return <rect data-miarka-krawedz="uchwyt" data-el="uchwyt-otwarte" x={hinge === "right" ? X + d.w : X - out}
                   y={fy(ob.y1)} width={out} height={ob.y1 - ob.y0} rx="3" fill="#52525b" opacity="0.9" />;
               })()}
               {showHardware && (d.hingePts || []).map((hy, hi2) => (
@@ -12529,7 +12721,7 @@ function CabElevation({ cab, geo, mat, open, showDims, showHardware, showLabels,
           );
         return (
           <g key={d.key}>
-            <rect x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={ff} stroke={INK} strokeWidth="2.5" />
+            <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={X} y={fy(d.y + d.h)} width={d.w} height={d.h} fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.handle && d.w > 60 && d.h > 30 && (
               <UchwytElewacja d={d} fy={fy} dx={X - d.x} />
             )}
@@ -12659,7 +12851,7 @@ const TopHardware = ({ cab, geo, cd }) => {
       const k = `u${Math.round(hx0)}|${Math.round(lico)}`;
       if (!seen.has(k)) {
         seen.add(k);
-        out.push(<rect key={k} x={hx0} y={lico} width={hx1 - hx0} height={uchwyt}
+        out.push(<rect key={k} data-miarka-krawedz="uchwyt" x={hx0} y={lico} width={hx1 - hx0} height={uchwyt}
           fill="#3f3f46" stroke={INK} strokeWidth="1" />);
       }
     }
@@ -12974,7 +13166,7 @@ function CabTop({ cab, geo, mat, showShelves, showHardware, ghost, arm, wystajeB
           każdego elementu, a w biurku, jakby blat był pod, a nie nad”): lezy nad wszystkim, wiec rysowany ostatni,
           polprzezroczysty (widac, co pod nim), z pelnym obrysem; kawalki tylko tam, gdzie wieniec naprawde jest dzielony. */}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -geo.blat.overBack : 0}
+        <rect key={"wk" + k} data-miarka-krawedz="wieniec" data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -geo.blat.overBack : 0}
           width={q.x1 - q.x0} height={geo.isBlat ? geo.blatDepth : cd}
           fill={bf} fillOpacity={wnetrze === "kryje" ? 0.97 : geo.isBlat ? 0.7 : 0.55} stroke={INK} strokeWidth={geo.isBlat ? 3 : 2.5} />
       ))}
@@ -13179,7 +13371,7 @@ function AssemblyView({ project, runs, rpOf, variant, showDims, showHardware, sh
     : [];
 
   return (
-    <svg viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }} data-el="ciag-z-przodu">
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }} data-el="ciag-z-przodu">
       {/* jeden zestaw wzorow slojow na cala elewacje — id wzoru bierze sie
           z koloru, wiec powtarzanie ich przy kazdej szafce dalo by duplikaty */}
       <GrainDefsProjektu project={project} />
@@ -13922,7 +14114,7 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
   const vb = `${-padL} ${-padT} ${maxX + padL + padR} ${top + padT + 120}`;
   const wym = (k) => -40 - 60 * k;
   return (
-    <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H }} data-el="ciag-z-boku">
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H }} data-el="ciag-z-boku">
       <ScianaDefs />
       <line x1={-60} y1={fy(0)} x2={maxX + 60} y2={fy(0)} stroke={LINE} strokeWidth="2" />
       {showWall && (
@@ -13996,7 +14188,7 @@ function AssemblySideView({ project, runs, showDims, showWall = true, showBlat =
         })}
       </g>
       {blaty.map((b, k) => (
-        <rect key={"b" + k} data-el="blat" x={b.x0} y={fy(b.y + b.th)} width={b.x1 - b.x0} height={b.th} fill={b.kolor} stroke={INK} strokeWidth="2" />
+        <rect key={"b" + k} data-miarka-krawedz="blat" data-el="blat" x={b.x0} y={fy(b.y + b.th)} width={b.x1 - b.x0} height={b.th} fill={b.kolor} stroke={INK} strokeWidth="2" />
       ))}
       {/* wyposazenie na blacie z boku (jak z przodu w makiecie): plyta — szklo na blacie i kaseta pod nim, zlew — komora pod blatem
           i bateria, sprzet wolnostojacy przy scianie; klik — karta sprzetu */}
@@ -14180,7 +14372,7 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
     /* blat zaslania szafki (makieta, przelacznik „Blat”): pelny, z podzialem na kawalki — linia styku i dlugosc kazdego kawalka */
     const kaw = blatKryje && rt.worktop ? (() => { try { return kawalkiBlatu(rt).kawalki; } catch (e) { return []; } })() : [];
     return [...worktopSpans(rt).map((sp, i) => (
-      <rect key={"blat" + i} data-el={blatKryje ? "blat-z-gory" : undefined} x={lead + sp.x0} y={yS}
+      <rect key={"blat" + i} data-miarka-krawedz="blat" data-el={blatKryje ? "blat-z-gory" : undefined} x={lead + sp.x0} y={yS}
         width={sp.x1 - sp.x0} height={rt.depth}
         fill={kol} opacity={blatKryje ? 0.97 : 0.35} stroke={INK} strokeWidth="2" pointerEvents={onPick ? "none" : undefined} />
     )), ...(kaw.length ? [<g key="kawalki" data-el="blat-kawalki" pointerEvents="none">
@@ -14405,7 +14597,7 @@ function AssemblyTopView({ project, runs, showDims, showShelves, showHardware, s
         );
       };
   return (
-    <svg viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }}>
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className={rozmiar ? "mx-auto block" : "w-full h-auto"} style={rozmiar || { maxHeight: maxH || DRAW_MAX_H }}>
       <GrainDefsProjektu project={project} />
       <ScianaDefs />
       {groups.map((g, gi) => (blatKryje && lowest.get(L.info.get(g.run.id).wall) !== g.run.id ? null : rysujGrupe(g, gi)))}
@@ -14867,14 +15059,13 @@ const warstwyDystansuSzuflady = ({ x0, x1 }) => {
   return [[x0, xm], [xm, x1]];
 };
 
-function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn, agd = true, szuflady = true }) {
-  useAudytWidoku();
+function brylyZabudowy3D({ project, runs, open, angle, rpOf, agd = true, szuflady = true, doAudytu = false, rozstaw = null }) {
   /* `kto` — szafka, do ktorej nalezy biezaca bryla (klik w widoku 45° zaznacza szafke; uzytkownik 2026-11-12: „na widoku
      45 stopni nie da się zaznaczyć szafki”); blat, cokol i wstawki — niczyje */
-  let kto = null;
+  let kto = null, runId = null;
   const full = projectLayout(project);
   const groups = assemblyParts(project, runs, full);
-  const L = runLayout(groups, full);
+  const L = rozstaw || runLayout(groups, full);
   const rysowane = new Set(groups.map((g) => g.run.id));
   /* Ramie jest opisane przy sasiednim pasie, a maskownica po stronie korpusu
      stoi w licu TEJ szafki — zeby ja narysowac, trzeba dojsc od szafki do jej
@@ -14894,32 +15085,32 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   /* Obrot juz w ukladzie calej zabudowy — dla frontu ramienia skreconego na
      stale z frontem korpusu: obraca sie wokol zawiasu tamtego (audyt GPT N54). */
   let poPlace = null;
-  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, bias, tag, dekor) => {
+  const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, bias, tag, dekor, miarkaNazwa) => {
     let v = VERTS(x0, y0, z0, x1, y1, z1);
     if (transform) v = v.map(transform);
     if (place) v = v.map(place);
     if (poPlace) v = v.map(poPlace);
-    audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
-    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, bias: bias || 0, tag, idx: kto, dekor });
+    if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
+    solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, bias: bias || 0, tag, idx: kto, runId, dekor, miarkaNazwa, miarkaWym: miarkaNazwa?[x1-x0, miarkaNazwa==="Półka"?z1-z0:y1-y0, miarkaNazwa==="Półka"?y1-y0:z1-z0]:undefined });
   };
   /* Wyposazenie na blacie (plyta, zlew, sprzet wolnostojacy) — tylko obraz, bez audytu bryl (to nie formatki); z otworami
      jak `boxOtw` (rant zlewu wokol komory). Uzytkownik 2026-11-12: „miało być wyposażenie, a nie ma płyty” w 45° i 3D. */
   const boxAgd = (x0, y0, z0, x1, y1, z1, color, tag, otw = null, bias = 0, dekor) => {
     const tr = (v) => { let w = v; if (place) w = w.map(place); return w; };
     (otw && otw.length ? prostokatyBez([x0, z0, x1, z1], otw) : [[x0, z0, x1, z1]]).forEach(([a0, b0, a1, b1]) =>
-      solids.push({ v: tr(VERTS(a0, y0, b0, a1, y1, b1)), color, alpha: 1, bold: false, bias, tag, idx: kto, dekor }));
+      solids.push({ v: tr(VERTS(a0, y0, b0, a1, y1, b1)), color, alpha: 1, bold: false, bias, tag, idx: kto, runId, dekor }));
   };
   /* Plyta z wycieciem / otworem — jak w 3D szafki (`boxOtw` w `Scene3D`): kawalki wokol
      otworow, do audytu jedna bryla w calosci z otworami (po ustawieniu w zabudowie). */
-  const boxOtw = (x0, y0, z0, x1, y1, z1, color, otw, os = "xz", bias = 0, tag = null, bold = false) => {
-    if (!otw || !otw.length) return box(x0, y0, z0, x1, y1, z1, color, null, 1, bold, bias, tag);
+  const boxOtw = (x0, y0, z0, x1, y1, z1, color, otw, os = "xz", bias = 0, tag = null, bold = false, miarkaNazwa = null) => {
+    if (!otw || !otw.length) return box(x0, y0, z0, x1, y1, z1, color, null, 1, bold, bias, tag, null, miarkaNazwa);
     const tr = (v) => { let w = v; if (place) w = w.map(place); if (poPlace) w = w.map(poPlace); return w; };
     const pozioma = os === "xz";
     const czesc = ([a0, b0, a1, b1]) => tr(pozioma ? VERTS(a0, y0, b0, a1, y1, b1) : VERTS(x0, a0, b0, x1, a1, b1));
     prostokatyBez(pozioma ? [x0, z0, x1, z1] : [y0, z0, y1, z1], otw).forEach((q) =>
-      solids.push({ v: czesc(q), color, alpha: 1, bold, bias, tag, idx: kto }));
+      solids.push({ v: czesc(q), color, alpha: 1, bold, bias, tag, idx: kto, runId, miarkaNazwa, miarkaWym: miarkaNazwa?[x1-x0,z1-z0,y1-y0]:undefined }));
     const obrys = (v) => ["x", "y", "z"].map((k) => Math.min(...v.map((q) => q[k]))).concat(["x", "y", "z"].map((k) => Math.max(...v.map((q) => q[k]))));
-    audytBryly(x0, y0, z0, x1, y1, z1, color, tag, tr(VERTS(x0, y0, z0, x1, y1, z1)), 1, otw.map((q) => obrys(czesc(q))));
+    if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, color, tag, tr(VERTS(x0, y0, z0, x1, y1, z1)), 1, otw.map((q) => obrys(czesc(q))));
   };
   /* Plyta o koncach scietych w rzucie (blat na lyzwe): x konca inne przy licu
      (z0) i przy scianie (z1). Wierzcholki w kolejnosci `VERTS`, wiec sciany
@@ -14930,8 +15121,8 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       { x: x0b, y: y0, z: z1 }, { x: x1b, y: y0, z: z1 }, { x: x1b, y: y1, z: z1 }, { x: x0b, y: y1, z: z1 },
     ];
     if (place) v = v.map(place);
-    audytBryly(Math.min(x0f, x0b), y0, z0, Math.max(x1f, x1b), y1, z1, color, tag, v, 1);
-    solids.push({ v, color, alpha: 1, bold: !!bold, bias: bias || 0, tag, idx: kto });
+    if (doAudytu) audytBryly(Math.min(x0f, x0b), y0, z0, Math.max(x1f, x1b), y1, z1, color, tag, v, 1);
+    solids.push({ v, color, alpha: 1, bold: !!bold, bias: bias || 0, tag, idx: kto, runId });
   };
 
   /* Wysuniecie (+) albo cofniecie (-) biezacej szafki z lica ciagu — cala jej
@@ -14939,6 +15130,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
      (audyt GPT N62: 3D rysowalo wszystkie szafki w licu ciagu). */
   let wysun = 0;
   groups.forEach((g) => {
+    runId = g.run.id;
     const n = L.info.get(g.run.id);
     place = (p) => {
       const q = n.at(n.lead + p.x, n.depth + wysun - p.z);
@@ -15082,7 +15274,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       // polka przelotowa jest konstrukcyjna, z plyty korpusu — jak w zamowieniu (audyt GPT N60)
       (c.geo.sepShelves || []).forEach((sh) => boxOtw(
         c.x + c.geo.interior.x0, c.base + sh.y, zPolki[0],
-        c.x + c.geo.interior.x1, c.base + sh.y + t, zPolki[1], bf, otwXZ(sh.otwory), "xz", wGlab));
+        c.x + c.geo.interior.x1, c.base + sh.y + t, zPolki[1], bf, otwXZ(sh.otwory), "xz", wGlab, null, false, "Półka"));
       (c.geo.dividers || []).forEach((d) => boxOtw(
         c.x + d.x, c.base + d.y0, cd - (c.geo.backIntrusion + c.geo.dividerDepth),
         c.x + d.x + t, c.base + d.y1, cd - c.geo.backIntrusion, bf, otwYZ(d.otwory), "yz", wGlab));
@@ -15095,8 +15287,10 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       (c.geo.doors || []).forEach((d) => d.tipon && box(c.x + d.tipon.x0, c.base + d.tipon.y0, d.tipon.z0,
         c.x + d.tipon.x1, c.base + d.tipon.y1, d.tipon.z1, "#8b8b93", null, 1, false, wGlab, "tipon"));
       c.geo.levels.forEach((lv) => lv.cols.forEach((col) => (col.shelves || []).forEach((sh) => {
+        const pierwsza=solids.length;
         polkaCzesci(col, zPolki[0] + (sh.cof ?? col.shFront ?? 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
           boxOtw(c.x + x0, c.base + sh.y, z0, c.x + x1, c.base + sh.y + c.geo.ts, z1, shc3, otwXZ(sh.otwory), "xz", wGlab));
+        miarkaPlyta3D(solids,pierwsza,"Półka",[col.shW??col.w,sh.d??col.shD??c.geo.shelfDepth,c.geo.ts]);
       })));
       // sprzet w zabudowie (2026-11-04) — jak w 3D szafki
       c.geo.levels.forEach((lv) => lv.cols.forEach((col) => {
@@ -15115,9 +15309,8 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
       const handleBar = (d, zLico, transform) => {
         const uchwyt = uchwytOut(d, c.cab);
         if (!d.handle || !uchwyt) return;
-        const u = uchwytObrys(d);
-        box(c.x + u.x0, c.base + u.y0, zLico - uchwyt, c.x + u.x1, c.base + u.y1, zLico,
-          "#3f3f46", transform, 1, false, 0, "uchwyt");
+        rysujUchwyt3D(d,zLico,uchwyt,(x0,y0,z0,x1,y1,z1)=>
+          box(c.x+x0,c.base+y0,z0,c.x+x1,c.base+y1,z1,"#3f3f46",transform,1,false,0,"uchwyt"));
       };
       przesuwneBryly(c.geo.przesuwne, c.frontColor, "#a8a29e", open, (x0, y0, z0, x1, y1, z1, kol, nazwa, alfa, tag) =>
         box(c.x + x0, c.base + y0, z0, c.x + x1, c.base + y1, z1, kol, null, alfa, !!nazwa, 0, tag), bf);
@@ -15133,7 +15326,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
            nim — wczesniej zabudowa rysowala kazdy front jak nakladany (2026-10-04) */
         const zf = (d.inset ? 0 : -tf) + (d.cof || 0);
         if (!open || (d.type === "drawer" && (!szuflady || angle <= 0))) {
-          box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true, 0, d.type === "drawer" ? "front-szuflady-3d" : undefined);
+          box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true, 0, d.type === "drawer" ? "front-szuflady-3d" : undefined, null, "Front");
           if (d.type !== "fix" && d.type !== "blenda") handleBar(d, zf, null);
           return;
         }
@@ -15141,7 +15334,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
           // szuflada wyjezdza do przodu, front zostaje rownolegly do korpusu
           const out = d.wewnetrzna && (d.dr.katDostepu == null || angle < d.dr.katDostepu || d.dr.bladDystansu) ? 0 : wysuwSzuflady3D(d, angle);
           box(c.x + d.x, c.base + d.y, zf - out, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf - out,
-            col, null, 1, true, 0, "front-szuflady-3d");
+            col, null, 1, true, 0, "front-szuflady-3d", null, "Front");
           handleBar(d, zf - out, null);
           skrzynkaBryly(d, t, zf + tf - out).forEach(([a0, b0, c0, a1, b1, c1, r]) =>
             box(c.x + a0, c.base + b0, c0, c.x + a1, c.base + b1, c1,
@@ -15153,7 +15346,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
           const rot = (p) => obr({ ...p, y: p.y - c.base });
           const rotB = (p) => { const q = rot(p); return { ...q, y: q.y + c.base }; };
           box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf,
-            col, rotB, 0.85, true);
+            col, rotB, 0.85, true, 0, null, null, "Front");
           handleBar(d, zf, rotB);
           // podnosniki / amortyzatory otwartej klapy — jak w bryle szafki
           (d.podnosniki || []).forEach((p) => {
@@ -15169,11 +15362,11 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
           const ox = c.x + (left ? d.x : d.x + d.w);
           const rot = (p) => rotAboutY(p, (left ? -1 : 1) * ang, ox, zf);
           box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf,
-            col, rot, 0.85, true);
+            col, rot, 0.85, true, 0, null, null, "Front");
           handleBar(d, zf, rot);
           return;
         }
-        box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true);
+        box(c.x + d.x, c.base + d.y, zf, c.x + d.x + d.w, c.base + d.y + d.h, zf + tf, col, null, 1, true, 0, null, null, "Front");
         if (d.type !== "fix" && d.type !== "blenda") handleBar(d, zf, null);
       });
       /* Wyciecia i elementy kolizyjne w bryle — bez nich zabudowa wygladalaby
@@ -15306,6 +15499,12 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   });
   place = null;
 
+  return solids;
+}
+
+function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn, agd = true, szuflady = true }) {
+  useAudytWidoku();
+  const solids = brylyZabudowy3D({ project, runs, open, angle, rpOf, agd, szuflady, doAudytu: true });
   if (!solids.length) return null;
 
   const cyw = Math.cos(yaw), syw = Math.sin(yaw);
@@ -15342,7 +15541,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
   const czyja = (f) => (solids[f.bryla] || {}).idx;
   return (
     <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H }}
-      data-cykle={faces.cykle} data-el={onPick ? "bryla-klik" : undefined}
+      data-miarka-widok="3D" data-miarka-projekcja={miarkaRzut(proj)} data-cykle={faces.cykle} data-el={onPick ? "bryla-klik" : undefined}
       onClick={onPick ? (e) => { const t = e.target.closest && e.target.closest("[data-idx]"); if (!t) return; e.stopPropagation(); onPick(Number(t.getAttribute("data-idx"))); } : undefined}>
       {faces.map((f, i) => {
         const ci = czyja(f), zaz = onPick && ci != null && ci === zazn;
@@ -15350,7 +15549,7 @@ function Assembly3D({ project, runs, open, yaw, pitch, angle, rpOf, onPick, zazn
           <React.Fragment key={i}><polygon points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
             fill={tint(f.color, f.shade)} fillOpacity={f.alpha}
             stroke={zaz ? "#0f766e" : INK} strokeWidth={zaz ? 4 : f.bold ? 2 : 1} strokeOpacity={zaz ? 1 : 0.55}
-            data-el={f.tag || undefined} data-b={f.bryla} data-idx={onPick && ci != null ? ci : undefined}
+            {...miarkaSciana3D(f,solids[f.bryla])} data-el={f.tag || undefined} data-b={f.bryla} data-idx={onPick && ci != null ? ci : undefined}
             data-zazn={zaz ? "1" : undefined} style={onPick && ci != null ? { cursor: "pointer" } : undefined} /><DetaleAgd3D f={f} /></React.Fragment>
         );
       })}
@@ -15767,7 +15966,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
   const rightBottomY = fy(geo.rightY0);
   const sidePanel = (key, x, y, h, topCap, bottomCap) => (
     <g key={key}>
-      <rect x={x} y={y} width={t} height={h} fill={bf} />
+      <rect {...miarkaPart("Bok",h,geo.carcassDepth,t)} x={x} y={y} width={t} height={h} fill={bf} />
       <line x1={x} y1={y} x2={x} y2={y + h} stroke={INK} strokeWidth="2" />
       <line x1={x + t} y1={y} x2={x + t} y2={y + h} stroke={INK} strokeWidth="2" />
       {topCap && <line x1={x} y1={y} x2={x + t} y2={y} stroke={INK} strokeWidth="2" />}
@@ -15796,22 +15995,22 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
         </g>
       )}
       {blat && blat.roboczy && blat.th > 0 && blat.korpus.map((b, k) => (
-        <rect key={"blat" + k} data-el="blat" x={b.x} y={topY - blat.th} width={b.w} height={blat.th}
+        <rect key={"blat" + k} {...miarkaPart("Blat",b.w,b.h,blat.th)} data-el="blat" x={b.x} y={topY - blat.th} width={b.w} height={blat.th}
           fill={blat.kolor} stroke={INK} strokeWidth="2" />
       ))}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} x={q.x0} y={topY} width={q.x1 - q.x0} height={geo.tW || t}
+        <rect key={"wk" + k} {...miarkaPart("Wieniec",q.x1-q.x0,geo.carcassDepth+(geo.isBlat?geo.blat.overFront+geo.blat.overBack:0),geo.tW||t)} x={q.x0} y={topY} width={q.x1 - q.x0} height={geo.tW || t}
           fill={bf} stroke={INK} strokeWidth="2" strokeLinejoin="miter" />
       ))}
       {geo.hasBot && (geo.dnoKawalki || [{ x0: geo.botX0, x1: geo.botX1 }]).map((q, k) => (
-        <rect key={"dk" + k} x={q.x0} y={bottomY} width={q.x1 - q.x0} height={t}
+        <rect key={"dk" + k} {...miarkaPart("Dno",q.x1-q.x0,geo.carcassDepth-(geo.dnoCof||0),t)} x={q.x0} y={bottomY} width={q.x1 - q.x0} height={t}
           fill={bf} stroke={INK} strokeWidth="2" strokeLinejoin="miter" />
       ))}
     </g>
   );
 
   return (
-    <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H, "--k": kz, "--kw": kw }}>
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H, "--k": kz, "--kw": kw }}>
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
       <AgdRzutSzafki agd={agdSzafki} W={W} H={H} D={geo.carcassDepth} widok="przod" />
       <PrzejscieDefs />
@@ -15993,13 +16192,13 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
 
       {/* polki przelotowe */}
       {geo.sepShelves.map((s, i) => (
-        <rect key={"sep" + i} x={geo.interior.x0} y={fy(s.y + t)} width={geo.innerW} height={t}
+        <rect key={"sep" + i} {...miarkaPart("Półka przelotowa",geo.innerW,geo.shelfDepth,t)} x={geo.interior.x0} y={fy(s.y + t)} width={geo.innerW} height={t}
           fill={bf} stroke={INK} strokeWidth="2" />
       ))}
 
       {/* przegrody */}
       {geo.dividers.map((d, i) => (
-        <rect key={"div" + i} x={d.x} y={fy(d.y1)} width={t} height={d.h}
+        <rect key={"div" + i} {...miarkaPart("Przegroda",d.h,geo.dividerDepth,t)} x={d.x} y={fy(d.y1)} width={t} height={d.h}
           fill={bf} stroke={INK} strokeWidth="2" />
       ))}
 
@@ -16007,7 +16206,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
       {geo.levels.map((lv) =>
         lv.cols.map((c) =>
           c.shelves.map((s, k) => (
-            <rect key={`s${lv.i}-${c.j}-${k}`} x={c.shX0 ?? c.x0} y={fy(s.y + geo.ts)} width={c.shW ?? c.w} height={geo.ts}
+            <rect key={`s${lv.i}-${c.j}-${k}`} {...miarkaPart("Półka",c.shW??c.w,s.d??c.shD??geo.shelfDepth,geo.ts)} x={c.shX0 ?? c.x0} y={fy(s.y + geo.ts)} width={c.shW ?? c.w} height={geo.ts}
               fill={bf} stroke={INK} strokeWidth="2" />
           ))
         )
@@ -16118,8 +16317,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
           </g>
         ) : d.type === "fix" || d.type === "blenda" ? (
           <g key={d.key}>
-            <rect x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
-              fill={ff} stroke={INK} strokeWidth="2.5" />
+            <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
+              fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.type === "fix" && (
               <>
                 <line x1={d.x} y1={fy(d.y + d.h)} x2={d.x + d.w} y2={fy(d.y)}
@@ -16155,7 +16354,7 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
                 {/* szuflada wewnetrzna za drzwiami przesuwnymi — pod frontem widac prowadnice (2026-11-17) */}
                 {d.cof > 0 && !showHardware && <SkrzynkaZaPrzesuwnymi d={d} geo={geo} fy={fy} shc={shc} />}
                 {/* front szuflady zostaje na miejscu, tylko przygaszony */}
-                <rect x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
+                <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
                   fill={ff} fillOpacity="0.35" stroke={INK} strokeWidth="2" />
                 {/* bez uchwytu bez zadnej kreski — wygladala jak uchwyt (podfrez: uzytkownik 2026-10-24, kazda szuflada: 2026-11-23) */}
                 {d.handle && uchwytOut(d, cab) > 0 && <UchwytElewacja d={d} fy={fy} />}
@@ -16175,13 +16374,13 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
                   fill="none" stroke={LINE} strokeWidth="1.5" strokeDasharray="12 9" opacity="0.6" />
                 <SymbolDrzwi d={d} fy={fy} />
                 {/* skrzydlo otwarte widziane od czola */}
-                <rect x={d.hingeSide === "right" ? d.x + d.w - geo.tf : d.x}
+                <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.hingeSide === "right" ? d.x + d.w - geo.tf : d.x}
                   y={fy(d.y + d.h)} width={geo.tf} height={d.h}
                   fill={ff} stroke={INK} strokeWidth="2" />
                 {/* uchwyt otwartego skrzydla wystaje w bok, od strony lica — jak w bryle 3D */}
                 {d.handle && uchwytOut(d, cab) > 0 && (() => {
                   const ob = uchwytObrys(d), out = uchwytOut(d, cab);
-                  return <rect data-el="uchwyt-otwarte" x={d.hingeSide === "right" ? d.x + d.w : d.x - out}
+                  return <rect data-miarka-krawedz="uchwyt" data-el="uchwyt-otwarte" x={d.hingeSide === "right" ? d.x + d.w : d.x - out}
                     y={fy(ob.y1)} width={out} height={ob.y1 - ob.y0} rx="3" fill="#52525b" opacity="0.9" />;
                 })()}
                 {/* zawiasy — puszka na boku/przegrodzie, po stronie zawiasu */}
@@ -16209,8 +16408,8 @@ function FrontView({ cab, geo, mat: matIn, open, showDims, showGaps, showLabels,
           </g>
         ) : (
           <g key={d.key}>
-            <rect x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
-              fill={ff} stroke={INK} strokeWidth="2.5" />
+            <rect {...miarkaPart("Front",d.w,d.h,geo.tf)} x={d.x} y={fy(d.y + d.h)} width={d.w} height={d.h}
+              fill={kolorSlojowDrzwi(d,ff)} data-sloje-drzwi={d.teksturaSlojow} stroke={INK} strokeWidth="2.5" />
             {d.handle && d.w > 60 && d.h > 30 && (
               <UchwytElewacja d={d} fy={fy} dx={0} />
             )}
@@ -17218,7 +17417,7 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
   const vb = `${vbX} ${vbY} ${vbW} ${vbDol - vbY}`;
 
   return (
-    <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H, "--k": kz, "--kw": kw }}>
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H, "--k": kz, "--kw": kw }}>
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
       {/* obrys korpusu z gory */}
       <rect x="0" y="0" width={W} height={cd} fill="#fafaf9" stroke={LINE} strokeWidth="1.5" />
@@ -17324,7 +17523,7 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
       {/* wieniec widoczny z gory jako plyta na calej glebokosci; w makiecie przelacznik „Wieniec” / „Blat” (audyt GPT N271):
           „kryje” — plyta zaslania wnetrze, „widac” — sam obrys przerywany */}
       {geo.hasTop && (geo.wienKawalki || [{ x0: geo.topX0, x1: geo.topX1 }]).map((q, k) => (
-        <rect key={"wk" + k} data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -tOvB : 0}
+        <rect key={"wk" + k} data-miarka-krawedz="wieniec" data-el="gora-z-gory" data-kryje={wnetrze === "kryje" ? "1" : undefined} x={q.x0} y={geo.isBlat ? -tOvB : 0}
           width={q.x1 - q.x0}
           height={geo.isBlat ? geo.blatDepth : cd}
           fill={wnetrze === "widac" ? "none" : bf} stroke={INK} strokeDasharray={wnetrze === "widac" ? "10 7" : undefined}
@@ -17413,7 +17612,7 @@ function TopView({ cab, geo, mat: matIn, showDims, showShelves, showHardware, ar
             if (ost && a <= ost[1] + 0.5) ost[1] = Math.max(ost[1], b); else pasy.push([a, b]);
           });
           return pasy.map(([a, b], k) => (
-            <rect key={`fz${z0}-${k}`} data-el="front-gora" x={a} y={z0} width={b - a} height={geo.tf}
+            <rect key={`fz${z0}-${k}`} data-miarka-krawedz="front" data-el="front-gora" x={a} y={z0} width={b - a} height={geo.tf}
               fill={ffc} stroke={INK} strokeWidth="2" />
           ));
         });
@@ -17866,7 +18065,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
   ];
 
   return (
-    <svg viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H }}>
+    <svg data-miarka-widok="Rysunek 2D" viewBox={vb} className="w-full h-auto" style={{ maxHeight: DRAW_MAX_H }}>
       <GrainDefs mat={matR} on={cab.texture} dir={cab.textureDir} />
       {sciana && <ScianaDefs />}
       <rect x="0" y="0" width={D} height={H} fill="#fafaf9" stroke={LINE} strokeWidth="1.5" strokeDasharray="8 8" />
@@ -17934,7 +18133,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
       <g transform={`translate(${xC},0)`}><AgdRzutSzafki agd={agdSzafki} W={geo.W} H={H} D={cd} widok="bok" indeks={indeksAgd} /></g>
       {/* blat ciagu nad szafka — od sciany po wysiegniecie przed front (jak w rzucie z gory) */}
       {blat && blat.roboczy && blat.th > 0 && blat.korpus.map((b, k) => (
-        <rect key={"blat" + k} data-el="blat" x={xC + b.y} y={-blat.th} width={b.h} height={blat.th}
+        <rect key={"blat" + k} data-miarka-krawedz="blat" data-el="blat" x={xC + b.y} y={-blat.th} width={b.h} height={blat.th}
           fill={blat.kolor} stroke={INK} strokeWidth="2" />
       ))}
 
@@ -18040,7 +18239,7 @@ function SideView({ cab, geo, mat: matIn, showDims, which, showHardware, wallGap
         const out = uchwytOut(d, cab);
         if (!(out > 0)) return null;
         return (
-          <rect key={`uch${d.key}`} data-el="uchwyt-bok-widok" x={(wpuszczony(d) ? D : D + geo.tf) - (d.cof || 0)} y={fy(ob.y1)}
+          <rect key={`uch${d.key}`} data-miarka-krawedz="uchwyt" data-el="uchwyt-bok-widok" x={(wpuszczony(d) ? D : D + geo.tf) - (d.cof || 0)} y={fy(ob.y1)}
             width={out} height={ob.y1 - ob.y0} rx="3" fill="#52525b" opacity="0.9" />
         );
       })}
@@ -18671,7 +18870,7 @@ const ulozSciany = (solids, proj) => {
       const nx = sF.x - sB.x, ny = sF.y - sB.y, nz = sF.z - sB.z;
       const nl = Math.hypot(nx, ny, nz) || 1;
       const jasno = Math.max(0, (nx * sw.x + ny * sw.y + nz * sw.z) / (nl * sl));
-      faces.push({ pts, color: sol.color, alpha: sol.alpha ?? 1, bold: !!sol.bold,
+      faces.push({ pts, model: q.map(k=>sol.v[k]), color: sol.color, alpha: sol.alpha ?? 1, bold: !!sol.bold,
         shade: Math.min(1, 0.75 + 0.3 * jasno), tag: sol.tag || null, bryla: i, dekor: sol.dekor, strona });
     });
   });
@@ -18708,6 +18907,12 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   useAudytWidoku();
   if (geo.bezKorpusu && !agd && geo.sprzetCiagu?.okap) return null;
   if (geo.bezKorpusu) return <SprzetCiagu3D cab={cab} geo={geo} mat={matIn} yaw={yaw} pitch={pitch} blat={blat} open={open} angle={angle} />;
+  const solids = brylySzafki3D({ cab, geo, mat: matIn, open, angle, wstawki, blat, podswietl, szuflady, arm, agd, agdSzafki, doAudytu: true });
+  return rzut3D(solids, geo.W, cab.H, geo.carcassDepth, yaw, pitch);
+}
+
+function brylySzafki3D({ cab, geo, mat: matIn, open, angle, wstawki, blat, podswietl = null, szuflady = true, arm = null, agd = true, agdSzafki = null, doAudytu = false }) {
+
   const mat = matRysunku(cab, matIn);
   const t = geo.t;
   const cd = geo.carcassDepth;
@@ -18720,13 +18925,14 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   /* --- lista bryl --- */
   const solids = [];
   const wybrane = kluczeFormatki(podswietl);
+  const miarkaWBox = (x0,y0,z0,x1,y1,z1,tag)=>{if(!fk||tag==="uchwyt")return {};const pozioma=(y1-y0)<=Math.min(x1-x0,z1-z0);return {miarkaNazwa:fk,miarkaWym:pozioma?[x1-x0,z1-z0,y1-y0]:[x1-x0,y1-y0,z1-z0]};};
   let fk = null;   // formatka, do ktorej nalezy rysowana plyta (do podswietlenia)
   const box = (x0, y0, z0, x1, y1, z1, color, transform, alpha, bold, tag = null, dekor) => {
     let v = VERTS(x0, y0, z0, x1, y1, z1);
     if (transform) v = v.map(transform);
     const kol = wybrane && fk && wybrane.has(fk) ? PODSWIETL : color;
-    audytBryly(x0, y0, z0, x1, y1, z1, kol, tag, v, alpha);
-    solids.push({ v, color: kol, alpha: alpha ?? 1, bold: !!bold, tag, dekor });
+    if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, kol, tag, v, alpha);
+    solids.push({ v, color: kol, alpha: alpha ?? 1, bold: !!bold, tag, dekor, ...miarkaWBox(x0,y0,z0,x1,y1,z1,tag) });
   };
   /* Plyta z wycieciem / otworem (uzytkownik 2026-11-04): kawalki wokol otworow; do audytu jedna
      bryla w calosci (jak formatka) z lista otworow. `otw` w plaszczyznie plyty: [a0, b0, a1, b1],
@@ -18736,8 +18942,8 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
     const kol = wybrane && fk && wybrane.has(fk) ? PODSWIETL : color;
     const pozioma = os === "xz";
     prostokatyBez(pozioma ? [x0, z0, x1, z1] : [y0, z0, y1, z1], otw).forEach(([a0, b0, a1, b1]) =>
-      solids.push({ v: pozioma ? VERTS(a0, y0, b0, a1, y1, b1) : VERTS(x0, a0, b0, x1, a1, b1), color: kol, alpha: 1, bold: false }));
-    audytBryly(x0, y0, z0, x1, y1, z1, kol, null, VERTS(x0, y0, z0, x1, y1, z1), 1,
+      solids.push({ v: pozioma ? VERTS(a0, y0, b0, a1, y1, b1) : VERTS(x0, a0, b0, x1, a1, b1), color: kol, alpha: 1, bold: false, ...miarkaWBox(x0,y0,z0,x1,y1,z1) }));
+    if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, kol, null, VERTS(x0, y0, z0, x1, y1, z1), 1,
       otw.map(([a0, b0, a1, b1]) => (pozioma ? [a0, y0, b0, a1, y1, b1] : [x0, a0, b0, x1, a1, b1])));
   };
   // otwory z `geo` (x / y i zb od tylu) w plaszczyznie plyty w 3D (z = cd − zb)
@@ -18860,11 +19066,13 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
   geo.levels.forEach((lv) =>
     lv.cols.forEach((c) => {
       fk = "Półka";
-      c.shelves.forEach((sh) =>
+      c.shelves.forEach((sh) => {
+        const pierwsza=solids.length;
         // zwykla polka z plyty polek (`shelfColorOf`), nie korpusu (audyt GPT N60)
         polkaCzesci(c, zPolki[0] + (sh.cof ?? c.shFront ?? 0), zPolki[1], cd).forEach(([x0, z0, x1, z1]) =>
-          boxOtw(x0, sh.y, z0, x1, sh.y + geo.ts, z1, shc, otwXZ(sh.otwory)))
-      );
+          boxOtw(x0, sh.y, z0, x1, sh.y + geo.ts, z1, shc, otwXZ(sh.otwory)));
+        miarkaPlyta3D(solids,pierwsza,"Półka",[c.shW??c.w,sh.d??c.shD??geo.shelfDepth,geo.ts]);
+      });
       // rura na wieszaki (okucie, w kolorze metalu — nie formatka)
       fk = null;
       (c.drazki || []).forEach((dr) => box(c.x0 + DRAZEK_KROTSZY / 2, dr.y - DRAZEK_FI / 2, dr.z - DRAZEK_FI / 2,
@@ -18933,9 +19141,9 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
     if (!d.handle) return;
     const depth = uchwytOut(d, cab); // ile uchwyt wystaje przed front
     if (!depth) return;
-    const u = uchwytObrys(d);
     const zFk = fk; fk = null;
-    box(u.x0, u.y0, z0trans - depth, u.x1, u.y1, z0trans, "#3f3f46", transform, 1, false);
+    rysujUchwyt3D(d,z0trans,depth,(x0,y0,z0,x1,y1,z1)=>
+      box(x0,y0,z0,x1,y1,z1,"#3f3f46",transform,1,false,d.modelUchwytu ? "uchwyt" : null));
     fk = zFk;
   };
 
@@ -19024,7 +19232,7 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
       if (transform) v = v.map(transform);
       v = v.map(naSzafke);
       if (poR) v = v.map(poR);
-      audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
+      if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
       solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, bias: bias || 0 });
     };
     brylyRamienia3D(arm, boxR, { x0: 0, base: 0, open, angle, frontColor: ff,
@@ -19037,13 +19245,20 @@ function Scene3D({ cab, geo, mat: matIn, open, yaw, pitch, angle, wstawki, blat,
       ustawPo: (f) => { poR = f; } });
   }
 
-  return rzut3D(solids, W, H, cd, yaw, pitch);
+  return solids;
 }
 
 /* Sprzet w ciagu bez korpusu w 3D (2026-11-05): bryla sprzetu (zmywarka do podlogi za cokolem,
    lodowka wolnostojaca z drzwiami), front meblowy zmywarki na jej drzwiach, cokol i blat nad zmywarka —
    te same bryly co w 3D zabudowy (`Assembly3D`), w ukladzie szafki (z = 0 lico, y = 0 spod korpusu). */
 function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat, open, angle = 90 }) {
+  const s = geo.sprzetCiagu;
+  if (!s || s.wolne) return null;
+  const solids=brylySprzetuCiagu3D({cab,geo,mat:matIn,blat,open,angle,doAudytu:true});
+  return rzut3D(solids, geo.W, Math.max(cab.H, s.lodowka&&!s.maskownica&&!s.blendaSc ? s.y1 : cab.H), geo.carcassDepth, yaw, pitch);
+}
+
+function brylySprzetuCiagu3D({cab,geo,mat:matIn,blat,open,angle=90,agd=true,doAudytu=false}){
   const s = geo.sprzetCiagu;
   const mat = matRysunku(cab, matIn);
   const W = geo.W, H = cab.H, cd = geo.carcassDepth, t = geo.t, tf = geo.tf;
@@ -19052,14 +19267,14 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat, open, angle = 9
   const box = (x0, y0, z0, x1, y1, z1, color, alpha, bold, tag = null, dekor, rot) => {
     const raw = VERTS(x0, y0, z0, x1, y1, z1);
     const v = rot ? raw.map(rot) : raw;
-    audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
+    if (doAudytu) audytBryly(x0, y0, z0, x1, y1, z1, color, tag, v, alpha);
     solids.push({ v, color, alpha: alpha ?? 1, bold: !!bold, tag, dekor });
   };
-  if (s.wolne) return null;
+  if (!s || s.wolne || (!agd && s.okap)) return [];
   const b = s.bryla, z = sprzetZ(s);
   if (s.maskownica) {
     box(b.x0, b.y0, -s.przod, b.x1, b.y1, cd, s.kolorKey === "board" ? mat.board.color : ff, 1, true, "maskownica-boku");
-    return rzut3D(solids, W, H, cd, yaw, pitch);
+    return solids;
   }
   if (s.blendaSc) {
     box(s.front.x, s.front.y, -tf, s.front.x + s.front.w, s.front.y + s.front.h, 0, ff, 1, true, "blenda");
@@ -19067,7 +19282,7 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat, open, angle = 9
     if (blat && blat.roboczy && blat.th > 0)
       blat.korpus.forEach((q) => box(q.x, H, cd - q.y - q.h, q.x + q.w, H + blat.th, cd - q.y, blat.kolor, 1, true, "blat"));
     if (cab.plinth && cab.plinth.on && geo.plinthH > 0) { const sb = cab.plinth.setback || 0; box(0, -geo.plinthH, sb, W, 0, sb + t, kolorCokolu(cab, mat)); }
-    return rzut3D(solids, W, H, cd, yaw, pitch);
+    return solids;
   }
   if (s.lodowka) {
     box(b.x0, b.y0, z.bz0, b.x1, b.y1, z.bz1, SPRZET_KOLOR, 1, false, "sprzet");
@@ -19077,13 +19292,16 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat, open, angle = 9
     box(b.x0, b.y0, b.z0, b.x1, b.y1, b.z0 + b.d, SPRZET_KOLOR, 1, false, "sprzet");
     if (s.stopa) box(s.stopa.x0, s.stopa.y0, s.stopa.z0, s.stopa.x1, s.stopa.y1, s.stopa.d, SPRZET_KOLOR, 1, false, "sprzet-stopa");
     // Tak jak w 3D ciągu: obracamy front i jego uchwyt, nie korpus urządzenia.
-    const f = s.front, d = f.ruch || { type: "klapa", klapa: "dol", ...f };
+    const f = s.front;
+    if (f) {
+    const d = f.ruch || { type: "klapa", klapa: "dol", ...f };
     const zf = -tf, otwarta = open && angle > 0, left = d.hingeSide === "left";
     const rot = !otwarta ? null : d.type === "klapa" ? klapaObrot(d, angle, zf)
       : (p) => rotAboutY(p, (left ? -1 : 1) * (angle * Math.PI) / 180, left ? d.x : d.x + d.w, zf);
     box(f.x, f.y, zf, f.x + f.w, f.y + f.h, 0, ff, otwarta ? .85 : 1, true, "front-zmywarki", undefined, rot);
     const uO = uchwytOut({}, cab);
     if (f.uch && uO > 0) box(f.uch.x0, f.uch.y0, zf - uO, f.uch.x1, f.uch.y1, zf, "#3f3f46", 1, false, "uchwyt", undefined, rot);
+    }
     if (blat && blat.roboczy && blat.th > 0)
       blat.korpus.forEach((q) => box(q.x, H, cd - q.y - q.h, q.x + q.w, H + blat.th, cd - q.y, blat.kolor, 1, true, "blat"));
     if (cab.plinth && cab.plinth.on && geo.plinthH > 0) {
@@ -19091,7 +19309,7 @@ function SprzetCiagu3D({ cab, geo, mat: matIn, yaw, pitch, blat, open, angle = 9
       box(0, -geo.plinthH, sb, W, 0, sb + t, kolorCokolu(cab, mat));
     }
   }
-  return rzut3D(solids, W, Math.max(H, s.lodowka ? s.y1 : H), cd, yaw, pitch);
+  return solids;
 }
 
 /* Rzut brył widoku 3D szafki (i sprzetu w ciagu) — wspolny dla obu galezi `Scene3D`. */
@@ -19128,15 +19346,283 @@ const rzut3D = (solids, W, H, cd, yaw, pitch) => {
 
   return (
     <svg viewBox={vb} className="w-full h-auto select-none" style={{ maxHeight: DRAW_MAX_H }}
-      data-cykle={faces.cykle}>
+      data-miarka-widok="3D" data-miarka-projekcja={miarkaRzut(proj)} data-cykle={faces.cykle}>
       {faces.map((f, i) => (
         <React.Fragment key={i}><polygon points={f.pts.map((p) => `${p.X},${p.Y}`).join(" ")}
           fill={tint(f.color, f.shade)} stroke={INK} strokeWidth={f.bold ? 3 : 1.2}
-          strokeLinejoin="round" opacity={f.alpha} data-el={f.tag || undefined} /><DetaleAgd3D f={f} /></React.Fragment>
+          strokeLinejoin="round" opacity={f.alpha} {...miarkaSciana3D(f,solids[f.bryla])} data-el={f.tag || undefined} /><DetaleAgd3D f={f} /></React.Fragment>
       ))}
     </svg>
   );
 };
+
+/* Miarka: współrzędne pozostają w modelu. SVG służy wyłącznie do
+   wskazania rzeczywistych, narysowanych krawędzi i projekcji znaczników. */
+const miarkaFmt = (mm, unit) => new Intl.NumberFormat("pl-PL", { maximumFractionDigits: unit === "cm" ? 2 : 1 }).format(mm / (unit === "cm" ? 10 : 1)) + " " + unit;
+const miarkaWektor = (a,b,t) => a.map((q,i) => q + (b[i]-q)*t);
+const miarkaDlugosc = (a,b) => Math.hypot(...a.map((q,i)=>q-b[i]));
+const miarkaPart = (name,a,b,c) => ({
+  "data-miarka-krawedz": name, "data-miarka-wym": [a,b,c].every(x=>Number.isFinite(x)&&x>0)?[a,b,c].join(" "):undefined
+});
+const miarkaRzut = (projekcja) => {
+  const o = projekcja({x:0,y:0,z:0});
+  return [o, ...["x","y","z"].map(k=>{const p=projekcja({x:0,y:0,z:0,[k]:1});return {X:p.X-o.X,Y:p.Y-o.Y};})]
+    .flatMap(p=>[p.X,p.Y]).join(" ");
+};
+// Rozcięcie renderera nie jest osobną formatką: wspólne wymiary i ID jej kawałków.
+const miarkaPlyta3D = (solids,first,name,dims) => {
+  for(let i=first;i<solids.length;i++)Object.assign(solids[i],{miarkaNazwa:name,miarkaWym:dims,miarkaId:"p"+first});
+};
+const miarkaSciana3D = (f,s) => ({
+  "data-miarka-krawedz": s.miarkaNazwa || (f.tag === "uchwyt" ? "uchwyt" : f.tag === "blat" ? "blat" : "bryła"),
+  "data-miarka-3d": f.model.flatMap(p=>[p.x,p.y,p.z]).join(" "),
+  "data-miarka-obiekt": s.miarkaId??f.bryla,
+  "data-miarka-wym": s.miarkaWym?.every(x=>Number.isFinite(x)&&x>0)?s.miarkaWym.join(" "):undefined
+});
+const MIARKA_SVG = 'svg[data-miarka-widok]';
+const MIARKA_EDGE = '[data-miarka-krawedz]';
+const miarkaCTM = (el,x,y,inverse=false) => {
+  const m=el?.getScreenCTM?.(); if(!m)return null;
+  try {const p=new DOMPoint(x,y).matrixTransform(inverse?m.inverse():m);return Number.isFinite(p.x)&&Number.isFinite(p.y)?[p.x,p.y]:null;} catch(_){return null;}
+};
+const miarkaKsztalt = (el) => {
+  const n=k=>Number(el.getAttribute(k)||0);
+  switch(el.localName){
+    case "rect": {const x=n("x"),y=n("y"),w=n("width"),h=n("height");return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];}
+    case "circle": return [[n("cx"),n("cy")]];
+    case "line": return [[n("x1"),n("y1")],[n("x2"),n("y2")]];
+    case "polygon": case "polyline":
+      return [...el.points].map(p=>[p.x,p.y]);
+    default: return [];
+  }
+};
+const miarkaWspolrzedne = (e,svg) => miarkaKsztalt(e).map(p=>miarkaCTM(e,...p)).map(p=>p&&miarkaCTM(svg,...p,true));
+const miarkaBary = (p,a,b,c) => {
+  const x=b[0]-a[0], y=b[1]-a[1], u=c[0]-a[0],v=c[1]-a[1], z=x*v-y*u;
+  if(Math.abs(z)<1e-8)return null;
+  const dx=p[0]-a[0],dy=p[1]-a[1], s=(dx*v-dy*u)/z,t=(x*dy-y*dx)/z;
+  return s>=-1e-5&&t>=-1e-5&&s+t<=1+1e-5 ? [1-s-t,s,t] : null;
+};
+function miarkaTrafienie(svg,ev,snap,mode) {
+  const p=[ev.clientX,ev.clientY], jest3d=svg.getAttribute("data-miarka-widok")==="3D";
+  const warstwy = (xy) => document.elementsFromPoint(...xy).filter(el=>el.closest?.(MIARKA_SVG)===svg);
+  const hits=warstwy(p), widoczne=hits.find(e=>e.hasAttribute("data-miarka-3d"));
+  if(mode==="element"){
+    const e=hits.find(el=>el.hasAttribute("data-miarka-wym") || el.hasAttribute("data-miarka-3d"));
+    return e?.hasAttribute("data-miarka-wym") ? { el:e, svg } : null;
+  }
+  const kotwica=(el,i,j,t,okrag) => {
+    const name=el.getAttribute("data-miarka-krawedz");
+    if(!jest3d)return {el,i,j,t,name,svg,okrag};
+    const obj=el.getAttribute("data-miarka-3d").split(" ").map(Number), vertex=k=>obj.slice(k*3,k*3+3);
+    const d=el.getAttribute("data-miarka-glebia")?.split(" ").map(Number);
+    const tw=d&&d[i]>0&&d[j]>0 ? (t/d[j])/((1-t)/d[i]+t/d[j]) : t;
+    return {svg,world:miarkaWektor(vertex(i),vertex(j),tw),name};
+  };
+  if(snap){
+    const cands=[];
+    for(const e of svg.querySelectorAll(jest3d?"[data-miarka-3d]":MIARKA_EDGE)){
+      const rect=e.getBoundingClientRect();
+      if(p[0]<rect.left-11||p[0]>rect.right+11||p[1]<rect.top-11||p[1]>rect.bottom+11)continue;
+      const pts=miarkaKsztalt(e).map(q=>miarkaCTM(e,...q));
+      if(!pts.length||pts.some(q=>!q))continue;
+      if(e.localName==="circle"&&e.getAttribute("data-miarka-krawedz")==="uchwyt"){
+        const m=miarkaCTM(e,...p,true);
+        const [cx,cy]=miarkaKsztalt(e)[0],r=Number(e.getAttribute("r"));
+        if(m&&r>0){
+          const okrag=Math.atan2(m[1]-cy,m[0]-cx),q=miarkaCTM(e,cx+r*Math.cos(okrag),cy+r*Math.sin(okrag));
+          if(q){const d=miarkaDlugosc(p,q);if(d<=10)cands.push({e,i:0,j:0,t:0,q,d,kind:1,okrag});}
+        }
+        continue;
+      }
+      const add=(i,j,t,q,kind)=>{const d=miarkaDlugosc(p,q);if(d<=10)cands.push({e,i,j,t,q,d,kind});};
+      pts.forEach((a,i)=>{
+        add(i,i,0,a,0);
+        const j=(i+1)%pts.length; if(j===0&&pts.length<3)return;
+        const b=pts[j], x=b[0]-a[0],y=b[1]-a[1],den=x*x+y*y;
+        if(!den)return;
+        const t=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*y)/den));
+        add(i,j,t,[a[0]+x*t,a[1]+y*t],1);
+      });
+    }
+    const ocena=q=>q.d+q.kind*2-((q.e.localName==="circle"||q.kind===0)&&q.d<=4?3:0);
+    cands.sort((a,b)=>ocena(a)-ocena(b));
+    for(const c of cands){
+      // Ukryte ściany nie są zaczepem również przy podobnych punktach na ekranie.
+      if(jest3d){
+        const nad = [[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([x,y])=>
+          warstwy([c.q[0]+x,c.q[1]+y]).find(e=>e.hasAttribute("data-miarka-3d"))===c.e);
+        if(!nad)continue;
+      } else {
+        const first=warstwy(c.q).find(el=>el.matches(MIARKA_EDGE));
+        if(first&&first!==c.e&&first.localName!=="line"&&!(c.e.localName==="circle"&&c.d<=5)&&!first.contains(c.e))continue;
+      }
+      return kotwica(c.e,c.i,c.j,c.t,c.okrag);
+    }
+    return null;  // wolny punkt ma być świadomym wyborem
+  }
+  if(jest3d){
+    if(!widoczne)return null;
+    const pts=miarkaKsztalt(widoczne).map(q=>miarkaCTM(widoczne,...q));
+    if(pts.some(q=>!q))return null;
+    const world=widoczne.getAttribute("data-miarka-3d").split(" ").map(Number);
+    for(let i=1;i<pts.length-1;i++){
+      const ws=miarkaBary(p,pts[0],pts[i],pts[i+1]);
+      if(ws){
+        const d=widoczne.getAttribute("data-miarka-glebia")?.split(" ").map(Number);
+        const sk=[0,i,i+1].map((k,l)=>d?.[k]>0?ws[l]/d[k]:ws[l]);
+        const suma=sk[0]+sk[1]+sk[2];
+        return {svg,name:"punkt na powierzchni",world:[0,1,2].map(j=>(sk[0]*world[j]+sk[1]*world[i*3+j]+sk[2]*world[(i+1)*3+j])/suma)};
+      }
+    }
+    return null;
+  }
+  const xy=miarkaCTM(svg,...p,true);
+  // Przy obróconym rzucie przechowuj wolny punkt w układzie planu.
+  const us=svg.querySelector('[data-el="plan-warstwa-rzutu"]') || svg;
+  const free=miarkaCTM(us,...p,true);
+  return xy&&free?{svg,name:"wolny punkt",free,us}:null;
+}
+function miarkaPolozenie(p) {
+  if(!p?.svg?.isConnected)return null;
+  if(p.world)return p.world;
+  let xy;
+  if(p.od)xy=miarkaPolozenie(p.od);
+  else if(p.free){const q=miarkaCTM(p.us,...p.free);xy=q&&miarkaCTM(p.svg,...q,true);}
+  else if(p.el?.isConnected&&p.okrag!=null){
+    const [cx,cy]=miarkaKsztalt(p.el)[0],r=Number(p.el.getAttribute("r"));
+    const q=miarkaCTM(p.el,cx+r*Math.cos(p.okrag),cy+r*Math.sin(p.okrag));
+    xy=q&&miarkaCTM(p.svg,...q,true);
+  } else if(p.el?.isConnected){
+    const pp=miarkaWspolrzedne(p.el,p.svg);
+    if(pp[p.i]&&pp[p.j])xy=miarkaWektor(pp[p.i],pp[p.j],p.t);
+  }
+  return xy?[xy[0]+(p.dx||0),xy[1]-(p.dy||0)]:null;
+}
+const miarkaEkran = (p) => {
+  const q=miarkaPolozenie(p);if(!q)return null;
+  if(q.length===3){
+    const m=p.svg.getAttribute("data-miarka-projekcja")?.split(" ").map(Number);
+    if(m?.length===16){
+      const o=i=>q[0]*m[i]+q[1]*m[i+1]+q[2]*m[i+2]+m[i+3];
+      const d=o(12);if(d<4-1e-6)return null; // tę samą płaszczyznę bliską stosuje mp3dRzut
+      const x=m[0]+m[2]*o(4)/d, y=m[1]+m[3]*o(8)/d;
+      const v=p.svg.viewBox.baseVal, eps=1e-6;
+      if(x<v.x-eps||x>v.x+v.width+eps||y<v.y-eps||y>v.y+v.height+eps)return null;
+      return miarkaCTM(p.svg,x,y);
+    }
+    if(!m||m.length!==8)return null;
+    return miarkaCTM(p.svg,m[0]+q[0]*m[2]+q[1]*m[4]+q[2]*m[6],m[1]+q[0]*m[3]+q[1]*m[5]+q[2]*m[7]);
+  }
+  return miarkaCTM(p.svg,...q);
+};
+function useMiarka(klucz) {
+  const [open,setOpen]=useState(false),[mode,setMode]=useState("distance"),[unit,setUnit]=useState("mm"),[snap,setSnap]=useState(true);
+  const [zapisanePts,setPts]=useState([]),[sel,setSel]=useState(null),[zapisanyHover,setHover]=useState(null);
+  const pts=zapisanePts.filter(p=>p.svg.isConnected);
+  const hover=zapisanyHover?.svg.isConnected?zapisanyHover:null;
+  const [dx,setDx]=useState("0"),[dy,setDy]=useState("0");
+  const [dx2,setDx2]=useState("0"),[dy2,setDy2]=useState("0");
+  const [,przelicz]=useState(0),root=useRef(null),press=useRef(null);
+  const reset=()=>{setPts([]);setSel(null);setHover(null);setDx("0");setDy("0");setDx2("0");setDy2("0");};
+  useEffect(reset,[klucz]);
+  useLayoutEffect(()=>{
+    if(!open||!root.current)return;
+    const el=root.current;
+    let frame=0;
+    const refresh=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>przelicz(k=>k+1));};
+    const ob=new MutationObserver(records=>{
+      if(records.some(r=>r.target.closest?.(MIARKA_SVG)||r.target.matches?.(MIARKA_SVG)||[...r.addedNodes,...r.removedNodes].some(n=>n.matches?.(MIARKA_SVG)||n.querySelector?.(MIARKA_SVG))))refresh();
+    });
+    ob.observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:["transform","viewBox","data-miarka-projekcja","data-miarka-wym","points","x","y","x1","x2","y1","y2","cx","cy","width","height","style","class"]});
+    const ro=typeof ResizeObserver==="function"?new ResizeObserver(refresh):null;ro?.observe(el);
+    window.addEventListener("scroll",refresh,true);window.addEventListener("resize",refresh);refresh();
+    return ()=>{ob.disconnect();ro?.disconnect();cancelAnimationFrame(frame);window.removeEventListener("scroll",refresh,true);window.removeEventListener("resize",refresh);};
+  },[open]);
+  const svgAt=e=>e.target.closest?.(MIARKA_SVG);
+  const capture={
+    onPointerDownCapture:e=>{
+      const svg=open&&svgAt(e);if(!svg||e.button!==0)return;
+      press.current=[e.clientX,e.clientY];
+      if(svg.getAttribute("data-miarka-widok")!=="3D"&&!(e.shiftKey&&svg.getAttribute("data-miarka-widok")==="Rysunek 2D"))e.stopPropagation();
+    },
+    onPointerMoveCapture:e=>{
+      const svg=open&&svgAt(e);if(!svg)return;
+      if(e.buttons===0)setHover(miarkaTrafienie(svg,e,snap,mode));
+      if(svg.getAttribute("data-miarka-widok")!=="3D"&&!(e.shiftKey&&svg.getAttribute("data-miarka-widok")==="Rysunek 2D"))e.stopPropagation();
+    },
+    onPointerUpCapture:e=>{
+      const svg=open&&svgAt(e);if(svg&&svg.getAttribute("data-miarka-widok")!=="3D"&&!(e.shiftKey&&svg.getAttribute("data-miarka-widok")==="Rysunek 2D"))e.stopPropagation();
+    },
+    onPointerLeave:()=>setHover(null),
+    onClickCapture:e=>{
+      const svg=open&&svgAt(e);if(!svg)return;
+      e.stopPropagation();e.preventDefault();
+      const p=press.current;press.current=null;
+      if(p&&miarkaDlugosc(p,[e.clientX,e.clientY])>5)return;
+      const k=miarkaTrafienie(svg,e,snap,mode);
+      if(!k)return;
+      if(mode==="element")setSel(k);
+      else {
+        if(pts.length!==1||pts[0].svg!==svg){setDx("0");setDy("0");setDx2("0");setDy2("0");setPts([k]);}
+        else setPts([pts[0],k]);
+      }
+    }
+  };
+  const warstwa = pts[0]?.svg?.getAttribute("data-miarka-widok");
+  const odsun = (p,x,y)=>({...p,dx:Number(x)||0,dy:Number(y)||0});
+  const aktywne = pts.map((p,i)=>warstwa==="Ściana"?odsun(p,i===0?dx:dx2,i===0?dy:dy2):p);
+  // Punkt pochodny odnosi się do już przesuniętego, aktualnego pierwszego punktu.
+  if(aktywne[1]?.od)aktywne[1]={...aktywne[1],od:aktywne[0]};
+  const a=miarkaPolozenie(aktywne[0]),b=miarkaPolozenie(aktywne[1]);
+  const ss=aktywne.map(miarkaEkran), hh=mode==="distance"&&hover?miarkaEkran(hover):null;
+  const selOk=sel?.el?.isConnected ? sel : null;
+  const ww=selOk?.el.getAttribute("data-miarka-wym")?.split(" ").map(Number);
+  const selected=new Set();
+  if(selOk){
+    const nr=selOk.el.getAttribute("data-miarka-obiekt");
+    if(nr!=null){for(const z of selOk.svg.querySelectorAll("[data-miarka-obiekt]"))if(z.getAttribute("data-miarka-obiekt")===nr)selected.add(z);}
+    else selected.add(selOk.el);
+  }
+  const nazwa = k => k?.el?.getAttribute("data-miarka-krawedz") || k?.name;
+  const dl=a&&b?miarkaDlugosc(a,b):null;
+  const f=(id,label,v,onChange)=><label className="flex items-center gap-1">{label}<input type="number" step="1" value={v} onChange={e=>onChange(e.target.value)}
+    data-el={id} className="w-16 rounded border px-1" /></label>;
+  const derived=()=>{setDx2("0");setDy2("0");setPts([pts[0],{svg:pts[0].svg,od:pts[0],name:"od punktu 1"}]);};
+  const przycisk=(prosty=false)=><button type="button" className={"rounded border bg-white text-xs font-medium "+(prosty?"px-1.5 py-0.5":"px-2 py-1")}
+    data-el="miarka-otworz" aria-label="📏 Miarka" title="Miarka" aria-pressed={open}
+    onClick={()=>{reset();setOpen(!open);}}>{prosty?"📏":"📏 Miarka"}</button>;
+  const panel=open&&<div className="mt-1 flex flex-wrap items-center gap-2 rounded border border-violet-300 bg-violet-50 p-2 text-xs" data-el="miarka-panel">
+      <select aria-label="Tryb Miarki" data-el="miarka-tryb" value={mode} onChange={e=>{reset();setMode(e.target.value);}}>
+        <option value="distance">Odległość między punktami</option><option value="element">Wymiary elementu</option>
+      </select>
+      <select aria-label="Jednostka Miarki" data-el="miarka-jednostka" value={unit} onChange={e=>setUnit(e.target.value)}><option>mm</option><option>cm</option></select>
+      {mode==="distance"&&<label className="flex items-center gap-1"><input type="checkbox" checked={snap} data-el="miarka-przyciaganie"
+        onChange={e=>{setSnap(e.target.checked);setHover(null);}}/>Przyciąganie</label>}
+      <button type="button" className="rounded border bg-white px-2" onClick={reset}>Wyczyść</button>
+      {dl!=null&&<strong data-el="miarka-wynik" data-mm={dl}>{warstwa==="3D"?"Odległość 3D: ":"Na płaszczyźnie rzutu: "}{miarkaFmt(dl,unit)}</strong>}
+      {ww&&<strong data-el="miarka-wymiary">{nazwa(selOk)+": "+ww.map(w=>miarkaFmt(w,unit)).join(" × ")}</strong>}
+      <div className="w-full min-w-0 truncate" data-el="miarka-podpowiedz" title={nazwa(hover)||undefined}>
+        {nazwa(hover)?("Zaczep: "+nazwa(hover)):mode==="element"?"Wskaż widoczną formatkę z wymiarami.":(pts.length===1?"Wskaż drugi punkt.":"Wskaż dwa punkty na tym samym rysunku.")}</div>
+      <div className="h-4 w-full truncate">{pts.map((p,i)=><span key={i} className="mr-3" data-el="miarka-nazwa-punktu">{i+1}. {nazwa(p)}</span>)}</div>
+      {warstwa==="Ściana"&&pts.length>0&&<div className="flex w-full flex-wrap gap-2" data-el="miarka-odsuniecia">
+        {f("miarka-x1","Punkt 1: prawo/lewo (mm)",dx,setDx)}{f("miarka-y1","góra/dół (mm)",dy,setDy)}
+        {pts[1]?<>{f("miarka-x2","Punkt 2: prawo/lewo (mm)",dx2,setDx2)}{f("miarka-y2","góra/dół (mm)",dy2,setDy2)}</>:
+          <button type="button" className="rounded border bg-white px-2" data-el="miarka-od-punktu" onClick={derived}>Ustaw punkt 2 od punktu 1</button>}
+      </div>}
+    </div>;
+  const toolbar=<div data-el="miarka" className="mb-1">{przycisk()}{panel}</div>;
+  const overlay=open&&<svg data-el="miarka-nakladka" aria-hidden="true" style={{position:"fixed",inset:0,width:"100vw",height:"100vh",pointerEvents:"none",zIndex:65}} role="presentation">
+    {Array.from(selected).map((el,i)=>{
+      const pp=miarkaKsztalt(el).map(q=>miarkaCTM(el,...q));return pp.length>=3&&!pp.some(q=>!q)?<polygon key={i} points={pp.map(q=>q.join(",")).join(" ")} fill="#7c3aed" fillOpacity=".15" stroke="#7c3aed" strokeWidth="2" />:null;
+    })}
+    {ss[0]&&ss[1]&&<g><line x1={ss[0][0]} y1={ss[0][1]} x2={ss[1][0]} y2={ss[1][1]} stroke="#6d28d9" strokeWidth="2" />
+      {dl!=null&&<text x={(ss[0][0]+ss[1][0])/2} y={(ss[0][1]+ss[1][1])/2-8} textAnchor="middle" fill="#4c1d95" fontSize="13" paintOrder="stroke" stroke="#fff" strokeWidth="3" fontWeight="bold">{miarkaFmt(dl,unit)}</text>}</g>}
+    {ss.map((p,i)=>p&&<g key={i} data-el="miarka-punkt"><circle cx={p[0]} cy={p[1]} r="4" fill="#6d28d9" stroke="white" strokeWidth="1.5"/><text x={p[0]+7} y={p[1]-6} fill="#4c1d95" fontSize="12" paintOrder="stroke" stroke="#fff" strokeWidth="3">{i+1}</text></g>)}
+    {hh&&<circle data-el="miarka-zaczep" cx={hh[0]} cy={hh[1]} r="5" fill="#fff" stroke="#7c3aed" strokeWidth="2"/>}
+  </svg>;
+  return {root,toolbar,przycisk,panel,overlay,open,capture};
+}
 
 /* ---------- kontrolki ---------- */
 
@@ -19464,7 +19950,7 @@ const okuciaSzafki = (geo, { bezListwy = false, arm = null, wstawki = [] } = {})
   wstawki.forEach((w) => wstawkaParts(w).hardware.forEach(dodaj));
   const bez = out.filter((h) => !listwy.includes(h) && !rury.includes(h));
   // rura na wieszaki: zakup w odcinkach 0,5–3 m (`ruraWiersz`)
-  return [...bez, ...(listwy.length ? [listwaWiersz(listwy)] : []), ...(rury.length ? [ruraWiersz(rury)] : [])];
+  return [...bez.filter(h=>h.cenaModelu == null), ...scalOkucia(bez.filter(h=>h.cenaModelu != null)), ...(listwy.length ? [listwaWiersz(listwy)] : []), ...(rury.length ? [ruraWiersz(rury)] : [])];
 };
 
 /* Czy projekt ma cos poza lista jednej szafki: druga szafke, wspolny cokol albo
@@ -20295,7 +20781,7 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
           col.doors = 2; col.doorWidths = [];
           col.hinges = [+ile, +ile];
           delete col.hingesOk; delete col.hinge;
-          ["handles", "otwieranie", "mirrors", "handleOuts", "handlePos"].forEach((k) => {
+          ["handles", "otwieranie", "mirrors", "handleOuts", "handlePos", "handleModels"].forEach((k) => {
             if (Array.isArray(col[k]) && col[k].length) col[k] = [col[k][0], col[k][0]];
           });
         }),
@@ -21095,7 +21581,7 @@ const zoomPamiec = (k) => {
   if (!ZOOM_PAMIEC.has(k)) ZOOM_PAMIEC.set(k, { z: 1, x: 0, y: 0, fit: 0 });
   return ZOOM_PAMIEC.get(k);
 };
-function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey }) {
+function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey, narzedzie, panelNarzedzia }) {
   const kluczRef = useRef(resetKey);
   kluczRef.current = resetKey;
   const [stan, setStan] = useState(() => ({ k: resetKey, z: zoomPamiec(resetKey).z }));
@@ -21183,6 +21669,7 @@ function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey })
           {wiekszy ? (obraca ? "Shift + przeciągnij, żeby przesunąć" : "przeciągnij, żeby przesunąć")
             : "Ctrl + kółko nad rysunkiem: przybliż"}
         </span>
+        {narzedzie}
         <MiniBtn onClick={() => krok(-1)} title="Pomniejsz">−</MiniBtn>
         <span className="w-10 text-center font-mono text-[11px] text-stone-500" data-el="zoom">{Math.round(zoom * 100)}%</span>
         <MiniBtn onClick={() => krok(1)} title="Powiększ">+</MiniBtn>
@@ -21194,6 +21681,7 @@ function ZoomBox({ children, obraca = false, pelny = false, onPelny, resetKey })
           </MiniBtn>
         )}
       </div>
+      {panelNarzedzia}
       <div ref={ramka}
         className={"rounded border border-stone-100 bg-stone-50 p-3 "
           + (wiekszy ? "zoom-on overflow-auto" : "zoom-fit")}
@@ -25695,7 +26183,7 @@ const lakierGrubosc = (it, g, v) => {
   else { odlacz("frontSameAsBoard", "front"); mat.front = { ...mat.front, thickness: v }; }
   return { ...it, cab, mat };
 };
-function LakierUstawienia({ it, onItem, el = "lakier" }) {
+function LakierUstawienia({ it, onItem, onAppearance, el = "lakier" }) {
   const cab = it.cab, mat = it.mat || defaultMaterials, lk = cab.lakier || {};
   const on = lakierOn(cab);
   const grupyGrub = [...(lk.fronty || lk.opaski || lk.cokol ? [["fronty", "fronty i opaski"]] : []), ...(lk.korpus ? [["korpus", "korpus"]] : []), ...(lk.polki ? [["polki", "półki"]] : [])];
@@ -25727,10 +26215,10 @@ function LakierUstawienia({ it, onItem, el = "lakier" }) {
         <label className="flex flex-wrap items-center gap-1.5">
           <span className="text-[11px] text-stone-500">Kolor lakieru</span>
           <input data-el="lakier-kolor" defaultValue={lk.kolor || ""} key={`${cab.name}-${lk.kolor || ""}`} placeholder="np. RAL 9016 mat"
-            onBlur={(e) => { const v = e.currentTarget.value; if (v !== (lk.kolor || "")) onItem((x) => lakierUstaw(x, { kolor: v })); }}
+            onBlur={(e) => { const v = e.currentTarget.value; if (v !== (lk.kolor || "")) { onItem((x) => lakierUstaw(x, { kolor: v })); onAppearance?.("kolor",v); } }}
             className="w-36 rounded border border-stone-300 px-1.5 py-0.5 text-xs focus:border-teal-600 focus:outline-none" />
           <input type="color" data-el="lakier-hex" value={lk.hex || LAKIER_HEX} title="kolor na rysunkach"
-            onChange={(e) => { const v = e.target.value; onItem((x) => lakierUstaw(x, { hex: v })); }} className="h-6 w-8 cursor-pointer rounded border border-stone-300" />
+            onChange={(e) => { const v = e.target.value; onItem((x) => lakierUstaw(x, { hex: v })); onAppearance?.("hex",v); }} className="h-6 w-8 cursor-pointer rounded border border-stone-300" />
         </label>
         {grupyGrub.map(([g, l]) => {
           const gr = gruboscGrupyLakieru(cab, mat, g);
@@ -27419,7 +27907,7 @@ const nadstawkaNaSzafie = (p, i) => {
   return { ...p2, runs: runs2.map((r) => (r.id === g.id ? g : r)),
     items: [...p2.items, { cab, mat: JSON.parse(JSON.stringify(it.mat)), runId: g.id, roomId: it.roomId, offset: 0 }] };
 };
-const sufitSzafyMsgs = (project, i) => {
+const sufitSzafyMsgs = (project, i, maProbePostawienia = false) => {
   const it = project.items[i]; if (!it || it.cab.sprzetCiagu || !(it.cab.H > 1500)) return [];
   const run = it.runId ? (project.runs || []).find((r) => r.id === it.runId) : null;
   if (!run || run.tier === "gorny") return [];
@@ -27443,9 +27931,9 @@ const sufitSzafyMsgs = (project, i) => {
     : { level: "info", text: `Nad „${nazwa}” zostaje ${fmt(luz)} mm do sufitu — szafa do zabudowy może sięgać sufitu (luz ${SZAFA_LUZ_SUFIT} mm), bez blendy.|szafasufit:${i}` });
   const D = Math.round(o.geo.carcassDepth), Hk = Math.round(it.cab.H), noz = it.cab.legs && it.cab.legs.on ? Math.round(o.geo.legBelow || 0) : 0;
   const miejsce = Math.round(suf - (Number(run.mountY) || 0)), przek = Math.round(Math.hypot(Hk, D)), przekN = Math.round(Math.hypot(Hk + noz, D));
-  if (luz >= 0 && przek > miejsce)
+  if (!maProbePostawienia && luz >= 0 && przek > miejsce)
     out.push({ level: "info", text: `„${nazwa}” ${fmt(Hk)} × ${fmt(D)} mm: przekątna boku ${fmt(przek)} mm, a sufit jest na ${fmt(miejsce)} mm — korpusu skręconego na leżąco nie postawisz (obracając go, zahaczy o sufit). Skręcaj go na stojąco, na miejscu.` });
-  else if (luz >= 0 && noz && przekN > miejsce)
+  else if (luz >= 0 && noz && przek <= miejsce && przekN > miejsce)
     out.push({ level: "info", text: `„${nazwa}”: korpus z nóżkami ma przekątną boku ${fmt(przekN)} mm, a sufit jest na ${fmt(miejsce)} mm — nóżki przykręć dopiero po postawieniu korpusu (sam korpus: ${fmt(przek)} mm, zmieści się).` });
   return out;
 };
@@ -29420,6 +29908,270 @@ function OtworyPlytPanel({cab,geo,zapisz}) {
   );
 }
 
+/* Ustalenia to dziennik projektu, nie pole "Notatka montażowa".
+   Każda zmiana trafia do aktualnej pozycji według stałego nr (S...), a nie indeksu. */
+const USTALENIA_LIMIT = 4000;
+const ustaleniaSzafki = (cab) => {
+  const arr = Array.isArray(cab?.ustalenia) ? cab.ustalenia : [];
+  const seen = new Set();
+  return arr.flatMap((u) => {
+    const id = typeof u?.id === "string" ? u.id.trim() : "";
+    const tekst = typeof u?.tekst === "string" ? u.tekst.trim().slice(0, USTALENIA_LIMIT) : "";
+    const data = typeof u?.data === "string" && Number.isFinite(Date.parse(u.data)) ? new Date(u.data).toISOString() : "";
+    const zmieniono = typeof u?.zmieniono === "string" && Number.isFinite(Date.parse(u.zmieniono)) ? new Date(u.zmieniono).toISOString() : "";
+    if (!id || !tekst || !data || seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, tekst, data, ...(zmieniono >= data ? { zmieniono } : {}) }];
+  });
+};
+const zmienUstaleniaSzafki = (projekt, nr, akcja) => {
+  const idx = projekt.items.findIndex((it) => it.nr === nr);
+  if (idx < 0) return projekt;
+  const it = projekt.items[idx], cab = it.cab;
+  const wpisy = ustaleniaSzafki(cab);
+  const tekst = typeof akcja.tekst === "string" ? akcja.tekst.trim().slice(0, USTALENIA_LIMIT) : "";
+  const wpis = wpisy.find((w) => w.id === akcja.id);
+  let zmiana;
+  switch (akcja.typ) {
+    case "dodaj":
+      if (wpis || !tekst) return projekt;
+      zmiana = { ustalenia: [...wpisy, { id: akcja.id, tekst, data: akcja.data }] };
+      break;
+    case "edytuj":
+      if (!wpis || !tekst || wpis.tekst === tekst) return projekt;
+      zmiana = { ustalenia: wpisy.map((w) => w === wpis ? { ...w, tekst, zmieniono: akcja.data } : w) };
+      break;
+    case "usun":
+      if (!wpis) return projekt;
+      zmiana = { ustalenia: wpisy.filter((w) => w !== wpis) };
+      break;
+    case "montaz": {
+      if (!wpis) return projekt;
+      const note = typeof cab.note === "string" ? cab.note.trimEnd() : "";
+      if ((`\n\n${note}\n\n`).includes(`\n\n${wpis.tekst}\n\n`)) return projekt;
+      zmiana = { note: note ? `${note}\n\n${wpis.tekst}` : wpis.tekst };
+      break;
+    }
+    default:
+      return projekt;
+  }
+  const items = projekt.items.slice();
+  items[idx] = { ...it, cab: { ...cab, ...zmiana } };
+  return { ...projekt, items };
+};
+const ustaleniaData = (iso) => new Date(iso).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" });
+
+function UstaleniaWpisy({ cab, nr, zmienProjekt, nowyOd = 0 }) {
+  const wpisy = ustaleniaSzafki(cab);
+  const [edycja, setEdycja] = useState(null);
+  const [tekst, setTekst] = useState("");
+  const [pytanie, setPytanie] = useState(null);
+  const [info, setInfo] = useState("");
+  const btn = "rounded border border-stone-300 bg-white px-2 py-1 text-[11px] text-stone-700 hover:bg-stone-100 disabled:opacity-50";
+  const rozpocznij = (wpis) => { setPytanie(null); setInfo(""); setEdycja(wpis ? wpis.id : "nowy"); setTekst(wpis?.tekst || ""); };
+  useEffect(() => { if (nowyOd) rozpocznij(null); }, [nowyOd]);
+  const zmien = (typ, id, t) => {
+    const data = new Date().toISOString();
+    const klucz = id || ("u-" + (globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`));
+    zmienProjekt((p) => zmienUstaleniaSzafki(p, nr, { typ, id: klucz, tekst: t, data }));
+  };
+  const edytor = (nowy) => <form className="mt-1 grid gap-1" onSubmit={(e) => {
+    e.preventDefault();
+    if (!tekst.trim()) return;
+    zmien(nowy ? "dodaj" : "edytuj", nowy ? null : edycja, tekst);
+    setEdycja(null); setTekst("");
+  }}>
+    <textarea data-el="ustalenia-tekst" aria-label="Treść ustalenia" value={tekst} onChange={(e) => setTekst(e.target.value)}
+      autoFocus rows={3} maxLength={USTALENIA_LIMIT} className="w-full rounded border border-stone-300 bg-white px-2 py-1 text-xs" />
+    <div className="flex flex-wrap gap-1">
+      <button data-el="ustalenia-zapisz" type="submit" className={btn} disabled={!tekst.trim()}>Zapisz wpis</button>
+      <button type="button" className={btn} onClick={() => { setEdycja(null); setTekst(""); }}>Anuluj</button>
+    </div>
+  </form>;
+  return <div data-el="ustalenia-wpisy" className="space-y-2">
+    {!wpisy.length && edycja !== "nowy" && <p className="text-xs text-stone-500">Brak wpisów.</p>}
+    {wpisy.map((wpis) => <div data-el="ustalenia-wpis" key={wpis.id} className="rounded border border-stone-200 p-2">
+      <div className="text-[11px] text-stone-500">
+        <time data-el="ustalenia-data" dateTime={wpis.data}>{ustaleniaData(wpis.data)}</time>
+        {wpis.zmieniono && <> · Zmieniono: <time data-el="ustalenia-zmieniono" dateTime={wpis.zmieniono}>{ustaleniaData(wpis.zmieniono)}</time></>}
+      </div>
+      {edycja === wpis.id ? edytor(false) : <>
+        <p data-el="ustalenia-tresc" className="my-1 whitespace-pre-wrap break-words text-xs">{wpis.tekst}</p>
+        <div className="flex flex-wrap gap-1">
+          <button type="button" className={btn} data-el="ustalenia-edytuj" title="Edytuj wpis" aria-label="Edytuj wpis"
+            onClick={() => rozpocznij(wpis)}>✎</button>
+          <button type="button" className={btn} data-el="ustalenia-montaz" onClick={() => {
+            zmien("montaz", wpis.id); setInfo("Treść jest w notatce montażowej. Prywatne wpisy pozostają w projekcie.");
+          }}>Kopiuj do notatki montażowej</button>
+          <button type="button" className={btn} data-el="ustalenia-usun" onClick={() => setPytanie(wpis.id)}>Usuń</button>
+        </div>
+        {pytanie === wpis.id && <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
+          Usunąć ten prywatny wpis?
+          <button type="button" className={btn} data-el="ustalenia-potwierdz-usun" onClick={() => { zmien("usun", wpis.id); setPytanie(null); setInfo(""); }}>Tak, usuń</button>
+          <button type="button" className={btn} onClick={() => setPytanie(null)}>Anuluj</button>
+        </div>}
+      </>}
+    </div>)}
+    {edycja === "nowy" ? edytor(true) : <button data-el="ustalenia-dodaj" type="button" className={btn} onClick={() => rozpocznij(null)}>+ Dodaj wpis</button>}
+    {info && <p role="status" className="text-[11px] text-teal-800">{info}</p>}
+  </div>;
+}
+
+function UstaleniaPanel({ item, zmienProjekt }) {
+  return <details key={item.nr} data-el="ustalenia-panel" className="rounded border border-stone-200 bg-white p-2">
+    <summary className="cursor-pointer text-xs font-semibold">Ustalenia ({ustaleniaSzafki(item.cab).length})</summary>
+    <p className="my-1 text-[11px] text-stone-500">Prywatne wpisy projektu. Do PDF trafi tylko treść świadomie skopiowana do notatki montażowej.</p>
+    <UstaleniaWpisy cab={item.cab} nr={item.nr} zmienProjekt={zmienProjekt} />
+  </details>;
+}
+
+function UstaleniaZbiorcze({ project, zmienProjekt }) {
+  const [otwarte, setOtwarte] = useState(null);
+  const [wybor, setWybor] = useState(false);
+  const [nowy, setNowy] = useState(null);
+  const kolejnosc = roomsOf(project);
+  const szafki = project.items.map((it) => {
+    const pokoj = roomOfItem(project, it);
+    const run = (project.runs || []).find((r) => r.id === it.runId);
+    return { it, pokoj, nazwa: `S${it.nr} · ${it.cab.name || "Szafka"} · ${run?.name || "wolnostojąca"}${run?.tier === "gorny" ? " (górny)" : ""}` };
+  });
+  const docelowa = szafki.find(({ it }) => it.nr === otwarte);
+  return <div data-el="ustalenia-zbiorcze" className="space-y-2">
+    <h2 className="text-[15px] font-semibold text-stone-900">Ustalenia</h2>
+    <button type="button" data-el="ustalenia-wybierz-dodaj" aria-expanded={wybor}
+      onClick={() => setWybor(!wybor)} className="rounded border border-stone-300 px-2 py-1 text-xs">+ Dodaj wpis do szafki</button>
+    {wybor && <label className="block text-xs">Wybierz szafkę
+      <select value="" autoFocus data-el="ustalenia-wybor-szafki" className="mt-1 w-full rounded border border-stone-300 bg-white p-1"
+        onChange={(e) => {
+          const nr = Number(e.target.value);
+          if (!nr) return;
+          setOtwarte(nr); setNowy((x) => ({ nr, wersja: (x?.wersja || 0) + 1 })); setWybor(false);
+        }}>
+        <option value="">Wybierz…</option>
+        {kolejnosc.map((r) => <optgroup key={r.id} label={r.name}>{szafki.filter((s) => s.pokoj === r.id).map(({ it, nazwa }) =>
+          <option key={it.nr} value={it.nr}>{nazwa}</option>)}</optgroup>)}
+      </select>
+    </label>}
+    {!szafki.some(({ it }) => ustaleniaSzafki(it.cab).length) && !docelowa && <p className="text-xs text-stone-500">Nie ma jeszcze ustaleń.</p>}
+    {kolejnosc.map((r) => {
+      const grupa = szafki.filter(({ it, pokoj }) => pokoj === r.id && (it.nr === otwarte || ustaleniaSzafki(it.cab).length));
+      return grupa.length ? <div key={r.id} className="space-y-1">
+        <h3 className="text-[11px] font-semibold uppercase text-stone-500">{r.name}</h3>
+        {grupa.map(({ it, nazwa }) => <div key={it.nr} className="rounded border border-stone-200 p-1.5">
+          <button type="button" data-el="ustalenia-otworz-szafke" data-nr={it.nr} aria-expanded={it.nr === otwarte}
+            className="w-full break-words text-left text-xs font-semibold"
+            onClick={() => { setOtwarte(it.nr === otwarte ? null : it.nr); setNowy(null); }}>
+            {nazwa} ({ustaleniaSzafki(it.cab).length})
+          </button>
+          {it.nr === otwarte && <UstaleniaWpisy cab={it.cab} nr={it.nr} zmienProjekt={zmienProjekt} nowyOd={nowy?.nr === it.nr ? nowy.wersja : 0} />}
+        </div>)}
+      </div> : null;
+    })}
+  </div>;
+}
+
+const zakresElementow = (p, idx, zakres) => {
+  const x = p.items[idx];
+  if (!x) return [];
+  return p.items.map((it,i)=>[it,i]).filter(([it,i]) => i === idx || (zakres === "ciag" && x.runId && it.runId === x.runId)
+    || (zakres === "pokoj" && it.runId && roomOfItem(p,it) === roomOfItem(p,x)));
+};
+const podpisZakresuUchwytu = { szafka:"Tylko ta szafka", ciag:"Cały ciąg", pokoj:"Całe pomieszczenie" };
+const POLA_MODELU_UCHWYTU = {
+  nazwa:["Nazwa modelu"], c:["Rozstaw C (mm)"], l:["Długość L (mm)"], h:["Wystawanie H (mm)"],
+  d:["Średnica Ø (mm)"], polka:["Półka profilu (mm)"], scianka:["Tylna ścianka (mm)"], nos:["Nosek (mm)"],
+  blacha:["Grubość blachy (mm)"], sztanga:["Długość handlowa (mm)"], od1:["Odstęp lewy / dolny (mm)"],
+  od2:["Odstęp prawy / górny (mm)"], cena:["Cena brutto za sztukę (zł)"],
+};
+function EdytorModeluUchwytu({ value, onChange, front = false }) {
+  const wzor = Object.hasOwn(MODELE_UCHWYTOW,value?.model) ? MODELE_UCHWYTOW[value.model] : null;
+  const style = "min-w-0 max-w-full rounded border border-stone-300 bg-white px-1.5 py-1 text-xs";
+  return <div data-el={front ? "model-uchwytu-frontu" : "model-uchwytu-szafki"} className="min-w-0 max-w-full space-y-1.5 text-xs">
+    <label className="flex flex-wrap items-center gap-2">
+      {front ? "Model na tym froncie" : "Domyślny model uchwytu"}
+      <select value={value?.model || (front ? "domyslny" : "dowolny")} data-el="uchwyt-model"
+        onChange={e => onChange(e.target.value === "domyslny" ? null : {model:e.target.value}, "model")} className={style}>
+        {front && <option value="domyslny">Jak w szafce</option>}
+        <option value="dowolny">Uchwyt dowolny</option>
+        {Object.entries(MODELE_UCHWYTOW).map(([id,m])=><option key={id} value={id}>{m.nazwa}</option>)}
+      </select>
+    </label>
+    {wzor && <div className="flex flex-wrap gap-2">{Object.entries(POLA_MODELU_UCHWYTU)
+      .filter(([k])=> k === "cena" || Object.hasOwn(wzor,k)).map(([k,[label]])=>{
+        const v = value[k] === undefined ? wzor[k] : value[k];
+        return <label key={k} className="flex flex-col gap-0.5">
+          {label}
+          <input key={JSON.stringify([value.model,v])} data-param={k} type={k === "nazwa" ? "text" : "number"}
+            defaultValue={v ?? ""} placeholder={v == null ? "uzupełnij" : undefined} min={k !== "nazwa" ? 0 : undefined}
+            step={k === "cena" || k === "blacha" ? 0.01 : 1}
+            onKeyDown={e=>{ if(e.key==="Enter") e.currentTarget.blur(); }}
+            onBlur={e=>{
+              const t=e.currentTarget.value.trim(), nowy=k==="nazwa" ? (t || wzor.nazwa) : t==="" ? null : Number(t);
+              if(nowy === v || (typeof nowy === "number" && (!Number.isFinite(nowy) || nowy < 0))) return;
+              onChange({...value,[k]:nowy},k);
+            }} className={style + (k === "nazwa" ? " w-44" : " w-24")} />
+        </label>;
+      })}</div>}
+  </div>;
+}
+const czyPasujeZakresUchwytu = (d, m) => {
+  if (!d.handle || d.podfrez || !["door","drawer","klapa"].includes(d.type)) return false;
+  if (!m) return true;
+  const k=pozycjaUchwytuDrzwi(d.handlePos), pion=d.type==="door" && k==="bok", L = m.typ==="galka" ? m.d : m.l;
+  // Brak danych katalogowych jest ostrzeżeniem, nie podstawą domyślnego wymiaru.
+  if (m.tnij && (pion ? d.h : d.w) <= (m.od1 || 0) + (m.od2 || 0)) return false;
+  if (!(L > 0) && !m.tnij) return true;
+  const o=uchwytNowyObrys({...d,modelUchwytu:m});
+  const eps=m.typ==="profil" ? (m.blacha || 0)+0.01 : 0.01;
+  return !(o.x0<d.x-eps || o.x1>d.x+d.w+eps || o.y0<d.y-eps || o.y1>d.y+d.h+eps);
+};
+const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu) => {
+  let n=0, pominiete=0, bezZgodnych=0, innyModel=0, nieMiesci=0;
+  const items=project.items.slice();
+  for(const [it,i] of zakresElementow(project,idx,zakres)){
+    if(i===idx) continue; // pole źródłowe jest już zatwierdzone lokalnie
+    // Aktualizujemy model szafki: front z lokalnym wyjątkiem go nie dziedziczy.
+    const drzwi=(geoFn(project,i)?.doors || []).filter(d=>d.handle && !d.podfrez && !d.uchwytWlasny && ["door","drawer","klapa"].includes(d.type));
+    if(!drzwi.length) {pominiete++; bezZgodnych++; continue;}
+    const poprzedni=it.cab.handleModel;
+    const wzor=Object.hasOwn(MODELE_UCHWYTOW,poprzedni?.model) ? MODELE_UCHWYTOW[poprzedni.model] : null;
+    // Typ wybiera model, ale nie rusza położenia mocowania frontów. Zmiana
+    // pojedynczego wymiaru jest kompatybilna tylko z modelem o takim samym ID.
+    if(zmiana.pole!=="model" && (!wzor || poprzedni.model !== zmiana.wartosc.model)){pominiete++; innyModel++; continue;}
+    const o=zmiana.pole==="model" ? {model:zmiana.wartosc?.model || "dowolny"}
+      : {...poprzedni,[zmiana.pole]:zmiana.wartosc[zmiana.pole]};
+    const nowy=modelUchwytu({handleModel:o});
+    if(!drzwi.every(d=>czyPasujeZakresUchwytu(d,nowy))){pominiete++; nieMiesci++; continue;}
+    if(JSON.stringify(o)===JSON.stringify(poprzedni)) continue;
+    items[i]={...it,cab:{...it.cab,handleModel:o}}; n++;
+  }
+  return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci};
+};
+function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
+  const [zmiana,setZmiana]=useState(null), [wynik,setWynik]=useState(null);
+  const it=project.items[idx], klucz=JSON.stringify([idx,it?.nr,it?.roomId,it?.runId]);
+  const aktualna=zmiana?.klucz===klucz &&
+    JSON.stringify(zmiana.wartosc??null)===JSON.stringify(it?.cab.handleModel??null);
+  useEffect(()=>{setZmiana(null);setWynik(null);},[klucz]);
+  useEffect(()=>{if(!aktualna)setZmiana(null);},[aktualna]);
+  if (!it || it.cab.sprzetCiagu || it.cab.przesuwne?.on) return null;
+  return <div className="rounded border border-stone-200 bg-white p-2 text-xs">
+    <EdytorModeluUchwytu value={it.cab.handleModel} onChange={(wartosc,pole)=>{
+      onSave(wartosc);setZmiana({klucz,pole,wartosc});setWynik(null);
+    }} />
+    {aktualna && <div data-el="zakres-modelu-uchwytu" className="flex flex-wrap items-center gap-1 pt-2">
+      <span>Zastosuj zmianę:</span>
+      {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
+        <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-1 hover:border-teal-700"
+          onClick={()=>{ if(k!=="szafka") setWynik(onScope(k,zmiana));setZmiana(null); }}>{l}</button>)}
+    </div>}
+    {wynik && <p role="status">Zmieniono: {wynik.n}, pominięto: {wynik.pominiete}
+      {wynik.bezZgodnych > 0 && ` · bez zgodnego frontu z uchwytem: ${wynik.bezZgodnych}`}
+      {wynik.innyModel > 0 && ` · inny model uchwytu: ${wynik.innyModel}`}
+      {wynik.nieMiesci > 0 && ` · uchwyt nie mieści się: ${wynik.nieMiesci}`}</p>}
+  </div>;
+}
+
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke, pokazKomunikat }) {
   const [cokolZakres, setCokolZakres] = useState(null);
   useEffect(() => { setCokolZakres(null); }, [idx, zakladka]);
@@ -30108,6 +30860,11 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     else if (!przesuwneOn(cab)) tresc = [...tresc, wiersz("zawprod", "Zawiasy (cała szafka)", [
       <Btn key="g" el="mak-zawiasy-prod" v="gtv" on={!zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { delete c.zawiasyBlum; })}>GTV</Btn>,
       <Btn key="b" el="mak-zawiasy-prod" v="blum" on={zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { c.zawiasyBlum = true; })}>Blum CLIP top BLUMOTION</Btn>], "mak-zawiasy-prod-w")];
+    if (tryb === "szczegolowa" && !przesuwneOn(cab) && !cab.sprzetCiagu) tresc.push(
+      <ModelUchwytuSzafki key={`modele-${idx}`} project={project} idx={idx}
+        onSave={handleModel=>zmien(idx,c=>{c.handleModel=handleModel;})}
+        onScope={(zakres,zmiana)=>{ const wynik=przeniesModelUchwytu(project,idx,zakres,zmiana);
+          if(wynik.n) zmienProjekt(p=>przeniesModelUchwytu(p,idx,zakres,zmiana).projekt);return wynik; }} />);
     /* Drzwi przesuwne GTV NOVO S (uzytkownik 2026-11-16) — w szafie (wysokiej): zamiast drzwi na zawiasach, tory w swietle korpusu */
     if (!cab.sprzetCiagu && (cab.H >= 1400 || rodzK === "szafa") && !(run && run.tier === "gorny")) {
       const P = cab.przesuwne || {}, on = przesuwneOn(cab), pg = on && geoKarty && geoKarty.przesuwne;
@@ -30673,6 +31430,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           className="flex w-full items-center justify-between gap-2 rounded-md bg-teal-700 px-2.5 py-2 text-left text-xs font-semibold text-white shadow-sm hover:bg-teal-800">
           <span>Wszystkie opcje<span className="block text-[10px] font-normal text-teal-50">{MAK_PELNE[zakladka][0]}</span></span><span aria-hidden="true" className="text-base">›</span></button>)}
       <div>{tresc}</div>
+      {tryb === "szczegolowa" && zakladka === "szafka" && <UstaleniaPanel item={it} zmienProjekt={zmienProjekt} />}
       {/* „Co zrobi program” i podpowiedz w kazdej zakladce szafki (makieta „Dodaj”: pod karta kazdej zakladki) */}
       {["drzwi", "szuflady", "polki", "przegroda", "wzmocnienia"].includes(zakladka) && (() => { const co = makCoZrobiSzafka(cab, geoKarty, run, it.mat);
         return <div data-el="mak-co-zrobi-w" className="border-b border-stone-100 py-1.5">
@@ -30784,7 +31542,7 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
   return (
     <>
     {zGory && (
-      <svg viewBox={`-40 ${-40 - tylMax} ${total + 80} ${glMax + tylMax + 80}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 80, glMax + tylMax + 80)} data-el="makieta-wolnostojace-zgory">
+      <svg data-miarka-widok="Rysunek 2D" viewBox={`-40 ${-40 - tylMax} ${total + 80} ${glMax + tylMax + 80}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 80, glMax + tylMax + 80)} data-el="makieta-wolnostojace-zgory">
         {czesci.map((c) => (
           <g key={c.i} transform={`translate(${c.x}, 0)`} onClick={() => onPick(c.i)} style={{ cursor: "pointer" }} data-el="makieta-szafka" data-idx={c.i}>
             {/* „Wieniec” / „Blat” nad rysunkiem: wlaczony — kryje wnetrze, wylaczony — widac je (audyt GPT N271) */}
@@ -30800,7 +31558,7 @@ function MakietaWolnostojace({ project, items, open, onPick, zazn, maxH, nakladk
       </svg>
     )}
     {!tylkoZGory && (
-    <svg viewBox={`${-M - (wymiary ? 260 : 0)} ${-M - zapasAgd} ${total + 2 * M + (wymiary ? 260 : 0)} ${top + 110 + M + zapasAgd}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 2 * M + (wymiary ? 260 : 0), top + 110 + M + zapasAgd)} data-el="makieta-wolnostojace">
+    <svg data-miarka-widok="Rysunek 2D" viewBox={`${-M - (wymiary ? 260 : 0)} ${-M - zapasAgd} ${total + 2 * M + (wymiary ? 260 : 0)} ${top + 110 + M + zapasAgd}`} className={skala ? "mx-auto block" : "w-full h-auto"} style={rozmiar(total + 2 * M + (wymiary ? 260 : 0), top + 110 + M + zapasAgd)} data-el="makieta-wolnostojace">
       <GrainDefsProjektu project={project} />
       <PrzejscieDefs />
       <line x1={-30} y1={fy(0)} x2={total + 30} y2={fy(0)} stroke={LINE} strokeWidth="2" />
@@ -32195,6 +32953,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
      dla zabudowy 45°”): z przodu — rysunek makiety z uchwytami (domyslnie); z boku, z gory, 3D (obracany przeciaganiem)
      i 45° (staly widok 3/4 zabudowy) — podglad jak w trybie technicznym, bez edycji na rysunku. Pamieta przegladarka. */
   const [widokM, ustawWidokM] = useState(() => { try { const v = localStorage.getItem("mp-mak-widok"); return ["przod", "bok", "gora", "3d", "iso"].includes(v) ? v : "przod"; } catch (e) { return "przod"; } });
+  const miarkaMak=useMiarka(pokoj+"|"+widokM);
   const setWidokM = (w) => {
     if(w===widokM)return;
     // Podświetlenia są wyznaczone dla starego rzutu. Nowy widok nie
@@ -32218,6 +32977,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
   const przelaczWidoki = () => setWidokiZw((v) => { try { localStorage.setItem("mp-mak-widoki-zw", v ? "0" : "1"); } catch (e) { /* bez pamieci */ } return !v; });
   const zoomUI = (
     <span className="ml-auto flex items-center gap-1" data-el="mak-zoom">
+      {miarkaMak.przycisk(true)}
       <MiniBtn onClick={() => krokZoom(-1)} title="Pomniejsz">−</MiniBtn>
       <span className="w-10 text-center font-mono text-[11px] text-stone-500" data-el="mak-zoom-proc" title="Ctrl + kółko nad rysunkiem: przybliż">{Math.round(zoomM.z * 100)}%</span>
       <MiniBtn onClick={() => krokZoom(1)} title="Powiększ">+</MiniBtn>
@@ -32285,7 +33045,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
   /* „Zamówienie” takze w prostej (uzytkownik 2026-12-03: „w makiecie prostej nie mamy kafelka zamówienie” — karty zamowienia
      byly tam niedostepne, a z nimi eksport do Korner Go) */
   const zakl = [...MAK_ZAKLADKI.slice(0, 2), ...(runAkt ? [MAK_ZAKLADKA_CIAG] : []), ...MAK_ZAKLADKI.slice(2),
-    ...(tryb === "szczegolowa" ? MAK_ZAKLADKI_SZCZ : MAK_ZAKLADKI_SZCZ.filter(([k]) => k === "zamowienie"))];
+    ...(tryb === "szczegolowa" ? [["ustalenia", "Ustalenia"], ...MAK_ZAKLADKI_SZCZ] : MAK_ZAKLADKI_SZCZ.filter(([k]) => k === "zamowienie"))];
   const zamAkt = !!zam;
   const akt = zamAkt ? "zamowienie" : zakl.some(([k]) => k === zakladka && k !== "zamowienie") ? zakladka : "szafka";
   // Polki / Szuflady / Przegroda — rysunek otwarty (wnetrze), zeby bylo co chwycic; widok z gory zostaje
@@ -32500,7 +33260,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
         <button data-el="mak-karta-schowaj" onClick={() => setKarta(false)} title="Schowaj kartę (większy rysunek)"
           className="absolute right-1.5 top-1.5 rounded px-1.5 text-sm leading-none text-stone-400 hover:bg-stone-100 hover:text-stone-700">‹</button>
         <div className="space-y-3">
-          {akt === "dodaj" ? (
+          {akt === "ustalenia" ? (
+            <UstaleniaZbiorcze project={project} zmienProjekt={zmienProjekt} />
+          ) : akt === "dodaj" ? (
             <div className="space-y-1.5" data-el="mak-dodaj">
               <h2 className="text-[15px] font-semibold text-stone-900">Dodaj</h2>
               {scianyPlanuDodaj.length>0&&<label className="block text-xs text-stone-700">Ściana z planu
@@ -32575,7 +33337,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
           )}
         </div>
       </section>}
-      <section className={pelny ? "fixed inset-0 z-50 flex flex-col overflow-hidden bg-white p-3" : "flex min-w-0 flex-col rounded-lg border border-stone-200 bg-white p-3 lg:sticky"} data-pelny={pelny ? "1" : undefined} onPointerDownCapture={naPoczatek}
+      <section className={pelny ? "fixed inset-0 z-50 flex flex-col overflow-hidden bg-white p-3" : "flex min-w-0 flex-col rounded-lg border border-stone-200 bg-white p-3 lg:sticky"} data-pelny={pelny ? "1" : undefined} onPointerDownCapture={e=>{if(!miarkaMak.open||!e.target.closest?.(MIARKA_SVG))naPoczatek(e);}}
         onDragOver={naPrzeciaganie} onDrop={naUpuszczenie} data-el="makieta-rysunek"
         onClickCapture={(e) => { if (tlumKlik.current) { tlumKlik.current = false; e.stopPropagation(); e.preventDefault(); } }}
         style={{ ...(lg && !pelny ? { top: gora, height: oknoH - gora - 8 } : {}), ...(podglad ? { touchAction: "none", userSelect: "none" } : {}), ...(zamAkt ? { display: "none" } : {}) }}>
@@ -32724,7 +33486,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
             {przel.zgory && widokM === "przod" && rysowane.length > 0 && <span>góra: blat z góry · dół: widok z przodu</span>}
             {przel.agd === false && maAgd && <span>„Wyposażenie” wyłączone — wycięcia i puste wnęki</span>}
           </p>)}
-        <div data-el="mak-plotno" data-agd={przel.agd === false ? "0" : "1"} ref={plotno} className={`overflow-auto ${lg || pelny ? "min-h-0 flex-1" : ""}`}
+        {/* Zwinięta Miarka jest w pasku zoomu, nie zabiera wysokości dopasowanemu rysunkowi. */}
+        {miarkaMak.panel}
+        <div {...miarkaMak.capture} ref={node=>{plotno.current=node;miarkaMak.root.current=node;}} data-el="mak-plotno" data-agd={przel.agd === false ? "0" : "1"} className={`overflow-auto ${lg || pelny ? "min-h-0 flex-1" : ""}`}
           onClick={(e) => {
             if (przesuwany) { przesunNa(e); return; }
             if (wybranyK) { postawWybrany(e); return; }
@@ -32807,8 +33571,9 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
             <p className="mt-1 text-[11px] text-stone-500" data-el="mak-wolne-poza-widokiem">{`Szafki wolnostojące (${wolneTu.length}) nie są na tym rysunku — są w widokach „Z przodu” i „Z góry”.`}</p>);
           const obracany = (dziecko) => (
             <div className="cursor-grab touch-none active:cursor-grabbing" data-el="mak-3d"
-              onPointerDown={(e) => { e.stopPropagation(); obrotStart.current = { x: e.clientX, y: e.clientY, ...obrot }; e.currentTarget.setPointerCapture(e.pointerId); }}
+              onPointerDown={(e) => { e.stopPropagation(); obrotStart.current = { x: e.clientX, y: e.clientY, ...obrot }; if(!miarkaMak.open)e.currentTarget.setPointerCapture(e.pointerId); }}
               onPointerMove={(e) => { const o = obrotStart.current; if (!o) return;
+                if(miarkaMak.open&&!e.currentTarget.hasPointerCapture(e.pointerId)){if(Math.hypot(e.clientX-o.x,e.clientY-o.y)<5)return;e.currentTarget.setPointerCapture(e.pointerId);}
                 setObrot({ yaw: o.yaw + (e.clientX - o.x) * 0.008, pitch: Math.max(-1.2, Math.min(1.2, o.pitch + (e.clientY - o.y) * 0.006)) }); }}
               onPointerUp={() => { obrotStart.current = null; }} onPointerCancel={() => { obrotStart.current = null; }}>{dziecko}</div>
           );
@@ -32899,6 +33664,7 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
         </>}
         {!wybrane.length && !wolne.length && <p className="text-sm text-stone-500">W tym pomieszczeniu nie ma jeszcze szafek.</p>}
         </div>
+        {miarkaMak.overlay}
       </section>
       {ramki && ramki.lista.map((r) => (
         <div key={`rm${r.k || r.i}`} aria-hidden="true" data-el="mak-ramka" data-idx={r.i} data-swiatlo={r.nr??undefined} data-akt={ramki.akt === r.i ? "1" : "0"} className="pointer-events-none fixed z-30 rounded-md"
@@ -33257,12 +34023,77 @@ const mpPlanOpaskaBok = (o) => {
   const op = o.opaska ?? MP_PLAN_OPASKA;
   return op <= 0 ? 0 : o.obrysW == null ? op : Math.max(0,(o.obrysW-o.w)/2);
 };
-const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:"",zawiasy:"",kierunek:"do-pokoju",skW:"",rozmiar:"",typDrzwi:"",obrysW:"",reczne:{},opaska:""});
+const mpPlanDomyslnyOtwor = () => ({kind:"okno",at:"300",w:"1000",h:"1200",z:"900",from:"left",vertical:"bottom",far:"",farZ:"",zawiasy:"",kierunek:"do-pokoju",skW:"",rozmiar:"",typDrzwi:"",obrysW:"",reczne:{},opaska:"",swiatloW:""});
 const mpPlanEmpty = () => ({ v: 1, closed: false, points: [], openings: [], mounts: [], fixtures: [] });
 const mpPlanWalls = (p) => p.points.slice(0, p.closed ? p.points.length : -1).map((a,i) => {
   const b = p.points[(i + 1) % p.points.length], dx = b.x - a.x, dy = b.y - a.y;
   return { id: a.id, a, b, dx, dy, len: Math.hypot(dx,dy), h: a.h, label: a.name || "Ściana " + (i + 1) };
 });
+/* Podkład jest wyłącznie lokalną, przeskalowaną kopią rastrową. Nie wczytuj adresów sieciowych ani SVG z projektu. */
+const MP_PLAN_PODKLAD_MAX = 196 * 1024;
+const MP_PLAN_PODKLAD_PX = 1600;
+const mpPlanPodkladNorm = q => {
+  if(typeof q?.src!=="string"||q.src.length>MP_PLAN_PODKLAD_MAX||!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(q.src))return null;
+  const w=mpPlanNum(q.w,1,MP_PLAN_PODKLAD_PX),h=mpPlanNum(q.h,1,MP_PLAN_PODKLAD_PX);
+  if(w===null||h===null)return null;
+  const n=(v,min,max)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+  if(!n(q.mm,.001,100000/Math.max(w,h))||!n(q.x,-100000,100000)||!n(q.y,-100000,100000))return null;
+  return {src:q.src,w,h,mm:q.mm,x:q.x,y:q.y,kat:n(q.kat,-180,180)?q.kat:0,alpha:n(q.alpha,.1,1)?q.alpha:.5,
+    pokaz:q.pokaz!==false,skala:q.skala===true,katProsty:q.katProsty!==false};
+};
+const mpPlanPodkladCzytaj = async file => {
+  if(!file?.size||file.size>30*1024*1024)throw new Error("Wybierz zdjęcie do 30 MB.");
+  const h=new Uint8Array(await file.slice(0,32).arrayBuffer()), s=String.fromCharCode(...h);
+  const raster=(h[0]===255&&h[1]===216&&h[2]===255)||s.startsWith("\x89PNG\r\n\x1a\n")||/^GIF8[79]a/.test(s)||s.startsWith("BM")||
+    (s.startsWith("RIFF")&&s.slice(8,12)==="WEBP")||(s.slice(4,8)==="ftyp"&&["avif","avis","heic","heix","mif1"].includes(s.slice(8,12)));
+  if(!raster)throw new Error("Wybierz plik graficzny, na przykład JPG, PNG lub WebP.");
+  const adres=URL.createObjectURL(file);
+  try{
+    const img=new Image();
+    img.src=adres;
+    await img.decode();
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    if(!iw||!ih||iw*ih>64e6)throw new Error("Zdjęcie ma zbyt dużą rozdzielczość.");
+    const c=document.createElement("canvas"),g=c.getContext("2d",{alpha:false});
+    if(!g)throw new Error("Ta przeglądarka nie może przygotować zdjęcia.");
+    for(const max of [MP_PLAN_PODKLAD_PX,1200,900,650,480]){
+      const f=Math.min(1,max/Math.max(iw,ih));
+      c.width=Math.max(1,Math.round(iw*f));c.height=Math.max(1,Math.round(ih*f));
+      g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      for(const qual of [.88,.73,.58,.42]){
+        const src=c.toDataURL("image/jpeg",qual);
+        if(src.startsWith("data:image/jpeg;base64,")&&src.length<=MP_PLAN_PODKLAD_MAX)return {src,w:c.width,h:c.height};
+      }
+    }
+    throw new Error("Nie udało się zmniejszyć zdjęcia.");
+  }finally{URL.revokeObjectURL(adres);}
+};
+const mpPlanPodkladPixel=(q,t)=>{
+  const th=q.kat*Math.PI/180, c=Math.cos(th),s=Math.sin(th),dx=t.x-q.x,dy=t.y-q.y;
+  return {x:(c*dx+s*dy)/q.mm,y:(-s*dx+c*dy)/q.mm};
+};
+// Skaluj względem pierwszego zaznaczenia, żeby nie oderwać go od miejsca na planie.
+const mpPlanPodkladSkaluj=(q,a,b,d)=>{
+  const odleglosc=Math.hypot(b.x-a.x,b.y-a.y);
+  if(!Number.isFinite(d)||d<1||d>MP_PLAN_LIMIT||odleglosc<2)return null;
+  const mm=q.mm*d/odleglosc, r=mm/q.mm;
+  return mpPlanPodkladNorm({...q,mm,x:a.x+(q.x-a.x)*r,y:a.y+(q.y-a.y)*r,skala:true});
+};
+const mpPlanScianyZPodkladu=(p,ids)=>{
+  const pm={...p.pomiar};let changed=false;
+  for(const w of mpPlanWalls(p))if(ids.includes(w.id)&&!pm["L:"+w.id]){
+    pm["L:"+w.id]={s:"szacunkowy",mm:Math.round(w.len),zrodlo:"podklad"};changed=true;
+  }
+  return changed?{...p,pomiar:pm}:p;
+};
+const mpPlanUsunSzacunekPodkladu=(p,id)=>{
+  const k="L:"+id;
+  if(p.pomiar?.[k]?.zrodlo!=="podklad")return p;
+  const pomiar={...p.pomiar};delete pomiar[k];
+  return {...p,pomiar};
+};
+
+
 const mpPlanNormalize = (d) => {
   if (!d || d.v !== 1 || !Array.isArray(d.points)) return null;
   const p = mpPlanEmpty(), seen = new Set();
@@ -33272,11 +34103,14 @@ const mpPlanNormalize = (d) => {
     seen.add(q.id); p.points.push({ id:q.id,x,y,h:mpPlanNum(q.h,100,MP_PLAN_LIMIT) ?? 2600, ...(q.hInherited===true?{hInherited:true}:{}), ...(typeof q.sourceRunId==="string"&&q.sourceRunId.length<=100?{sourceRunId:q.sourceRunId}:{}), ...(typeof q.name==="string"&&q.name.trim()?{name:q.name.trim().slice(0,60)}:{}) });
   }
   p.closed = d.closed === true && p.points.length >= 3;
+  const podklad=mpPlanPodkladNorm(d.podkladZdjecia);
+  if(podklad)p.podkladZdjecia=podklad;
   const walls = new Set(mpPlanWalls(p).map(w=>w.id)), seenO = new Set();
   for (const o of (Array.isArray(d.openings)?d.openings:[]).slice(0,300)) {
     if (typeof o?.id !== "string" || !o.id || o.id.length > 100 || seenO.has(o.id) || !walls.has(o.wallId) || !["okno","drzwi","przejście"].includes(o.kind)) continue;
     const at = mpPlanNum(o.at,0,MP_PLAN_LIMIT), w = mpPlanNum(o.w,1,MP_PLAN_LIMIT), h = mpPlanNum(o.h,1,MP_PLAN_LIMIT), z = o.kind === "okno" ? mpPlanNum(o.z,0,MP_PLAN_LIMIT) : 0;
-    if ([at,w,h,z].some(v=>v === null)) continue;
+    if ([at,w,z].some(v=>v === null) || (h === null && (o.kind === "okno" || (o.h!=null && String(o.h).trim()!=="")))) continue;
+    const swiatloW = o.kind !== "okno" ? mpPlanNum(o.swiatloW,1,w) : null;
     // skrzydlo drzwi (uzytkownik 2026-12-13): zawiasy z lewej / prawej patrzac z pokoju, do pokoju / na zewnatrz, szerokosc <= otworu
     const sk = o.kind !== "okno" && o.skrzydlo && typeof o.skrzydlo === "object" ? o.skrzydlo : null, skW = sk ? mpPlanNum(sk.w,100,w) : null;
     const skrzydlo = sk && ["lewe","prawe"].includes(sk.zawiasy) && ["do-pokoju","na-zewnatrz"].includes(sk.kierunek) && skW !== null
@@ -33285,7 +34119,7 @@ const mpPlanNormalize = (d) => {
     const opaska = o.kind !== "okno" && o.opaska != null ? mpPlanNum(o.opaska,0,200) : null;
     const obrysW = o.kind !== "okno" && opaska !== 0 ? mpPlanNum(o.obrysW,w,MP_PLAN_LIMIT) : null;
     const pamiecOpaski = opaska===0 ? mpPlanPamiecOpaski(o.pamiecOpaski) : null;
-    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z,...(skrzydlo?{skrzydlo}:{}),...(opaska!==null?{opaska}:{}),...(obrysW!==null?{obrysW}:{}),...(pamiecOpaski?{pamiecOpaski}:{}),...(skrzydlo && o.reczne && typeof o.reczne==="object" && !Array.isArray(o.reczne)?{reczne:mpPlanReczneDrzwi(o.reczne)}:{})});
+    seenO.add(o.id); p.openings.push({id:o.id,wallId:o.wallId,kind:o.kind,at,w,h,z,...(swiatloW!==null?{swiatloW}:{}),...(skrzydlo?{skrzydlo}:{}),...(opaska!==null?{opaska}:{}),...(obrysW!==null?{obrysW}:{}),...(pamiecOpaski?{pamiecOpaski}:{}),...(skrzydlo && o.reczne && typeof o.reczne==="object" && !Array.isArray(o.reczne)?{reczne:mpPlanReczneDrzwi(o.reczne)}:{})});
   }
   const seenF=new Set();
   for(const f of (Array.isArray(d.fixtures)?d.fixtures:[]).slice(0,120)){
@@ -33331,7 +34165,7 @@ const mpPlanNormalize = (d) => {
     Object.entries(d.pomiar).slice(0, 800).forEach(([k, v]) => {
       if (typeof k !== "string" || k[1] !== ":" || !v || !["zmierzony", "szacunkowy"].includes(v.s)) return;
       const typ = k[0], id = k.slice(2);
-      if ((typ === "L" || typ === "H") && walls.has(id)) { const mm = mpPlanNum(v.mm, 0, MP_PLAN_LIMIT); pm[k] = { s: v.s, ...(mm !== null ? { mm } : {}) }; }
+      if ((typ === "L" || typ === "H") && walls.has(id)) { const mm = mpPlanNum(v.mm, 0, MP_PLAN_LIMIT); pm[k] = { s: v.s, ...(mm !== null ? { mm } : {}), ...(typ==="L"&&v.s==="szacunkowy"&&v.zrodlo==="podklad"?{zrodlo:"podklad"}:{}) }; }
       else if (typ === "O" && otw.has(id)) pm[k] = { s: v.s, ...(typeof v.mm === "string" && /^\d+(\|\d+){3}$/.test(v.mm) ? { mm: v.mm } : {}) };
     });
     if (Object.keys(pm).length) p.pomiar = pm;
@@ -33636,7 +34470,7 @@ const mpPlanWObrysie = (p, q, tol = 2) => {
 /* Rozmieszczenie z programu na planie: ciagi lancuchow z przypietym ciagiem, kazda szafka (z cokolem / nozkami), ramie szafki w L
    i blat jako bryly w ukladzie planu, przy scianie, pod ktora stoi tyl ciagu. */
 const mpPlanUklad = (project, roomId, p) => {
-  const wyn = { ciagi: [], bryly: [], uchwyty: [], cokoly: [], rogi: [], kotwice: new Map(), find: (id) => id, L: null, project };
+  const wyn = { ciagi: [], bryly: [], uchwyty: [], cokoly: [], rogi: [], roomId, kotwice: new Map(), find: (id) => id, L: null, project };
   const uchwytySkrzydla = (cab, geo, t, v, y, xy, wlasciciel) => {
     (geo.doors || []).forEach(d => {
       if (d.wewnetrzna || !d.handle || !(d.w > 0) || !(d.h > 0)) return;
@@ -33668,6 +34502,7 @@ const mpPlanUklad = (project, roomId, p) => {
     wyn.bryly.push({pts:[xy(t0,0),xy(t1,0),xy(t1,d),xy(t0,d)],t0,t1,wallId:wall.id,
       z0,z1:korpus0+Number(cab.H),korpus0,run:null,runId:"wolna-plan-"+i,ciag:"wolnostojąca",
       co:"szafka",nazwa:cab.name||("Szafka "+(i+1)),index:i,gorny:false,wolna:true,blenda:blendaH(cab),
+      obrysWniesienia:[xy(t0,0),xy(t1,0),xy(t1,geo.carcassDepth),xy(t0,geo.carcassDepth)],
       kolorKorpusu:mat.board.color,kolorFrontu:mat.front.color});
     uchwytySkrzydla(cab, geo, t0, d-(cab.frontMode==="inset"?0:geo.tf||0), korpus0, xy, wyn.bryly.at(-1));
     if (geo.isBlat && geo.hasTop && geo.blatDepth > 0) {
@@ -33767,13 +34602,13 @@ const mpPlanUklad = (project, roomId, p) => {
       };
       // Indywidualne podniesienie górnej szafki, RTV lub wiszącego biurka to wolny prześwit.
       bryla(u0, u0 + (geo.W || 0), cdV1 - gl, cdV1 + front, Math.min(dolMocowania, c.base), c.base + (Number(c.cab.H) || 0),
-        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), cokWspolny: !!rp && !c.cab.plinth?.local, lodowka, warstwy, kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
+        { co: "szafka", nazwa, index: c.index, korpus0: Math.round(c.base), slupek: !!c.cab.slupek || Number(c.cab.H) > 1500, blenda: blendaH(c.cab), cokWspolny: !!rp && !c.cab.plinth?.local, lodowka, warstwy, obrysWniesienia:[P(u0,cdV0),P(u0+geo.W,cdV0),P(u0+geo.W,cdV1),P(u0,cdV1)], kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
       uchwytySkrzydla(c.cab, geo, u0, cdV1, c.base, P, wyn.bryly.at(-1));
     });
     (k.arms || []).forEach((r) => {
       const c = r.cab || {}, cab = c.cab || {}, tf = cab.frontMode === "inset" ? 0 : (c.geo && c.geo.tf) || 0;
       bryla(r.u0, r.u0 + r.len, Math.max(0, k.depth - r.depth), k.depth + tf, c.base || 0, (c.base || 0) + (Number(cab.H) || 0),
-        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0), kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
+        { co: "ramię", nazwa: ((cab.name || "").trim() || "szafka w L") + " — ramię", index: c.index, korpus0: Math.round(c.base || 0), obrysWniesienia:[P(r.u0,Math.max(0,k.depth-r.depth)),P(r.u0+r.len,Math.max(0,k.depth-r.depth)),P(r.u0+r.len,k.depth),P(r.u0,k.depth)], kolorKorpusu:c.mat?.board?.color, kolorFrontu:c.frontColor });
     });
     if (k.run.tier !== "gorny") {
       let t = null;
@@ -34018,6 +34853,81 @@ const mpPlanGniazdkoWarstwy = (f, lab, b, t0, t1, out, akcje, zach, wallLabel) =
   out.push(`${lab}: wchodzi do wnętrza ${part} na ${Math.round(d - L.tyl)} mm — sprawdź półki, szuflady i dostęp.`);
   return true;
 };
+const mpPlanObnizeniaDoKontroli = (p,walls,s) => {
+  return p.fixtures.filter(f=>f.kind==="soffit").flatMap(f=>{
+    const w=walls.find(w=>w.id===f.wallId);
+    if(!w||f.depth<=0||f.z<=0||f.z>=w.h||f.at+f.w>Math.round(w.len))return [];
+    const poly=mpPlanSoffitPoly(p,walls,w,f,s);
+    return poly.length&&(!p.closed||mpPlanPolyWObrysie(p,poly))?[{f,w,poly}]:[];
+  });
+};
+const MP_PLAN_WNIESIENIE_LUZ = 10;
+const mpPlanSwiatloDrzwi = (o) => o.swiatloW ?? (o.skrzydlo?.rozmiar ? Math.min(o.w,o.skrzydlo.rozmiar * 10) : o.skrzydlo ? null : o.w);
+const mpPlanProbyWniesienia = (p, uk, walls=mpPlanWalls(p), obnizenia=mpPlanObnizeniaDoKontroli(p,walls,mpPlanStrona(p))) => {
+  const proby=new Map();
+  if (!uk.project) return proby;
+  const drzwi=p.openings.filter(o=>o.kind!=="okno").flatMap(o=>{
+    const w=walls.find(w=>w.id===o.wallId);
+    if (!w || o.at+o.w>Math.round(w.len) || (o.h!=null && o.h>w.h)) return [];
+    return [{w:mpPlanSwiatloDrzwi(o), h:o.h, label:`${w.label}, od ${mpPlanLewo(w,mpPlanStrona(p),o.at,o.w)} mm od lewej`}];
+  });
+  if (!drzwi.length) return proby;
+  const luz=MP_PLAN_WNIESIENIE_LUZ;
+  const bryly=new Map(), wiszace=new Set((uk.project.runs||[]).filter(r=>r.tier==="gorny").map(r=>r.id));
+  for (const b of uk.bryly) if (b.co==="szafka"||b.co==="ramię") {
+    if (!bryly.has(b.index)) bryly.set(b.index,[]);
+    bryly.get(b.index).push(b);
+  }
+  for (const {it,i} of itemsInRoom(uk.project,uk.roomId)) {
+    const cab=it.cab;
+    if (wiszace.has(it.runId)||wiszacaDolna(cab)||cab.sprzetCiagu) continue;
+    const geo=geoZProjektu(uk.project,i);
+    if (geo.bezKorpusu||geo.sprzetCiagu||maskownicaCab(cab)) continue;
+    const bs=bryly.get(i)||[], b=bs.find(q=>q.co==="szafka");
+    let W=geo.W, D=geo.carcassDepth;
+    const H=Number(cab.H);
+    if (!(W>0&&D>0&&H>0)) continue;
+    // Złożony narożnik: obrys obu ramion w osiach pierwszego korpusu; oddzielne korpusy mają różne index.
+    const ramiona=bs.filter(q=>q.co==="ramię"&&q.obrysWniesienia), prostokat=b?.obrysWniesienia;
+    if (ramiona.length&&prostokat) {
+      const [a,e,,f]=prostokat, skala=(q,r,dl)=>(q.x-a.x)*(r.x-a.x)/dl+(q.y-a.y)*(r.y-a.y)/dl;
+      const obrys=[...prostokat,...ramiona.flatMap(q=>q.obrysWniesienia)];
+      const xs=obrys.map(q=>skala(q,e,W)), ys=obrys.map(q=>skala(q,f,D));
+      W=Math.round(Math.max(...xs)-Math.min(...xs));D=Math.round(Math.max(...ys)-Math.min(...ys));
+    }
+    const [min,sredni]=[W,D,H].sort((a,b)=>a-b);
+    const nazwa=(cab.name||"").trim()||`Szafka ${i+1}`, msgs=[];
+    const daj=(level,text)=>msgs.push({level,text:`„${nazwa}”: ${text}`});
+    const dlaBryly=drzwi.filter(d=>d.h>0&&d.w>0).map(d=>({...d, luzW:d.w-min,luzH:d.h-sredni}))
+      .sort((a,b)=>Math.min(b.luzW,b.luzH)-Math.min(a.luzW,a.luzH));
+    const najlepsze=dlaBryly[0], braki=drzwi.filter(d=>!(d.h>0&&d.w>0));
+    if (najlepsze&&najlepsze.luzW>=luz&&najlepsze.luzH>=luz)
+      daj("info",`wniesienie możliwe przez drzwi (${najlepsze.label}; światło ${najlepsze.w} × ${najlepsze.h} mm).`);
+    else {
+      if (najlepsze) {
+        const {w,h,label,luzW,luzH}=najlepsze;
+        const opis=(mm,co)=>mm<0?`brakuje ${fmt(-mm)} mm ${co} (+ ${luz} mm zapasu)`:`luz ${co} ${fmt(mm)} mm, wymagane ${luz} mm`;
+        const brak=[...(luzW<luz?[opis(luzW,"na szerokość")]:[]),...(luzH<luz?[opis(luzH,"na wysokość")]:[])].join("; ");
+        daj("warn",`${braki.length?"nie przejdzie przez żadne z drzwi o pełnych wymiarach":"nie przejdzie przez drzwi"} z wymaganym zapasem (${label}; korpus ${min} × ${sredni} mm, światło ${w} × ${h} mm — ${brak}).`);
+      }
+      braki.forEach(d=>daj("info",`uzupełnij ${!(d.h>0)?"wysokość drzwi":""}${!(d.h>0)&&!(d.w>0)?" i ":""}${!(d.w>0)?"szerokość światła ościeżnicy":""} (${d.label}) — pominięto kontrolę przejścia przez ten otwór.`));
+    }
+    const sufity=bs.flatMap(b=>{
+      const w=walls.find(w=>w.id===b.wallId);
+      return [...(w?[w.h]:[]),...obnizenia.filter(q=>mpPlanZachodzi(q.poly,b.obrysWniesienia||b.pts,0.01)).map(q=>q.f.z)];
+    }).filter(h=>h>0);
+    const maSufit=!!sufity.length, sufit=maSufit?Math.min(...sufity):null;
+    if (maSufit) {
+      const tyl=Math.hypot(H,D), bok=Math.hypot(H,W);
+      const napis=(n)=>fmt(Math.round(n*10)/10);
+      if (tyl+luz<=sufit) daj("info",`postawienie możliwe przez tył lub przód (przekątna ${napis(tyl)} mm, sufit ${sufit} mm).`);
+      else if (bok+luz<=sufit) daj("info",`postawienie możliwe tylko przez obrót na bok (przekątna ${napis(bok)} mm, sufit ${sufit} mm).`);
+      else daj("warn",`nie postawisz jej na miejscu z wymaganym zapasem: przekątna przez tył ${napis(tyl)} mm, na bok ${napis(bok)} mm, sufit ${sufit} mm (brakuje ${Math.ceil(Math.min(tyl,bok)+luz-sufit)} mm z zapasem ${luz} mm). Rozważ niższy korpus, nadstawkę, blendę do sufitu albo montaż w pionie na miejscu.`);
+    }
+    proby.set(i,{msgs,bryly:bs,maSufit});
+  }
+  return proby;
+};
 const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   const walls = mpPlanWalls(p), s = mpPlanStrona(p), out = [];
   /* Ulepszenie 3 (Darek 2026-12-16, „3 też fajne”): kazde ostrzezenie pamieta bryly, przy ktorych powstalo (`wynik.cele`: tekst →
@@ -34219,12 +35129,9 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   const gora = (b) => b.z1 + (b.blenda || 0);
   uk.bryly.forEach(zB((b) => { const w = sciana(b.wallId);
     if (w && b.co !== "blat" && gora(b) > w.h + 1) out.push(`${w.label}: „${b.nazwa}” (${b.ciag}) sięga ${gora(b)} mm${b.blenda ? " z blendą" : ""}, a ściana ma ${w.h} mm.`); }));
-  const obnizenia=p.fixtures.filter(f=>f.kind==="soffit").flatMap(f=>{
-    const w=sciana(f.wallId);
-    if(!w||f.depth<=0||f.z<=0||f.z>=w.h||f.at+f.w>Math.round(w.len))return [];
-    const poly=mpPlanSoffitPoly(p,walls,w,f,s);
-    return poly.length&&(!p.closed||mpPlanPolyWObrysie(p,poly))?[{f,w,poly}]:[];
-  });
+  const obnizenia=mpPlanObnizeniaDoKontroli(p,walls,s);
+  const proby=mpPlanProbyWniesienia(p,uk,walls,obnizenia);
+  proby.forEach((v)=>v.msgs.filter(m=>m.level==="warn").forEach(m=>zB(()=>out.push(m.text))(v.bryly[0])));
   uk.bryly.forEach(zB(b=>{
     const trafione=obnizenia.filter(q=>mpPlanZachodzi(q.poly,b.pts,0.01)).sort((a,c)=>a.f.z-c.f.z);
     const q=trafione[0];
@@ -34240,6 +35147,7 @@ const mpPlanKontrole = (p, uk, zmienione = new Set(), akcje = null) => {
   }));
   const wynik = [...new Set(out)];
   wynik.cele = cele;
+  wynik.probyWniesienia = proby;
   return wynik;
 };
 /* Dlugosc sciany i odsuniecie ciagu = te same wymiary w planie i w programie (uzytkownik 2026-12-07: „Tak, połącz oba”):
@@ -34418,7 +35326,7 @@ const MP_PLAN_POMIAR_KLASA = { zmierzony: "bg-green-100 text-green-900 border-gr
   brak: "bg-red-50 text-red-800 border-red-500", niezgodny: "bg-amber-50 text-amber-900 border-amber-500" };
 const mpPlanWartoscPomiaru = (p, k, walls = mpPlanWalls(p)) => {
   const id = k.slice(2);
-  if (k[0] === "O") { const o = p.openings.find((q) => q.id === id); return o ? [o.at, o.w, o.h, o.z].join("|") : null; }
+  if (k[0] === "O") { const o = p.openings.find((q) => q.id === id); return o?.h!=null ? [o.at, o.w, o.h, o.z].join("|") : null; }
   const w = walls.find((q) => q.id === id);
   return !w ? null : k[0] === "L" ? Math.round(w.len) : w.h;
 };
@@ -34534,6 +35442,309 @@ const UwagaPomiaru = ({ project, el }) => {
     <p>To tylko informacja — lista „Do zmierzenia” jest w Planie pomieszczenia (tryb pomiaru).</p>
   </div>;
 };
+/* Perspektywa w Planie: współrzędne x/y rzutu, z = mm nad posadzką.
+   Kamera nie należy do projektu (ani do zapisu, ani do wyceny). */
+const mp3dRzutNaOdcinek = (p, a, b) => {
+  const x = b.x-a.x, y = b.y-a.y, d = x*x+y*y;
+  const t = d ? Math.max(0, Math.min(1, ((p.x-a.x)*x+(p.y-a.y)*y)/d)) : 0;
+  return {x:a.x+t*x, y:a.y+t*y};
+};
+const mp3dPunktWewnatrz = (p, q, walls = mpPlanWalls(p)) => p.closed && mpPlanWObrysie(p,q,0)
+  && walls.every(w => {const t=mp3dRzutNaOdcinek(q,w.a,w.b);return Math.hypot(q.x-t.x,q.y-t.y)>.01;});
+const mp3dSrodek = p => ({
+  x:(Math.min(...p.points.map(q=>q.x))+Math.max(...p.points.map(q=>q.x)))/2,
+  y:(Math.min(...p.points.map(q=>q.y))+Math.max(...p.points.map(q=>q.y)))/2,
+});
+const mp3dNajblizszy = (plany, q) => {
+  const sciany=plany.map(mpPlanWalls);
+  const scianki=plany.map(p=>mp3dPrzeszkody(p).filter(f=>f.kind==="partition"));
+  const pasuje=r=>plany.every((p,i)=>mp3dPunktWewnatrz(p,r,sciany[i])&&scianki[i].every(f=>!mpPlanWObrysie({points:f.pts},r,.01)));
+  if(pasuje(q))return q;
+  const brzegi=sciany.flat().concat(scianki.flat().flatMap(f=>f.pts.map((a,i)=>({a,b:f.pts[(i+1)%f.pts.length]}))));
+  const candidates=brzegi.flatMap(w=>[w.a,mp3dRzutNaOdcinek(q,w.a,w.b)]);
+  // Przy porównaniu część wspólna może zaczynać się w przecięciu dwóch ścian.
+  if(sciany.length>1)for(const a of sciany[0])for(const b of sciany[1]){
+    const det=a.dx*b.dy-a.dy*b.dx;if(Math.abs(det)<1e-8)continue;
+    const dx=b.a.x-a.a.x,dy=b.a.y-a.a.y;
+    const t=(dx*b.dy-dy*b.dx)/det,u=(dx*a.dy-dy*a.dx)/det;
+    if(t>=0&&t<=1&&u>=0&&u<=1)candidates.push({x:a.a.x+t*a.dx,y:a.a.y+t*a.dy});
+  }
+  let best=null,dd=Infinity;
+  for(const a of candidates){
+    const len=Math.hypot(a.x-q.x,a.y-q.y);
+    if(len>dd+1)continue;
+    for(let i=0;i<32;i++){
+      const rad=2*Math.PI*i/32, r={x:a.x+.1*Math.cos(rad),y:a.y+.1*Math.sin(rad)};
+      const d=Math.hypot(r.x-q.x,r.y-q.y);
+      if(d<dd&&pasuje(r)){best=r;dd=d;}
+    }
+  }
+  return best;
+};
+// Dzieli także wklęsłą posadzkę bez przekątnych przechodzących przez brakujące ramię L.
+const mp3dTrojkaty = pts => {
+  const ws=pts.filter((a,i)=>Math.abs(mpPlanCross(pts[(i+pts.length-1)%pts.length],a,pts[(i+1)%pts.length]))>1e-7);
+  const znak=Math.sign(mpPlanArea({points:ws}));
+  const tri=[];
+  while(ws.length>=3){
+    const i=ws.findIndex((b,i)=>{
+      const a=ws[(i+ws.length-1)%ws.length],c=ws[(i+1)%ws.length];
+      if(mpPlanCross(a,b,c)*znak<=1e-7)return false;
+      return !ws.some(t=>t!==a&&t!==b&&t!==c
+        &&mpPlanCross(a,b,t)*znak>=-1e-7&&mpPlanCross(b,c,t)*znak>=-1e-7&&mpPlanCross(c,a,t)*znak>=-1e-7);
+    });
+    if(i<0)break;
+    tri.push([ws[(i+ws.length-1)%ws.length],ws[i],ws[(i+1)%ws.length]]);
+    ws.splice(i,1);
+  }
+  return tri;
+};
+const mp3dPrzeszkody = (p,walls=mpPlanWalls(p)) => {
+  const sign=mpPlanStrona(p);
+  return p.fixtures.filter(f=>f.depth>0&&(f.kind==="soffit"||f.kind==="partition")).flatMap(f=>{
+    const w=walls.find(w=>w.id===f.wallId);if(!w)return [];
+    const pts=f.kind==="soffit"?mpPlanSoffitPoly(p,walls,w,f,sign):mpPlanPoly(w,f.at,f.w,f.depth,sign,f.angle);
+    return pts.length<3?[]:[{...f,pts,gora:f.kind==="soffit"?w.h:f.z+f.h}];
+  });
+};
+const mp3dSufit = (p,room,walls=mpPlanWalls(p)) => sufitBazowyPokoju(room) ?? Math.max(100,...walls.map(w=>w.h));
+const mp3dSufitWpunkcie = (p,room,q) => Math.min(mp3dSufit(p,room),...mp3dPrzeszkody(p)
+  .filter(f=>f.kind==="soffit"&&mpPlanWObrysie({points:f.pts},q,0)).map(f=>f.z));
+const mp3dWScianie = (p,q) => mp3dPrzeszkody(p).some(f=>f.kind==="partition"&&mpPlanWObrysie({points:f.pts},q,.01));
+const mp3dScena = (p,room,project,uk,open,agd) => {
+  const faces=[], walls=mpPlanWalls(p), zG=mp3dSufit(p,room,walls);
+  let obiekt=0;
+  const dodaj = (v,kolor,tag,alpha=1,idx=null,nr=++obiekt,wym=null) => {
+    const [a,b,c]=v, dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,ex=c.x-a.x,ey=c.y-a.y,ez=c.z-a.z;
+    const nx=dy*ez-dz*ey,ny=dz*ex-dx*ez,nz=dx*ey-dy*ex, h=Math.hypot(nx,ny,nz);
+    if(!h)return;
+    const n=parseInt(String(hexKoloru(kolor)).replace("#",""),16);
+    const l=.79+Math.abs((nx*.28+ny*.46+nz*.64)/h)*.26;
+    const color=[(n>>16)&255,(n>>8)&255,n&255].map(t=>Math.min(255,Math.round(l*t)));
+    faces.push({v,color,tag,alpha,idx,nr,wym});
+  };
+  const warstwa=(pts,z)=>pts.map(q=>({...q,z}));
+  const bryla = (pts,z0,z1,kolor,tag) => {
+    const a=warstwa(pts,z0),b=warstwa(pts,z1);
+    dodaj(a,kolor,tag);dodaj(b,kolor,tag);
+    a.forEach((v,i)=>{const j=(i+1)%a.length;dodaj([v,a[j],b[j],b[i]],kolor,tag);});
+  };
+  mp3dTrojkaty(p.points).forEach(t=>{
+    dodaj(warstwa(t,0),"#d8cfc0","posadzka");
+    dodaj(warstwa(t,zG),"#f3f0e9","sufit");
+  });
+  walls.forEach(w=>{
+    const os=p.openings.filter(o=>o.wallId===w.id);
+    const cuts=[...new Set([0,w.len,...os.flatMap(o=>[o.at,o.at+o.w])].filter(t=>t>=0&&t<=w.len))].sort((a,b)=>a-b);
+    const pt=(t,z)=>({x:w.a.x+w.dx*t/w.len,y:w.a.y+w.dy*t/w.len,z});
+    cuts.slice(0,-1).forEach((a,i)=>{
+      const b=cuts[i+1], otw=os.filter(o=>o.at<b&&o.at+o.w>a);
+      const zs=[...new Set([0,w.h,...otw.flatMap(o=>[o.z,o.z+o.h])].filter(t=>t>=0&&t<=w.h))].sort((a,b)=>a-b);
+      zs.slice(0,-1).forEach((c,j)=>{
+        const d=zs[j+1];
+        if(!otw.some(o=>o.z<d&&o.z+o.h>c))dodaj([pt(a,c),pt(b,c),pt(b,d),pt(a,d)],"#e5e0d7","sciana-"+w.id);
+      });
+    });
+    os.filter(o=>o.kind==="okno").forEach(o=>{
+      const a=o.at,b=Math.min(w.len,o.at+o.w),c=o.z,d=Math.min(w.h,o.z+o.h);
+      if(b<=a||d<=c)return;
+      const t=Math.min(35,(b-a)/4,(d-c)/4);
+      const rama=(x,y,k,m)=>dodaj([pt(x,k),pt(y,k),pt(y,m),pt(x,m)],"#fafaf9","okno-rama");
+      rama(a,b,c,c+t);rama(a,b,d-t,d);rama(a,a+t,c+t,d-t);rama(b-t,b,c+t,d-t);
+      dodaj([pt(a+t,c+t),pt(b-t,c+t),pt(b-t,d-t),pt(a+t,d-t)],"#90bfdb","okno",.4);
+    });
+  });
+  mp3dPrzeszkody(p,walls).forEach(f=>bryla(f.pts,f.z,f.gora,f.kind==="soffit"?"#d3c7b5":"#e5e0d7",f.kind==="soffit"?"obnizenie":"scianka"));
+  const dodajMebel=(s,przelicz,idx=s.idx)=>{
+    const v=s.v.map(przelicz);
+    const nr=++obiekt, wym=[1,3,4].map(i=>Math.hypot(v[i].x-v[0].x,v[i].y-v[0].y,v[i].z-v[0].z));
+    for(const f of QUADS)dodaj(f.map(i=>v[i]),s.color,s.tag||"mebel",s.alpha,idx,nr,wym);
+  };
+  const runs=drawableRuns(project,room.id);
+  if(uk.L&&uk.kotwice.size){
+    const solids=brylyZabudowy3D({project,runs,open,angle:90,agd,
+      rpOf:r=>r.tier!=="gorny"?runPlinth(project,r):null,rozstaw:uk.L});
+    solids.forEach(s=>{
+      const K=uk.kotwice.get(uk.find(s.runId));
+      if(K)dodajMebel(s,q=>({...K.T({x:q.x,y:-q.z}),z:q.y}));
+    });
+  }
+  uk.bryly.filter(b=>b.wolna&&b.co==="szafka").forEach(b=>{
+    const it=project.items[b.index], w=walls.find(w=>w.id===b.wallId);
+    if(!it||!w)return;
+    const geo=geoZProjektu(project,b.index),os=mpPlanOs(w,mpPlanStrona(p));
+    const vLico=geo.carcassDepth, param={cab:it.cab,geo,mat:it.mat,angle:90,open,agd};
+    const bryly=geo.bezKorpusu?brylySprzetuCiagu3D(param):brylySzafki3D({...param,
+      agdSzafki:agd?agdRzutSzafki(project,projectLayout(project),b.index):null});
+    bryly.forEach(s=>dodajMebel(s,q=>{
+      const u=b.t0+q.x,v=vLico-q.z;
+      return {x:os.o.x+u*os.ux+v*os.nx,y:os.o.y+u*os.uy+v*os.ny,z:b.korpus0+q.y};
+    },b.index));
+  });
+  return faces;
+};
+// Rzeczywista perspektywa; tniemy wielokąty w układzie kamery, nie za pomocą ukrywania całych ścian.
+const mp3dRzut = (faces,cam) => {
+  const {x,y,z,yaw,pitch}=cam, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const fx=1.28,fy=fx*800/520;
+  const at=v=>{const a=v.x-x,b=v.y-y,c=v.z-z,d=a*cy+b*sy;
+    return {x:(b*cy-a*sy)*fx,y:(c*cp-d*sp)*fy,d:d*cp+c*sp,w:v};};
+  const cut=(v,test)=>v.flatMap((a,i)=>{
+    const b=v[(i+1)%v.length],aa=test(a),bb=test(b),keep=aa>=0;
+    if(keep===(bb>=0))return keep?[a]:[];
+    const f=aa/(aa-bb), p={x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,d:a.d+(b.d-a.d)*f,
+      w:{x:a.w.x+(b.w.x-a.w.x)*f,y:a.w.y+(b.w.y-a.w.y)*f,z:a.w.z+(b.w.z-a.w.z)*f}};
+    return keep?[a,p]:[p];
+  });
+  return faces.flatMap(f=>{
+    let v=f.v.map(at);
+    for(const test of [q=>q.d-4,q=>q.d-q.x,q=>q.d+q.x,q=>q.d-q.y,q=>q.d+q.y]){
+      v=cut(v,test);if(v.length<3)return [];
+    }
+    return [{...f,v,d:v.reduce((s,q)=>s+q.d,0)/v.length}];
+  }).sort((a,b)=>b.d-a.d);
+};
+const mp3dWebGL = (gl) => {
+  const shader=(type,source)=>{
+    const sh=gl.createShader(type);gl.shaderSource(sh,source);gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){gl.deleteShader(sh);return null;}
+    return sh;
+  };
+  const vert=shader(gl.VERTEX_SHADER,"attribute vec3 p; attribute vec4 c; varying vec4 color; void main(){gl_Position=vec4(p.xy,p.z-8.,p.z);color=c;}");
+  const frag=shader(gl.FRAGMENT_SHADER,"precision mediump float; varying vec4 color; void main(){gl_FragColor=color;}");
+  if(!vert||!frag)return null;
+  const prog=gl.createProgram();gl.attachShader(prog,vert);gl.attachShader(prog,frag);gl.linkProgram(prog);
+  gl.deleteShader(vert);gl.deleteShader(frag);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
+  return {gl,prog,buf:gl.createBuffer(),p:gl.getAttribLocation(prog,"p"),c:gl.getAttribLocation(prog,"c")};
+};
+function Mp3dObraz({scena,kamera,onLook,opis,miarka=false}) {
+  const pp=useMemo(()=>mp3dRzut(scena,kamera),[scena,kamera]);
+  const drag=useRef(null),canvas=useRef(null),gfx=useRef(null);
+  const [fallback,setFallback]=useState(false);
+  useEffect(()=>{
+    const el=canvas.current;let gl=null;
+    try{gl=el.getContext("webgl",{alpha:false,antialias:true});}catch{}
+    const g=gl&&mp3dWebGL(gl);gfx.current=g;
+    if(!g)setFallback(true);
+    const lost=e=>{e.preventDefault();gfx.current=null;setFallback(true);};
+    el.addEventListener("webglcontextlost",lost);
+    return ()=>{el.removeEventListener("webglcontextlost",lost);if(g){gl.deleteBuffer(g.buf);gl.deleteProgram(g.prog);}gfx.current=null;};
+  },[]);
+  useEffect(()=>{
+    const g=gfx.current;if(!g)return;
+    const {gl,prog,buf,p,c}=g, opaque=[], szklo=[];
+    pp.forEach(f=>{
+      const a=f.alpha<1?szklo:opaque;
+      for(let j=1;j<f.v.length-1;j++)for(const q of [f.v[0],f.v[j],f.v[j+1]])a.push(q.x,q.y,q.d,...f.color.map(n=>n/255),f.alpha);
+    });
+    gl.viewport(0,0,800,520);gl.clearColor(.78,.85,.89,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.enableVertexAttribArray(p);gl.enableVertexAttribArray(c);
+    gl.vertexAttribPointer(p,3,gl.FLOAT,false,28,0);gl.vertexAttribPointer(c,4,gl.FLOAT,false,28,12);
+    gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(opaque),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,opaque.length/7);
+    gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(szklo),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLES,0,szklo.length/7);
+    gl.depthMask(true);
+  },[pp]);
+  const {x,y,z,yaw,pitch}=kamera, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+  const macierz=([a,b,c])=>[a,b,c,-a*x-b*y-c*z];
+  const miarkaProjection=[400,260,512,-512,...macierz([-sy,cy,0]),...macierz([-cy*sp,-sy*sp,cp]),...macierz([cy*cp,sy*cp,sp])];
+  const punkty=f=>f.v.map(q=>(400+q.x/q.d*400)+","+(260-q.y/q.d*260)).join(" ");
+  return <div tabIndex={0} role="group" aria-label={opis} data-el="plan-perspektywa-obraz"
+    data-x={kamera.x} data-y={kamera.y} data-z={kamera.z} data-yaw={kamera.yaw} data-pitch={kamera.pitch}
+    data-visible={JSON.stringify([...new Set(pp.map(f=>f.tag))])}
+    className="relative select-none rounded border bg-slate-100 outline-offset-2 touch-none cursor-grab active:cursor-grabbing"
+    onKeyDown={e=>{const k={ArrowRight:[.08,0],ArrowLeft:[-.08,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();e.stopPropagation();onLook(...k);}}}
+    onPointerDown={e=>{if(miarka||!e.isPrimary||e.button!==0)return;drag.current={id:e.pointerId,x:e.clientX,y:e.clientY}; e.currentTarget.setPointerCapture(e.pointerId);}}
+    onPointerMove={e=>{const d=drag.current;if(d?.id!==e.pointerId)return;onLook((d.x-e.clientX)*.006,(e.clientY-d.y)*.006);drag.current={id:d.id,x:e.clientX,y:e.clientY};}}
+    onLostPointerCapture={()=>{drag.current=null;}}>
+    <canvas ref={canvas} width="800" height="520" className={fallback?"hidden":"block w-full"} aria-hidden="true"/>
+    {fallback&&<svg viewBox="0 0 800 520" className="block w-full bg-sky-100" aria-hidden="true">
+      {pp.map((f,i)=><polygon key={i} points={punkty(f)} fill={`rgb(${f.color.join(",")})`} fillOpacity={f.alpha}/>)}
+    </svg>}
+    {miarka&&<svg viewBox="0 0 800 520" className="absolute inset-0 h-full w-full" data-miarka-widok="3D" data-miarka-projekcja={miarkaProjection.join(" ")}>
+      {pp.map((f,i)=><polygon key={i} points={punkty(f)} fill="transparent" pointerEvents="all"
+        data-miarka-3d={f.v.flatMap(q=>[q.w.x,q.w.y,q.w.z]).join(" ")}
+        data-miarka-glebia={f.v.map(q=>q.d).join(" ")} data-miarka-krawedz={f.tag}
+        data-miarka-obiekt={f.nr} data-miarka-wym={f.wym?.join(" ")}/>)}
+    </svg>}
+  </div>;
+}
+
+function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
+  const [punkt,setPunkt]=useState(null), [yaw,setYaw]=useState(0),[pitch,setPitch]=useState(0);
+  const [oko,setOko]=useState(1600),[tekst,setTekst]=useState("1600"),[kom,setKom]=useState("");
+  const [cel,setCel]=useState(false),[open,setOpen]=useState(false),[agd,setAgd]=useState(true);
+  const sceny=useMemo(()=>porownanie?[{p,room,project,uk},porownanie]:[{p,room,project,uk}],[p,room,project,uk,porownanie]);
+  const plany=useMemo(()=>sceny.map(o=>o.p),[sceny]);
+  const start=useMemo(()=>mp3dNajblizszy(plany,mp3dSrodek(p)),[plany,p]);
+  const poz=punkt&&plany.every(p=>mp3dPunktWewnatrz(p,punkt)&&!mp3dWScianie(p,punkt))?punkt:start;
+  const max=poz?Math.min(...sceny.map(s=>mp3dSufitWpunkcie(s.p,s.room,poz))):1600;
+  const kamera=useMemo(()=>poz&&({x:poz.x,y:poz.y,z:Math.max(0,Math.min(max,oko)),yaw,pitch}),[poz,max,oko,yaw,pitch]);
+  useEffect(()=>{if(kamera)setTekst(String(kamera.z));},[kamera?.z]);
+  const mesh=useMemo(()=>sceny.map(s=>mp3dScena(s.p,s.room,s.project,s.uk,open,agd)),[sceny,open,agd]);
+  const svg=useRef(null);
+  const xs=p.points.map(q=>q.x),ys=p.points.map(q=>q.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const pad=.08*Math.max(x1-x0,y1-y0), kreska=Math.max(x1-x0,y1-y0)*.014;
+  const patrz=(a,b)=>{setYaw(y=>(y+a)%(Math.PI*2));setPitch(y=>Math.max(-1.45,Math.min(1.45,y+b)));};
+  const zastosujOko=e=>{
+    const nowe=tekst.trim()===""?NaN:Number(tekst.replace(",","."));
+    if(!Number.isFinite(nowe)){setTekst(String(kamera.z));setOko(kamera.z);setKom("Podaj wysokość oka w milimetrach.");return;}
+    const v=Math.max(0,Math.min(max,Math.round(nowe)));
+    setOko(v);setTekst(String(v));
+    setKom(v!==nowe?"Wysokość oka ograniczono do podłogi lub sufitu nad punktem.":"");
+    if(e?.key==="Enter")e.preventDefault();
+  };
+  return <section data-el={porownanie?"plan-porownanie-3d":"plan-perspektywa"} className="mb-3 space-y-2 rounded border border-stone-200 p-2" aria-label={porownanie?"Porównanie wariantów w 3D":"Perspektywa z wnętrza pomieszczenia"}>
+    <p className="text-sm font-semibold">{porownanie?"Wspólna kamera obu wariantów":"Widok z wnętrza"}</p>
+    {!kamera?<p role="status" className="text-sm">Brak wspólnego punktu wewnątrz poprawnych obrysów.</p>:<>
+      <div className="flex flex-wrap items-end gap-2">
+        <button type="button" className={MP_PLAN_BUTTON} aria-pressed={!cel} onClick={()=>setCel(false)}>Wskaż punkt</button>
+        <button type="button" className={MP_PLAN_BUTTON} aria-pressed={cel} onClick={()=>setCel(true)}>Wskaż kierunek</button>
+        <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setPunkt(null);setYaw(0);setPitch(0);setCel(false);setKom("");}}>Środek i kierunek startowy</button>
+        <label className="text-xs">Wysokość oka (mm)<input type="text" inputMode="decimal" data-el="plan-perspektywa-oko"
+          className={MP_PLAN_INPUT+" block w-28"} value={tekst} onChange={e=>setTekst(e.target.value)}
+          onBlur={zastosujOko} onKeyDown={e=>{if(e.key==="Enter")zastosujOko(e);}}/></label>
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={open} onChange={e=>setOpen(e.target.checked)}/> Otwarte fronty</label>
+        <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={agd} onChange={e=>setAgd(e.target.checked)}/> Wyposażenie AGD</label>
+      </div>
+      {(kom||kamera.z!==oko)&&<p role="status" className="text-xs text-amber-900">{kom||("Nad punktem jest obniżenie; wysokość oka ograniczono do "+kamera.z+" mm.")}</p>}
+      <svg ref={svg} role="img" aria-label="Rzut pozycji kamery" data-el="plan-perspektywa-rzut"
+        className="block h-auto w-full max-w-[25rem] cursor-crosshair rounded border bg-slate-50"
+        viewBox={[x0-pad,y0-pad,x1-x0+2*pad,y1-y0+2*pad].join(" ")}
+        onClick={e=>{
+          const el=svg.current,m=el?.getScreenCTM();if(!m)return;
+          const pt=el.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+          const q=pt.matrixTransform(m.inverse()),v={x:Math.round(q.x),y:Math.round(q.y)};
+          if(cel){if(Math.hypot(v.x-kamera.x,v.y-kamera.y)>1)setYaw(Math.atan2(v.y-kamera.y,v.x-kamera.x));setKom("");return;}
+          if(!plany.every(p=>mp3dPunktWewnatrz(p,v)&&!mp3dWScianie(p,v))){
+            setKom(porownanie?"Wskaż ten sam wolny punkt wewnątrz obu wariantów.":"Wskaż wolny punkt wewnątrz pomieszczenia, nie na ścianie.");return;
+          }
+          setPunkt(v);setKom("");
+        }}>
+        <polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" stroke="#334155" strokeWidth={kreska}/>
+        {porownanie&&<polygon points={porownanie.p.points.map(q=>q.x+","+q.y).join(" ")} fill="none" stroke="#0369a1" strokeWidth={kreska*.6} strokeDasharray={kreska+" "+kreska}/>}
+        {uk.bryly.map((b,i)=><polygon key={i} points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity=".75" stroke="#64748b" strokeWidth={kreska*.35}/>)}
+        <g transform={`translate(${kamera.x} ${kamera.y}) rotate(${yaw*180/Math.PI})`} data-el="plan-perspektywa-znacznik" aria-label="Pozycja i kierunek patrzenia">
+          <circle r={kreska*1.65} fill="#fff" stroke="#0f766e" strokeWidth={kreska*.5}/>
+          <path d={`M0 0 L${kreska*6} 0 l${-kreska*2} ${-kreska*1.35} m${kreska*2} ${kreska*1.35} l${-kreska*2} ${kreska*1.35}`}
+            stroke="#0f766e" strokeWidth={kreska*.65} fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+        </g>
+      </svg>
+      <p className="text-xs text-stone-600">Pozycję i kierunek ustaw na rzucie. W 3D rozglądaj się myszą, palcem lub strzałkami. Projekt się nie zmienia.</p>
+      <div className={porownanie?"grid grid-cols-2 gap-2":"block"}>
+        {sceny.map((s,i)=><div key={s.room.id} className="min-w-0">
+          {porownanie&&<h3 className="mb-1 text-xs font-semibold">{s.room.name}</h3>}
+          <Mp3dObraz scena={mesh[i]} kamera={kamera} onLook={patrz} miarka={miarka} opis={s.room.name+" · rozglądanie w 3D"}/>
+        </div>)}
+      </div>
+    </>}
+  </section>;
+}
+
 function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const runs=useMemo(()=>mpPlanRunList(project,room.id),[project,room.id]);
   const [bazowy,setBazowy]=useState(()=>sufitBazowyPokoju(room));
@@ -34548,6 +35759,82 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     return {p:mpPlanSufitZProgramu(mpPlanProjektRoboczy(project,room.id,s.p,s.d),room.id,s.p),d:s.d,p0,pytanie:s.pytanie,zRys:s.zRys,pytDl:s.pytDl,konflikty:s.konflikty};
   });
   const [p,setP]=useState(start.p);
+  const podklad=p.podkladZdjecia, tracing=podklad?.pokaz===true;
+  const [podTryb,setPodTryb]=useState(null);
+  const [podPunkty,setPodPunkty]=useState([]);
+  const [podMm,setPodMm]=useState("");
+  const [podBlad,setPodBlad]=useState("");
+  const [podLaduje,setPodLaduje]=useState(false);
+  const [podPrzesuniecie,setPodPrzesuniecie]=useState(null);
+  const podGest=useRef(null), podOdczyt=useRef(0);
+  const podPlikRef=useRef(null), podAparatRef=useRef(null);
+  useEffect(()=>()=>{podOdczyt.current++;},[]);
+  const podResetTrybu=()=>{setPodTryb(null);setPodPunkty([]);setPodBlad("");podGest.current=null;setPodPrzesuniecie(null);};
+  const podZmien=(d)=>setP(old=>old.podkladZdjecia?{...old,podkladZdjecia:{...old.podkladZdjecia,...d}}:old);
+  const podNaSrodku=(w,h,mm,kat=0)=>{
+    const a=kat*Math.PI/180, gx=w*mm/2,gy=h*mm/2;
+    return {x:minX+W/2-gx*Math.cos(a)+gy*Math.sin(a),y:minY+H/2-gx*Math.sin(a)-gy*Math.cos(a)};
+  };
+  const podWczytaj=async file=>{
+    if(!file)return;
+    const token=++podOdczyt.current;
+    podResetTrybu();setPodLaduje(true);
+    try{
+      const zd=await mpPlanPodkladCzytaj(file);
+      if(token!==podOdczyt.current)return;
+      const mm=Math.min(W*.84/zd.w,H*.84/zd.h);
+      const q=mpPlanPodkladNorm({...zd,...podNaSrodku(zd.w,zd.h,mm),mm,kat:0,alpha:.5,pokaz:true,skala:false,katProsty:true});
+      if(!q)throw new Error("Nie udało się ustawić zdjęcia w rzucie.");
+      setP(old=>({...old,podkladZdjecia:q}));setPodMm("");
+    }catch(e){if(token===podOdczyt.current)setPodBlad(e?.name==="EncodingError"?"Nie można otworzyć tego zdjęcia. Spróbuj JPG lub PNG.":e?.message||"Nie można otworzyć zdjęcia.");}
+    finally{if(token===podOdczyt.current)setPodLaduje(false);}
+  };
+  const podPunkt=(e,macierz=null)=>{
+    const svg=svgRef.current,m=macierz||rzutWarstwa.current?.getScreenCTM()?.inverse();if(!svg||!m)return null;
+    const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;
+    const t=q.matrixTransform(m);return {x:t.x,y:t.y};
+  };
+  const podPointerDown=e=>{
+    if(!podTryb||!podklad?.pokaz)return false;
+    if(e.button!==0||e.isPrimary===false||podGest.current)return true;
+    const m=rzutWarstwa.current?.getScreenCTM()?.inverse(), t=m&&podPunkt(e,m);if(!t)return true;
+    const img=mpPlanPodkladPixel(podklad,t);
+    if(img.x<-.001||img.y<-.001||img.x>podklad.w+.001||img.y>podklad.h+.001){
+      setPodBlad("Wskaż miejsce na zdjęciu.");return true;
+    }
+    setPodBlad("");
+    if(podTryb==="skala"){
+      setPodPunkty(old=>old.length===1?[old[0],t]:[t]);
+    }else{
+      podGest.current={id:e.pointerId,m,t,base:{x:podklad.x,y:podklad.y}};
+      svgRef.current?.setPointerCapture?.(e.pointerId);
+    }
+    return true;
+  };
+  const podPozycja=(t,g)=>({x:Math.max(-100000,Math.min(100000,g.base.x+t.x-g.t.x)),y:Math.max(-100000,Math.min(100000,g.base.y+t.y-g.t.y))});
+  const podPointerMove=e=>{
+    if(!podTryb||!podklad?.pokaz)return false;
+    const g=podGest.current;
+    if(g?.id===e.pointerId){const t=podPunkt(e,g.m);if(t)setPodPrzesuniecie(podPozycja(t,g));}
+    return true;
+  };
+  const podPointerUp=e=>{
+    if(!podTryb||!podklad?.pokaz)return false;
+    const g=podGest.current;
+    if(g?.id===e.pointerId){
+      const t=podPunkt(e,g.m);
+      if(t)podZmien(podPozycja(t,g));
+      podGest.current=null;setPodPrzesuniecie(null);
+    }
+    return true;
+  };
+  const podSkaluj=()=>{
+    if(podPunkty.length!==2)return;
+    const q=mpPlanPodkladSkaluj(podklad,...podPunkty,mpPlanNum(podMm,1,MP_PLAN_LIMIT));
+    if(!q){setPodBlad("Wpisz poprawną odległość w mm i wskaż dwa dostatecznie oddalone punkty zdjęcia.");return;}
+    podZmien(q);podResetTrybu();
+  };
+
   const [draft,setDraft]=useState(start.d);   // robocze odsuniecia ciagow (program dostaje je przy „Zapisz plan”)
   const [pytPierwszy,setPytPierwszy]=useState(start.pytanie);   // AP-13: stary zapis — co powstało pierwsze
   const [zRysunku,setZRysunku]=useState(start.zRys);   // dlugosci scian wziete z rysunku przy otwarciu
@@ -34623,7 +35910,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       return !c||!znane.has(c.of);
     })??grupaImportu[0];
     const m={runId:korzen.id,wallId:points[grupaImportu.indexOf(korzen)].id,at:0,reverse:false};
-    const q={...mpPlanEmpty(),points,mounts:[m]};
+    const q={...mpPlanEmpty(),...(p.podkladZdjecia?{podkladZdjecia:p.podkladZdjecia}:{}),points,mounts:[m]};
     if(points.length>80||points.some(t=>Math.abs(t.x)>MP_PLAN_LIMIT||Math.abs(t.y)>MP_PLAN_LIMIT)
       ||new Set(points.map(t=>t.x+"|"+t.y)).size!==points.length||mpPlanIssues(q).errors.length){
       setMessage("Tych odcinków nie można bezpiecznie ułożyć jako jednego otwartego szkicu. Dodaj je pojedynczo z wymiarów projektu.");return;
@@ -34662,6 +35949,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const [height,setHeight]=useState("");
   const [wallDraft,setWallDraft]=useState({name:"",len:null});
   const [view,setView]=useState("top");
+  useEffect(()=>{if(view!=="top")podResetTrybu();},[view]);
+  const miarkaPlan=useMiarka(room.id+"|"+view+"|"+(view==="wall"?wid:""));
   const [wskazana,setWskazana]=useState(null);   // tekst uwagi wskazanej w liscie (ulepszenie 3)
   const [wstawNotPl,setWstawNotPl]=useState(null);   // ulepszenie 14: null, "nowa" albo id notatki ściany do przeniesienia
   // ulepszenia 1 i 8: tryb pomiaru (kolory scian, lista „Do zmierzenia”), pytanie o zmiane zablokowanej sciany, przekatna do wpisania
@@ -34674,6 +35963,18 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const [obrotRzutu,setObrotRzutu]=useState(0);
   const rzutWarstwa=useRef(null);
   const show3d=view==="3d";
+  const showComparison=view==="porownanie-3d";
+  const showPerspective=view==="perspektywa"||showComparison;
+  const [porownajId,setPorownajId]=useState(null);
+  const mozliweWarianty=useMemo(()=>room.grupaWariantow ? roomsOf(project).filter(r=>r.id!==room.id&&r.grupaWariantow===room.grupaWariantow) : [],[project,room]);
+  const porownajRoom=mozliweWarianty.find(r=>r.id===porownajId)||mozliweWarianty[0];
+  const porownanie=useMemo(()=>{
+    if(!showComparison||!porownajRoom)return null;
+    const plan=mpPlanPokoju(project,porownajRoom.id);
+    if(!plan?.closed||mpPlanIssues(plan).errors.length)return null;
+    const pp=mpPlanProjektRoboczy(project,porownajRoom.id,plan);
+    return {p:plan,project:pp,room:porownajRoom,uk:mpPlanUklad(pp,porownajRoom.id,plan)};
+  },[project,porownajRoom,showComparison]);
   const svgRef=useRef(null);
   const gestRysunku=useRef(null);
   const [celRysunku,setCelRysunku]=useState(null);
@@ -34727,7 +36028,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     const st=mpPlanStanPomiaru(p,k,walls), e=(p.pomiar||{})[k];
     return <div key={k} data-el="plan-pomiar-stan" data-klucz={k} data-stan={st} className="mt-1 flex flex-wrap items-center gap-1 text-xs">
       <span className={"rounded border px-1.5 py-0.5 "+MP_PLAN_POMIAR_KLASA[st]}>{nazwa+" "+wartosc+" · "+MP_PLAN_POMIAR_NAZWY[st]+(st==="niezgodny"?" (zmierzono "+mpPlanOpisMm(k,e.mm)+")":"")}</span>
-      <button type="button" className={MP_PLAN_MALY} data-el="plan-pomiar-zmierzony" aria-pressed={st==="zmierzony"}
+      <button type="button" className={MP_PLAN_MALY} data-el="plan-pomiar-zmierzony" aria-pressed={st==="zmierzony"} disabled={mpPlanWartoscPomiaru(p,k,walls)===null}
         onClick={()=>ustawPomiar(k,st==="zmierzony"?null:"zmierzony")}>{st==="niezgodny"?"✓ zmierzony — obecny wymiar":"✓ zmierzony"}</button>
       <button type="button" className={MP_PLAN_MALY} data-el="plan-pomiar-szacunkowy" aria-pressed={st==="szacunkowy"}
         onClick={()=>ustawPomiar(k,st==="szacunkowy"?null:"szacunkowy")}>≈ szacunkowy</button>
@@ -34744,7 +36045,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const uk=useMemo(()=>mpPlanUklad(projektP,room.id,p),[projektP,room.id,p]);
   const zmiany=useMemo(()=>mpPlanZmiany(zBaza,projektP,uk,p,zmWys),[zBaza,projektP,uk,p,zmWys]);
   const akcjeOtw=[];   // „Dodaj otwór w plecach” przy kolizji gniazdka z plecami
-  const issues=(()=>{const g=mpPlanIssues(p,[]),k=mpPlanKontrole(p,uk,zmWys,akcjeOtw);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...k])],cele:k.cele};})();
+  const issues=(()=>{const g=mpPlanIssues(p,[]),k=mpPlanKontrole(p,uk,zmWys,akcjeOtw);return {errors:g.errors,soffitProblems:g.soffitProblems,warnings:[...new Set([...g.warnings,...k])],cele:k.cele,probyWniesienia:k.probyWniesienia};})();
   /* Ulepszenie 3 (Darek 2026-12-16): uwaga z celem (szafka, blat, ciag) — „Pokaż” podswietla go na rzucie i na scianie,
      „◀ / ▶” przechodzi po kolejnych, „Edytuj szafkę” zapisuje plan (gdy zmieniony) i otwiera te szafke w programie. */
   const celeUwagi=(v)=>(issues.cele&&issues.cele.get(v))||[];
@@ -34753,7 +36054,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const pokazUwage=(v)=>{
     setWskazana(v);
     const bs=celeUwagi(v);
-    if(view==="3d"){setView("top");return;}
+    if(view==="3d"||showPerspective){setView("top");return;}
     if(view==="wall"&&!(wall&&bs.some(b=>b.wallId===wall.id))){const b=bs.find(q=>q.wallId);if(b)pickWall(b.wallId);else setView("top");}
   };
   const krokUwagi=(d)=>{if(!zCelem.length)return;pokazUwage(zCelem[nrWsk<0?(d>0?0:zCelem.length-1):(nrWsk+d+zCelem.length)%zCelem.length]);};
@@ -34817,14 +36118,15 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     setZmWys(old=>new Set([...old,last.id]));
     setZrodlo("");setWysNowej("");
   };
-  const point= (x,y,from=null)=> {
+  const point= (x,y,from=null,zPodkladu=false)=> {
     if(p.closed){setMessage("Otwórz obrys przed dodaniem narożnika.");return;}
     if(x===null||y===null||p.points.length>=80){setMessage("Wpisz poprawne współrzędne w milimetrach.");return;}
     if(p.points.some(q=>q.x===x&&q.y===y)){setMessage("Narożnik już istnieje. Użyj „Zamknij obrys”, aby wrócić do początku.");return;}
     const nowy={id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true};
     const q=skopiujWymiaryOdcinka({...p,points:[...p.points,nowy]},from);
     potwierdzWymiaryOdcinka(from);
-    setP(q);
+    setP(zPodkladu&&last?mpPlanScianyZPodkladu(q,[last.id]):q);
+    if(zPodkladu&&last)setTrybPomiaru(true);
     if(last)setWid(last.id);
     // Przekątna mierzy trójkąt bieżącego odcinka; po dodaniu nie dotyczy już następnej ściany.
     setMeasure(old=>({...old,angle:last?"90":"0",diagonal:""}));
@@ -34841,7 +36143,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     if(bledy.some(b=>!stare.has(b))){setMessage("Nie przesunięto narożnika: "+bledy.find(b=>!stare.has(b)));return;}
     zmienPlan(zmiana,()=>{setVertex(id);setVertexXY({x:String(x),y:String(y)});});setMessage("");
   };
-  const domknij=(wymusSkos=false,from=null)=>{
+  const domknij=(wymusSkos=false,from=null,zPodkladu=false)=>{
     if(p.points.length<3)return;
     const a=p.points[0], b=p.points.at(-1);
     if(a.x!==b.x&&a.y!==b.y&&!wymusSkos){
@@ -34849,7 +36151,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     }
     const q=skopiujWymiaryOdcinka({...p,closed:true},from), err=mpPlanIssues(q).errors;
     if(err.length||Math.abs(mpPlanArea(q))<1){setMessage(err[0]||"Domknięty obrys musi mieć powierzchnię.");return;}
-    potwierdzWymiaryOdcinka(from);setP(q);setMeasure(old=>({...old,diagonal:""}));setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+    potwierdzWymiaryOdcinka(from);setP(zPodkladu?mpPlanScianyZPodkladu(q,[b.id]):q);if(zPodkladu)setTrybPomiaru(true);setMeasure(old=>({...old,diagonal:""}));setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
   };
   const dopelnijProstokat=()=>{
     if(p.closed||p.points.length!==3)return;
@@ -34858,7 +36160,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     if(u.x*v.x+u.y*v.y!==0)return;
     const q={...p,closed:true,points:[...p.points,{id:mpPlanId(),x:a.x+v.x,y:a.y+v.y,h:bazowy??2600,hInherited:true}]};
     if(q.points.some(v=>Math.abs(v.x)>MP_PLAN_LIMIT||Math.abs(v.y)>MP_PLAN_LIMIT)||mpPlanIssues(q).errors.length){setMessage("Nie da się bezpiecznie domknąć prostokąta. Dodaj ściany ręcznie.");return;}
-    setP(q);setMeasure(old=>({...old,diagonal:""}));setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
+    const est=tracing&&[a,b].every(t=>p.pomiar?.["L:"+t.id]?.s==="szacunkowy");
+    setP(est?mpPlanScianyZPodkladu(q,[c.id,q.points.at(-1).id]):q);setMeasure(old=>({...old,diagonal:""}));setSkosZamkniecia(false);setCelRysunku(null);setView("top");setMessage("");
   };
   const wskazanie=(e,od=null,domkniecie=true)=>{
     const svg=svgRef.current,m=rzutWarstwa.current?.getScreenCTM();if(!svg||!m)return null;
@@ -34866,8 +36169,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     const r=q.matrixTransform(m.inverse()), low=12/Math.max(.001,Math.hypot(m.a,m.b)), first=p.points[0];
     if(domkniecie&&!p.closed&&p.points.length>=3&&Math.hypot(r.x-first.x,r.y-first.y)<low)
       return {...first,close:true};
-    let x=Math.round(r.x/50)*50,y=Math.round(r.y/50)*50,prosty=false,prowadz=null;
-    if(od){
+    const krokSiatki=tracing&&podklad.skala?1:50;
+    let x=Math.round(r.x/krokSiatki)*krokSiatki,y=Math.round(r.y/krokSiatki)*krokSiatki,prosty=false,prowadz=null;
+    if(od&&(!tracing||podklad.katProsty)){
       const dx=r.x-od.x,dy=r.y-od.y, osX=Math.abs(dx)>=Math.abs(dy);
       const prev=od===last?p.points.at(-2):null;
       const vx=prev?od.x-prev.x:0,vy=prev?od.y-prev.y:0, len=Math.hypot(vx,vy);
@@ -34882,7 +36186,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               Math.hypot(r.x-cx,r.y-cy)<low*2.35){
             x=cx;y=cy;prowadz=first;
           }else{
-            const krok=Math.round(t/50)*50 || 50*Math.sign(t);
+            const krok=Math.round(t/krokSiatki)*krokSiatki || krokSiatki*Math.sign(t);
             x=od.x+krok*nx;y=od.y+krok*ny;
           }
           prosty=true;
@@ -34895,6 +36199,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     return x===null||y===null?null:{x,y,prosty,prowadz};
   };
   const poczatekGestu=(e)=>{
+    if(podPointerDown(e))return;
     if(e.button!==0||zbiorczy||e.isPrimary===false||gestRysunku.current)return;
     const svg=svgRef.current, marker=e.target.closest?.("[data-plan-punkt]"), w=e.target.closest?.("[data-plan-sciana]");
     const q=marker?p.points.find(r=>r.id===marker.dataset.planPunkt):null;
@@ -34906,6 +36211,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     svg.setPointerCapture?.(e.pointerId);
   };
   const aktualizujGest=(e)=>{
+    if(podPointerMove(e))return;
     const g=gestRysunku.current;
     if(e.isPrimary===false||(g&&g.id!==e.pointerId))return;
     if(g){
@@ -34919,6 +36225,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     setCelRysunku(q?{...q,od,gid:g?.q?.id||null}:null);
   };
   const koniecGestu=(e)=>{
+    if(podPointerUp(e))return;
     const g=gestRysunku.current;if(!g||g.id!==e.pointerId)return;
     gestRysunku.current=null;setCelRysunku(null);
     const od=g.q?null:last||(g.move?g.pocz:null);
@@ -34928,13 +36235,14 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       const prev=p.points.at(-2), first=p.points[0];
       const u={x:last.x-prev.x,y:last.y-prev.y}, v={x:first.x-last.x,y:first.y-last.y};
       const il=Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y);
-      domknij(e.shiftKey||!!(p.points.length>=4&&il&&Math.abs(u.x*v.x+u.y*v.y)/il<.004));return;
+      domknij(e.shiftKey||!!(p.points.length>=4&&il&&Math.abs(u.x*v.x+u.y*v.y)/il<.004),null,tracing);return;
     }
     if(!q||g.q)return;
     if(!last&&g.move&&(q.x!==g.pocz.x||q.y!==g.pocz.y)){
-      setP({...p,points:[g.pocz,q].map(t=>({...t,id:mpPlanId(),h:bazowy??2600,hInherited:true}))});setMeasure(old=>({...old,angle:"90",diagonal:""}));setMessage("");return;
+      const nowy={...p,points:[g.pocz,q].map(t=>({...t,id:mpPlanId(),h:bazowy??2600,hInherited:true}))};
+      setP(tracing?mpPlanScianyZPodkladu(nowy,[nowy.points[0].id]):nowy);if(tracing)setTrybPomiaru(true);setMeasure(old=>({...old,angle:"90",diagonal:""}));setMessage("");return;
     }
-    point(q.x,q.y);
+    point(q.x,q.y,null,tracing);
   };
   const polar=()=>{
     if(!last)return;
@@ -35017,7 +36325,12 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       if(obrysW===null){setMessage("Obrys z opaskami nie może być węższy niż otwór.");return;}
       d.obrysW=obrysW;
     }
-    if([d.at,d.w,d.h,d.z].some(n=>n===null)||d.at<0||d.z<0||d.at+d.w>Math.round(wall.len)||d.z+d.h>wall.h){
+    if (d.kind!=="okno"&&String(opening.swiatloW||"").trim()!=="") {
+      const v=w!==null?mpPlanNum(opening.swiatloW,1,w):null;
+      if(v===null){setMessage("Światło ościeżnicy musi mieć od 1 mm do szerokości otworu.");return;}
+      d.swiatloW=v;
+    }
+    if([d.at,d.w,d.z].some(n=>n===null)||(d.h===null&&(d.kind==="okno"||opening.h.trim()!==""))||d.at<0||d.z<0||d.at+d.w>Math.round(wall.len)||d.z+d.h>wall.h){
       setMessage("Otwór musi mieć dodatnie wymiary i mieścić się na ścianie.");return;
     }
     if(p.openings.some(o=>o.id!==d.id&&o.wallId===d.wallId&&mpPlanOverlap(o.at,o.w,d.at,d.w)&&mpPlanOverlap(o.z,o.h,d.z,d.h))){
@@ -35127,7 +36440,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     if(p.closed||!last)return;
     const prev=p.points.at(-2);
     if(prev&&wallDeps(prev.id)){setMessage(blokadaSciany(prev.id,"ostatniej ściany"));return;}
-    setP({...p,points:p.points.slice(0,-1)});setVertex(null);setMessage("");
+    setP(mpPlanUsunSzacunekPodkladu({...p,points:p.points.slice(0,-1)},prev?.id));setVertex(null);setMessage("");
     setMeasure(old=>({...old,angle:p.points.length>2?"90":"0",diagonal:""}));
   };
   const patchOpening=(k,v)=>{
@@ -35151,6 +36464,10 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     if(!editOpening)setOpeningDirty(true);
   };
   const projected=(x,y,z=0)=>[(x-y)*0.82,(x+y)*0.4-z];
+  const miarkaUproszczone3D=(nazwa,world)=>miarkaPlan.open?{
+    "data-miarka-krawedz":nazwa, "data-miarka-3d":world.flat().join(" ")
+  }:{};
+  const xyz=(q,z)=>[q.x,q.y,z];
   const wallPolys=show3d && issues.errors.length===0 ? walls.map(w=>{
     const os=p.openings.filter(o=>o.wallId===w.id);
     const cuts=[0,w.len,...os.flatMap(o=>[o.at,o.at+o.w])].filter(t=>t>=0&&t<=w.len).sort((a,b)=>a-b);
@@ -35159,7 +36476,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       const u=cuts[i+1],h=zs[j+1];
       if(u<=t||h<=z||os.some(o=>mpPlanOverlap(o.at,o.w,t,u-t)&&mpPlanOverlap(o.z,o.h,z,h-z)))return null;
       const a=xy(w,t),b=xy(w,u);
-      return {id:w.id+"-"+i+"-"+j,pts:[projected(...a,z),projected(...b,z),projected(...b,h),projected(...a,h)]};
+      const world=[[...a,z],[...b,z],[...b,h],[...a,h]];
+      return {id:w.id+"-"+i+"-"+j,nazwa:w.label||"ściana", world,pts:world.map(q=>projected(...q))};
     }).filter(Boolean));
   }).flat() : [];
   const roomPoints=p.points.map(q=>projected(q.x,q.y));
@@ -35167,8 +36485,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     const w=walls.find(q=>q.id===f.wallId);if(!w)return [];
     const pts=mpPlanSoffitPoly(p,walls,w,f,sign);
     if(!pts.length)return [];
-    const low=pts.map(q=>projected(q.x,q.y,f.z)), high=pts.map(q=>projected(q.x,q.y,w.h));
-    return [{f,low,faces:[1,2,3].map(i=>{const j=(i+1)%4;return [low[i],low[j],high[j],high[i]];})}];
+    const lowWorld=pts.map(q=>xyz(q,f.z)), highWorld=pts.map(q=>xyz(q,w.h));
+    const faceWorld=[1,2,3].map(i=>{const j=(i+1)%4;return [lowWorld[i],lowWorld[j],highWorld[j],highWorld[i]];});
+    return [{f,lowWorld,faceWorld,low:lowWorld.map(q=>projected(...q)),faces:faceWorld.map(a=>a.map(q=>projected(...q)))}];
   }).sort((a,b)=>b.f.z-a.f.z):[];
   const meble3=show3d ? uk.bryly.flatMap(b=>b.blenda>0 ? [b,{...b,co:"blenda",z0:b.z1,z1:b.z1+b.blenda,
     kolorFrontu:"#e7e5e4",kolorKorpusu:"#e7e5e4"}] : [b]) : [];
@@ -35177,7 +36496,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const b3=box3.reduce(([a,b,c,d],[x,y])=>[Math.min(a,x),Math.min(b,y),Math.max(c,x),Math.max(d,y)],[0,0,1000,700]);
   const [lo3X,lo3Y,width3,height3]=[b3[0]-300,b3[1]-300,b3[2]-b3[0]+600,b3[3]-b3[1]+600];
   const summary=wall ? Math.round(wall.len)+" mm, wysokość "+wall.h+" mm" : "";
-  const moznaZapisac=!(issues.errors.length>0||!!pytBlokada||!!pytPierwszy||pytDl.length>0||pytSprzeczne.length>0||!!(band||editFixture||openingPending||fixtureDirty||draftPending));
+  const moznaZapisac=!(podLaduje||issues.errors.length>0||!!pytBlokada||!!pytPierwszy||pytDl.length>0||pytSprzeczne.length>0||!!(band||editFixture||openingPending||fixtureDirty||draftPending));
   const zapiszPlan=()=>{
     // AP-13: dlugosci scian, ktore po zapisie ma program (`run.wallW`) — przy nastepnym otwarciu zmiana na rysunku przejdzie do planu
     const sync=Object.fromEntries(uk.ciagi.filter(c=>!c.gorny&&c.wallId).map(c=>[c.id,Math.round((mpPlanWalls(p).find(w=>w.id===c.wallId)||{}).len||0)]).filter(([,v])=>v>0));
@@ -35232,13 +36551,16 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       <span className="text-xs text-stone-600">Wspólny dla ścian bez własnej wysokości. Lokalne obniżenia zostają na swoich miejscach.</span>
     </div>
     <p className="mb-3 text-sm text-stone-600">Ściany i meble możesz projektować w dowolnej kolejności. Lokalne obniżenia nie skracają formatek automatycznie. Jeśli zapis zmieni wspólny sufit ciągu, może zmienić wymiary szafek lub blend „do sufitu”.</p>
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <div>
+    <div className={showPerspective?"grid gap-4":"grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"}>
+      <div ref={miarkaPlan.root} {...(podTryb ? {} : miarkaPlan.capture)}>
         <div className="mb-2 flex flex-wrap gap-2">
           {!p.points.length&&grupyImportu.length>0&&<button type="button" data-el="plan-wczytaj-wymiary" className="min-h-11 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
             onClick={()=>{setZbiorczy({i:0,h:String(bazowy??"")});setMessage("");}}>Wczytaj wymiary z projektu</button>}
           <button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="top"} onClick={()=>setView("top")}>▦ Całe pomieszczenie · rzut 2D</button>
           {p.closed&&<button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={show3d} onClick={()=>setView("3d")}>◇ Podgląd 3D</button>}
+          {p.closed&&!issues.errors.length&&<button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="perspektywa"} onClick={()=>setView("perspektywa")}>Widok z wnętrza 3D</button>}
+          {!!mozliweWarianty.length&&<button type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={showComparison}
+            disabled={!p.closed||!!issues.errors.length} onClick={()=>setView("porownanie-3d")}>Porównaj w 3D</button>}
           {p.closed&&walls.map(w=><button key={w.id} type="button" className={MP_PLAN_BUTTON+" min-h-11"} aria-pressed={view==="wall"&&wall?.id===w.id}
             onClick={()=>pickWall(w.id)}>{w.label+" · "+Math.round(w.len)+" mm"}</button>)}
           {!p.points.length&&zProgramu.length>0&&<button type="button" className={MP_PLAN_BUTTON} onClick={()=>{
@@ -35246,6 +36568,46 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           }}>Zacznij z wymiarów projektu</button>}
           {!p.points.length && <button type="button" className={MP_PLAN_BUTTON} onClick={()=>setP({...p,closed:true,points:[[0,0],[4000,0],[4000,3000],[0,3000]].map(([x,y])=>({id:mpPlanId(),x,y,h:bazowy??2600,hInherited:true}))})}>Prostokąt 4 × 3 m</button>}
         </div>
+        {view==="top"&&<section className="mb-2 rounded border border-stone-200 p-2 text-xs" aria-label="Podkład ze zdjęcia">
+          <div className="flex flex-wrap items-center gap-2">
+            <input ref={podPlikRef} type="file" accept="image/*" hidden data-el="plan-podklad-plik" onChange={e=>{const f=e.target.files?.[0];e.target.value="";void podWczytaj(f);}}/>
+            <input ref={podAparatRef} type="file" accept="image/*" capture="environment" hidden onChange={e=>{const f=e.target.files?.[0];e.target.value="";void podWczytaj(f);}}/>
+            <button type="button" className={MP_PLAN_BUTTON} disabled={podLaduje} onClick={()=>podPlikRef.current?.click()}>{podklad?"Zmień zdjęcie":"Podkład ze zdjęcia"}</button>
+            <button type="button" className={MP_PLAN_BUTTON} disabled={podLaduje} onClick={()=>podAparatRef.current?.click()}>Zrób zdjęcie</button>
+            {podLaduje&&<span role="status">Przygotowywanie zdjęcia…</span>}
+            {podklad&&<>
+              <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{podResetTrybu();podZmien({pokaz:!podklad.pokaz});}}>{podklad.pokaz?"Ukryj podkład":"Pokaż podkład"}</button>
+              <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{podOdczyt.current++;setPodLaduje(false);podResetTrybu();setP(old=>{const {podkladZdjecia,...reszta}=old;return reszta;});}}>Usuń podkład</button>
+            </>}
+          </div>
+          {podklad?.pokaz&&<div className="mt-2 space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="skala"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="skala"?null:"skala");}}>Ustaw skalę</button>
+              <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="przesun"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="przesun"?null:"przesun");}}>Przesuń podkład</button>
+              <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{podResetTrybu();podZmien(podNaSrodku(podklad.w,podklad.h,podklad.mm,podklad.kat));}}>Wyśrodkuj podkład</button>
+              <label>Obrót podkładu (°) <input aria-label="Obrót podkładu (°)" type="number" step="1" min="-180" max="180" value={podklad.kat}
+                className={MP_PLAN_INPUT+" w-20"} onChange={e=>{
+                  const k=mpPlanNum(e.target.value,-180,180);if(k===null)return;
+                  const o=podklad.kat*Math.PI/180, a=k*Math.PI/180, gx=podklad.w*podklad.mm/2,gy=podklad.h*podklad.mm/2;
+                  // Obrót wokół środka zamiast narożnika, żeby podkład nie wyskakiwał poza rzut.
+                  const x=podklad.x+gx*(Math.cos(o)-Math.cos(a))-gy*(Math.sin(o)-Math.sin(a)), y=podklad.y+gx*(Math.sin(o)-Math.sin(a))+gy*(Math.cos(o)-Math.cos(a));
+                  const q=mpPlanPodkladNorm({...podklad,x,y,kat:k});
+                  if(q){podResetTrybu();podZmien(q);}
+                }}/></label>
+              <label>Widoczność podkładu <input type="range" min="10" max="100" step="5" value={Math.round(100*podklad.alpha)}
+                onChange={e=>podZmien({alpha:Number(e.target.value)/100})}/></label>
+              <label className="inline-flex items-center gap-1"><input type="checkbox" checked={podklad.katProsty} onChange={e=>podZmien({katProsty:e.target.checked})}/>Przyciągaj do 90° przy odrysowaniu</label>
+            </div>
+            {podTryb==="skala"?<div className="flex flex-wrap items-end gap-2">
+              <span role="status">{podPunkty.length===0?"Wskaż pierwszy punkt na zdjęciu.":podPunkty.length===1?"Wskaż drugi punkt.":"Wpisz rzeczywistą odległość między punktami."}</span>
+              <MpPlanPole name="Odległość między punktami zdjęcia (mm)" value={podMm} onChange={setPodMm} min={1} max={MP_PLAN_LIMIT}/>
+              <button type="button" className={MP_PLAN_PRIMARY} disabled={podPunkty.length!==2} onClick={podSkaluj}>Zastosuj skalę</button>
+              <button type="button" className={MP_PLAN_BUTTON} onClick={podResetTrybu}>Anuluj skalowanie</button>
+            </div>:podTryb==="przesun"?<p role="status">Przeciągnij zdjęcie w rzucie. W tym trybie nie przesuwasz ścian.</p>:
+              <p>{podklad.skala?"Możesz odrysować narożniki. Długości odrysowanych ścian oznaczymy jako szacunkowe.":"Najpierw ustaw skalę. Do tego czasu zdjęcie jest tylko poglądowe."}</p>}
+          </div>}
+          {podBlad&&<p className="mt-1 text-red-800" role="alert">{podBlad}</p>}
+        </section>}
         {view==="top"&&p.points.length>0&&<div className="mb-2 flex flex-wrap items-center gap-2" role="group" aria-label="Orientacja rzutu">
           <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(-1)}>↶ Obróć w lewo o 90°</button>
           <button type="button" className={MP_PLAN_BUTTON} onClick={()=>obrocRzut(1)}>↷ Obróć w prawo o 90°</button>
@@ -35267,7 +36629,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           <div className="flex gap-2"><button type="button" onClick={wczytajWymiary} className="rounded bg-emerald-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-800">Wstaw ściany na plan</button>
             <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{setZbiorczy(null);setMessage("");}}>Anuluj wczytywanie</button></div>
         </section>}
-        {view==="wall"&&wall ? <svg className="block h-auto w-full rounded border bg-slate-50"
+        {!podTryb&&miarkaPlan.toolbar}
+        {view==="wall"&&wall ? <svg data-miarka-widok="Ściana" className="block h-auto w-full rounded border bg-slate-50"
           viewBox={[-250,-350,wall.len+500,wall.h+700].join(" ")} role="img" aria-label={wall.label+" od przodu"} data-el="plan-elewacja"
           data-wstaw={wstawNotPl?"1":undefined} style={wstawNotPl?{cursor:"crosshair"}:undefined}
           onClick={wstawNotPl?(e)=>{
@@ -35281,9 +36644,10 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             setWstawNotPl(null);
           }:undefined}>
           <text x={wall.len/2} y="-105" textAnchor="middle" fontSize="120">{wall.label+" · "+Math.round(wall.len)+" × "+wall.h+" mm"}</text>
-          <rect x="0" y="0" width={wall.len} height={wall.h} fill="#e2e8f0" stroke="#334155" strokeWidth="18"/>
+          <rect data-miarka-krawedz="ściana" x="0" y="0" width={wall.len} height={wall.h} fill="#e2e8f0" stroke="#334155" strokeWidth="18"/>
           {p.openings.filter(o=>o.wallId===wall.id).map(o=><g key={o.id} data-el="plan-elewacja-otwor">
-            <rect x={mpPlanLewo(wall,sign,o.at,o.w)} y={wall.h-o.z-o.h} width={o.w} height={o.h} fill={o.kind==="okno"?"#bae6fd":"white"} stroke="#0369a1" strokeWidth="13"/>
+            <rect data-miarka-krawedz={o.kind==="okno"?"rant okna":o.kind==="drzwi"?"rant drzwi":"rant wnęki"} x={mpPlanLewo(wall,sign,o.at,o.w)} y={wall.h-o.z-o.h} width={o.w} height={o.h} fill={o.kind==="okno"?"#bae6fd":"white"} stroke="#0369a1" strokeWidth="13"/>
+            {o.kind==="okno"&&<line data-miarka-krawedz="parapet" x1={mpPlanLewo(wall,sign,o.at,o.w)} x2={mpPlanLewo(wall,sign,o.at,o.w)+o.w} y1={wall.h-o.z} y2={wall.h-o.z} stroke="#0369a1" strokeWidth="13"/>}
             <text x={mpPlanLewo(wall,sign,o.at,o.w)+o.w/2} y={wall.h-o.z-o.h/2} textAnchor="middle" fontSize="95">{o.w+" × "+o.h}</text>
           </g>)}
           {/* szafki z programu: kazda ze swoja wysokoscia (cokol / nozki pod korpusem), blat, szafki gorne */}
@@ -35294,7 +36658,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           {brylyScianyX(wall).filter(b=>b.t1-b.t0>1).sort((a,b)=>(a.co==="blat")-(b.co==="blat")).map((b,i)=><g key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-elewacja-blat":b.co==="wstawka"?"plan-elewacja-wstawka":"plan-elewacja-szafka"} data-ciag={b.runId}>
             <title>{(b.co==="blat"?"Blat · "+b.ciag:b.nazwa+" · "+b.ciag)+" · "+b.z0+"–"+b.z1+" mm"}</title>
             {b.co!=="blat"&&!b.cokWspolny&&b.korpus0>b.z0&&<rect x={b.t0+40} y={wall.h-b.korpus0} width={Math.max(0,b.t1-b.t0-80)} height={b.korpus0-b.z0} fill="#cbd5e1" stroke="#64748b" strokeWidth="8"/>}
-            <rect x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
+            <rect data-miarka-krawedz={b.co==="blat"?"blat":b.nazwa} x={b.t0} y={wall.h-b.z1} width={b.t1-b.t0} height={b.z1-(b.co==="blat"?b.z0:b.korpus0??b.z0)}
               fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity=".95" stroke={INK} strokeWidth={b.co==="blat"?8:12}/>
             {b.blenda>0&&<rect x={b.t0} y={wall.h-b.z1-b.blenda} width={b.t1-b.t0} height={b.blenda} fill="#e7e5e4" stroke="#78716c" strokeWidth="6"><title>{"blenda "+b.blenda+" mm"}</title></rect>}
             {b.co!=="blat"&&b.co!=="wstawka"&&b.t1-b.t0>=300&&<text x={(b.t0+b.t1)/2} y={wall.h-(b.korpus0+b.z1)/2} textAnchor="middle" fontSize="70">{b.nazwa}</text>}
@@ -35309,7 +36673,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             {f.shape==="round" ? <circle cx={mpPlanLewo(wall,sign,f.at,f.w)+f.w/2} cy={wall.h-f.z-f.h/2} r={f.w/2} fill="#6366f1" stroke="#3730a3" strokeWidth="10"/>:
               <rect x={mpPlanLewo(wall,sign,f.at,f.w)} y={wall.h-f.z-f.h} width={f.w} height={f.h} fill={f.kind==="partition"?"#78716c":f.kind==="water"?"#0284c7":"#fbbf24"} stroke="#44403c" strokeWidth="12"/>}
             {mpPlanElectric(f.kind)&&<g data-el="plan-elewacja-elektryka" transform={`translate(${mpPlanLewo(wall,sign,f.at,f.w)+Math.floor(f.w/2)} ${wall.h-f.z-Math.floor(f.h/2)})`}>
-              <circle r="35" fill="#f3e8ff" stroke="#6b21a8" strokeWidth="8" strokeDasharray={f.existing?undefined:"14 8"}/>
+              <circle data-miarka-krawedz={mpPlanFixName(f)} r="35" fill="#f3e8ff" stroke="#6b21a8" strokeWidth="8" strokeDasharray={f.existing?undefined:"14 8"}/>
               <text y="17" textAnchor="middle" fontSize="48" fill="#581c87">{MP_PLAN_ELECTRIC[f.kind]}</text>
             </g>}
           </g>)}
@@ -35324,32 +36688,53 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           </g>)}
           <text x="0" y={wall.h+155} fontSize="92">{"Lewa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.a:wall.b).id)+1)}</text>
           <text x={wall.len} y={wall.h+155} textAnchor="end" fontSize="92">{"Prawa · narożnik "+(p.points.findIndex(q=>q.id===(sign>0?wall.b:wall.a).id)+1)}</text>
-        </svg> : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d">
-          {p.closed&&<polygon points={roomPoints.map(q=>q.join(",")).join(" ")} fill="#e2e8f0" />}
-          {wallPolys.map(q=><polygon key={q.id} points={q.pts.map(t=>t.join(",")).join(" ")} fill="#94a3b8" fillOpacity=".42" stroke="#64748b" strokeWidth="8"/>)}
+        </svg> : showPerspective ? (<>
+          {showComparison&&<label className="mb-2 block text-sm">Porównaj z wariantem
+            <select className={MP_PLAN_INPUT+" ml-2"} value={porownajRoom?.id||""} onChange={e=>setPorownajId(e.target.value)}>
+              {mozliweWarianty.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}
+            </select>
+          </label>}
+          {!p.closed||issues.errors.length?<p>Domknij i popraw obrys, aby zobaczyć wnętrze.</p>:
+            showComparison&&!porownanie?<p role="status">Porównywany wariant potrzebuje poprawnego, zamkniętego Planu.</p>:
+              <Mp3dWidok key={showComparison?"warianty":"jeden"} p={p} room={{...room,ceilingBase:bazowy}} project={projektP} uk={uk} porownanie={porownanie} miarka={miarkaPlan.open&&!podTryb}/>}
+        </>) : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d"
+          data-miarka-widok="3D" data-miarka-projekcja="0 0 .82 .4 -.82 .4 0 -1">
+          {p.closed&&<polygon {...miarkaUproszczone3D("posadzka",p.points.map(q=>xyz(q,0)))} points={roomPoints.map(q=>q.join(",")).join(" ")} fill="#e2e8f0" />}
+          {wallPolys.map(q=><polygon key={q.id} {...miarkaUproszczone3D(q.nazwa,q.world)} points={q.pts.map(t=>t.join(",")).join(" ")} fill="#94a3b8" fillOpacity=".42" stroke="#64748b" strokeWidth="8"/>)}
           {meble3.map((b,i)=>({b,i,g:Math.min(...b.pts.map(q=>q.x+q.y))})).sort((a,c)=>a.g-c.g||a.b.z0-c.b.z0).map(({b,i})=>{
             // sciany pionowe widoczne od patrzacego (od strony +x +y): normalna na zewnatrz w jego strone; podglad poglądowy
             const cx=b.pts.reduce((a,q)=>a+q.x,0)/b.pts.length, cy=b.pts.reduce((a,q)=>a+q.y,0)/b.pts.length;
             const boki=b.pts.map((q,k)=>{const r=b.pts[(k+1)%b.pts.length];let nx=r.y-q.y,ny=q.x-r.x;
               if(nx*((q.x+r.x)/2-cx)+ny*((q.y+r.y)/2-cy)<0){nx=-nx;ny=-ny;} return nx+ny>1e-6?[q,r]:null;}).filter(Boolean);
+            const nazwa=b.co==="blenda"?"blenda":b.co==="blat"?"blat":b.nazwa||"bryła";
             return <g key={b.runId+"-"+i} data-el={b.co==="blenda"?"plan-3d-blenda":"plan-3d-ciag"} data-wysokosc={b.co==="blenda"?b.z1:undefined}>
-              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
-              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
+              {boki.map(([q,r],k)=><polygon key={k} {...miarkaUproszczone3D(nazwa,[xyz(q,b.z0),xyz(r,b.z0),xyz(r,b.z1),xyz(q,b.z1)])} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
+              <polygon {...miarkaUproszczone3D(nazwa,b.pts.map(q=>xyz(q,b.z1)))} points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
             </g>;
           })}
-          {soffit3.map(({f,low,faces})=><g key={f.id} data-el="plan-3d-soffit">
+          {soffit3.map(({f,low,faces,lowWorld,faceWorld})=><g key={f.id} data-el="plan-3d-soffit">
             <title>{"Obniżenie sufitu · "+f.z+" mm od podłogi"}</title>
-            {faces.map((pts,i)=><polygon key={i} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
-            <polygon points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
+            {faces.map((pts,i)=><polygon key={i} {...miarkaUproszczone3D("obniżenie sufitu",faceWorld[i])} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
+            <polygon {...miarkaUproszczone3D("obniżenie sufitu",lowWorld)} points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
           </g>)}
-        </svg> : <svg ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={rzutBox.join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
+        </svg> : <svg data-miarka-widok="Plan 2D" ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={rzutBox.join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
           onPointerDown={poczatekGestu} onPointerMove={aktualizujGest} onPointerUp={koniecGestu}
-          onPointerCancel={e=>{if(gestRysunku.current?.id!==e.pointerId)return;gestRysunku.current=null;setCelRysunku(null);}}
+          onPointerCancel={e=>{if(podGest.current?.id===e.pointerId){podGest.current=null;setPodPrzesuniecie(null);}
+            if(gestRysunku.current?.id!==e.pointerId)return;gestRysunku.current=null;setCelRysunku(null);}}
           onPointerLeave={()=>{if(!gestRysunku.current)setCelRysunku(null);}}>
           <g ref={rzutWarstwa} data-el="plan-warstwa-rzutu" transform={obrotRzutu?`rotate(${katRzutu} ${srX} ${srY})`:undefined}>
           {p.closed&&<polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" pointerEvents="none"/>}
+          {podklad?.pokaz&&<image data-el="plan-podklad-obraz" href={podklad.src} opacity={podklad.alpha} preserveAspectRatio="none" pointerEvents="none"
+            width={podklad.w*podklad.mm} height={podklad.h*podklad.mm}
+            transform={`translate(${(podPrzesuniecie||podklad).x} ${(podPrzesuniecie||podklad).y}) rotate(${podklad.kat})`}/>}
+          {podTryb==="skala"&&<g data-el="plan-podklad-punkty" pointerEvents="none">
+            {podPunkty.length===2&&<line x1={podPunkty[0].x} y1={podPunkty[0].y} x2={podPunkty[1].x} y2={podPunkty[1].y}
+              stroke="#b45309" strokeWidth={12*scale}/>}
+            {podPunkty.map((q,i)=><circle key={i} cx={q.x} cy={q.y} r={32*scale} fill="#f59e0b" stroke="#78350f" strokeWidth={8*scale}/>)}
+          </g>}
+
           {/* Dolne meble pod półprzezroczystym blatem; górne szafki nad nim. */}
-          {[...uk.bryly].sort((a,b)=>(a.gorny?2:a.co==="blat"?1:0)-(b.gorny?2:b.co==="blat"?1:0)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":b.co==="wstawka"?"plan-2d-wstawka":"plan-2d-szafka"} data-ciag={b.runId} data-wolnostojaca={b.wolna||undefined} data-poziom={b.gorny?"gora":b.co==="blat"?"blat":"dol"} pointerEvents="none"
+          {[...uk.bryly].sort((a,b)=>(a.gorny?2:a.co==="blat"?1:0)-(b.gorny?2:b.co==="blat"?1:0)).map((b,i)=><polygon key={b.runId+"-"+i} data-el={b.co==="blat"?"plan-2d-blat":b.co==="wstawka"?"plan-2d-wstawka":"plan-2d-szafka"} data-ciag={b.runId} data-wolnostojaca={b.wolna||undefined} data-poziom={b.gorny?"gora":b.co==="blat"?"blat":"dol"} data-miarka-krawedz={b.co==="blat"?"blat":b.nazwa} pointerEvents="none"
             points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity={b.co==="blat"?.56:b.gorny?.5:.95}
             style={b.co==="blat"?{filter:"brightness(.76)"}:undefined}
             stroke={INK} strokeWidth={(b.co==="blat"?10:12)*scale} strokeDasharray={b.gorny?(40*scale)+" "+(25*scale):undefined}><title>{(b.co==="blat"?"Blat":b.nazwa)+" · "+b.ciag}</title></polygon>)}
@@ -35364,7 +36749,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               {f.depth>0&&<polygon points={poly.map(a=>a.x+","+a.y).join(" ")} fill={f.kind==="partition"?"#78716c":f.kind==="soffit"?"#a8a29e":"#fbbf24"} fillOpacity={f.kind==="soffit"?.25:1}
                 stroke="#44403c" strokeWidth={12*scale} strokeDasharray={f.kind==="soffit"?(40*scale)+" "+(25*scale):undefined}/>}
               {mpPlanElectric(f.kind)&&<g data-el="plan-2d-elektryka" transform={`translate(${center[0]} ${center[1]})`}>
-                <circle r={58*scale} fill="#f3e8ff" stroke="#6b21a8" strokeWidth={8*scale} strokeDasharray={f.existing?undefined:(18*scale)+" "+(10*scale)}/>
+                <circle data-miarka-krawedz={mpPlanFixName(f)} r={58*scale} fill="#f3e8ff" stroke="#6b21a8" strokeWidth={8*scale} strokeDasharray={f.existing?undefined:(18*scale)+" "+(10*scale)}/>
                 <text y={22*scale} transform={obrotRzutu?`rotate(${-katRzutu})`:undefined} textAnchor="middle" fontSize={65*scale} fill="#581c87">{MP_PLAN_ELECTRIC[f.kind]}</text>
               </g>}
               {f.depth===0 && !mpPlanElectric(f.kind) && (f.shape==="round"?<circle cx={center[0]} cy={center[1]} r={54*scale} fill="#4338ca"/>:
@@ -35373,7 +36758,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             </g>;
           })}
           {walls.map(w=><g key={w.id} data-plan-sciana={w.id} className={p.closed?"cursor-pointer":undefined}>
-            <line x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={wall?.id===w.id?"#0f766e":"#334155"} strokeWidth={40*scale}/>
+            <line data-miarka-krawedz={w.label} x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={wall?.id===w.id?"#0f766e":"#334155"} strokeWidth={40*scale}/>
             {trybPomiaru&&(()=>{const st=mpPlanStanPomiaru(p,"L:"+w.id,walls);
               return <line data-el="plan-pomiar-sciana" data-stan={st} data-sciana={w.label} pointerEvents="none" x1={w.a.x} y1={w.a.y} x2={w.b.x} y2={w.b.y} stroke={MP_PLAN_POMIAR_KOLOR[st]} strokeWidth={18*scale}/>;})()}
             {(()=>{
@@ -35389,7 +36774,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
             })()}
             {p.openings.filter(o=>o.wallId===w.id).map(o=>{const a=xy(w,o.at),b=xy(w,o.at+o.w);
               const g=mpPlanSkrzydlo(w,sign,o),tip=g&&g.luk(90),hp=g&&g.PT(g.ht,0);
-              return <React.Fragment key={o.id}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>
+              return <React.Fragment key={o.id}><line data-miarka-krawedz={o.kind==="okno"?"rant okna":"rant otworu"} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={o.kind==="okno"?"#0284c7":o.kind==="drzwi"?"#c2410c":"#f8fafc"} strokeWidth={62*scale}><title>{o.kind+" "+o.w+" × "+o.h+" mm"}</title></line>
                 {g&&<g data-el="plan-2d-skrzydlo" data-kierunek={o.skrzydlo.kierunek} pointerEvents="none" fill="none" stroke="#c2410c">
                   <line x1={hp.x} y1={hp.y} x2={tip.x} y2={tip.y} strokeWidth={18*scale}/>
                   <polyline points={Array.from({length:19},(_,i)=>g.luk(i*5)).map(q=>q.x+","+q.y).join(" ")} strokeWidth={10*scale} strokeDasharray={`${40*scale} ${30*scale}`}/>
@@ -35426,27 +36811,28 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           {p.points.map((q,i)=>{const zb=naroznikZablokowany(q.id);return <g key={q.id} data-plan-punkt={q.id} data-el="plan-naroznik-svg" data-zablokowany={zb?"1":undefined} className={zb?"cursor-not-allowed":"cursor-grab"}>
             <title>{zb?"Narożnik "+(i+1)+" — "+zb.label.toLowerCase()+" jest zablokowana (🔒). Odblokuj, żeby przeciągnąć.":i===0&&!p.closed?"Początek obrysu — przeciągnij albo kliknij, by domknąć":"Przeciągnij narożnik "+(i+1)}</title>
             <circle cx={q.x} cy={q.y} r={110*scale} fill="transparent"/>
-            <circle cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
+            <circle data-miarka-krawedz={"narożnik "+(i+1)} cx={q.x} cy={q.y} r={(i===0||vertex===q.id?55:42)*scale} fill={i===0?"#047857":"#0f172a"}/>
             <text pointerEvents="none" x={q.x+68*scale} y={q.y+110*scale} fontSize={100*scale} transform={obrotRzutu?`rotate(${-katRzutu} ${q.x+68*scale} ${q.y+110*scale})`:undefined}>{i===0&&!p.closed?"Start":i+1}</text></g>;})}
           </g>
         </svg>}
+        {!podTryb&&miarkaPlan.overlay}
         {view==="top"&&uk.bryly.some(b=>b.gorny)&&<p className="mt-1 flex flex-wrap gap-3 text-xs text-stone-600" aria-label="Legenda szafek">
           <span><span className="mr-1 inline-block h-2.5 w-4 border border-stone-700" aria-hidden="true"/>Dolne i słupki</span>
           <span><span className="mr-1 inline-block h-2.5 w-4 border border-dashed border-stone-700" aria-hidden="true"/>Górne</span>
         </p>}
-        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Podwójne kółko oznacza 90°, a przerywana prowadnica wskazuje oś punktu startowego. Shift wymusza przyciąganie."}</p>
+        <p className="mt-1 text-xs text-stone-600">{view==="wall"?"Ustawienia dotyczą wybranej ściany. Wróć do rzutu z góry, żeby poprawić obrys.":p.closed?"Kliknij ścianę, żeby otworzyć jej ustawienia. Narożniki nadal można przeciągać.":"Kliknij albo przeciągnij, aby dodać ścianę. Zielona kreska pokazuje nowy odcinek i jego długość. Podwójne kółko oznacza 90°, a przerywana prowadnica wskazuje oś punktu startowego. "+(tracing&&!podklad.katProsty?"Przyciąganie 90° wyłączone przy podkładzie.":"Shift wymusza przyciąganie.")}</p>
         {view==="top"&&<div className="mt-3 flex flex-wrap gap-2">
           <button className={MP_PLAN_BUTTON} type="button" disabled={p.points.length<3} onClick={()=>{
-            if(!p.closed){domknij();return;}
+            if(!p.closed){domknij(false,null,tracing&&p.pomiar?.["L:"+p.points.at(-2)?.id]?.zrodlo==="podklad");return;}
             if(wallDeps(last.id)){setMessage(blokadaSciany(last.id,"ściany zamykającej"));return;}
-            setP({...p,closed:false});setMessage("");
+            setP(mpPlanUsunSzacunekPodkladu({...p,closed:false},last.id));setMessage("");
           }}>{p.closed?"Otwórz obrys":"Zamknij obrys"}</button>
           {!p.closed&&p.points.length===3&&(()=>{
             const [a,b,c]=p.points;
             return (b.x-a.x)*(c.x-b.x)+(b.y-a.y)*(c.y-b.y)===0&&
               <button className={MP_PLAN_PRIMARY} type="button" onClick={dopelnijProstokat}>Domknij prostokątem</button>;
           })()}
-          {!p.closed&&skosZamkniecia&&<button className={MP_PLAN_BUTTON} type="button" onClick={()=>domknij(true)}>Potwierdź zamknięcie po skosie</button>}
+          {!p.closed&&skosZamkniecia&&<button className={MP_PLAN_BUTTON} type="button" onClick={()=>domknij(true,null,tracing&&p.pomiar?.["L:"+p.points.at(-2)?.id]?.s==="szacunkowy")}>Potwierdź zamknięcie po skosie</button>}
           {!p.closed&&<button className={MP_PLAN_BUTTON} type="button" disabled={!last} onClick={dropPoint}>Usuń ostatni narożnik</button>}
         </div>}
       </div>
@@ -35491,7 +36877,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           return <fieldset className="rounded border p-2" data-el="plan-pomiar" data-tryb={trybPomiaru?"1":"0"}><legend className="px-1 text-sm font-semibold">Pomiar na budowie</legend>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs" data-el="plan-pomiar-skrot">{(lista.length?"Do zmierzenia: "+lista.length:"Wszystko zmierzone ✓")+(blokady.size?" · zablokowane ściany: "+blokady.size:"")}</span>
-              <button type="button" className={MP_PLAN_BUTTON} data-el="plan-tryb-pomiaru" aria-pressed={trybPomiaru} onClick={()=>setTrybPomiaru(v=>!v)}>{trybPomiaru?"Zamknij tryb pomiaru":"📏 Tryb pomiaru"}</button>
+              <button type="button" className={MP_PLAN_BUTTON} data-el="plan-tryb-pomiaru" aria-pressed={trybPomiaru} onClick={()=>setTrybPomiaru(v=>!v)}>{trybPomiaru?"Zamknij pomiar na budowie":"✓ Pomiar na budowie"}</button>
               {blokady.size>0&&<button type="button" className={MP_PLAN_BUTTON} data-el="plan-odblokuj-wszystko" onClick={()=>{setP(mpPlanZPomiarem(p,p.pomiar||{},[]));setMessage("");}}>🔓 Odblokuj wszystko</button>}
             </div>
             {trybPomiaru&&<>
@@ -35511,7 +36897,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
                     onClick={()=>przelaczBlokade(w.id)}>{blokady.has(w.id)?"🔒 zablokowana":"🔓 odblokowana"}</button></div>
                 {stanWymiaru("L:"+w.id,"długość",Math.round(w.len)+" mm")}
                 {stanWymiaru("H:"+w.id,"wysokość",w.h+" mm")}
-                {p.openings.filter(o=>o.wallId===w.id).map(o=>stanWymiaru("O:"+o.id,MP_PLAN_OTWOR(o),o.w+" × "+o.h+" mm"))}
+                {p.openings.filter(o=>o.wallId===w.id).map(o=>stanWymiaru("O:"+o.id,MP_PLAN_OTWOR(o),o.w+" × "+(o.h??"?")+" mm"))}
               </li>)}</ul>
               <div className="mt-2 rounded border border-stone-200 p-1.5" data-el="plan-przekatne">
                 <p className="text-sm font-semibold">Przekątne</p>
@@ -35610,6 +36996,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               {opening.h===""&&<MpPlanPole name="Odległość od przeciwnej krawędzi pionowej (mm)" value={opening.farZ} onChange={v=>patchOpening("farZ",v)}/>}
             </>}
             {opening.kind!=="okno"&&<>
+              <MpPlanPole name="Światło ościeżnicy (mm)" value={opening.swiatloW||""} onChange={v=>patchOpening("swiatloW",v)}/>
+              <p className="text-xs text-stone-600">Do próby wniesienia: wpisany wymiar ma pierwszeństwo przed rozmiarem drzwi. Jeśli nie znasz wysokości, możesz zostawić ją pustą.</p>
               <label className="text-xs">Skrzydło drzwi (patrząc z pokoju) <select className={MP_PLAN_INPUT} data-el="plan-skrzydlo-zawiasy" value={opening.zawiasy||""} onChange={e=>patchOpening("zawiasy",e.target.value)}>
                 <option value="">bez drzwi / nie wiem</option><option value="lewe">zawiasy z lewej</option><option value="prawe">zawiasy z prawej</option>
               </select></label>
@@ -35678,10 +37066,11 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           <button className={MP_PLAN_BUTTON+" mt-2"} type="button" onClick={addOpening}>{editOpening?"Zaktualizuj otwór":"Dodaj otwór"}</button>
           {openingPending&&<button type="button" className={MP_PLAN_BUTTON} onClick={discardOpening}>{editOpening?"Anuluj edycję otworu":"Porzuć nowy otwór"}</button>}
           <ul className="mt-2 space-y-1 text-sm">{p.openings.filter(o=>o.wallId===wall.id).map(o=><li key={o.id} className="flex flex-wrap items-center gap-1">
-            <span>{o.kind==="okno"?"okno":"otwór drzwiowy"} · {o.w} × {o.h} mm · od lewej {mpPlanLewo(wall,sign,o.at,o.w)} mm{o.kind==="okno"?" · nad podłogą "+o.z+" mm":""}
+            <span>{o.kind==="okno"?"okno":"otwór drzwiowy"} · {o.w} × {o.h??"?"} mm · od lewej {mpPlanLewo(wall,sign,o.at,o.w)} mm{o.kind==="okno"?" · nad podłogą "+o.z+" mm":""}
+              {o.swiatloW!=null&&<span data-el="plan-otwor-swiatlo"> · światło {o.swiatloW} mm</span>}
               {o.skrzydlo&&<span data-el="plan-otwor-skrzydlo">{" · "+(o.skrzydlo.rozmiar?"drzwi „"+o.skrzydlo.rozmiar+"”, ":"")+(o.skrzydlo.typ?o.skrzydlo.typ+", ":"")+"skrzydło "+o.skrzydlo.w+" mm, zawiasy z "+(o.skrzydlo.zawiasy==="lewe"?"lewej":"prawej")+", "+(o.skrzydlo.kierunek==="na-zewnatrz"?"na zewnątrz":"do pokoju")}</span>}
               {o.kind!=="okno"&&<span data-el="plan-otwor-opaska">{" · "+(o.opaska===0?"bez opasek":"opaska "+(o.opaska??MP_PLAN_OPASKA)+" mm"+(o.opaska==null?" (domyślna)":"")+(o.obrysW!=null?" · obrys "+o.obrysW+" mm":""))}</span>}</span>
-            <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setEditOpening(o.id);setOpening({kind:o.kind,at:String(mpPlanLewo(wall,sign,o.at,o.w)),w:String(o.w),h:String(o.h),z:String(o.z),from:"left",vertical:"bottom",far:"",farZ:"",
+            <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{setEditOpening(o.id);setOpening({kind:o.kind,at:String(mpPlanLewo(wall,sign,o.at,o.w)),w:String(o.w),h:String(o.h??""),z:String(o.z),from:"left",vertical:"bottom",far:"",farZ:"",swiatloW:String(o.swiatloW??""),
               zawiasy:o.skrzydlo?.zawiasy||"",kierunek:o.skrzydlo?.kierunek||"do-pokoju",skW:o.skrzydlo?String(o.skrzydlo.w):"",
               rozmiar:o.skrzydlo?.rozmiar?String(o.skrzydlo.rozmiar):"",typDrzwi:o.skrzydlo?.typ||"",obrysW:String(o.obrysW??o.pamiecOpaski?.obrys??""),reczne:o.reczne??{w:true,skW:!!o.skrzydlo,obrysW:(o.obrysW??o.pamiecOpaski?.obrys)!=null},opaska:o.opaska!=null?String(o.opaska):"",opaskaPrzedWylaczeniem:String(o.pamiecOpaski?.pion??"")});}}>Edytuj</button>
             <button className={MP_PLAN_BUTTON} type="button" disabled={openingPending} onClick={()=>{zmienPlan({...p,openings:p.openings.filter(q=>q.id!==o.id)});}}>Usuń</button>
@@ -35788,6 +37177,10 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
         </fieldset>}
       </div>
     </div>
+    {!!issues.probyWniesienia.size&&<details className="mt-3 rounded border border-stone-200 p-2 text-sm" data-el="plan-wniesienie">
+      <summary>Próba wniesienia i postawienia szafki</summary>
+      <ul className="mt-1 list-disc space-y-1 pl-4">{[...issues.probyWniesienia].flatMap(([i,v])=>v.msgs.map((m,j)=><li key={i+"-"+j} className={m.level==="warn"?"text-amber-900":""}>{m.text}</li>))}</ul>
+    </details>}
     <div className="mt-3" aria-live="polite">
       {message&&<p className="text-sm text-red-800" role="alert">{message}</p>}
       {issues.errors.filter(v=>!issues.soffitProblems.some(q=>q.msg===v)).map((v,i)=><p className="text-sm text-red-800" key={i}>{v}</p>)}
@@ -35972,6 +37365,18 @@ export default function App() {
   }, [setProject]);
 
   const [infoZmianaKorner, setInfoZmianaKorner] = useState(null);
+  const [zmianaWykonczenia,setZmianaWykonczenia] = useState(null);
+  const [wynikWykonczenia,setWynikWykonczenia] = useState("");
+  const przeniesWykonczenie = (zakres) => {
+    const {idx,pole,v} = zmianaWykonczenia;
+    const lista = zakresElementow(project,idx,zakres).filter(([,i])=>i!==idx);
+    const zgodne = lista.filter(([it])=>lakierOn(it.cab) && !!it.cab.lakier?.fronty === !!project.items[idx].cab.lakier?.fronty
+      && !!it.cab.lakier?.korpus === !!project.items[idx].cab.lakier?.korpus);
+    const wybrane = new Set(zgodne.map(([,i])=>i));
+    if(wybrane.size) setProject(p=>({...p,items:p.items.map((it,i)=>wybrane.has(i) ? lakierUstaw(it,{[pole]:v}) : it)}));
+    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${lista.length-wybrane.size} (inne elementy lakierowane)`});
+    setZmianaWykonczenia(null);
+  };
   const nazwijMaterial = useCallback((key, name) => setProject((p) => {
     const it = p.items[p.active], m = it?.mat?.[key];
     if (!m || m.plyta || m.name === name) return p;
@@ -36656,8 +38061,11 @@ export default function App() {
   }, []);
   const wyslijDoClaude = async () => {
     if (!dbClaude) return;
-    const json = JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project),
-      items: project.items, runs: project.runs, active: project.active });
+    const json = JSON.stringify({ wersja: PROJEKT_WERSJA, name: project.name, prices: project.prices, plyty: project.plyty || [], resztki: project.resztki || [], ...kornerZapis(project), rooms: roomsOf(project).map(r=>{
+      if(!r.plan?.podkladZdjecia)return r;
+      const {podkladZdjecia,...plan}=r.plan;
+      return {...r,plan};
+    }), items: project.items, runs: project.runs, active: project.active });
     // dokument w magazynie ma limit 256 KiB — zostawiamy zapas na opis
     if (new Blob([json]).size > 240 * 1024) {
       setSaved("projekt za duży do wysłania — użyj „Zapisz do pliku”");
@@ -36789,6 +38197,7 @@ export default function App() {
   // formatka kliknieta w liscie — podswietlona na rysunku 3D (komentarz uzytkownika 2026-10-17)
   const [podswietl, setPodswietl] = useState(null);
   const [scope, setScope] = useState("cab"); // "cab" | "run" | "all"
+  const miarkaRys=useMiarka([nrProjektu,scope,view,project.active].join("|"));
   // ulepszenie 14: wstawianie znacznika notatki — null, "nowa" albo id notatki do przeniesienia; `nowaNotatka` — fokus w jej polu
   const [wstawNotatke, setWstawNotatke] = useState(null);
   const [nowaNotatka, setNowaNotatka] = useState(null);
@@ -37339,6 +38748,15 @@ export default function App() {
   /* Uwagi wszystkich szafek naraz. Bez tego uwaga do szafki, ktorej akurat nie
      ogladamy, jest niewidoczna — a przy ciagu to wlasnie sasiadka bywa ta,
      ktora sie rozjechala. Geometrie liczymy raz i uzywamy do obu rzeczy. */
+  const probyWniesienia = useMemo(()=>{
+    const wyn=new Map();
+    for(const pok of roomsOf(project)){
+      const p=mpPlanPokoju(project,pok.id);
+      if(!p?.openings.some(o=>o.kind!=="okno"))continue;
+      mpPlanProbyWniesienia(p,mpPlanUklad(project,pok.id,p)).forEach((v,i)=>wyn.set(i,v));
+    }
+    return wyn;
+  },[project]);
   const projectNotes = useMemo(() => {
     /* Szafka narozna liczy sie z kontekstem rogu — bez niego jej uwagi mowily
        o froncie przez cala szerokosc korpusu, czyli o czyms, czego nie ma. */
@@ -37359,7 +38777,7 @@ export default function App() {
       const ramie = [...projLayoutGeo.info.values()].map((n) => n.arm)
         .find((a) => a && a.len > 0 && a.cab && a.cab.index === i);
       const inne = c ? runItems(project, c.run.id).filter((x) => x.i !== i).map((x) => x.it.cab) : [];
-      const msgs = [...runCabMsgs(c && c.run, it.cab, inne, { idx: i, offset: it.offset, rt: c && c.rt, wallGap: it.wallGap }), ...odScianyMsgs(project, i), ...sprzetWysokoMsgs(project, i), ...sufitSzafyMsgs(project, i), ...biurkoWiszaceMsgs(project, i), ...bezWspolnychFormatek(uwagiSzufladZBlatem(geos[i].msgs, project, i, c?.run), !!(c && c.rp), !!(c && c.rt)),
+      const msgs = [...runCabMsgs(c && c.run, it.cab, inne, { idx: i, offset: it.offset, rt: c && c.rt, wallGap: it.wallGap }), ...odScianyMsgs(project, i), ...sprzetWysokoMsgs(project, i), ...sufitSzafyMsgs(project, i, probyWniesienia.get(i)?.maSufit), ...(probyWniesienia.get(i)?.msgs||[]), ...biurkoWiszaceMsgs(project, i), ...bezWspolnychFormatek(uwagiSzufladZBlatem(geos[i].msgs, project, i, c?.run), !!(c && c.rp), !!(c && c.rt)),
         ...wstawkaMsgs(projLayoutGeo, i),
         ...(ramie ? maleFormatkiMsgs(cornerArmParts(ramie).panels, it.cab.dociac, "@") : [])];
       return {
@@ -37369,7 +38787,7 @@ export default function App() {
         warn: msgs.filter((m) => m.level === "warn" && (m.staly || !(it.przeczytane || []).includes(m.text))).length,
       };
     });
-  }, [project, projLayoutGeo]);
+  }, [project, projLayoutGeo, probyWniesienia]);
 
   // uwagi pozostalych szafek — tylko bledy i ostrzezenia, podpowiedzi zostawiamy
   // przy szafce, ktorej dotycza, zeby lista nie spuchla
@@ -37441,7 +38859,7 @@ export default function App() {
     return [...runCabMsgs(runInfo.run, c, inne, { idx: project.active, offset: (project.items[project.active] || {}).offset, rt: runTp, wallGap: (project.items[project.active] || {}).wallGap }),
       ...odScianyMsgs(project, project.active),
       ...sprzetWysokoMsgs(project, project.active),
-      ...sufitSzafyMsgs(project, project.active),
+      ...sufitSzafyMsgs(project, project.active, probyWniesienia.get(project.active)?.maSufit),
       ...slojeCiaguMsgs(project, project.active),
       ...biurkoWiszaceMsgs(project, project.active),
       ...szufladyMsgs(project, project.active),
@@ -37456,7 +38874,7 @@ export default function App() {
       ...openingMsgs(projLayout.pokoje.get(pokoj), project),
       // cokol ciagu wezszy niz MIN_PART (np. bardzo niski) — do zamowienia 60, dociac recznie
       ...maleFormatkiMsgs(runPlinthPanels(runPl), runInfo.run.dociac, runInfo.run.id)];
-  }, [project, runInfo, runPl, runTp, projLayout, pokoj]);
+  }, [project, runInfo, runPl, runTp, projLayout, pokoj, probyWniesienia]);
 
   // przyciski naprawy uwag ciagu: albo szafka idzie za ciagiem, albo ciag za szafka
   // przyciski zakresu w uwadze „Plecy HDF w innym kolorze” (N297): „ten ciąg” przy szafce w ciągu, „to pomieszczenie” przy kilku
@@ -38062,7 +39480,7 @@ export default function App() {
     editLevels((L) => {
       const a = kolumnaW(L, i, j)[key] || [];
       while (a.length <= k) a.push(key === "handles" ? true
-        : ["hinges", "handleOuts", "handlePos", "otwieranie", "otwieranieMm"].includes(key) ? null : false);
+        : ["hinges", "handleOuts", "handlePos", "handleModels", "otwieranie", "otwieranieMm"].includes(key) ? null : false);
       a[k] = v;
       kolumnaW(L, i, j)[key] = a;
     });
@@ -38862,6 +40280,13 @@ export default function App() {
                                 {(c.drawers || []).length > 1 && (
                                   <MiniBtn onClick={() => removeDrawer(lv.i, jA, dr.i)} title="Usuń szufladę">×</MiniBtn>
                                 )}
+                                {rawCol.drawers[dr.i]?.handle !== false && !rawCol.fingerGrip && (
+                                  <details className="min-w-0 max-w-full basis-full" data-el="szuflada-model-uchwytu">
+                                    <summary className="cursor-pointer text-[11px] text-stone-600">Model uchwytu</summary>
+                                    <EdytorModeluUchwytu front value={rawCol.drawers[dr.i]?.handleModel}
+                                      onChange={handleModel=>setDrawer(lv.i,jA,dr.i,{handleModel})} />
+                                  </details>
+                                )}
                               </div>
                             ))}
                             <p className="text-[11px] text-stone-400">
@@ -39405,6 +40830,22 @@ export default function App() {
   const ustawSlojeZakresu = (k) => setProject((p) => ({ ...p,
     items: p.items.map((x, i) => (wZakresieSlojow(p, x, i) ? { ...x, cab: { ...x.cab, ...slojeRegula(x.cab, k) } } : x)) }));
   // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
+  const ustawSlojeDrzwi = (st) => setProject((p) => {
+    let zm=false;
+    const items=p.items.map((it,i)=>{
+      if(!wZakresieSlojow(p,it,i)) return it;
+      const g=geoZProjektu(p,i);
+      const mapa={...it.cab.sloje};
+      const ds=g.panels.filter(q=>slojeWyboru(q) && /^(Drzwi|Front lodówki)/.test(q.name)
+        && q.matKey!=="back" && it.cab.grainMatters);
+      let lokalnie=false;
+      for(const q of ds) if(mapa[kluczWyjatku(q)]!==st){mapa[kluczWyjatku(q)]=st;lokalnie=true;}
+      if(!lokalnie)return it;
+      zm=true;
+      return {...it,cab:{...it.cab,sloje:mapa}};
+    });
+    return zm ? {...p,items} : p;
+  });
   const ustawSlojeFormatki = (p, st) => {
     const o = { ...(cab.sloje || {}) }, dom = st === slojeDomyslne(p, cab);
     rozdzielWyjatekNazwy(o, p, cutList);
@@ -39741,7 +41182,7 @@ export default function App() {
   }, [pokazPlan, projProdukcyjny, pokoj, zamTylkoPokoj, ambigZam]);
 
   // uwagi ciagu ida przed uwagami szafki — dotycza calej sciany, wiec sa nadrzedne
-  const allMsgs = useMemo(() => [...runMsgs, ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(uwagiSzufladZBlatem(geo.msgs, project, project.active, runInfo?.run)), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),
+  const allMsgs = useMemo(() => [...runMsgs, ...(probyWniesienia.get(project.active)?.msgs||[]), ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(uwagiSzufladZBlatem(geo.msgs, project, project.active, runInfo?.run)), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),
     ...biurkoMsgs(cab, geo),
     // ramie szafki w L: jego formatki naleza do tej szafki
     ...(cornerNode && cornerNode.arm && cornerNode.arm.len > 0
@@ -39750,7 +41191,7 @@ export default function App() {
        „Cały projekt — rozkrój płyt” (`rozkrojTu`, ponizej) — nie jako ostrzezenie kazdej szafki (2026-11-24: „uwaga o odpadzie
        powtarza się przy każdej szafce — wystarczy raz, w projekcie”). */
     ],
-    [runMsgs, geo, projLayout, project, runInfo, cornerNode, cab, mat, projLayoutGeo, runPl, runTp]);
+    [runMsgs, geo, projLayout, project, runInfo, cornerNode, cab, mat, projLayoutGeo, runPl, runTp, probyWniesienia]);
   const errors = allMsgs.filter((m) => m.level === "error");
   const warns = allMsgs.filter((m) => m.level === "warn");
   const infos = allMsgs.filter((m) => m.level === "info");
@@ -40007,6 +41448,8 @@ export default function App() {
                 <button key={k} data-sloje-szafki={k} onClick={() => ustawSlojeZakresu(k)}
                   className="rounded border border-stone-300 bg-white px-1.5 py-0.5 text-stone-600 hover:border-teal-600 hover:text-teal-800">{l}</button>
               ))}
+              {["dl","szer"].map(st=><button key={st} data-el="sloje-tylko-drzwi" data-v={st} type="button" onClick={()=>ustawSlojeDrzwi(st)}
+                className="rounded border border-stone-300 px-1.5 py-0.5 text-stone-600 hover:border-teal-700">Tylko drzwi {SLOJE_NAZWA[st]}</button>)}
               <span className="text-stone-400">· klik w „Słoje” przy formatce zmienia tylko ją</span>
             </div>
             {kornerOtw && <KornerPanel wiersze={kornerSzafki} kody={project.korner || {}} onKod={ustawKorner} stanPlyt={project.resztki} onWlasnaPlyta={otworzWlasnaZKornera}
@@ -40420,7 +41863,7 @@ export default function App() {
                 </tbody>
               </table>
             )}
-            <Field label="Nazwa uchwytu" hint="trafia do listy zamówienia">
+            <Field label="Nazwa uchwytu" hint="dla typu dowolnego; trafia do listy zamówienia">
               <input value={cab.handleName || ""} placeholder="np. Uchwyt relingowy 160"
                 onChange={(e) => set({ handleName: e.target.value })}
                 className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 text-sm focus:border-teal-600 focus:outline-none" />
@@ -40666,7 +42109,7 @@ export default function App() {
             className="text-xs text-teal-700 hover:underline">Zapisz do pliku</button>
           {dbClaude && (
             <button onClick={wyslijDoClaude}
-              title="Tylko w artefakcie na claude.ai: zapisuje bieżący projekt we wspólnym magazynie, z którego Claude go odczyta"
+              title="Tylko w artefakcie na claude.ai: zapisuje projekt we wspólnym magazynie, bez zdjęć podkładów"
               className="text-xs font-medium text-teal-700 hover:underline">Wyślij do Claude</button>
           )}
           {dbClaude && (
@@ -41959,6 +43402,12 @@ export default function App() {
               i podzielić go na kolumny. Puste pole wymiaru znaczy „podziel resztę równo".
             </p>
 
+            <ModelUchwytuSzafki key={project.items[project.active].id || project.active} project={project} idx={project.active}
+              onSave={handleModel=>set({handleModel})}
+              onScope={(zakres,zmiana)=>{ const wynik=przeniesModelUchwytu(project,project.active,zakres,zmiana);
+                if(wynik.n) setProject(p=>przeniesModelUchwytu(p,project.active,zakres,zmiana).projekt);
+                return wynik; }} />
+
             {rogWstawki && (
               <Group label="Wstawka w rogu"
                 hint={`Listwa z płyty frontowej przy ${rogWstawki.lewy ? "lewym" : "prawym"} boku tej szafki, od strony rogu z ciągiem „${rogWstawki.sasiad}". Odsuwa drzwi od frontu szafki w rogu; ciąg odsuwa się o to, co widać od przodu.`}>
@@ -42709,13 +44158,15 @@ export default function App() {
                                       </label>
                                       {uchw && (
                                         <>
-                                          <input type="number" min={0} step={1} title="Ile uchwyt wystaje przed front (mm) — wchodzi do kontroli otwierania. Relingi zwykle 20–35 mm, muszelki i uchwyty frezowane 0. Puste = domyślne 20"
+                                          <EdytorModeluUchwytu front value={rawCol.handleModels?.[k]}
+                                            onChange={v=>setDoorFlag(lv.i,c.j,k,"handleModels",v)} />
+                                          {!modelUchwytu(cab,rawCol.handleModels?.[k]) && <input type="number" min={0} step={1} title="Ile uchwyt wystaje przed front (mm) — wchodzi do kontroli otwierania. Relingi zwykle 20–35 mm, muszelki i uchwyty frezowane 0. Puste = domyślne 20"
                                             value={(rawCol.handleOuts || [])[k] ?? ""}
                                             placeholder={String(handleOutOf(cab))}
                                             onChange={(e) => setDoorFlag(lv.i, c.j, k, "handleOuts",
                                               e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))))}
-                                            className={"w-12 " + pole} />
-                                          <span className="text-[11px] text-stone-400">mm, na</span>
+                                            className={"w-12 " + pole} />}
+                                          <span className="text-[11px] text-stone-400">na</span>
                                           {/* klapa: uchwyt na dolnej albo gornej krawedzi, nie na boku
                                               (uzytkownik 2026-10-19); domyslnie wolna krawedz */}
                                           {jestKlapa ? (
@@ -43614,7 +45065,13 @@ export default function App() {
             <Check checked={cab.grainMatters} onChange={(v) => set({ grainMatters: v })}
               label="Kierunek usłojenia ma znaczenie" />
             <LakierUstawienia it={project.items[project.active]} el="lakier-karta"
+              onAppearance={(pole,v)=>{setZmianaWykonczenia({idx:project.active,pole,v});setWynikWykonczenia("");}}
               onItem={(f) => setProject((p) => { const items = p.items.slice(); items[p.active] = f(items[p.active]); return { ...p, items }; })} />
+            {zmianaWykonczenia?.idx === project.active && <div data-el="zakres-wykonczenia" className="flex flex-wrap gap-1 text-xs">
+              {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
+                <MiniBtn key={k} onClick={()=> k==="szafka" ? setZmianaWykonczenia(null) : przeniesWykonczenie(k)}>{l}</MiniBtn>)}
+            </div>}
+            {wynikWykonczenia?.idx === project.active && <p role="status" className="text-xs">{wynikWykonczenia.text}</p>}
             <Check checked={!!cab.texture} onChange={(v) => set({ texture: v })}
               label="Rysuj strukturę słojów zamiast gładkiego koloru" />
             {cab.texture && (
@@ -43706,7 +45163,9 @@ export default function App() {
                 </div>
               </div>
             }>
+            <div ref={miarkaRys.root} {...miarkaRys.capture}>
             <ZoomBox obraca={view === "3d"} pelny={pelnyRys} onPelny={() => setPelnyRys((v) => !v)}
+              narzedzie={miarkaRys.przycisk(true)} panelNarzedzia={miarkaRys.panel}
               resetKey={`${nrProjektu}|${scope}|${view}|${project.active}`}>
               {scopeRuns ? (
                 view === "iso" ? (
@@ -43738,10 +45197,11 @@ export default function App() {
                     <div className="cursor-grab active:cursor-grabbing touch-none"
                       onPointerDown={(e) => {
                         drag.current = { x: e.clientX, y: e.clientY, yaw, pitch };
-                        e.currentTarget.setPointerCapture(e.pointerId);
+                        if(!miarkaRys.open)e.currentTarget.setPointerCapture(e.pointerId);
                       }}
                       onPointerMove={(e) => {
                         if (!drag.current) return;
+                        if(miarkaRys.open&&!e.currentTarget.hasPointerCapture(e.pointerId)){if(Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)<5)return;e.currentTarget.setPointerCapture(e.pointerId);}
                         setYaw(drag.current.yaw + (e.clientX - drag.current.x) * 0.008);
                         setPitch(Math.max(-1.2, Math.min(1.2,
                           drag.current.pitch + (e.clientY - drag.current.y) * 0.006)));
@@ -43790,10 +45250,11 @@ export default function App() {
                     className="cursor-grab active:cursor-grabbing touch-none"
                     onPointerDown={(e) => {
                       drag.current = { x: e.clientX, y: e.clientY, yaw, pitch };
-                      e.currentTarget.setPointerCapture(e.pointerId);
+                      if(!miarkaRys.open)e.currentTarget.setPointerCapture(e.pointerId);
                     }}
                     onPointerMove={(e) => {
                       if (!drag.current) return;
+                      if(miarkaRys.open&&!e.currentTarget.hasPointerCapture(e.pointerId)){if(Math.hypot(e.clientX-drag.current.x,e.clientY-drag.current.y)<5)return;e.currentTarget.setPointerCapture(e.pointerId);}
                       const dx = e.clientX - drag.current.x;
                       const dy = e.clientY - drag.current.y;
                       setYaw(drag.current.yaw + dx * 0.008);
@@ -43867,6 +45328,8 @@ export default function App() {
                 </div>
               )}
             </ZoomBox>
+            </div>
+            {miarkaRys.overlay}
             {/* Podpis pod rysunkiem: co za blat na nim widac. W rogu to nigdy
                 nie jest jeden kawalek — kazda sciana ma swoj odcinek i tnie sie
                 je osobno, wiec pisanie o „jednej formatce" mylilo. */}
@@ -43895,6 +45358,8 @@ export default function App() {
             })()}
           </Card>
           </div>
+
+          {tryb === "techniczny" && <UstaleniaPanel item={project.items[project.active]} zmienProjekt={setProject} />}
 
           {/* notatka montazowa pod rysunkiem (uzytkownik 2026-09-29) */}
           <Card title="Notatka montażowa" collapsible defaultOpen={false}>
