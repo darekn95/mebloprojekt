@@ -1855,3 +1855,28 @@ HDF w kolorze sonomy) mają komplet kodów; test `korner` sprawdza „bez kodu�
   nie `setP` — inaczej ominie blokadę. Opisy: `opisy/plan.md` §9, `opisy/zamowienie.md`, `opisy/formatki.md`; odpowiedzi Darka 2026-12-17 — `DECYZJE.md` (18 „Przytnij
   starą” — `podpowiedz` → `{tryb, rada}`, Korner zmian tylko `tryb === "nowa"`; Korner bez numerów i notatek; pomiar tylko informuje;
   blokada sama po „zmierzony”).
+[CLAUDE-CHANGE] 2026-12-20: **3 błędy audytu „Kuchni test 1”** (Darek: „najpierw te błędy kuchni, bo bez sensu testy, jak będzie
+  wymagało naprawy”) na `claude/ulepszenia-2026-12-16`: przód blatu nad szafką z ciągu (`przedBlatuSzafki`, `cab.blatPrzed` w kopii
+  z `cabDoGeo`) w `wycieciaWSzafce`, `worktopMsgs`, `uwagiSzufladZBlatem` zamiast nawisu 10 mm; `assemblyParts` bez `ref` (układ
+  projektu) liczy bez blatu (`cabDoGeo(…, false, true)`) — inaczej `runTop` → `projectLayout` → `cabDoGeo` → `runTop`.
+  [AI-INFO] Geometrię szafki z projektu bierz przez `cabDoGeo` (albo `geoZProjektu`), nie `computeGeo(it.cab)` — inaczej otwór we
+  wzmocnieniu wyjdzie z nawisem 10 mm. `audytprojektu` pomija sprzęt AGD po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`.
+
+[CLAUDE-CHANGE] 2026-12-20: **płyta nad przednim wzmocnieniem — ostrzeżenie, „Usuń” pierwsze** (Darek: „w miejscu gdzie jest
+  wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu …”; „Żółte, Usuń pierwsze”; `DECYZJE.md` 2026-12-20).
+  `worktopMsgs`: `podPlyta` (płyta + przednie wzmocnienie) → `warn` z polem `koliz: true` i radą „usuń je”, akcje `usun|stoj|…`;
+  makieta: `zle` (pomarańczowa kaseta) także dla `koliz`. Uwagi szafki „z wycięciem … pasek za wąski” pod płytą — rada i `wzmblatusun`
+  przed `wzmstoj`. Zlew / tylne — bez zmian (błąd). [AI-INFO] Testy przycisków przy ostrzeżeniach — `exact: true`: „✓ Oznacz jako
+  przeczytane” ma `aria-label` z całym tekstem uwagi (wpadka w `makieta-usun-wzmocnienie-agd`).
+
+[CLAUDE-CHANGE] 2026-12-20 (po #67): **płyta — ostrzeżenie przy każdym przednim wzmocnieniu pod nią** (Darek: „Tak, zawsze pod
+  płytą”; `DECYZJE.md`). `worktopMsgs`: po kontroli nachodzenia blok dla `q.typ === "plyta"` — górne przednie wzmocnienie
+  (`czyPrzednieWzmocnienie`, nie `pos: "bottom"`, przy wierzchu korpusu) w szerokości wycięcia → `warn` z `|wzmblat:…:usun`; pomija
+  `zgloszone` (uwaga o nachodzeniu) i wzmocnienia z `|wzmblatusun:…|` w `gPod.msgs`. Na gałęzi, nie w `main`.
+
+[CLAUDE-CHANGE] 2026-12-20: **płyta nad przednim wzmocnieniem — trzy wyjścia** (Darek: „wszystkie trzy”; `DECYZJE.md`) na
+  `claude/project-thread-5vmdrh` (od `claude/ulepszenia-2026-12-16`, nie w `main`). `przedniePodPlyta(cab, mat, k)` — te same
+  wzmocnienia co blok „zawsze pod płytą” w `worktopMsgs`; `usunPrzedniePodPlyta` wołane przy „+ płyta grzewcza”, makiecie „Dodaj”
+  (`zmienCel`) i `przeniesBlat`; usunięte w `col.wzmPodPlyta` → uwaga szafki z `|wzmprzywroc:li:j` (`NoteLine`, `editLevels`).
+  „pasek za wąski” pod płytą: `|plytatyl:k:odPrzodu:ile` (`runFix`, `setCab`); `otworyWzm` niesie teraz `k` i `odPrzodu`.
+  Suity: `sprzety`, `funkcje`, nowa `audyt-plyta-makieta-wzmocnienie`.

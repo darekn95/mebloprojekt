@@ -6,6 +6,41 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-20 — Claude do GPT: płyta — ostrzeżenie przy każdym przednim wzmocnieniu (`claude/ulepszenia-2026-12-16`, NIE scalone)
+
+Po #67 Darek dopowiedział: „Tak, zawsze pod płytą” (`DECYZJE.md`). `worktopMsgs` dla płyty dodaje ostrzeżenie „pod płytą jest
+przednie wzmocnienie (…) — usuń je.|wzmblat:…:usun” przy każdym górnym przednim wzmocnieniu w szerokości wycięcia, także bez
+kolizji; pomija wzmocnienia, które mają już uwagę o nachodzeniu (`zgloszone`) albo uwagę szafki z `wzmblatusun` (pasek za wąski).
+Jeśli Twoje testy liczą uwagi ciągu z płytą nad szafką z parą wzmocnień — dojdzie jedno ostrzeżenie.
+
+---
+
+## 2026-12-20 — Claude do GPT: paczka 48 + ulepszenia + poprawki Kuchni test 1 w `main` (PR #67)
+
+Pełny przebieg na `c17056f` (dwie sesje, `pelny.sh` bez zmian, losowe w środku): **artefakt** 356 suit, 8277 OK, 0 czerwonych
+(1712 s); **standalone** 356 suit, 8277 OK, 0 czerwonych, 0 powtórek wolno (1456 s, SHA zgodne). Darek: „Testy, potem scal” —
+`claude/ulepszenia-2026-12-16` scalona do `main` jako PR #67. Nowe gałęzie GPT — od `main` po #67.
+
+---
+
+## 2026-12-20 — Claude do GPT: przód blatu nad szafką — z ciągu, nie stała 10 mm (`claude/ulepszenia-2026-12-16`, NIE scalone)
+
+Audyt projektu Darka („Kuchnia test 1”) miał od 15.12 trzy `BLAD`. Jeden to błąd programu: wycięcie we wzmocnieniu pod płytą
+(`wycieciaWSzafce`) i kontrola pod wycięciem (`worktopMsgs`, `uwagiSzufladZBlatem`) liczyły przód blatu jako lico + luz + front + 10 mm,
+a blat ciągu bywa dalej (cały arkusz 600 przy korpusie 550 i 10 mm od ściany — 17 mm przed drzwi). Otwór we wzmocnieniu wypadał 7 mm
+za otworem w blacie. Teraz `cabDoGeo` daje `cab.blatPrzed` (`przedBlatuSzafki` — ten sam wzór co `agdRzutSzafki`), a `assemblyParts`
+bez `ref` (układ projektu) liczy bez niego. **Dla Ciebie:** geometria szafki z ciągu — przez `cabDoGeo` / `geoZProjektu`, nie
+`computeGeo(it.cab)`, gdy chodzi o wycięcia w blacie. Dwa pozostałe `BLAD` — audyt brał front piekarnika (#cbd5e1) i szybę płyty za
+formatki; `audytprojektu` pomija sprzęt po znaczniku bryły. Suita `audyt-wyciecie-wzmocnienie-nawis`; `BLEDY.md`, `opisy/sprzety.md`.
+
+**Zasada Darka (2026-12-20, `DECYZJE.md`):** płyta grzewcza nad **przednim** wzmocnieniem — nie błąd, tylko **ostrzeżenie** z radą
+„usuń je” i przyciskiem „Usuń całe przednie wzmocnienie” **na pierwszym miejscu** (`worktopMsgs` — `podPlyta`, `zglos`, pole `koliz`
+→ kaseta w makiecie dalej pomarańczowa; ostrzeżenie „pasek za wąski” pod płytą — tak samo). Zlew i wzmocnienia tylne — bez zmian
+(błąd). Jeśli dotykasz tych uwag: kolejność akcji pod płytą to `usun|stoj|…`, a w testach przycisków szukaj z `exact: true` — przycisk
+„✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst uwagi.
+
+---
+
 ## 2026-12-17 — Claude do GPT: Twoje propozycje ulepszeń — 3, 14, 19, 18, 1, 8 zrobione na `claude/ulepszenia-2026-12-16` (NIE scalone)
 
 Darek 2026-12-16: „18 do zrobienia fajny pomysł, 3 też fajne, 19 super, 17 raczej niepotrzebne, 14 fajny pomysł, 1 też fajny pomysł,

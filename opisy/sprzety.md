@@ -244,6 +244,22 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
       60 mm jak w szafce narożnej) i „Wycięcie we wzmocnieniu” (gdy zostaje pasek co najmniej 30 mm;
       inaczej „Wycięcie N mm od przodu blatu”, które robi miejsce na pasek);
     - stojące wzmocnienie przednie / tylne — przycisk przesunięcia wycięcia do tyłu / przodu;
+    - **płyta nad przednim wzmocnieniem** (leżącym albo stojącym; Darek 2026-12-20: „w miejscu gdzie jest
+      wstawiana płyta indukcyjna po prostu trzeba nie dawać wzmocnienia z przodu”; „Żółte, Usuń pierwsze”,
+      `DECYZJE.md`) — ! ostrzeżenie zamiast błędu, z radą „Pod płytą przedniego wzmocnienia zwykle się nie daje
+      (i tak w dużej części idzie do wycięcia) — usuń je. Inaczej: …” i pierwszym przyciskiem „Usuń całe
+      przednie wzmocnienie”; dalej przyciski jak wyżej. Kaseta z przodu (makieta) dalej na pomarańczowo
+      (`koliz`). Zlew i wzmocnienia tylne — × błąd jak dotąd, „Usuń” na końcu;
+    - **płyta — każde górne przednie wzmocnienie pod nią**, także gdy nic w nie nie wchodzi (wycięcie we
+      wzmocnieniu z paskiem ≥ 30, stojące przy licu, płyta płytka; Darek 2026-12-20: „Tak, zawsze pod płytą”) —
+      ! „pod płytą jest przednie wzmocnienie (leżące / leżące, z wycięciem pod płytę / stojące) … — usuń je.”
+      z jednym przyciskiem „Usuń całe przednie wzmocnienie”; bez powtórki, gdy to wzmocnienie ma już uwagę
+      o nachodzeniu albo uwagę szafki z „Usuń” (pasek za wąski i in.); kaseta nie jest pomarańczowa;
+    - **płyta wstawiana nad szafkę** (Darek 2026-12-20: „wszystkie trzy”) — „+ płyta grzewcza”, makieta „Dodaj → Płyta
+      indukcyjna” i płyta przeniesiona na inną szafkę: górne przednie wzmocnienia pod nią (te same co wyżej) znikają same
+      (`usunPrzedniePodPlyta`), usunięte leżą w kolumnie (`col.wzmPodPlyta`). Uwaga szafki: · „przednie wzmocnienie usunięte —
+      nad nim stoi płyta grzewcza” z „Przywróć wzmocnienie”; płyty już nad kolumną nie ma — ! „… a płyty już tu nie ma —
+      przywróć je”. Zlew i szafki już w projekcie — bez zmian;
     - wieniec — „Dołóż parę wzmocnień”;
     - szuflada (górna krawędź skrzynki), półka, półka przelotowa, przegroda — opis, ile
       obniżyć albo co zmienić (bez przycisku).
@@ -258,7 +274,19 @@ i głębokość wycięcia, odległość od przedniej krawędzi blatu, przesunię
   zmieściło). Przy uwadze przycisk „Wkręty 4 × 30” (użytkownik 2026-11-06: „przy takich
   wzmocnieniach warto zamienić na 4 × 30, ale na przycisku”) — wkręty wchodzą płycej.
   Uwagi: ! pasek przy wycięciu węższy niż 30 mm, × wycięcie przez całą głębokość albo brak
-  miejsca na łącznik — przycisk „Wzmocnienie stojące” (i „Wkręty 4 × 30”).
+  miejsca na łącznik — przycisk „Wzmocnienie stojące” (i „Wkręty 4 × 30”). Pasek za wąski pod
+  płytą — rada „usuń je” i najpierw „Usuń całe przednie wzmocnienie”, potem „Przesuń płytę do tyłu o N mm” (płyta dalej od
+  przodu blatu o tyle, żeby z przodu został pasek 30 mm; Darek 2026-12-20: „wszystkie trzy”) i „Wzmocnienie stojące”.
+- **Gdzie jest przód blatu** (poprawka 2026-12-20, audyt „Kuchni test 1”): „od przodu blatu” liczy się od prawdziwej
+  przedniej krawędzi blatu ciągu, nie od założonego nawisu 10 mm. Blat z całego arkusza 600 przy korpusie 550 stojącym
+  10 mm od ściany wystaje przed drzwi 17 mm — płyta 60 mm od przodu blatu to 23 mm za licem korpusu (było liczone 30).
+  Tak samo liczą: wycięcie we wzmocnieniu (formatka, 3D, łączniki, pasek), kontrola nachodzenia pod blatem i podpowiedzi
+  „Wycięcie N mm od przodu blatu” (`przedBlatuSzafki`, `cab.blatPrzed` z `cabDoGeo`; bez blatu ciągu — nawis 10 mm).
+  Wcześniej otwór we wzmocnieniu wypadał 7 mm za otworem w blacie i korpus płyty wchodził we wzmocnienie 4 mm, a uwagi
+  tego nie widziały. Suita `audyt-wyciecie-wzmocnienie-nawis`. W zwykłej kuchni (D560 + HDF, blat 600 — 17 mm przed drzwi) płyta
+  50 mm od przodu blatu (domyślne) jest 13 mm za licem: wchodzi 2 mm w stojące wzmocnienie przy licu (przycisk „Wycięcie 57 mm od
+  przodu blatu”), na wycięcie w leżącym zostaje pasek 13 mm — stąd zasada Darka „pod płytą bez przedniego wzmocnienia” (wyżej:
+  ostrzeżenie, „Usuń całe przednie wzmocnienie” pierwsze); domyślne 50 mm bez zmian.
 
 ## Sprzęt wolnostojący na blacie (tylko rysunek)
 
@@ -349,7 +377,8 @@ frontach to zapas, żeby front sprzętu nie dotykał frontu nad nim.
   - wycięcia w blacie: `WYCIECIA_BLATU`, `ROZM_WYCIEC` / `WYC_LUZ` (rozmiary płyt i zlewów), `wycieciaSzafki` (`cab.blatWyciecia`), `runTop` → `rt.wyciecia`,
     `wycieciaKawalka` (otwory i nazwa kawałka w `runTopPanels`), kontrole w `worktopMsgs`,
     przycisk `wycblatu:`, rysunek w `AssemblyTopView` (`blatPasa`) i `Assembly3D` (`boxOtw`);
-  - pod wycięciem: `wycieciaWSzafce` (obrys w układzie szafki), kontrola nachodzenia w `worktopMsgs`,
+  - pod wycięciem: `wycieciaWSzafce` (obrys w układzie szafki; przód blatu — `cab.blatPrzed` z `cabDoGeo` / `przedBlatuSzafki`,
+    bez blatu ciągu `przedBlatuDomyslny`), kontrola nachodzenia w `worktopMsgs`,
     `rail.podWyciecie` → `otwory`, `laczniki` (`lacznikiWzmocnienia`) w `computeGeo`, przyciski
     `wzmblat:` / `wzmstoj:`, rysunek `WycieciaWzmocnienia` (rzut z góry), 3D `boxOtw`;
   - karta: `uiSprzetu`;
@@ -362,6 +391,12 @@ frontach to zapas, żeby front sprzętu nie dotykał frontu nad nim.
   - rysunki: `SprzetElewacja`, `SideView`, `TopView`, `Scene3D`, `Assembly3D`;
   - otwieranie: `swingBodies` / `openingMsgs`.
 - **Testy**:
+  - `audyt-wyciecie-wzmocnienie-nawis` — wycięcie we wzmocnieniu i kontrola pod wycięciem przy blacie wystającym 17 mm
+    (cały arkusz 600, korpus 550, 10 mm od ściany): otwór we wzmocnieniu = otwór w blacie (23 mm), formatka 560 × 77,
+    pasek 23 mm, 3D szafki i ciągu; nawis 10 mm — jak dotąd (2026-12-20);
+  - `audyt-plyta-makieta-wzmocnienie` — makieta „Dodaj → Płyta indukcyjna”: przednie wzmocnienie pod płytą znika samo,
+    tylne zostaje, informacja z „Przywróć wzmocnienie” (2026-12-20); `sprzety` — to samo z „+ płyta grzewcza”, „Przywróć”,
+    płyta usunięta, zlew, „Przesuń płytę do tyłu o 17 mm”;
   - `funkcje` — wnęka, uwagi i przyciski, front na drzwiach nad nim i obok, ślepy róg,
     lodówka (fronty, zawiasy, wnęka, wolnostojąca);
   - `funkcje` — wycięcia w blacie (położenie, formatka z otworami, łączenie, tył, bok, wzmocnienie);

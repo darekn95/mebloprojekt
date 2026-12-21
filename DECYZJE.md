@@ -39,6 +39,19 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ### 2026-12-20
 
+- **Szuflady za drzwiami na zawiasach: dystans prowadnicy i jego mocowanie.** Słowa użytkownika (rozmowa przy odbiorze
+  `gpt/szuflady-wewnetrzne-zawiasy`): „musi być podwójna płyta, czyli nie może być jedna, bo wtedy nie ma regulacji zawiasem… Ona musi
+  być po prostu sklejona… to będzie 36 mm na 60 mm na długość prowadnicy”; „to są szuflady wewnętrzne w momencie, w którym mamy drzwi
+  przed szufladami… to nie jest szuflada wewnętrzna, tylko szuflada z frontem wewnątrz. To są dwa różne typy”; „Może być dystans
+  prowadnicy, to też była dobra nazwa”; przykręcanie od wewnątrz, „zostałbym jednak przy tym wkręcie 4 na 50”; „może być zawsze 3”.
+  Znaczy: tylko szuflady za drzwiami na zawiasach (nie szuflada z frontem wewnątrz / wpuszczanym), od strony zawiasu — formatka
+  „Dystans prowadnicy”: zawsze dwie płyty 18 mm sklejone, 36 × 60 mm (wysokość do zmiany, najmniej 60), długość jak prowadnica; liczby
+  warstw nie zmieniamy. Przykręcany od środka (przez obie warstwy w bok) zawsze 3 wkrętami 4 × 50 na dystans, przed założeniem prowadnicy,
+  nad jej wkrętami; łeb równo z licem (przy boku 18 mm zostaje 4 mm do zewnętrznej strony — Darek świadomie przy 4 × 50). Dystanse po obu
+  stronach jednej przegrody na tej samej wysokości — wkręty drugiego przesunięte o 30 mm (dobrał Claude, żeby się nie spotkały). Nazwa
+  w interfejsie: „Szuflady za drzwiami” (zaproponował Claude, żeby nie mylić z frontem „wewnątrz”). Stan: zrobione 2026-12-20
+  (`szafki.jsx`: `DYST_WKRETY`, `dystansWkretyX`, `dystansWkretY`, formatka i wiercenia w `computeGeoLiczy`; `opisy/szuflady.md`;
+  suita `szuflady-wewn-mocowanie-dystansu`). Zapisał: Claude, `claude/project-thread-3rsw6r`.
 - **Miarka: wymiary elementu i odległość między punktami.** Słowa użytkownika: „nie nazywałbym tego miarką odstępu, tylko samą miarką”. Znaczy: wspólne narzędzie w 2D i 3D; wybrana formatka pokazuje wymiary, a pomiar odległości przyciąga do wskazanych punktów i pokazuje oba zaczepy. Uzupełnienie użytkownika: w 3D mierzyć również przekątne między punktami o różnej wysokości i głębokości, nie projekcję na ekran. Jednostka wyświetlania do wyboru: mm lub cm, w obu trybach. Stan: opis na później, bez zmian w aplikacji. Gdzie: `POMYSLY.md` i `opisy/miarka.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Rysunek: bez zapisywanych zestawów warstw.** Słowa użytkownika: „na dzisiaj skreślamy ten pomysł” i „jednym guzikiem możemy sobie na szybko pomiary wszystkie wyłączyć”. Znaczy: nie dodawać osobnych zapisanych widoków „Pomiar / Kolizje / Meble”. Zachować obecne przełączniki, w tym „Pokaż/Ukryj wymiary”. Stan: odłożone, wykreślone z listy wdrożeń na dziś. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia.** Słowa użytkownika: „plan ze zdjęcia” i „jak najbardziej jest to pomysł do zapisania”. Znaczy: rozpoznawać ściany, wnęki, występy, skosy i zapisane wymiary, proponować 90° na narożnikach wyglądających na proste, a przy braku danych prosić o potrzebny pomiar bez zgadywania. Stan: propozycja do późniejszego wdrożenia, bez zmian w programie. Gdzie: `POMYSLY.md` i `opisy/plan-ze-zdjecia.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
@@ -48,6 +61,52 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 - **AGD: bez osobnej kontroli dostępu serwisowego.** Słowa użytkownika: „też bez sensu, też do skreślenia”. Znaczy: usunąć pomysł weryfikacji dostępu serwisowego, bez wyłączania obecnych kontroli kolizji, montażu i wymaganych luzów. Stan: odrzucony. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **PDF: bez szablonu wycięcia 1:1.** Słowa użytkownika: „Wydruk szablonu wycięcia w skali 1 do 1 to wywalamy”. Znaczy: usunąć pomysł z listy planowanych ulepszeń, bez zmieniania istniejących rysunków, PDF ani CSV. Stan: odrzucony. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Uchwyty krawędziowe: nazwa i warianty na później.** Słowa użytkownika: „są i gotowe i właśnie listwa do docięcia”. Znaczy: uchwyt krawędziowy nakładany, wariant gotowy lub profil do docięcia. Po 30 mm od krawędzi frontu to przykład realizacji, nie obowiązkowa wartość. Stan: uzgodniony kierunek, bez wdrożenia. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
+- **Sprzęty: płyta nad przednim wzmocnieniem — trzy wyjścia razem: „Usuń”, samo znika przy wstawianiu, „Przesuń płytę do tyłu”.**
+  Uzupełnia dwa wpisy niżej (ten sam dzień). Darek nie wiedział, skąd w Szafce 2 („Kuchnia test 1”) ostrzeżenie „pasek 23 mm, za
+  wąski”; Claude wyjaśnił (wcześniej kliknięte „Wycięcie we wzmocnieniu”, przed otworem zostało 23 mm deski) i dał do wyboru: usunąć
+  wzmocnienie w aplikacji, program sam pomija wzmocnienie pod nową płytą, albo przesunąć płytę do tyłu. Darek: **„to też jest dobry
+  kierunek i jedno nie powinno jakby wykluczać drugiego … te trzy opcje tak naprawdę powinny być do wyboru”**, na pytanie o zakres —
+  **„wszystkie trzy”**. Znaczy: (1) „Usuń całe przednie wzmocnienie” zostaje pierwsze; (2) płyta wstawiana nad szafkę („+ płyta
+  grzewcza”, makieta „Dodaj → Płyta indukcyjna”, płyta przeniesiona na inną szafkę) — górne przednie wzmocnienia pod nią znikają same,
+  w Uwagach informacja z „Przywróć wzmocnienie”; szafek już w projekcie nie zmienia; płyta potem usunięta — ostrzeżenie „przywróć je”;
+  (3) przy „pasek za wąski” pod płytą przycisk „Przesuń płytę do tyłu o N mm” (pasek z przodu 30 mm). Stan: zrobione 2026-12-20 na
+  gałęzi `claude/project-thread-5vmdrh` (od `claude/ulepszenia-2026-12-16`) — **nie w `main`** (`szafki.jsx`: `przedniePodPlyta`,
+  `usunPrzedniePodPlyta`, `col.wzmPodPlyta`, akcje `wzmprzywroc`, `plytatyl`; `opisy/sprzety.md`). Testy: `sprzety` (nowa sekcja
+  i przycisk przesunięcia), `funkcje` (tekst uwagi), nowa suita `audyt-plyta-makieta-wzmocnienie`. Zapisał: Claude.
+- **Sprzęty: płyta — ostrzeżenie przy każdym przednim wzmocnieniu pod nią, także bez kolizji.** Uzupełnia wpis niżej (ten sam
+  dzień). Pytanie Claude'a: płyta nad przednim wzmocnieniem, w którym jest już wycięcie z paskiem co najmniej 30 mm (nic nie
+  koliduje) — dziś bez uwagi; pokazywać też żółte ostrzeżenie z „Usuń całe przednie wzmocnienie”? Darek: **„Tak, zawsze pod
+  płytą”**. Znaczy: każde górne przednie wzmocnienie (leżące, leżące z wycięciem, stojące) w szerokości wycięcia pod płytę daje
+  ostrzeżenie „pod płytą jest przednie wzmocnienie (…). Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części
+  idzie do wycięcia) — usuń je.” z jednym przyciskiem „Usuń całe przednie wzmocnienie” (można odhaczyć ✓). Bez powtórki: gdy dla
+  tego wzmocnienia jest już uwaga o nachodzeniu albo uwaga szafki z „Usuń” (pasek za wąski, rozpada się, nie ma gdzie przykręcić).
+  Kaseta w makiecie nie jest wtedy pomarańczowa (nic nie przeszkadza). Zlew — bez tej uwagi. Stan: zrobione 2026-12-20, na gałęzi
+  `claude/ulepszenia-2026-12-16` po scaleniu #67 — **nie w `main`** (scalenie tylko na osobną prośbę) (`szafki.jsx` `worktopMsgs` —
+  blok „każde górne przednie wzmocnienie pod nią”, `zgloszone`; `opisy/sprzety.md`). Testy: `funkcje` (nowe: wycięcie z paskiem
+  43, stojące 60, bez powtórki przy pasku 13, zlew bez uwagi), `sprzety` (nowe: po „Wycięcie we wzmocnieniu” i po „Wycięcie 57 mm”
+  zostaje ostrzeżenie z jednym przyciskiem). Zapisał: Claude.
+- **Sprzęty: płyta grzewcza nad przednim wzmocnieniem — żółte ostrzeżenie, najpierw „Usuń całe przednie wzmocnienie”.** Pytanie
+  Claude'a (po poprawce przodu blatu — blat 600 przy D560 wystaje 17 mm, płyta 50 mm od przodu blatu wypada 13 mm za licem i wchodzi
+  w przednie wzmocnienie): co robić z płytą nad przednim wzmocnieniem? Darek: **„w miejscu gdzie jest wstawiana płyta indukcyjna po
+  prostu trzeba nie dawać wzmocnienia z przodu bo sie zazwyczaj nie mieści i i tak jest w sporej części do wycięcia. także
+  automatycznie powinno sie pokazać ostrzeżenie z przyciskiem usuń przednie wzmocnienie”**; dopytany o kolor i kolejność: **„Żółte,
+  Usuń pierwsze (Polecane)”**. Znaczy: korpus płyty wchodzi w przednie wzmocnienie (leżące albo stojące) — **ostrzeżenie** (żółte,
+  nie błąd) z radą „Pod płytą przedniego wzmocnienia zwykle się nie daje (i tak w dużej części idzie do wycięcia) — usuń je.
+  Inaczej: …”; pierwszy przycisk **„Usuń całe przednie wzmocnienie”**, dalej jak dotąd „Wzmocnienie stojące”, „Wycięcie we
+  wzmocnieniu” / „Wycięcie N mm od przodu blatu”. Tak samo ostrzeżenie „przy wycięciu zostaje pasek N mm, za wąski” pod płytą —
+  rada „usuń je” i „Usuń” pierwsze. Kaseta płyty z przodu (makieta) dalej na pomarańczowo — wzmocnienie dalej w nią wchodzi. **Zlew**
+  i **wzmocnienia tylne** — bez zmian (błąd, „Usuń” na końcu); błędy „rozpada się na dwa kawałki” / „nie ma gdzie go przykręcić” —
+  bez zmian. Domyślne 50 mm od przodu blatu — bez zmian (przy domyślnej parze wzmocnień ostrzeżenie pojawia się samo). Stan: zrobione
+  2026-12-20 (`szafki.jsx` `worktopMsgs` — `podPlyta`, `zglos`, `koliz`; uwagi szafki „z wycięciem … pasek” — `podPlyta`; makieta —
+  `zle` także dla `koliz`; `opisy/sprzety.md`). Testy zmienione wg tej decyzji: `funkcje` (płyta 50 / 480 / 80 — `warn`, kolejność
+  `usun|stoj|…`, pasek 13 — `wzmblatusun` przed `wzmstoj`; nowy: zlew dalej `error`), `sprzety` (przyciski
+  „Usuń / Wzmocnienie stojące / Wycięcie we wzmocnieniu”, „Usuń / Wzmocnienie stojące” przy pasku, „Usuń / Wycięcie 57 mm…” przy
+  stojącym), `audyt-wyciecie-wzmocnienie-nawis` (C — ostrzeżenie z radą), `makieta-usun-wzmocnienie-agd` (`exact` — przycisk
+  „✓ Oznacz jako przeczytane” ostrzeżenia ma w nazwie cały tekst). Zapisał: Claude (gałąź `claude/ulepszenia-2026-12-16`).
+- **Scalenie: testy, potem scal.** Pytanie Claude'a: paczka 48 + ulepszenia (3, 14, 19, 18, 1, 8) + poprawki Kuchni test 1 czekają
+  na gałęzi — scalić do `main`? Darek: **„Testy, potem scal (Polecane)”**. Znaczy: pełny przebieg obu wersji (z losowymi edycjami);
+  zielone — PR i scalenie do `main` (publikacja na GitHub Pages). Zgoda dotyczy tego jednego scalenia. Stan: zrobione 2026-12-20 —
+  pełny przebieg na `c17056f` zielony (artefakt i standalone po 356 suit, 8277 OK, 0 czerwonych), PR #67 scalony. Zapisał: Claude.
 
 ### 2026-12-17
 

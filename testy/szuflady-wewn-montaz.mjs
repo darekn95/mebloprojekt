@@ -31,7 +31,7 @@ try {
       } }] }));
     }, { system, listwa, side, atDepth, przed: label.endsWith("za listwą") });
     await page.goto(url);
-    await page.getByRole("checkbox", { name: "Dodaj szuflady wewnętrzne, zachowaj drzwi i półki" }).waitFor();
+    await page.getByRole("checkbox", { name: "Dodaj szuflady za drzwiami, zachowaj drzwi i półki" }).waitFor();
     assert.equal(await page.getByText(/oś mocowania prowadnicy wypada|koliduje ze wzmocnieniem pionowym/).count() > 0, !!wanted, label);
     if (wanted) {
       assert(await page.getByText(wanted).count(), label);
@@ -73,7 +73,7 @@ try {
         obstacles:cfg.obstacles||[],cutout:cfg.cutout,cutoutR:cfg.cutoutR,levels:[{cols:[col]}]}}]}));
     },{cfg,n});
     await p.goto(url);
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await p.getByText(wzor).count(),blocked?n:0,label);
     assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),blocked?0:n,label);
     await p.close();
@@ -89,7 +89,7 @@ try {
          levels:[{cols:[col]}]}}]}));
     });
     await p.goto(url);
-    await p.getByRole("checkbox",{name:"Dodaj szuflady wewnętrzne, zachowaj drzwi i półki"}).waitFor();
+    await p.getByRole("checkbox",{name:"Dodaj szuflady za drzwiami, zachowaj drzwi i półki"}).waitFor();
     assert.equal(await p.getByText(/pełny wysuw za drzwiami od ok/).count(),1,"jedna poprawna szuflada z czterech");
     assert.equal(await p.getByText(/nad bokiem skrzynki 80 mm zostaje 2 mm luzu/).count(),3,"trzy zbyt ciasne szuflady");
     await p.evaluate(()=>{window.print=()=>{
@@ -100,8 +100,11 @@ try {
     await p.getByRole("button",{name:"Zestawienie PDF",exact:true}).first().click();
     await p.waitForFunction(()=>window.__dystanse!=null);
     const rows=await p.evaluate(()=>window.__dystanse);
-    assert.equal(rows.length,1,JSON.stringify(rows));
-    assert.match(rows[0],/szuflada 1/);
+    // na dystansie dwa wiersze (prowadnica i wkręty 4 × 50, DECYZJE.md 2026-12-20) — tylko zdrowa szuflada 1
+    const nazwy=[...new Set(rows.map(r=>(/Dystans prowadnicy — [^,]+, poziom \d+, kolumna \d+, szuflada \d+/.exec(r)||[r])[0]))];
+    assert.equal(nazwy.length,1,JSON.stringify(rows));
+    assert.match(nazwy[0],/szuflada 1$/);
+    assert(rows.some(r=>/prowadnica/.test(r))&&rows.some(r=>/wkręty 4 × 50/.test(r)),JSON.stringify(rows));
     await p.close();
     console.log("  OK   niepoprawne skrzynki nie zatwierdzają wysuwu; zdrowa szuflada niezablokowana");
   }

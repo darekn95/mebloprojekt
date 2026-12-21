@@ -16,7 +16,7 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 
 | Opis | Zakres | Stan |
 |---|---|---|
-| [szuflady.md](szuflady.md) | szuflady V-BOX i DXS-3D: fronty, boki, NL, skrzynki, kontrole, zamówienie, plan wierceń | 2026-10-28 |
+| [szuflady.md](szuflady.md) | szuflady V-BOX i DXS-3D: fronty, boki, NL, skrzynki, kontrole, zamówienie, plan wierceń; szuflady za drzwiami na zawiasach (dystans prowadnicy, mocowanie, 2026-12-20) | 2026-10-28 |
 | [klapy.md](klapy.md) | klapy do góry i w dół: zawiasy, podnośnik / amortyzator, siła, uchwyt, otwieranie, plan wierceń, rysunki | 2026-10-29 |
 | [drzwi.md](drzwi.md) | drzwi i zawiasy: liczba (tabela GTV), strona, rozstaw, luzy, fix, blenda, otwieranie | 2026-10-30 |
 | [poziomy.md](poziomy.md) | poziomy, kolumny, półki: podział wnętrza, „→ poziom”, usuwanie, głębokość i mocowanie półek | 2026-10-30 |
@@ -32,5 +32,11 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 | [makieta.md](makieta.md) | tryb makiety: prosta / szczegółowa / techniczny, co jest w której, krok 1 (podgląd z danych, zaznaczanie) | 2026-11-09 |
 | [plan.md](plan.md) | plan pomieszczenia (prototyp, tylko artefakt): ściany, otwory, elementy techniczne, obniżenie sufitu; ciągi z programu (rogi, każda szafka, blat, ciąg górny), lewa / prawa z pokoju, kontrole | 2026-12-07 |
 | [start.md](start.md) | start strony: zapisany projekt od razu (bez pustego), „najpierw szkielet” — karty zamówienia po pierwszej klatce, artefakt bez zmian, pomiar | 2026-12-08 |
-
-- [Warianty pomieszczenia i skład wyceny](warianty-pomieszczenia.md)
+| [odbior-szuflady-za-drzwiami.md](odbior-szuflady-za-drzwiami.md) | odbiór szuflad za drzwiami na zawiasach (GPT, 2026-12-20): co się zmieniło, wyniki | 2026-12-20 |
+| [audyt-szuflady-za-drzwiami-2026-12-20.md](audyt-szuflady-za-drzwiami-2026-12-20.md) | dodatkowy audyt szuflad za drzwiami (3 błędy, poprawione) | 2026-12-20 |
+| [miarka.md](miarka.md) | Miarka (pomysł): wymiary elementu i odległość między punktami, 2D i 3D | 2026-12-20 |
+| [plan-ze-zdjecia.md](plan-ze-zdjecia.md) | Plan ze zdjęcia szkicu (pomysł) | 2026-12-20 |
+| [ustalenia-szafek.md](ustalenia-szafek.md) | Ustalenia przy szafce (pomysł) | 2026-12-20 |
+| [zakres-zmian-ustawien.md](zakres-zmian-ustawien.md) | zakres zmiany ustawienia: szafka / ciąg / pomieszczenie (pomysł) | 2026-12-20 |
+| [zaakceptowane-ulepszenia-2026-12-20.md](zaakceptowane-ulepszenia-2026-12-20.md) | zaakceptowane ulepszenia z 2026-12-20 | 2026-12-20 |
+| [warianty-pomieszczenia.md](warianty-pomieszczenia.md) | warianty pomieszczenia: „Utwórz wariant”, wybór wariantu do wyceny projektu | 2026-12-21 |

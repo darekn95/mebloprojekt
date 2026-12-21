@@ -42,7 +42,8 @@ try{
  else{
   const before=await q.read();const btn=q.usun(frontFlat);
   assert.equal(await btn.count(),1);
-  assert.equal(await collision.getByRole('button',{name:'Wycięcie we wzmocnieniu'}).count(),0,'paska 24 mm nadal nie proponujemy podcinać');
+  /* exact: przycisk „✓ Oznacz jako przeczytane” ostrzezenia (plyta, Darek 2026-12-20) ma w nazwie caly tekst, a w nim „wycięcie we wzmocnieniu zostałby pasek” */
+  assert.equal(await collision.getByRole('button',{name:'Wycięcie we wzmocnieniu',exact:true}).count(),0,'paska 24 mm nadal nie proponujemy podcinać');
   await q.potwierdz(btn,'Anuluj');assert.deepEqual(await q.read(),before);
   await q.potwierdz(btn);await q.wait(1);
   const po=await q.read();
