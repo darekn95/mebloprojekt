@@ -94,7 +94,9 @@ ok('pasek ciągów rozwinięty, nagłówek przyklejony', s.rozwiniety && s.poz =
 await page.setViewportSize({ width: 1500, height: 500 }); await page.waitForTimeout(600);
 s = await stan(page);
 ok('po zmniejszeniu okna do 500 px pasek zwija się sam', !s.rozwiniety, JSON.stringify(s));
-await page.setViewportSize({ width: 1500, height: 1000 }); await page.waitForTimeout(600);
+await page.setViewportSize({ width: 1500, height: 1000 });
+// Aktualizacja po zdarzeniu resize jest asynchroniczna; 600 ms bywa za krótkie przy pełnej regresji.
+await page.waitForFunction(() => !!document.querySelector('[data-el="pasek-ciagow-lista"]'), null, {timeout: 6000}).catch(() => {});
 s = await stan(page);
 ok('po powiększeniu wraca rozwinięty', s.rozwiniety && s.poz === 'sticky', JSON.stringify(s));
 await ctx.close();

@@ -73,9 +73,14 @@ ok('szeroko: paski zostają, strona stoi, karta „Rysunek” tuż pod paskiem',
 // waska (jedna kolumna): przewija strone i zwija paski
 await page.setViewportSize({ width: 1000, height: 900 }); await page.waitForTimeout(500);
 await page.getByRole('button', { name: 'Pokaż rysunek' }).click();
-/* przy zegarze Playwrighta czekanie z pw.mjs nie widzi setTimeout przycisku —
-   czekamy, az strona ruszy i stanie */
-for (let i = 0, pop = -1; i < 40; i++) { await page.waitForTimeout(100); r = await rys(); if (r.y > 0 && r.y === pop) break; pop = r.y; }
+/* Identyczne położenie w dwóch klatkach nie znaczy, że przewijanie dobiegło końca.
+   Czekamy na docelową geometrię, nie zmieniając oczekiwania testu. */
+await page.waitForFunction(() => {
+  const top = Math.round(document.getElementById('rysunek').getBoundingClientRect().top);
+  const pasek = Math.round(document.querySelector('header[data-el="naglowek"]').getBoundingClientRect().bottom);
+  return !document.querySelector('[data-el="pasek-ciagow-lista"]') && scrollY > 0 && top >= pasek && top - pasek < 20;
+}, null, {timeout: 10000}).catch(() => {});
+r = await rys();
 ok('wąsko: paski zwinięte, karta „Rysunek” tuż pod paskiem', !r.ciagi && r.y > 0 && r.top >= r.pasek && r.top - r.pasek < 20, JSON.stringify(r));
 await kolko(-3000, 4);
 await page.setViewportSize({ width: 1500, height: 900 }); await page.waitForTimeout(500);

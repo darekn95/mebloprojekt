@@ -52,7 +52,19 @@ try{
    const v=await p.evaluate(()=>JSON.parse(localStorage.getItem('szafki:projekt')));
    ok('po wyrównaniu okap jest 700 mm nad blatem; szafka zachowała górną krawędź',await get()===700&&v.items[2].cab.H===570&&v.items[2].cab.H+v.items[2].cab.dolGorny===720&&v.items[3].cab.H===720,v.items.map(i=>[i.cab.H,i.cab.dolGorny]));
    await p.locator('[data-p="agd"]').click();
-   ok('po wyłączeniu Wyposażenia okap i oba jego wymiary się chowają',!(await hood.isVisible())&&!(await measure.isVisible())&&!(await svg.locator('[data-el="mak-okap-rozmiar"]').isVisible()));
+   // Wykryj również display:none na grupie SVG (Chromium 131: isVisible potomka bywa mylące).
+   await p.locator('[data-el="mak-plotno"][data-agd="0"]').waitFor({state:'attached'});
+   const visible=(l)=>l.evaluateAll(els=>els.some(el=>{
+    const r=el.getBoundingClientRect();
+    if(!(r.width>0&&r.height>0))return false;
+    for(let n=el;n;n=n.parentElement){
+     const s=getComputedStyle(n);
+     if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return false;
+    }
+    return true;
+   }));
+   const pokazane=await Promise.all([visible(hood),visible(measure),visible(svg.locator('[data-el="mak-okap-rozmiar"]'))]);
+   ok('po wyłączeniu Wyposażenia okap i oba jego wymiary się chowają',pokazane.every(v=>!v),pokazane);
  }
  ok('brak błędów JS',error.length===0,error);await c.close();
  for(const [name,config,expected] of [

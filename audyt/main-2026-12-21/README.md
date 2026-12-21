@@ -34,3 +34,24 @@ wyświetla instrukcję; kończący się autozapis zastępuje komunikat nagłówk
 Instrukcja zależy teraz od stanu otwartego okna kopii, nie od późniejszych komunikatów tła.
 Suita `audytgpt23-etykiety` wymusza opóźniony autozapis, nieudane pobranie, a po zwolnieniu autozapisu sprawdza region live,
 widoczną instrukcję i poprawny JSON. Oba buildy zaliczyły próbę.
+
+Dodatkowa suita `makieta-okap-nad-blatem` stosuje ten sam test widoczności nadrzędnych grup SVG dla samego okapu i dwóch wymiarów. Każda wersja zaliczyła wszystkie 20 kontroli w powtórce.
+
+Suita `makieta-szuflada-zmywarka-3d` po wyłączeniu wyposażenia sprawdza widoczność zmywarki razem z grupami nadrzędnymi. Obie wersje zaliczyły próbę w Makiecie prostej i szczegółowej.
+
+W `niskieokno` test po zmianie wysokości czeka na ponowne rozwinięcie paska zamiast sprawdzać go po sztywnych 600 ms. Ta sama końcowa asercja przeszła w obu wersjach.
+
+Suita `przewijanie` czeka na samą geometrię docelową przewinięcia w wąskim oknie, zamiast uznawać dwie identyczne klatki za koniec ruchu. Powtórki z tą samą asercją przeszły w obu wersjach.
+
+`rys-bok-agd` i `rys-bok-cokol`: pierwsze uruchomienia przerwane limitem oczekiwania na kontrolki podczas silnego obciążenia. Tryb powtórki uruchamia te same warianty sekwencyjnie w jednej przeglądarce; wszystkie warianty zaliczone w obydwu wersjach.
+
+## Końcowa regresja przed scaleniem
+
+21.12.2026: **397 suit (w tym 4 części macierzy szuflad) i 8514 zaliczonych kontroli na artefakcie** oraz
+**397 suit i 8514 kontroli na standalone**; zero niezaliczonych po powtórkach.
+Przelot obejmował m.in. losowe edycje, oba tryby makiet, Plan, wycenę, rozkrój, formatki, CAD/PDF
+i nowe próby z audytu. Powtórki zachowały asercje i tę samą kompilację.
+
+Baza: `ece07274b79dc85df118c3c50f99b0324f3fcb53`. Sam kod: `927ac534291c2a9a5c2d3643eef6b64a82ca94b9`;
+po nim zmieniono wyłącznie dokumentację i sześć skryptów testowych. SHA-256 badanego standalone:
+`5a6bef4c57b303dc0dd084c7fa84070d00326ed633c89cd8cbfc78f8e1df57d1`. Zgodność potwierdzona z plikiem do publikacji.
