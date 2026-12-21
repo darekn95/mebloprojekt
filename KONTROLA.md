@@ -124,3 +124,10 @@ Nowa suita albo nowa decyzja w obszarze — dopisz ją w wierszu **w tej samej z
 | Start, zapis, wczytywanie | `opisy/start.md` | „Test startowy: mały fikcyjny projekt” (12-15); „Ulepszenia z propozycji GPT” (12-16, 19 — stały numer szafki w zapisie) | `start`, `szkielet`, `savetest`, `reload`, `migr`, `zapis-uszkodzony`, `wyslij`, `stdfull`, `stdnew`, `audytgpt47-start-historia`, `audytgpt54-import-ciag-id`, `audyt-etykiety-formatek` (numer szafki w zapisie, 12-16), `audyt-zamowienia-zmiany` (zamówienia w zapisie, zły wpis pominięty, 12-17) | `audytprojektu` (projekt Darka) |
 | Biurko | `opisy/ciagi.md` | — | `biurko`, `biurkostd` | — |
 | Testy i proces | `KONTROLA.md`, `testy/plan-testu-startowego.md` | „Testy: pełny przebieg w dwóch sesjach naraz”, „Lista kontrolna — `KONTROLA.md`”, ten spis (12-14 / 15) | przed oddaniem: `start`, potem `pelny.sh` na obu buildach i `losowe` (pkt 4) | — |
+
+## Regresja po audycie main (2026-12-21)
+
+Na artefakcie i standalone: `audyt-main-miarka-depth` (głębokość pod kursorem),
+`audyt-main-podklad-kadr` (szkic 6200 mm), `audyt-main-uchwyt-sztanga`
+(zgodność odcinka z długością handlową) oraz `audyt-main-szuflady-nie-mieszcza`
+(zachowanie dotychczasowego układu przy braku miejsca). [Raport](audyt/main-2026-12-21/README.md).

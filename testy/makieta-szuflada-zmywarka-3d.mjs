@@ -57,7 +57,18 @@ try{
       await drop('mak-ciag',scope);
       await dish.waitFor({state:'visible'});
       await equipment.click();
-      await dish.waitFor({state:'hidden',timeout:1500});
+      // Widoczność potomnego SVG w Chromium może ignorować display:none grupy nadrzędnej.
+      await p.locator('[data-el="mak-plotno"][data-agd="0"]').waitFor({state:'attached'});
+      const nadalWidoczne=await dish.evaluateAll(els=>els.some(el=>{
+        const r=el.getBoundingClientRect();
+        if(!(r.width>0&&r.height>0))return false;
+        for(let n=el;n;n=n.parentElement){
+          const s=getComputedStyle(n);
+          if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return false;
+        }
+        return true;
+      }));
+      assert.equal(nadalWidoczne,false,'Wyłączenie wyposażenia chowa dekor zmywarki');
       await equipment.click();
       await dish.waitFor({state:'visible'});
     }

@@ -213,3 +213,5 @@ drzwiach wpuszczanych + grubość frontu). Prowadnice z szafki, potem ciągu i p
   wycięcie narożnika, element kolizyjny — błąd i bez wierceń prowadnicy. Wysuw: obrót skrzydła i uchwytu 90–110° w modelu (bez ramienia
   zawiasu) — „od ok. N°” to podpowiedź, nie dowód dopasowania zawiasu.
 - **Testy**: `szuflady-za-drzwiami`, `szuflady-wewn-*` (w tym `szuflady-wewn-mocowanie-dystansu`, `szuflady-wewn-macierz`), `szuflady-mieszane-systemy`.
+
+W Makiecie przy zmianie liczby lub dodawaniu szuflad za drzwiami półki są usuwane tylko jeśli po zmianie mieści się komplet frontów z luzami. Gdy komplet się nie mieści, zostaje dotychczasowy układ i pojawia się komunikat.

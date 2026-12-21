@@ -19406,9 +19406,36 @@ const miarkaBary = (p,a,b,c) => {
 function miarkaTrafienie(svg,ev,snap,mode) {
   const p=[ev.clientX,ev.clientY], jest3d=svg.getAttribute("data-miarka-widok")==="3D";
   const warstwy = (xy) => document.elementsFromPoint(...xy).filter(el=>el.closest?.(MIARKA_SVG)===svg);
-  const hits=warstwy(p), widoczne=hits.find(e=>e.hasAttribute("data-miarka-3d"));
+  // W perspektywie DOM sortuje po średniej głębokości ściany, a WebGL
+  // rozstrzyga widoczność w konkretnym pikselu. Miarka musi zrobić to samo.
+  const powierzchnia = (el,xy) => {
+    const pts=miarkaKsztalt(el).map(q=>miarkaCTM(el,...q));
+    if(pts.some(q=>!q))return null;
+    const world=el.getAttribute("data-miarka-3d").split(" ").map(Number);
+    const d=el.getAttribute("data-miarka-glebia")?.split(" ").map(Number);
+    for(let i=1;i<pts.length-1;i++){
+      const ws=miarkaBary(xy,pts[0],pts[i],pts[i+1]);
+      if(!ws)continue;
+      const maGlebokosc=d?.[0]>0&&d[i]>0&&d[i+1]>0;
+      const sk=maGlebokosc?[0,i,i+1].map((k,l)=>ws[l]/d[k]):ws;
+      const suma=sk[0]+sk[1]+sk[2];
+      if(!(suma>0))continue;
+      return {el,depth:maGlebokosc?1/suma:Infinity,world:[0,1,2].map(j=>(sk[0]*world[j]+sk[1]*world[i*3+j]+sk[2]*world[(i+1)*3+j])/suma)};
+    }
+    return null;
+  };
+  const najblizsza = (xy,hits=warstwy(xy)) => {
+    let a=null;
+    for(const e of hits){
+      if(!e.hasAttribute("data-miarka-3d"))continue;
+      const q=powierzchnia(e,xy);
+      if(q&&(!a||q.depth<a.depth-1e-6))a=q;
+    }
+    return a;
+  };
+  const hits=warstwy(p);
   if(mode==="element"){
-    const e=hits.find(el=>el.hasAttribute("data-miarka-wym") || el.hasAttribute("data-miarka-3d"));
+    const e=jest3d?najblizsza(p,hits)?.el:hits.find(el=>el.hasAttribute("data-miarka-wym"));
     return e?.hasAttribute("data-miarka-wym") ? { el:e, svg } : null;
   }
   const kotwica=(el,i,j,t,okrag) => {
@@ -19451,7 +19478,7 @@ function miarkaTrafienie(svg,ev,snap,mode) {
       // Ukryte ściany nie są zaczepem również przy podobnych punktach na ekranie.
       if(jest3d){
         const nad = [[0,0],[.7,0],[-.7,0],[0,.7],[0,-.7]].some(([x,y])=>
-          warstwy([c.q[0]+x,c.q[1]+y]).find(e=>e.hasAttribute("data-miarka-3d"))===c.e);
+          najblizsza([c.q[0]+x,c.q[1]+y])?.el===c.e);
         if(!nad)continue;
       } else {
         const first=warstwy(c.q).find(el=>el.matches(MIARKA_EDGE));
@@ -19462,20 +19489,8 @@ function miarkaTrafienie(svg,ev,snap,mode) {
     return null;  // wolny punkt ma być świadomym wyborem
   }
   if(jest3d){
-    if(!widoczne)return null;
-    const pts=miarkaKsztalt(widoczne).map(q=>miarkaCTM(widoczne,...q));
-    if(pts.some(q=>!q))return null;
-    const world=widoczne.getAttribute("data-miarka-3d").split(" ").map(Number);
-    for(let i=1;i<pts.length-1;i++){
-      const ws=miarkaBary(p,pts[0],pts[i],pts[i+1]);
-      if(ws){
-        const d=widoczne.getAttribute("data-miarka-glebia")?.split(" ").map(Number);
-        const sk=[0,i,i+1].map((k,l)=>d?.[k]>0?ws[l]/d[k]:ws[l]);
-        const suma=sk[0]+sk[1]+sk[2];
-        return {svg,name:"punkt na powierzchni",world:[0,1,2].map(j=>(sk[0]*world[j]+sk[1]*world[i*3+j]+sk[2]*world[(i+1)*3+j])/suma)};
-      }
-    }
-    return null;
+    const powierzchnia=najblizsza(p,hits);
+    return powierzchnia?{svg,name:"punkt na powierzchni",world:powierzchnia.world}:null;
   }
   const xy=miarkaCTM(svg,...p,true);
   // Przy obróconym rzucie przechowuj wolny punkt w układzie planu.
@@ -29084,19 +29099,21 @@ const makUsunPolke = (raw, o, k, ts) => {
 /* Szuflady za drzwiami zdejmuja polki, ktore na nie wchodza (Darek 2026-12-21: „tam nie powinno być półek … jeżeli były półki,
    a wrzucamy szuflady, … półki się powinny usunąć”): dopoki swiatlo `pole` jest nizsze niz n frontow z luzami (jak w
    sprawdzeniu `computeGeo`), znika polka nad nim — swiatlo laczy sie z wyzszym (`makUsunPolke`). `o` — swiatla kolumny z geometrii. */
-const makMiejsceSzufladWewn = (raw, cab, o, ts) => {
-  const op = raw && raw.szuflWewn;
-  if (!(op?.n > 0) || !(o || []).length) return;
+const makMiejsceSzufladWewn = (raw, cab, o, ts, op) => {
+  if (!(op?.n > 0) || !(o || []).length) return null;
+  const draft={...raw,szuflWewn:{...op}};
   const gp = (cab && cab.gaps) || {}, gi = Number(gp.inset) || 0, gb = Number(gp.between) || 0;
   const n = Math.min(4, Math.max(1, Math.round(Number(op.n) || 1)));
   const front = Math.min(1200, Math.max(80, Math.round(Number(op.front) || 170)));
   const trzeba = 2 * gi + n * front + (n - 1) * gb, k = Math.max(0, Math.round(Number(op.pole) || 0));
   let sw = o.map((q) => ({ h: q.h }));
   while (sw[k] && sw[k + 1] && sw[k].h < trzeba - 0.1) {
-    if (!makUsunPolke(raw, sw, k, ts)) break;
+    if (!makUsunPolke(draft, sw, k, ts)) break;
     sw = [...sw.slice(0, k), { h: sw[k].h + ts + sw[k + 1].h }, ...sw.slice(k + 2)];
   }
+  return sw[k]?.h >= trzeba - 0.1 ? draft : null;
 };
+const MAK_WEWN_BRAK_MIEJSCA = "Za mało miejsca na wybrane szuflady za drzwiami. Półki i dotychczasowe szuflady pozostają bez zmian.";
 /* Szuflady na dol kolumny w szafie z przegroda (uzytkownik 2026-11-16: „może być opcja szuflad w szafie, nie tylko półki”):
    nowa polka graniczna `hS` mm nad dnem kolumny (pierwsze swiatlo), kolumna dzielona na niej na poziomy — dolny dostaje `n`
    szuflad, gorny zostaje jak byl (polki, drazek; numery polek i granic wyzej o jeden). Kolumna z podzialem — nie (false). */
@@ -30143,7 +30160,10 @@ const czyPasujeZakresUchwytu = (d, m) => {
   if (!m) return true;
   const k=pozycjaUchwytuDrzwi(d.handlePos), pion=d.type==="door" && k==="bok", L = m.typ==="galka" ? m.d : m.l;
   // Brak danych katalogowych jest ostrzeżeniem, nie podstawą domyślnego wymiaru.
-  if (m.tnij && (pion ? d.h : d.w) <= (m.od1 || 0) + (m.od2 || 0)) return false;
+  if (m.tnij) {
+    const odcinek=(pion?d.h:d.w)-(m.od1||0)-(m.od2||0);
+    if(odcinek<=0||(m.sztanga>0&&odcinek>m.sztanga))return false;
+  }
   if (!(L > 0) && !m.tnij) return true;
   const o=uchwytNowyObrys({...d,modelUchwytu:m});
   const eps=m.typ==="profil" ? (m.blacha || 0)+0.01 : 0.01;
@@ -30933,11 +30953,17 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     /* Kolumna z szufladami za drzwiami (zgloszenie Darka 2026-12-21: „trzy szuflady i szuflady za drzwiami” dawalo zwykle
        szuflady z uchwytami bez drzwi): liczba 1–4, system i „usuń” dotycza szuflad za drzwiami, drzwi zostaja. */
     const wewnK = (k) => k.nr == null && k.c.kind !== "drawers" && k.c.szuflWewn?.n > 0;
-    const miejsceWewn = (k, kk, c) => { const lv = geoKarty && makLv(geoKarty, k.li), gc = lv && lv.cols.find((q) => q.j === k.j);
-      if (gc) makMiejsceSzufladWewn(kk, c, gc.openings, geoKarty.ts); };
+    const miejsceWewn = (k, op) => {
+      const lv=geoKarty && makLv(geoKarty,k.li), gc=lv?.cols.find(q=>q.j===k.j);
+      const raw=kolumnaW(cab.levels,k.li,k.j);
+      const draft=raw&&gc&&makMiejsceSzufladWewn(raw,cab,gc.openings,geoKarty.ts,op);
+      if(!draft){pokazKomunikat(MAK_WEWN_BRAK_MIEJSCA);return;}
+      pokazKomunikat(null);
+      zmienKol(k.li,k.j,kk=>Object.assign(kk,draft));
+    };
     tresc = tylkoWybrana(edytowalne, (k) => [wiersz(`s${k.li}-${k.jA}`, wewnK(k) ? "szuflady za drzwiami" : nazwaK(k), (wewnK(k) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((n) =>
       <Btn key={n} el="mak-szuflady" v={n} on={wewnK(k) ? Math.round(Number(k.c.szuflWewn.n)) === n : k.c.kind === "drawers" && (k.c.drawers || []).length === n}
-        onClick={() => (wewnK(k) ? zmienKol(k.li, k.j, (kk, c) => { if (kk.szuflWewn) { kk.szuflWewn.n = n; miejsceWewn(k, kk, c); } })
+        onClick={() => (wewnK(k) ? miejsceWewn(k,{...k.c.szuflWewn,n})
           : slupekSzuflady(k, n) ? null : k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawSzuflady(kk, n)) : szufladyOdc(k, n))}>{n}</Btn>).concat(
       // usuwanie szuflad (uzytkownik 2026-11-11: „brak opcji usuwania”): kolumna / poziom wraca do jednych drzwi
       k.c.kind === "drawers" ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, "drzwi-1")) : frontOdc(k, "drzwi-1"))}>usuń szuflady</Btn>]
@@ -30978,7 +31004,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         && (mozeDodacSzufladyWewn(k.c, cab) || k.c.szuflWewn?.n) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
-              onClick={() => zmienKol(k.li,k.j,(kk, c) => { if(kk.szuflWewn?.n) delete kk.szuflWewn; else { kk.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, idx)); miejsceWewn(k, kk, c); } })}>Szuflady za drzwiami</Btn>,
+              onClick={() => k.c.szuflWewn?.n ? zmienKol(k.li,k.j,kk=>{delete kk.szuflWewn;}) : miejsceWewn(k,opcjaSzufladWewn(systemWewWkontekscie(project,idx)))}>Szuflady za drzwiami</Btn>,
             <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
           ], "mak-kolumna")
         ] : []),
@@ -32468,8 +32494,10 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
       const itW = cW && project.items[cW.idx], rawW = itW && cW.li != null ? kolumnaW(itW.cab.levels, cW.li, cW.j) : null;
       if (rawW && rawW.kind !== "drawers" && rawW.szuflWewn?.n > 0) {
         const gW = geoSzafki(cW.idx), lvW = gW && makLv(gW, cW.li), gcW = lvW && lvW.cols.find((q) => q.j === cW.j);
-        zmien(cW.idx, (c) => { const k = kolumnaW(c.levels, cW.li, cW.j); if (!k || !k.szuflWewn) return;
-          k.szuflWewn.n = Math.min(4, Number(ileSzuflad[1])); if (gcW) makMiejsceSzufladWewn(k, c, gcW.openings, gW.ts); });
+        const draft=gcW&&makMiejsceSzufladWewn(rawW,itW.cab,gcW.openings,gW.ts,{...rawW.szuflWewn,n:Math.min(4,Number(ileSzuflad[1]))});
+        if(!draft){setKomunikat(MAK_WEWN_BRAK_MIEJSCA);return;}
+        setKomunikat(null);
+        zmien(cW.idx,c=>{const k=kolumnaW(c.levels,cW.li,cW.j);if(k)Object.assign(k,draft);});
         return;
       }
     }
@@ -35828,7 +35856,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const podZmien=(d)=>setP(old=>old.podkladZdjecia?{...old,podkladZdjecia:{...old.podkladZdjecia,...d}}:old);
   const podNaSrodku=(w,h,mm,kat=0)=>{
     const a=kat*Math.PI/180, gx=w*mm/2,gy=h*mm/2;
-    return {x:minX+W/2-gx*Math.cos(a)+gy*Math.sin(a),y:minY+H/2-gx*Math.sin(a)-gy*Math.cos(a)};
+    return {x:planX+planW/2-gx*Math.cos(a)+gy*Math.sin(a),y:planY+planH/2-gx*Math.sin(a)-gy*Math.cos(a)};
   };
   const podWczytaj=async file=>{
     if(!file)return;
@@ -35837,7 +35865,7 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     try{
       const zd=await mpPlanPodkladCzytaj(file);
       if(token!==podOdczyt.current)return;
-      const mm=Math.min(W*.84/zd.w,H*.84/zd.h);
+      const mm=Math.min(planW*.84/zd.w,planH*.84/zd.h);
       const q=mpPlanPodkladNorm({...zd,...podNaSrodku(zd.w,zd.h,mm),mm,kat:0,alpha:.5,pokaz:true,skala:false,katProsty:true});
       if(!q)throw new Error("Nie udało się ustawić zdjęcia w rzucie.");
       setP(old=>({...old,podkladZdjecia:q}));setPodMm("");
@@ -36145,8 +36173,15 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const scale=Math.max(x1-x0,y1-y0)/5000;
   // Podpis i jego odsuniecie skalują się z rzutem. Margines dookoła obrysu musi rosnąć razem z tekstem.
   const pad=360*scale;
-  const minX=x0-Math.max(0,pad-400), minY=y0-Math.max(0,pad-400);
-  const W=x1+Math.max(0,pad-500)-minX,H=y1+Math.max(0,pad-500)-minY;
+  const planX=x0-Math.max(0,pad-400), planY=y0-Math.max(0,pad-400);
+  const planW=x1+Math.max(0,pad-500)-planX, planH=y1+Math.max(0,pad-500)-planY;
+  // Kadr obejmuje także skalibrowane zdjęcie. Zmiana kadru nie rusza szkicu ani planu.
+  const foto=podklad?.pokaz&&view==="top"?[[0,0],[podklad.w,0],[podklad.w,podklad.h],[0,podklad.h]].map(([u,v])=>{
+    const a=podklad.kat*Math.PI/180, c=Math.cos(a),s=Math.sin(a);
+    return [podklad.x+podklad.mm*(u*c-v*s),podklad.y+podklad.mm*(u*s+v*c)];
+  }):[];
+  const minX=Math.min(planX,...foto.map(q=>q[0]-100)),minY=Math.min(planY,...foto.map(q=>q[1]-100));
+  const W=Math.max(planX+planW,...foto.map(q=>q[0]+100))-minX,H=Math.max(planY+planH,...foto.map(q=>q[1]+100))-minY;
   // Tylko orientacja rysunku: współrzędne pokoju i zapis projektu nie zmieniają się.
   const katRzutu=obrotRzutu*90, srX=minX+W/2,srY=minY+H/2;
   const rzutBox=obrotRzutu%2?[srX-H/2,srY-W/2,H,W]:[minX,minY,W,H];
@@ -38181,8 +38216,9 @@ export default function App() {
     let wRamce = false;
     try { wRamce = window.top !== window.self; } catch (e) { wRamce = true; }
     if (wRamce) {
-      setTransfer({ mode: "export", text: json });
-      wynikZapisuPliku("podgląd w ramce nie pobiera plików — skopiuj tekst projektu");
+      const komunikatPliku = "podgląd w ramce nie pobiera plików — skopiuj tekst projektu";
+      setTransfer({ mode: "export", text: json, komunikatPliku });
+      wynikZapisuPliku(komunikatPliku);
       return;
     }
     try {
@@ -38197,8 +38233,9 @@ export default function App() {
       wynikZapisuPliku("zapisano plik " + base + ".json");
     } catch (e) {
       // gdy przegladarka blokuje pobieranie — pokaz tekst do skopiowania
-      setTransfer({ mode: "export", text: json });
-      wynikZapisuPliku("nie udało się pobrać pliku — skopiuj tekst projektu");
+      const komunikatPliku = "nie udało się pobrać pliku — skopiuj tekst projektu";
+      setTransfer({ mode: "export", text: json, komunikatPliku });
+      wynikZapisuPliku(komunikatPliku);
     }
   };
 
@@ -42086,7 +42123,9 @@ export default function App() {
           </div>
           {saved !== statusPliku?.tekst && <span className="font-mono text-xs text-stone-400">{saved}</span>}
           <span role="status" aria-atomic="true" className={saved === statusPliku?.tekst ? "font-mono text-xs text-stone-400" : "sr-only"}>
-            {statusPliku && saved === statusPliku.tekst && <span key={statusPliku.numer}>{statusPliku.tekst}</span>}
+            {/* Autozapis może zmienić komunikat w nagłówku, ale nie może wyczyścić instrukcji otwartego okna kopii. */}
+            {statusPliku && (saved === statusPliku.tekst || transfer?.komunikatPliku === statusPliku.tekst) &&
+              <span key={statusPliku.numer}>{statusPliku.tekst}</span>}
           </span>
           {zapisUszkodzony && (
             <span data-el="zapis-uszkodzony" role="alert" className="flex flex-wrap items-center gap-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-xs text-amber-900">
@@ -45792,6 +45831,7 @@ export default function App() {
             <h3 className="mb-2 text-sm font-semibold text-stone-800">
               {transfer.mode === "export" ? "Kopia projektu" : "Wklej projekt"}
             </h3>
+            {transfer.komunikatPliku && <p className="mb-2 text-xs text-amber-800">{transfer.komunikatPliku}</p>}
             <p className="mb-2 text-xs text-stone-500">
               {transfer.mode === "export"
                 ? "Zaznacz i skopiuj poniższy tekst, wklej go do pliku tekstowego albo notatki. Tak zachowasz projekt niezależnie od przeglądarki."

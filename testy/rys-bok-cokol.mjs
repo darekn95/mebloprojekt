@@ -8,7 +8,7 @@ const items=[c('Brak cokołu',false),c('Jest cokół',!control)];
 return {name:'Cokół miejscowy',active:0,rooms:[{id:'p1',name:'Kuchnia'}],runs:[{id:'R',roomId:'p1',name:'Ciąg QA',wallW:4000,ceiling:2600,worktop:false}],items:rev?items.reverse():items};
 };
 async function audit(mode,rev,control=false) {
- const p=await browser.newPage({viewport:{width:1600,height:1200}});p.setDefaultTimeout(5000);
+ const p=await browser.newPage({viewport:{width:1600,height:1200}});p.setDefaultTimeout(process.env.PW_WOLNO ? 15000 : 5000);
  const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.addInitScript(({fixture,mode})=>{localStorage.setItem('szafki:projekt',JSON.stringify(fixture));localStorage.setItem('mp-tryb',mode);},{fixture:fixtures(rev,control),mode});
  await p.goto(url);
@@ -29,6 +29,12 @@ async function audit(mode,rev,control=false) {
  assert(!before.find(q=>q.names==='Brak cokołu')?.rect.some(plate));}
  assert.deepEqual(errors,[]);
 }
-try{for(const r of await Promise.allSettled(['prosta','szczegolowa','techniczny'].flatMap(m=>[audit(m,false),audit(m,true),audit(m,false,true)]))){if(r.status==='rejected'){console.error(r.reason.message);process.exitCode=1;}}}finally{await browser.close();}
+const mody=['prosta','szczegolowa','techniczny'], proby=mody.flatMap(m=>[()=>audit(m,false),()=>audit(m,true),()=>audit(m,false,true)]);
+const jedna=async probe=>{try{await probe();}catch(e){console.error(e.message);process.exitCode=1;}};
+try {
+ // Powtórka bez spiętrzenia wielu widoków w jednej przeglądarce przy pełnej regresji.
+ if(process.env.PW_WOLNO){for(const probe of proby)await jedna(probe);}
+ else await Promise.all(proby.map(jedna));
+} finally {await browser.close();}
 
 if (!process.exitCode) console.log('  OK   rys-bok-cokol we wszystkich trzech trybach');

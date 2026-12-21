@@ -16,6 +16,16 @@ try {
   await page.addInitScript(() => {
     window.__mpKartyOsobno = false;
     localStorage.setItem('mp-tryb', 'techniczny');
+    window.storage={
+      async get(k){const value=localStorage.getItem(k);return value==null?null:{value};},
+      async set(k,v){
+        if(k==='szafki:projekt'&&window.qaOpoznij){
+          window.qaOpoznij=false;
+          await new Promise(resolve=>{window.qaZwolnij=resolve;});
+        }
+        localStorage.setItem(k,v);
+      }
+    };
     localStorage.setItem('szafki:projekt', JSON.stringify({
       name: 'QA etykiety', active: 0,
       items: [{ cab: { name: 'S1', W: 640, H: 720, D: 560, back: 'hdf', nadstawka: true,
@@ -65,12 +75,20 @@ try {
   const przywroc = uwaga.getByTitle('Oznacz jako nieprzeczytane');
   const b = await przywroc.ariaSnapshot();
   ok('N359 czytnik odróżnia oznacz jako przeczytane i przywróć', /Oznacz jako przeczytane/.test(a) && /Oznacz jako nieprzeczytane/.test(b) && a !== b, a + ' / ' + b);
+  await page.evaluate(() => { window.qaOpoznij=true; });
   await przywroc.click();
   ok('N359 kontrola: akcja odwrotna przywraca uwagę', (await przeczytaj.count()) > 0);
+  await page.waitForFunction(()=>typeof window.qaZwolnij==='function');
   await page.evaluate(() => { URL.createObjectURL = () => { throw new Error('test: niedostępne pobieranie'); }; });
   await button.click();
-  const fallback = page.locator('[role=status]').filter({ hasText: /nie udało się pobrać pliku — skopiuj tekst projektu/ });
-  ok('N341 nieudane pobieranie ogłasza instrukcję ręcznego zapisu', (await fallback.count()) === 1);
+  const komunikat=/nie udało się pobrać pliku — skopiuj tekst projektu/;
+  const fallback = page.locator('[role=status]').filter({hasText:komunikat});
+  await fallback.waitFor({state:'attached'});
+  await page.evaluate(()=>window.qaZwolnij());
+  await page.locator('[data-el=naglowek]').getByText(/^zapisano \d{2}:\d{2}/).waitFor();
+  ok('N341 nieudane pobieranie ogłasza instrukcję również po zakończeniu opóźnionego autozapisu', (await fallback.count()) === 1);
+  const kopia=page.getByRole('heading',{name:'Kopia projektu'}).locator('..');
+  ok('N341 okno kopii nadal zawiera instrukcję i poprawny JSON',komunikat.test(await kopia.innerText()) && JSON.parse(await kopia.locator('textarea').inputValue()).name==='QA etykiety');
   ok('brak błędów JS', !errors.length, errors.join(' | '));
 } finally {
   await browser.close();
