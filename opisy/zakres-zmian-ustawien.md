@@ -1,6 +1,10 @@
 # Zastosowanie zmiany ustawienia w szafce, ciągu lub pomieszczeniu
 
-**Zaakceptowane do późniejszego wdrożenia przez Darka, 20.12.2026. Na razie opis, bez kodu.**
+**Zaakceptowane do późniejszego wdrożenia przez Darka, 20.12.2026. Implementacja robocza razem z modelami uchwytów.**
+
+**Ustalenia z 20.12.2026 (wybory Darka):**
+- „Razem z typami uchwytów” — zakres zmian wdrażamy jedną paczką dopiero razem z nowymi typami uchwytów ([Pomysły](../POMYSLY.md), „Więcej rodzajów uchwytów”). Dziś uchwyt to tylko nazwa (`cab.handleName`) i wystawanie (`handleOut`); dekor frontu ma już zakres przez płyty, słoje — przez Formatki.
+- „Tylko otwarty wariant” — **Całe pomieszczenie** przy wariantach kuchni zmienia wyłącznie otwarty wariant; pozostałe warianty bez zmian.
 
 Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmianę zrobić tylko tam, w całym ciągu albo we wszystkich ciągach danego pomieszczenia. Nie klonujemy szafki ani całej jej konfiguracji.
 
@@ -25,7 +29,19 @@ Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmian
 - Proponowane uzupełnienie do tej samej paczki: zakres **Tylko drzwi** (nie korpus, półki, klapy ani fronty szuflad), dla rzeczywiście kierunkowych dekorów. Wykorzystać istniejące wartości kierunku i wspólną ścieżkę rozkroju/PDF/Korner, nie osobny stan graficzny.
 - Do ustalenia: czy ostrzegać dodatkowo o mieszanym kierunku drzwi tego samego dekoru między ciągami w jednym pomieszczeniu. Jeśli tak, żółta uwaga z nazwami ciągów; nie ostrzegać przy niekierunkowym dekorze i nie zmieniać ustawień automatycznie.
 
+## Zakres implementacji
+Przy domyślnym modelu uchwytu akcje dotyczą zgodnych szafek wskazanego ciągu lub otwartego wariantu pomieszczenia.
+Domyślnie tylko szafka. Wyjątki pojedynczych frontów i przełączniki bez uchwytu pozostają bez zmian.
+Wybór konkretnego modelu nie kopiuje parametrów pojedynczego frontu; edycja jednego parametru działa dla tego samego modelu.
+Zbiorcza zmiana modelu szafki sprawdza dopasowanie tylko na frontach dziedziczących ten model, nie na frontach z osobnym ustawieniem. Cofnięcie zmiany źródłowej usuwa niezastosowaną akcję zbiorczą.
+Wolnostojące są wyłączone z operacji zbiorczej pomieszczenia do czasu decyzji. Kolor i dekor płyt nadal mają dotychczasowe
+narzędzia; w nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
+Zmiana rodzaju okładziny, grubości, konstrukcji ani typu zawiasu nie należy do tej funkcji.
+W Formatkach przyciski „Tylko drzwi” obejmują drzwi meblowe i fronty lodówek w szafkach z kierunkową płytą
+(włączone „Kierunek usłojenia ma znaczenie”). Nie dodano ostrzeżeń między ciągami.
+
 ## Próby odbioru
+- Kuchnia w dwóch wariantach: zakres „Całe pomieszczenie” w wariancie 2 nie zmienia wariantu 1.
 - Dwa ciągi w kuchni oraz drugi pokój z ciągiem o tej samej nazwie. Odpowiednio: tylko jedna szafka, jeden ciąg, dwa ciągi tej kuchni; drugi pokój nigdy bez zmiany zakresu.
 - W każdym zakresie poprzednie wymiary, półki, urządzenia, pozycje uchwytów i niezwiązane pola pozostają identyczne.
 - Uchwyt wyłączony i niezgodny front nie zmieniają się samoczynnie; wynik pokazuje pominięcia.

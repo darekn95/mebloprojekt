@@ -52,6 +52,54 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   z szufladami za drzwiami zmienia ich liczbę (drzwi zostają) — także w słupku. Tryb Techniczny bez zmian (półki ręcznie). Stan: zrobione
   2026-12-21 (`makMiejsceSzufladWewn`, `wstawKlocek`; suita `makieta-szuflady-za-drzwiami`). Zapisał: Claude, `claude/szuflady-za-drzwiami-widok`.
 
+### 2026-12-20 · Więcej rodzajów uchwytów: trzy rodzaje, bez otworów i frezów
+- **Słowa użytkownika:** „uchwyty na frontach dodawało się raczej dobrze, tak jak było do tej pory”; o otworach: „nie pokazywać, jest to do pominięcia”; o frezie: „możemy go pominąć”; zapis opisu: „Tak”.
+- **Znaczy:** przykłady z Allegro — reling (C 96, L 150, H 32), krawędziowy nakładany Γ (półka 40, ścianka 19, L = C + 20; także do docięcia), krótki krawędziowy 64/80, gałka fi 30. Położenie jak obecnie w aplikacji, długość z modelu. Bez otworów pod uchwyty w wierceniach, PDF i CSV; bez uchwytów frezowanych. Obecny uchwyt zostaje jako „Uchwyt dowolny”.
+- **Stan i gdzie:** do wdrożenia razem z zakresem zmian ustawień; [opis](opisy/uchwyty.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Pełne pomieszczenie 3D: rozglądanie się i wysokość oka
+- **Słowa użytkownika:** wybory „Stoję i rozglądam się” i „1600 mm, można zmienić”.
+- **Znaczy:** punkt i kierunek wybiera się na rzucie; w 3D tylko obrót głowy, bez chodzenia. Oko domyślnie 1600 mm, pole do zmiany. „Porównaj w 3D” wariantów używa tej samej kamery.
+- **Stan i gdzie:** na później, bez kodu; [opis](opisy/pomieszczenie-3d.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Ustalenia przy szafce: tryby i warianty
+- **Słowa użytkownika:** wybory „Szczegółowa i Techniczny” i „Tak, kopiuj”.
+- **Znaczy:** sekcja „Ustalenia” w panelu szafki tylko w Makiecie szczegółowej i trybie Technicznym; „Utwórz wariant” kopiuje wpisy razem z szafkami, potem warianty są niezależne.
+- **Stan i gdzie:** do wdrożenia później; [opis](opisy/ustalenia-szafek.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Zakres zmian ustawień: razem z typami uchwytów, tylko otwarty wariant
+- **Słowa użytkownika:** wybory „Razem z typami uchwytów” i „Tylko otwarty wariant”.
+- **Znaczy:** wybór szafka / ciąg / pomieszczenie wchodzi jedną paczką razem z nowymi typami uchwytów (gałka, listwa); do tego czasu bez wdrożenia. „Całe pomieszczenie” przy wariantach zmienia tylko otwarty wariant.
+- **Stan i gdzie:** czeka na typy uchwytów; [opis](opisy/zakres-zmian-ustawien.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Miarka: nazwa i przycisk pomiaru w Planie
+- **Słowa użytkownika:** wybór „Zmień też Tryb pomiaru”.
+- **Znaczy:** nowe narzędzie — „📏 Miarka”; przycisk „📏 Tryb pomiaru” w Planie dostaje napis „✓ Pomiar na budowie”, działanie bez zmian.
+- **Stan i gdzie:** do odbioru na gałęzi roboczej; [opis](opisy/miarka.md), `useMiarka` i `MpPlanEditor`.
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Własne punkty pomiarowe — połączone z Miarką
+- **Słowa użytkownika:** „do samego wyświetlania sobie live w programie bez zapisów”; wybór „Tak, jedno narzędzie”.
+- **Znaczy:** nie ma osobnych zapisywanych punktów. Miarka dostaje przypięcie do elementów (narożniki, ranty okien i wnęk, parapet, gniazdka) i odsunięcie w mm od elementu lub poprzedniego punktu; wszystko tylko na żywo, nic nie trafia do projektu, PDF ani listy „Do zmierzenia”.
+- **Stan i gdzie:** do odbioru w Miarkę na gałęzi roboczej; [opis](opisy/miarka.md). Zastępuje: „Punkt 7. Własne punkty pomiarowe” w `opisy/zaakceptowane-ulepszenia-2026-12-20.md`.
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Próba wniesienia i postawienia szafki — zakres
+- **Słowa użytkownika:** „samo wniesienie przez drzwi i możliwość wstawienia szafki do pokoju na konkretną ścianę — czy da się w ogóle postawić taką szafkę na swoim miejscu”; wybory: „Światło ościeżnicy”, „10 mm”.
+- **Znaczy:** wnoszony korpus bez frontów, cokołu i blatu; przejście = światło ościeżnicy z rozmiaru drzwi (wpis przy drzwiach ma pierwszeństwo); postawienie = przekątna boku pod najniższym sufitem nad miejscem szafki (przez tył, potem na bok); zapas 10 mm; wynik — żółta uwaga, bez blokady zamówienia. Bez korytarzy i klatek.
+- **Stan i gdzie:** zrobione na gałęzi roboczej; `mpPlanProbyWniesienia`, `testy/plan-wniesienie-szafki.mjs`; [opis](opisy/wniesienie-szafki.md).
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
+### 2026-12-20 · Plan ze zdjęcia: sam podkład, bez automatu AI
+- **Słowa użytkownika:** „wysyłanie na zewnątrz odpada”, „aplikacja będzie publiczna […] nie chcę dawać tam moich danych ani zbierać u siebie danych od innych i nie chcę by to było połączone z moim kontem”, „jak na razie podkład ze zdjęcia bez automatu z AI tak zapisujemy”.
+- **Znaczy:** zdjęcie szkicu jest tłem rzutu 2D (skala z dwóch punktów, przesunięcie, obrót, przezroczystość), obrys odrysowuje się ręcznie; długości z podkładu mają stan „szacunkowy”. Zdjęcie zostaje na urządzeniu, bez żądań sieciowych, bez konta autora. Automatyczny odczyt (AI w Chrome, model w aplikacji, własny klucz użytkownika) — ewentualnie później, osobną decyzją.
+- **Stan i gdzie:** przygotowane na osobnej gałęzi do odbioru; `MpPlanEditor`, [opis](opisy/plan-ze-zdjecia.md), próby `testy/plan-podklad.mjs`. Zastępuje: 2026-12-20, „Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia”.
+- **Zapisał:** Claude, `claude/project-thread-kcxhve`.
+
 ### 2026-12-20 · Automatyczna rezerwa miejsca przy AGD i drzwiach — skreślona
 - **Słowa użytkownika:** „to jest do skreślenia, bo to za dużo będzie chaosu wprowadzało”.
 - **Znaczy:** nie dodajemy dodatkowej rezerwy ani ręcznego pola luzu. Obecne ostrzeżenia o kolizjach bez zmian.
@@ -81,7 +129,7 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   suita `szuflady-wewn-mocowanie-dystansu`). Zapisał: Claude, `claude/project-thread-3rsw6r`.
 - **Miarka: wymiary elementu i odległość między punktami.** Słowa użytkownika: „nie nazywałbym tego miarką odstępu, tylko samą miarką”. Znaczy: wspólne narzędzie w 2D i 3D; wybrana formatka pokazuje wymiary, a pomiar odległości przyciąga do wskazanych punktów i pokazuje oba zaczepy. Uzupełnienie użytkownika: w 3D mierzyć również przekątne między punktami o różnej wysokości i głębokości, nie projekcję na ekran. Jednostka wyświetlania do wyboru: mm lub cm, w obu trybach. Stan: opis na później, bez zmian w aplikacji. Gdzie: `POMYSLY.md` i `opisy/miarka.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Rysunek: bez zapisywanych zestawów warstw.** Słowa użytkownika: „na dzisiaj skreślamy ten pomysł” i „jednym guzikiem możemy sobie na szybko pomiary wszystkie wyłączyć”. Znaczy: nie dodawać osobnych zapisanych widoków „Pomiar / Kolizje / Meble”. Zachować obecne przełączniki, w tym „Pokaż/Ukryj wymiary”. Stan: odłożone, wykreślone z listy wdrożeń na dziś. Gdzie: `POMYSLY.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
-- **Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia.** Słowa użytkownika: „plan ze zdjęcia” i „jak najbardziej jest to pomysł do zapisania”. Znaczy: rozpoznawać ściany, wnęki, występy, skosy i zapisane wymiary, proponować 90° na narożnikach wyglądających na proste, a przy braku danych prosić o potrzebny pomiar bez zgadywania. Stan: propozycja do późniejszego wdrożenia, bez zmian w programie. Gdzie: `POMYSLY.md` i `opisy/plan-ze-zdjecia.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
+- **Plan ze zdjęcia szkicu: automatyczna propozycja obrysu do zatwierdzenia.** ZASTĄPIONE 2026-12-20 (sam podkład, bez automatu AI). Słowa użytkownika: „plan ze zdjęcia” i „jak najbardziej jest to pomysł do zapisania”. Znaczy: rozpoznawać ściany, wnęki, występy, skosy i zapisane wymiary, proponować 90° na narożnikach wyglądających na proste, a przy braku danych prosić o potrzebny pomiar bez zgadywania. Stan: propozycja do późniejszego wdrożenia, bez zmian w programie. Gdzie: `POMYSLY.md` i `opisy/plan-ze-zdjecia.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.
 - **Pełne pomieszczenie 3D: wybór punktu na rzucie, bez zapisanych kadrów.** Słowa użytkownika: „zapisywanie kadrów […] do skreślenia” i „wyświetlać całe pomieszczenie w 3D […] na rzucie 2D zaznaczenia miejsca, z którego patrzymy”. Znaczy: rozbudować uproszczony podgląd o ogląd z miejsca i kierunku wybranego na rzucie; domyślnie kamera na środku, położenie i kierunek można zmienić na rzucie. Nie dodawać zapisu nazwanych kadrów. Stan: zaakceptowany kierunek, bez wdrożenia. Gdzie: POMYSLY.md. Zapisał: GPT, gpt/szuflady-wewnetrzne-zawiasy.
 - **Ustalenia przy szafce: panel i kafelek w Makiecie szczegółowej.** Słowa użytkownika: „można to nazwać ustalenia” i „dodał [bym] osobny kafelek na makiecie […] szczegółowej”. Znaczy: wspólny notatnik, wpisy grupowane według szafek, dodawanie z wyborem szafki i edycja; bez kafelka w Prostej i bez automatycznej zmiany modelu. Stan: zaakceptowane do późniejszego wdrożenia. Gdzie: opisy/ustalenia-szafek.md. Zapisał: GPT, gpt/szuflady-wewnetrzne-zawiasy.
 - **Przenoszenie pojedynczych ustawień: szafka / ciąg / pomieszczenie.** Słowa użytkownika: „będzie zapisane, też to kopiowanie ustawień do listy do wdrożenia”. Znaczy: wybór zakresu przy zmianie ustawienia, domyślnie tylko ta szafka; nie klonować całej szafki. Uzgodnione pola przygotować jako jedną paczkę z testami („wszystko do zrobienia naraz”). Sprawdzić istniejące słoje i zakres samych drzwi. Stan: zaakceptowane do późniejszego wdrożenia, bez kodu. Gdzie: `opisy/zakres-zmian-ustawien.md`. Zapisał: GPT, `gpt/szuflady-wewnetrzne-zawiasy`.

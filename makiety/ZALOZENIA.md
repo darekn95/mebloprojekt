@@ -200,3 +200,9 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Plan: pokój prostokątny — przy zmianie długości ściany (wpisanej w planie albo z rysunku) pytanie, czy ściana naprzeciwko ma ten sam wymiar („Tak” — kąty proste zostają, „Nie” — sam koniec ściany) | jest (13.12, decyzja użytkownika; `plan-polaczenie-rysunek`) |
 | Makieta szczegółowa, kolumna z drzwiami: przycisk „Szuflady za drzwiami” (szuflady wewnętrzne za drzwiami na zawiasach, drzwi i półki zostają; inny typ niż front „wewnątrz”) — pełna edycja w Technicznym | jest (`szuflady-za-drzwiami`, `szuflady-wewn-*`; nazwa od 2026-12-20, `DECYZJE.md`) |
 | Makieta szczegółowa, karta Szuflady: przy szufladach za drzwiami liczba 1–4, system i „usuń szuflady” dotyczą szuflad za drzwiami (drzwi zostają); wiersz „fronty szuflad”: jak szafka / nakładane / wewnątrz korpusu | jest (`makieta-szuflady-za-drzwiami`, 2026-12-21) |
+
+## Ustalenia przy szafce
+
+| Założenie (20.12.2026) | Stan w aplikacji |
+|---|---|
+| Zwinięta sekcja w panelu szafki (Szczegółowa i Techniczny), kafelek zbiorczy tylko w Makiecie szczegółowej; plus obejmuje szafki bez wpisów, ołówek edytuje wpis | Jeden wspólny dziennik po stałym numerze szafki; prywatny do świadomego przekazania do montażu. `opisy/ustalenia-szafek.md`, test `ustalenia-szafek`. |
