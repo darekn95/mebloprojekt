@@ -1259,7 +1259,7 @@ const wymiaryUchwytu = (d) => {
   let blad = "";
   if (!(L > 0) || (pion ? L > d.h : L > d.w)) blad = "długość nie mieści się na froncie";
   if (m.typ === "reling" && (!(m.d > 0) || !(m.h >= m.d) || !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij średnicę, wystawanie i rozstaw";
-  if (m.typ === "galka" && (!(m.h > 0) || !(m.d > 0))) blad ||= "uzupełnij wysokość i średnicę gałki";
+  if (m.typ === "galka" && (!(m.h > 0) || !(m.d > 0))) blad ||= `uzupełnij ${[!(m.h > 0) && "wysokość", !(m.d > 0) && "średnicę"].filter(Boolean).join(" i ")} gałki`;
   if (m.typ === "profil") {
     if (m.polka == null || m.scianka == null || m.nos == null || m.blacha == null || (!m.tnij && !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij wymiary profilu z pomiaru lub karty";
     else if (m.polka <= grubosc) blad ||= "półka profilu nie wystaje przed lico";
@@ -7253,6 +7253,11 @@ function computeGeoLiczy(cab, mat, ctx) {
       ? "blenda"
       : "element stały";
 
+  // Miejsce frontu w uwadze po ludzku (poziom, kolumna, numer), nie wewnętrzny klucz „d0-0-0”.
+  const gdzieUchwytu = (d) => {
+    const [l, j] = String(d.colKey || "").split("-").map(Number), i = Number(String(d.key || "").split("-").pop());
+    return `${nameOf(d)}${Number.isInteger(i) ? " " + (i + 1) : ""}${Number.isInteger(l) && Number.isInteger(j) ? ` — poziom ${l + 1}, kolumna ${j + 1}` : ""}`;
+  };
   // Zbadanie montażu bez wymuszania przesunięcia uchwytu lub wiercenia.
   for (const d of doors) {
     if (!d.handle || !d.modelUchwytu) continue;
@@ -7261,12 +7266,12 @@ function computeGeoLiczy(cab, mat, ctx) {
     const poza = o.x0 < d.x-tolerancja-0.01 || o.x1 > d.x+d.w+tolerancja+0.01
       || o.y0 < d.y-tolerancja-0.01 || o.y1 > d.y+d.h+tolerancja+0.01;
     d.uchwytNiepasuje = g.blad || poza;
-    if (d.uchwytNiepasuje) add("warn", `Uchwyt „${m.nazwa}” (${nameOf(d)} ${d.key}): ${g.blad || "nie mieści się w wybranym położeniu"}. Sprawdź model przed zamówieniem.`);
+    if (d.uchwytNiepasuje) add("warn", `Uchwyt „${m.nazwa}” (${gdzieUchwytu(d)}): ${g.blad || "nie mieści się w wybranym położeniu"}. Sprawdź model przed zamówieniem.`);
     if (m.typ === "profil" && m.blacha > 0 && doors.some(q => q !== d && q.w > 0 && q.h > 0
       && (q.cof || 0) === (d.cof || 0) && !!q.inset === !!d.inset
       && Math.min(q.x+q.w, o.x1) - Math.max(q.x, o.x0) > 0.01
       && Math.min(q.y+q.h, o.y1) - Math.max(q.y, o.y0) > 0.01))
-      add("warn", `Uchwyt krawędziowy „${m.nazwa}” (${nameOf(d)} ${d.key}) zachodzi na sąsiedni front. Sprawdź szczelinę.`);
+      add("warn", `Uchwyt krawędziowy „${m.nazwa}” (${gdzieUchwytu(d)}) zachodzi na sąsiedni front. Sprawdź szczelinę.`);
   }
 
   /* Drzwi dluzsze od dolu: pod nimi nie moze byc innego frontu, front wpuszczany nie
@@ -30018,9 +30023,13 @@ function UstaleniaWpisy({ cab, nr, zmienProjekt, nowyOd = 0 }) {
   const [edycja, setEdycja] = useState(null);
   const [tekst, setTekst] = useState("");
   const [pytanie, setPytanie] = useState(null);
-  const [info, setInfo] = useState("");
+  // Komunikat o skopiowaniu do notatki zależy od stanu projektu, nie od kliknięcia: po „Cofnij” albo edycji notatki znika.
+  const [info, setInfo] = useState(null);
+  const note = typeof cab?.note === "string" ? cab.note.trimEnd() : "";
+  const wpisInfo = info && wpisy.find((w) => w.id === info);
+  const wNotatce = !!wpisInfo && (`\n\n${note}\n\n`).includes(`\n\n${wpisInfo.tekst}\n\n`);
   const btn = "rounded border border-stone-300 bg-white px-2 py-1 text-[11px] text-stone-700 hover:bg-stone-100 disabled:opacity-50";
-  const rozpocznij = (wpis) => { setPytanie(null); setInfo(""); setEdycja(wpis ? wpis.id : "nowy"); setTekst(wpis?.tekst || ""); };
+  const rozpocznij = (wpis) => { setPytanie(null); setInfo(null); setEdycja(wpis ? wpis.id : "nowy"); setTekst(wpis?.tekst || ""); };
   useEffect(() => { if (nowyOd) rozpocznij(null); }, [nowyOd]);
   const zmien = (typ, id, t) => {
     const data = new Date().toISOString();
@@ -30053,19 +30062,19 @@ function UstaleniaWpisy({ cab, nr, zmienProjekt, nowyOd = 0 }) {
           <button type="button" className={btn} data-el="ustalenia-edytuj" title="Edytuj wpis" aria-label="Edytuj wpis"
             onClick={() => rozpocznij(wpis)}>✎</button>
           <button type="button" className={btn} data-el="ustalenia-montaz" onClick={() => {
-            zmien("montaz", wpis.id); setInfo("Treść jest w notatce montażowej. Prywatne wpisy pozostają w projekcie.");
+            zmien("montaz", wpis.id); setInfo(wpis.id);
           }}>Kopiuj do notatki montażowej</button>
           <button type="button" className={btn} data-el="ustalenia-usun" onClick={() => setPytanie(wpis.id)}>Usuń</button>
         </div>
         {pytanie === wpis.id && <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
           Usunąć ten prywatny wpis?
-          <button type="button" className={btn} data-el="ustalenia-potwierdz-usun" onClick={() => { zmien("usun", wpis.id); setPytanie(null); setInfo(""); }}>Tak, usuń</button>
+          <button type="button" className={btn} data-el="ustalenia-potwierdz-usun" onClick={() => { zmien("usun", wpis.id); setPytanie(null); setInfo(null); }}>Tak, usuń</button>
           <button type="button" className={btn} onClick={() => setPytanie(null)}>Anuluj</button>
         </div>}
       </>}
     </div>)}
     {edycja === "nowy" ? edytor(true) : <button data-el="ustalenia-dodaj" type="button" className={btn} onClick={() => rozpocznij(null)}>+ Dodaj wpis</button>}
-    {info && <p role="status" className="text-[11px] text-teal-800">{info}</p>}
+    {wNotatce && <p role="status" className="text-[11px] text-teal-800">Treść jest w notatce montażowej. Prywatne wpisy pozostają w projekcie.</p>}
   </div>;
 }
 
@@ -37814,6 +37823,8 @@ export default function App() {
     if (!src || bezKopiiL(src)) return p;
     const copy = JSON.parse(JSON.stringify(src));
     delete copy.planWolna; // kopia nie staje na tej samej szafce w planie
+    // Ustalenia dotyczą miejsca szafki (np. rura za nią), nie jej budowy — kopia startuje bez nich (Darek 2026-12-21: „Nie kopiuj Ustaleń”).
+    delete copy.cab.ustalenia;
     const base = (src.cab.name || "Szafka").replace(/\s*\(kopia( \d+)?\)$/, "");
     let name = `${base} (kopia)`;
     for (let n = 2; p.items.some((it) => it.cab.name === name); n++) name = `${base} (kopia ${n})`;

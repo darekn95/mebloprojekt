@@ -40,5 +40,32 @@ try {
   ok('4 × 536 na sztandze 2148 (z rzazem 2153) — 2 sztangi', /Cięcie: 536 \+ 536 \+ 536; 536 mm 2 szt/.test(t), t);
   t = await ciecie(2153);
   ok('4 × 536 na sztandze 2153 — 1 sztanga', /Cięcie: 536 \+ 536 \+ 536 \+ 536 mm 1 szt/.test(t), t);
+
+  console.log('== duplikat bez ustaleń (Darek: „Nie kopiuj Ustaleń”) ==');
+  await seed({ name: 'D', active: 0, prices: {}, runs: [RUN], items: [{ cab: cab('S1', { ustalenia: [u('a', 'Rura za szafką S1')] }), runId: 'c3', offset: 0 }] });
+  await page.locator('[data-el=duplikuj]').first().click();
+  let d = await zap();
+  ok('oryginał zachowuje wpis, kopia bez ustaleń', d.items.length === 2 && d.items[0].cab.ustalenia?.length === 1 && !(d.items[1].cab.ustalenia || []).length,
+    JSON.stringify(d.items.map((it) => it.cab.ustalenia)));
+
+  console.log('== komunikat o notatce znika po Cofnij ==');
+  await seed({ name: 'U', active: 0, prices: {}, runs: [RUN], items: [{ cab: cab('S1', { ustalenia: [u('a', 'Rura za szafką S1')] }), runId: 'c3', offset: 0 }] });
+  const panel = page.locator('[data-el=ustalenia-panel]');
+  await panel.locator('summary').click();
+  await panel.locator('[data-el=ustalenia-montaz]').click();
+  await page.waitForTimeout(800);
+  const kom = () => panel.getByText('Treść jest w notatce montażowej', { exact: false }).count();
+  ok('po skopiowaniu komunikat jest', (await kom()) === 1);
+  await page.getByRole('button', { name: '↶ Cofnij' }).click(); await page.waitForTimeout(800);
+  d = await zap();
+  ok('po Cofnij notatka pusta i komunikat znika', !d.items[0].cab.note && (await kom()) === 0, JSON.stringify(d.items[0].cab.note));
+
+  console.log('== uwaga o uchwycie bez wewnętrznego kodu frontu ==');
+  await seed({ name: 'G', active: 0, prices: {}, runs: [], items: [{ cab: { name: 'Gałki', W: 600, H: 720, D: 550, handleModel: { model: 'galka30' },
+    levels: [{ h: null, cols: [{ kind: 'doors', doors: 2, shelfTargets: [null] }] }] }, runId: null }] });
+  const txt = await page.evaluate(() => document.body.innerText);
+  const l = txt.split('\n').filter((x) => /Uchwyt „Gałka/.test(x));
+  ok('opis frontu po ludzku, bez „d0-0-0”', l.length >= 1 && l.every((x) => /drzwi \d — poziom 1, kolumna 1/.test(x) && !/d\d-\d-\d/.test(x)), l.join(' || '));
+  ok('gałka Ø30: prosi tylko o wysokość', l.every((x) => /uzupełnij wysokość gałki/.test(x)), l.join(' || '));
   ok('brak błędów JS', !errors.length, errors.join(' | '));
 } finally { await b.close(); }
