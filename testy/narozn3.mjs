@@ -107,7 +107,9 @@ ok('blaty wszystkich trzech ścian w zestawieniu',
   b.join(' | '));
 /* B wjezdza w rog z C, ale ustepuje A — jego blat zaczyna sie 600 za rogiem
    i konczy nad drugim rogiem, wiec ma tyle, co szafki. */
-ok('środkowy blat nie nakłada się na sąsiadów', /\b900\b/.test(b[0] || ''), b.join(' | '));
+// wiersz po nazwie ściany, nie po miejscu na liście — od 2026-12-21 lista formatek idzie alfabetycznie, a przy tej samej
+// nazwie „Blat ciągu” od najdłuższego (dawniej b[0] był blatem A, pierwszym w kolejności ciągów)
+ok('środkowy blat nie nakłada się na sąsiadów', /\b900\b/.test(b.find((t) => /Blat — A\b/.test(t)) || ''), b.join(' | '));
 ok('po jednej sztuce każdej ściany', b.every((t) => / 1 /.test(t)), b.join(' | '));
 ok('oklejone tylko wolne końce: A i C jeden koniec, B żadnego',
   b.some((t) => /Blat — A/.test(t) && /bok 600/.test(t)) && b.some((t) => /Blat — C/.test(t) && /bok 600/.test(t))
