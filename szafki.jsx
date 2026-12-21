@@ -32441,7 +32441,8 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantP
             opcje={[...roomsOf(project).map((r) => ({ v: r.id, l: r.name })),
               // uzytkownik 2026-11-22: „w prostej i szczegółowej nie mamy opcji dodaj pomieszczenie”
               ...(addRoom ? [{ v: "__nowe", l: "+ nowe pomieszczenie", opis: "własne ściany i szafki, zamówienie wspólne" }] : []),
-              ...(dodajWariantPokoju ? [{ v: "__wariant", l: "Utwórz wariant", opis: "kopiuj plan i wyposażenie tego pomieszczenia" }] : [])]}
+              // Darek 2026-12-21: w pustym pomieszczeniu nie ma czego kopiować — bez pozycji „Utwórz wariant”
+              ...(dodajWariantPokoju && project.items.some((it) => roomOfItem(project, it) === pokoj) ? [{ v: "__wariant", l: "Utwórz wariant", opis: "kopiuj plan i wyposażenie tego pomieszczenia" }] : [])]}
             onWybierz={(v) => {
               if (v === "__nowe") { setCiagId("aktywny"); addRoom(); return; }
               if (v === "__wariant") { setCiagId("aktywny"); dodajWariantPokoju(pokoj); return; }
@@ -40655,11 +40656,14 @@ export default function App() {
               className="rounded-md border border-dashed border-stone-400 px-3 py-1 text-xs font-medium text-stone-500 hover:border-stone-500 hover:text-stone-700">
               + pomieszczenie
             </button>
-            <button type="button" data-el="utworz-wariant" onClick={() => dodajWariantPokoju(pokoj)}
-              title="Kopiuj plan i wyposażenie jako niezależny układ tego pomieszczenia"
-              className="rounded border border-teal-600 bg-white px-2 py-1 text-xs font-medium text-teal-800 hover:bg-teal-50">
-              Utwórz wariant
-            </button>
+            {/* Darek 2026-12-21: przycisk tylko w pomieszczeniu z szafkami (w pustym nic by nie zrobił) */}
+            {project.items.some((it) => roomOfItem(project, it) === pokoj) && (
+              <button type="button" data-el="utworz-wariant" onClick={() => dodajWariantPokoju(pokoj)}
+                title="Kopiuj plan i wyposażenie jako niezależny układ tego pomieszczenia"
+                className="rounded border border-teal-600 bg-white px-2 py-1 text-xs font-medium text-teal-800 hover:bg-teal-50">
+                Utwórz wariant
+              </button>
+            )}
             {roomsOf(project).length > 1 && (() => {
               const it = project.items[project.active];
               const co = it.runId
