@@ -35798,7 +35798,8 @@ function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
     if(!Number.isFinite(nowe)){setTekst(String(kamera.z));setOko(kamera.z);setKom("Podaj wysokość oka w milimetrach.");return;}
     const v=Math.max(0,Math.min(max,Math.round(nowe)));
     setOko(v);setTekst(String(v));
-    setKom(v!==nowe?"Wysokość oka ograniczono do podłogi lub sufitu nad punktem.":"");
+    // Zaokrąglenie do pełnych mm to nie ograniczenie — komunikat tylko przy wyjściu poza podłogę lub sufit.
+    setKom(v!==Math.round(nowe)?"Wysokość oka ograniczono do podłogi lub sufitu nad punktem.":"");
     if(e?.key==="Enter")e.preventDefault();
   };
   return <section data-el={porownanie?"plan-porownanie-3d":"plan-perspektywa"} className="mb-3 space-y-2 rounded border border-stone-200 p-2" aria-label={porownanie?"Porównanie wariantów w 3D":"Perspektywa z wnętrza pomieszczenia"}>
