@@ -1,0 +1,36 @@
+/* Szukanie błędów 2026-12-21: pole „Obrót podkładu (°)” w Planie wracało do starego kąta, gdy wpisywało się „-” albo
+   kasowało pole — nie dało się wpisać ujemnego kąta, a „90” po skasowaniu „170” dawało 19°. */
+import pw from './pw.mjs';
+const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html';
+let bledy = 0;
+const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
+const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const page = await (await b.newContext({ viewport: { width: 1450, height: 1000 } })).newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+await page.addInitScript(() => { localStorage.setItem('mp-tryb', 'techniczny'); window.__mpBezZwijania = true; if (localStorage.getItem('szafki:projekt')) return;
+  localStorage.setItem('szafki:projekt', JSON.stringify({ name: 'P', active: 0, rooms: [{ id: 'r1', name: 'Kuchnia' }], runs: [], items: [{ roomId: 'r1', cab: { name: 'S', version: 6, W: 600, H: 720, D: 550 } }] })); });
+await page.goto(URL);
+await page.getByRole('button', { name: 'Plan pomieszczenia', exact: true }).click();
+const dlg = page.getByRole('dialog', { name: 'Plan pomieszczenia' });
+const image = dlg.locator('[data-el="plan-podklad-obraz"]');
+const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 300; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 300); g.fillStyle = '#000'; g.fillRect(40, 40, 300, 8); return c.toDataURL('image/png').split(',')[1]; });
+await dlg.locator('[data-el="plan-podklad-plik"]').setInputFiles({ mimeType: 'image/png', name: 'a.png', buffer: Buffer.from(png, 'base64') });
+await image.waitFor();
+const pole = dlg.getByLabel('Obrót podkładu (°)');
+const kat = async () => (/rotate\((-?[\d.]+)\)/.exec(await image.getAttribute('transform') || '') || [])[1];
+const wpisz = async (t) => { await pole.click(); await page.keyboard.press('Control+A'); await page.keyboard.type(t); await page.waitForTimeout(150); };
+await wpisz('-30');
+ok('ujemny kąt da się wpisać z klawiatury: „-30” → rotate(-30)', (await kat()) === '-30' && (await pole.inputValue()) === '-30', `${await pole.inputValue()} / ${await kat()}`);
+await wpisz('170');
+await pole.click(); await page.keyboard.press('End');
+for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+ok('pole da się wyczyścić (zostaje puste)', (await pole.inputValue()) === '', `${JSON.stringify(await pole.inputValue())} / ${await kat()}`);
+await page.keyboard.type('90'); await page.waitForTimeout(150);
+ok('po wyczyszczeniu „90” daje 90°, nie 19°', (await kat()) === '90', await kat());
+await wpisz('-'); await pole.evaluate((e) => e.blur()); await page.waitForTimeout(150);
+ok('samo „-” i wyjście z pola — pole wraca do bieżącego kąta', (await pole.inputValue()) === '90', await pole.inputValue());
+ok('bez błędów JS', !errors.length, errors.join(' / '));
+await b.close();
+console.log(bledy ? `\nBLEDOW: ${bledy}` : '\nWszystko OK');
+process.exit(bledy ? 1 : 0);

@@ -19819,14 +19819,25 @@ function OknoModalne({ onClose, etykieta, el, children, szer = "max-w-sm" }) {
   );
 }
 
-const Num = ({ value, onChange, min, max, suffix = "mm" }) => (
-  <div className="flex items-center gap-2">
-    <input type="number" value={value} min={min} max={max} step={1}
-      onChange={(e) => onChange(e.target.value === "" ? "" : Math.round(Number(e.target.value)))}
-      className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 font-mono text-sm text-stone-900 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600" />
-    <span className="text-xs text-stone-400 shrink-0">{suffix}</span>
-  </div>
-);
+/* Pole liczby: w czasie pisania pokazuje to, co wpisano (`tekst`), a wartość z projektu dopiero po wyjściu z pola. Bez tego pole,
+   którego rodzic odrzuca puste (np. wysokość ciągu), nie dawało się wyczyścić — „720”, Backspace × 3 i „805” dawało 7805 —
+   a „-” na początku znikało, więc ujemnego wysunięcia z lica nie dało się wpisać (szukanie błędów 2026-12-21). */
+const Num = ({ value, onChange, min, max, suffix = "mm" }) => {
+  const [tekst, setTekst] = useState(null);
+  // wartość zmieniona z zewnątrz (Ctrl+Z w polu, przycięcie do zakresu) — pole pokazuje projekt; niedokończone „” i „-” zostają
+  useEffect(() => {
+    if (tekst != null && tekst !== "" && tekst !== "-" && Math.round(Number(tekst)) !== Number(value)) setTekst(null);
+  }, [value]);
+  return (
+    <div className="flex items-center gap-2">
+      <input type="number" value={tekst ?? value} min={min} max={max} step={1}
+        onChange={(e) => { setTekst(e.target.value); onChange(e.target.value === "" ? "" : Math.round(Number(e.target.value))); }}
+        onBlur={() => setTekst(null)}
+        className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 font-mono text-sm text-stone-900 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600" />
+      <span className="text-xs text-stone-400 shrink-0">{suffix}</span>
+    </div>
+  );
+};
 
 /* Zmiana podpisu materiału zatwierdzana raz, nie przez kolejne części przepisanej nazwy. */
 function NazwaMaterialu({ value, onSave, ...props }) {
@@ -35865,6 +35876,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const [p,setP]=useState(start.p);
   const podklad=p.podkladZdjecia, tracing=podklad?.pokaz===true;
   const [podTryb,setPodTryb]=useState(null);
+  // tekst wpisywany w „Obrót podkładu” — bez niego pole wracało do starego kąta przy „-” i pustym polu (szukanie błędów 2026-12-21)
+  const [podKatTxt,setPodKatTxt]=useState(null);
   const [podPunkty,setPodPunkty]=useState([]);
   const [podMm,setPodMm]=useState("");
   const [podBlad,setPodBlad]=useState("");
@@ -36696,8 +36709,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="skala"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="skala"?null:"skala");}}>Ustaw skalę</button>
               <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="przesun"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="przesun"?null:"przesun");}}>Przesuń podkład</button>
               <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{podResetTrybu();podZmien(podNaSrodku(podklad.w,podklad.h,podklad.mm,podklad.kat));}}>Wyśrodkuj podkład</button>
-              <label>Obrót podkładu (°) <input aria-label="Obrót podkładu (°)" type="number" step="1" min="-180" max="180" value={podklad.kat}
-                className={MP_PLAN_INPUT+" w-20"} onChange={e=>{
+              <label>Obrót podkładu (°) <input aria-label="Obrót podkładu (°)" type="number" step="1" min="-180" max="180" value={podKatTxt??podklad.kat}
+                className={MP_PLAN_INPUT+" w-20"} onBlur={()=>setPodKatTxt(null)} onChange={e=>{
+                  setPodKatTxt(e.target.value);
                   const k=mpPlanNum(e.target.value,-180,180);if(k===null)return;
                   const o=podklad.kat*Math.PI/180, a=k*Math.PI/180, gx=podklad.w*podklad.mm/2,gy=podklad.h*podklad.mm/2;
                   // Obrót wokół środka zamiast narożnika, żeby podkład nie wyskakiwał poza rzut.
