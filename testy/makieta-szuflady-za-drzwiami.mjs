@@ -75,6 +75,28 @@ try {
   p = await czekaj(`!${KOL}.drawerMode || ${KOL}.drawerMode === 'inherit'`);
   ok('„jak szafka” — bez własnego montażu', !kol(p).drawerMode || kol(p).drawerMode === 'inherit');
   ok('przy szufladach z frontem nie ma przycisku „Szuflady za drzwiami”', (await page.locator('[data-el="mak-szuflady-wewn"]').count()) === 0);
+
+  // Darek 2026-12-21: „tam nie powinno być półek … półki się powinny usunąć” — szafka 900 z 3 półkami (światła ok. 200 mm)
+  await start(`p.items[0].cab.H = 900; p.items[0].cab.levels = [{ h: null, cols: [{ kind: 'doors', doors: 1, hinge: 'left', shelfTargets: [null, null, null, null] }] }];`);
+  await zakl('szuflady');
+  await page.locator('[data-el="mak-szuflady-wewn"]').click();
+  p = await czekaj(`${KOL}.szuflWewn && ${KOL}.szuflWewn.n === 1`);
+  ok('1 szuflada za drzwiami mieści się w świetle ok. 200 mm — półki zostają', kol(p).shelfTargets.length === 4, JSON.stringify(kol(p).shelfTargets));
+  await page.locator('[data-el="mak-szuflady"][data-v="3"]').click();
+  p = await czekaj(`${KOL}.szuflWewn.n === 3`);
+  const st = kol(p).shelfTargets;
+  ok('„3” — półki, na które wchodzą szuflady, znikają (światło na 3 × 170 z luzami)', st.length < 4 && Number(st[0]) >= 3 * 170 && kol(p).kind === 'doors', JSON.stringify(st));
+  await page.waitForTimeout(500);
+  ok('bez błędu „nie mieszczą się wybrane fronty”', !/nie mieszczą się wybrane fronty/.test(await page.evaluate(() => document.body.innerText)));
+
+  // klocek z palety na kolumnie z szufladami za drzwiami — zmienia ich liczbę, drzwi zostają (rada Ziutka 2026-12-21)
+  await start(`p.items[0].cab.H = 1400; p.items[0].cab.levels = [{ h: null, cols: [{ kind: 'doors', doors: 1, hinge: 'left', shelfTargets: [700, null],
+    szuflWewn: { n: 1, pole: 0, listwa: 60, front: 170, cof: 3, system: 'vbox' } }] }];`);
+  await zakl('szuflady');
+  await page.locator('[data-el=mak-klocki-karty] [data-el=mak-klocek][data-id="szu-2"]').click();
+  await page.locator('[data-el=mak-wybrany-teraz]').click();
+  p = await czekaj(`${KOL}.szuflWewn && ${KOL}.szuflWewn.n === 2`);
+  ok('klocek „2 szuflady” — 2 szuflady za drzwiami, drzwi zostają', kol(p).kind === 'doors' && kol(p).szuflWewn?.n === 2 && !(kol(p).drawers || []).length && !kol(p).segmenty, JSON.stringify(kol(p)));
   ok('bez błędów JS', errors.length === 0, errors.join('; '));
 } finally { await browser.close(); }
 if (bledy) process.exitCode = 1;

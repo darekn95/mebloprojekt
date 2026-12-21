@@ -35,6 +35,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   dotąd szuflady z frontem (i kasuje szuflady za drzwiami razem z drzwiami). Nowy wiersz „fronty szuflad”: jak szafka / nakładane /
   wewnątrz korpusu (`drawerMode`, jak „fronty” w Technicznym). Stan: zrobione 2026-12-21 (`szafki.jsx`: `wewnK` w karcie Szuflady makiety,
   `mak-szuf-montaz`, `makUstawSzuflady`; suita `makieta-szuflady-za-drzwiami`). Zapisał: Claude, `claude/szuflady-za-drzwiami-widok`.
+- **Szuflady za drzwiami zdejmują półki na swojej drodze.** Słowa użytkownika: „tam nie powinno być półek. Bo jeżeli wrzucamy sobie
+  szuflady, pytanie, co było wcześniej. Jeżeli były półki, a wrzucamy szuflady, no to kwestia, że półki się powinny chyba usunąć, jeżeli
+  robimy z tego przycisku trzy szuflady”. Znaczy: przy włączeniu szuflad za drzwiami i zmianie ich liczby (karta Szuflady, klocek z palety)
+  znikają półki nad wybranym światłem, dopóki nie zmieszczą się fronty z luzami; półki wyżej zostają. Klocek „N szuflad” na kolumnie
+  z szufladami za drzwiami zmienia ich liczbę (drzwi zostają) — także w słupku. Tryb Techniczny bez zmian (półki ręcznie). Stan: zrobione
+  2026-12-21 (`makMiejsceSzufladWewn`, `wstawKlocek`; suita `makieta-szuflady-za-drzwiami`). Zapisał: Claude, `claude/szuflady-za-drzwiami-widok`.
 
 ### 2026-12-20 · Automatyczna rezerwa miejsca przy AGD i drzwiach — skreślona
 - **Słowa użytkownika:** „to jest do skreślenia, bo to za dużo będzie chaosu wprowadzało”.
