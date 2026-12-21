@@ -27,7 +27,9 @@ try {
     const front = page.getByRole("row").filter({hasText:/^Drzwi nakładane/}).first();
     await ctrl.waitFor();
     assert.equal(await fmt.count(),0);
-    const outer=await front.innerText();
+    // bez kolumny „Nr”: dystanse wchodzą do listy alfabetycznie przed „Drzwi”, więc numer drzwi się przesuwa (2026-12-21)
+    const bezNr=(t)=>t.replace(/\s*S\d+-\d+\s*$/,"");
+    const outer=bezNr(await front.innerText());
     await ctrl.check();
     await fmt.first().waitFor();
     assert.equal(await fmt.count(),sides.length);
@@ -37,7 +39,7 @@ try {
       assert(cells[2]==="60" || cells[3]==="60",cells.join("|"));
       assert.equal(cells[4].trim(),"2");
     }
-    assert.equal(await front.innerText(),outer);
+    assert.equal(bezNr(await front.innerText()),outer);
     assert(await page.getByRole("row").filter({hasText:/^Półka/}).count());
     assert(await page.getByRole("row").filter({hasText:/^Front szuflady/}).count());
     const pole = page.getByRole("spinbutton",{name:"Wysokość dystansu (mm)"});
@@ -50,7 +52,7 @@ try {
     await page.getByRole("button",{name:"3D",exact:true}).first().click();
     await page.locator('[data-el="dystans-szuflady"]').first().waitFor();
     await ctrl.uncheck(); assert.equal(await fmt.count(),0);
-    assert.equal(await front.innerText(),outer);
+    assert.equal(bezNr(await front.innerText()),outer);
     assert.deepEqual(errors,[]);
     await ctx.close();
     console.log(`  OK    ${hinge}, ${nDoors} skrz., formatki, półka, zapis, 3D, brak błędów JS`);

@@ -25,6 +25,15 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-21 · Formatki: kolejność alfabetyczna
+- **Słowa użytkownika:** „W formatkach mamy lekki bałagan. Trzeba by było to sortować alfabetycznie”, „Elementy.”
+- **Znaczy:** grupy płyt zostają (blat na górze, HDF na dole), w grupie wiersze po nazwie alfabetycznie (polskie litery, liczby
+  w nazwie po kolei), przy tej samej nazwie od większej długości. Numery formatek S<nr>-<nr> idą po nowej kolejności.
+- **Stan i gdzie:** zrobione na gałęzi `claude/project-thread-gieoq6`, bez scalenia; `sortujFormatki` (używa `groupPanels`
+  i `projectCutList`), [opis](opisy/formatki.md), suita `formatki-alfabetycznie`. Jeśli Darek wybierze jedną listę bez grup
+  płyt — nowy wpis.
+- **Zapisał:** Claude, `claude/project-thread-gieoq6`.
+
 ### 2026-12-20 · Automatyczna rezerwa miejsca przy AGD i drzwiach — skreślona
 - **Słowa użytkownika:** „to jest do skreślenia, bo to za dużo będzie chaosu wprowadzało”.
 - **Znaczy:** nie dodajemy dodatkowej rezerwy ani ręcznego pola luzu. Obecne ostrzeżenia o kolizjach bez zmian.
