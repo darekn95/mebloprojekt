@@ -19402,6 +19402,16 @@ const Check = ({ checked, onChange, label }) => (
    i najczesciej sie o niego pyta, HDF na dole, bo to drobiazg. Reszta zostaje
    w kolejnosci, w jakiej powstaje geometria. */
 const MAT_ORDER = { worktop: 0, front: 1, board: 2, shelf: 2, mirror: 3, back: 4 };
+/* Kolejnosc wierszy w formatkach (uzytkownik 2026-12-21: „w formatkach mamy lekki balagan, trzeba by to sortowac
+   alfabetycznie”): grupy plyt jak dotad (blat na gorze, HDF na dole), w grupie po nazwie alfabetycznie (polskie litery,
+   „Półka 2” przed „Półka 10”), przy tej samej nazwie od wiekszej dlugosci, potem szerokosci; reszta — jak przyszly. */
+const NAZWA_SORT = new Intl.Collator("pl", { numeric: true, sensitivity: "base" });
+const sortujFormatki = (lista) => lista
+  .map((p, i) => ({ p, i }))
+  .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2)
+    || NAZWA_SORT.compare(String(x.p.name || "").trim(), String(y.p.name || "").trim())
+    || (Number(y.p.a) || 0) - (Number(x.p.a) || 0) || (Number(y.p.b) || 0) - (Number(x.p.b) || 0) || x.i - y.i)
+  .map(({ p }) => p);
 /* Plyta formatki. Zwykle z materialow szafki po `matKey`, ale front ramienia
    szafki w L moze isc z plyty sasiedniej sciany (`zPlyty`, uzytkownik
    2026-09-30) — wtedy formatka niesie wlasny material. */
@@ -19419,10 +19429,7 @@ const groupPanels = (panels) => {
       if (p.klucz || g.klucz || g.klucze) g.klucze = [...kluczeWiersza(g), ...kluczeWiersza(p)].filter((k, n, t) => t.indexOf(k) === n); }
     else map.set(key, { ...p });
   });
-  return [...map.values()]
-    .map((p, i) => ({ p, i }))
-    .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2) || x.i - y.i)
-    .map(({ p }) => p);
+  return sortujFormatki([...map.values()]);
 };
 
 /* Lista formatek jednej szafki — ta sama w aplikacji i na wydruku. Cokol i blat
@@ -39360,11 +39367,9 @@ export default function App() {
       });
     });
     // czytelny opis "z której szafki" — przy jednej szafce bez liczby
-    // Kolejnosc taka sama jak w liscie jednej szafki: blat na gorze, HDF na dole.
-    return [...map.values()]
-      .map((p, i) => ({ p, i }))
-      .sort((x, y) => (MAT_ORDER[x.p.matKey] ?? 2) - (MAT_ORDER[y.p.matKey] ?? 2) || x.i - y.i)
-      .map(({ p }) => ({
+    // Kolejnosc taka sama jak w liscie jednej szafki: blat na gorze, HDF na dole, w grupie alfabetycznie (`sortujFormatki`).
+    return sortujFormatki([...map.values()])
+      .map((p) => ({
         ...p,
         fromLabel: opisZrodel(p.from, p.qty),
       }));
