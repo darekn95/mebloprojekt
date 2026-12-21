@@ -53,7 +53,7 @@ Gałka i profile ze znanym obrysem korzystają z nowych wymiarów; z rysunku tec
 nie wynika żaden dodatkowy otwór ani frez. Gdy nie potwierdzono gabarytu profilu lub gałki, wpisz go samodzielnie
 z pomiaru lub karty produktu: aplikacja pokazuje ostrzeżenie i jeszcze nie liczy tego elementu do zamówienia.
 Podawana cena jest ceną jednej sztuki modelu; przy listwie docinanej dotyczy pełnej długości handlowej.
-Nie dzielimy jednego odcinka uchwytu między dwie sztangi. Szczególne fronty ramienia L i zewnętrzne bryły AGD
+Nie dzielimy jednego odcinka uchwytu między dwie sztangi. Każde kolejne cięcie zabiera rzaz 3 mm: n odcinków mieści się w sztandze, gdy ich suma + (n − 1) × 3 mm ≤ długość handlowa. Szczególne fronty ramienia L i zewnętrzne bryły AGD
 zachowują dotychczasowe uchwyty.
 
 ## Próby odbioru

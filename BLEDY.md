@@ -18,6 +18,8 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-21 | Scalanie szafek: Ustalenia i notatka montażowa drugiej i kolejnych szafek znikały (Claude, szukanie błędów) | `scalSzafki` brał pole po polu z pierwszej szafki. Teraz ustalenia wszystkich scalanych szafek (bez powtórzeń) i notatki montażowe akapitami. Notatki-znaczniki na rysunku (`notatki`) nadal tylko z pierwszej — do decyzji. Suita `audyt-bledy-scalanie-rzaz`. | ten commit |
+| 2026-12-21 | Profil uchwytu docinany ze sztangi: plan cięcia bez rzazu (Claude, szukanie błędów) | 4 × 536 mm na sztandze 2148 dawało 1 sztukę, a z rzazem trzeba 2153 mm. Jak przy listwach profili (Darek 2026-12-07: „cięcie zabiera 2–3 mm i tak trzeba liczyć”) — 3 mm na każde cięcie (`RZAZ_UCHWYTU`). Suita `audyt-bledy-scalanie-rzaz`. | ten commit |
 | 2026-12-21 | N341: kończący się autozapis usuwał komunikat o nieudanym pobraniu | Okno kopii przechowuje własną instrukcję, niezależną od późniejszego komunikatu tła. Weryfikuje to wymuszony opóźniony autozapis w `audytgpt23-etykiety`. | ten commit |
 | 2026-12-21 | MPA-001: Miarka trafiała w zasłoniętą szafę | W perspektywie wybór po głębokości punktu, nie średniej głębokości całej powierzchni. Suita `audyt-main-miarka-depth`. | ten commit |
 | 2026-12-21 | MPA-002: za krótka sztanga profilu po zbiorczej zmianie | Nie przypisujemy znanej długości handlowej krótszej niż odcinek na froncie. Suita `audyt-main-uchwyt-sztanga`. | ten commit |

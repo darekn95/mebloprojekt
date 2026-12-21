@@ -1886,6 +1886,7 @@ const ruraWiersz = (pozycje) => {
     spec: `kupić ${ile.map(([d, n]) => `${n} × ${m(d)} m`).join(" + ")}: potrzeba ${fmt(z.potrzeba)} mm, odpad ${fmt(z.odpad)} mm. Cięcie: ${ciecie}` };
 };
 
+const RZAZ_UCHWYTU = 3; // rzaz piły przy cięciu profilu uchwytu ze sztangi (mm)
 const grupujProfileUchwytow = (lista) => {
   const profile = new Map(), wynik = [];
   for (const h of lista) {
@@ -1897,11 +1898,13 @@ const grupujProfileUchwytow = (lista) => {
   for (const h of profile.values()) {
     // Odcinka uchwytu nie wolno dzielić na kilka sztang. Sortowanie malejące i
     // pierwsza pasująca sztanga nie zaniżają liczby sztuk przy ciasnym cięciu.
+    // Każde kolejne cięcie zabiera rzaz (jak przy listwach profili, Darek 2026-12-07: „cięcie zabiera 2–3 mm i tak trzeba liczyć”):
+    // n odcinków mieści się, gdy suma + (n − 1) · rzaz ≤ sztanga.
     const sztangi = [];
     for (const L of [...h.profilCiecia].sort((a,b)=>b-a)) {
-      let q = sztangi.find(q => q.u + L <= h.profilSztanga + 1e-8);
-      if (!q) { q = {u:0,c:[]}; sztangi.push(q); }
-      q.u += L; q.c.push(L);
+      let q = sztangi.find(q => q.u + RZAZ_UCHWYTU + L <= h.profilSztanga + 1e-8);
+      if (!q) { q = {u:-RZAZ_UCHWYTU,c:[]}; sztangi.push(q); }
+      q.u += RZAZ_UCHWYTU + L; q.c.push(L);
     }
     wynik.push({...h,qty:sztangi.length,
       spec:`${h.specSzt}. Cięcie: ${sztangi.map(q=>q.c.map(fmt).join(" + ")).join("; ")} mm`});
@@ -27576,6 +27579,14 @@ const scalSzafki = (project, idxsIn, wzorIn = null, trybIn = "pojedyncze", opcje
     scalona.extraParts = extra;
     scalona.sloje = { ...bezDod(c0.sloje), ...sl };
     scalona.edgeOverrides = { ...bezDod(c0.edgeOverrides), ...eo }; }
+  /* Ustalenia i notatka montażowa wszystkich scalanych szafek przechodzą do scalonej (wcześniej zostawały tylko z pierwszej,
+     a wpisy pozostałych znikały bez śladu). Ustalenia — w kolejności szafek, bez powtórzeń tego samego wpisu; notatki — akapitami. */
+  { const ust = [], ids = new Set();
+    its.forEach((it) => ustaleniaSzafki(it.cab).forEach((u) => { if (!ids.has(u.id)) { ids.add(u.id); ust.push(u); } }));
+    if (ust.length) scalona.ustalenia = ust;
+    const noty = [];
+    its.forEach((it) => { const n = typeof it.cab.note === "string" ? it.cab.note.trim() : ""; if (n && !noty.includes(n)) noty.push(n); });
+    if (noty.length) scalona.note = noty.join("\n\n"); }
   const znikaja = new Set(idxs.slice(1));
   const nowa = { ...project.items[idxs[0]], cab: scalona, mat: JSON.parse(JSON.stringify(its[kW].mat)) };
   const items = project.items.map((it, i) => (i === idxs[0] ? nowa : it)).filter((_, i) => !znikaja.has(i));
