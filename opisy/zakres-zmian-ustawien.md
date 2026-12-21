@@ -48,3 +48,5 @@ W Formatkach przyciski „Tylko drzwi” obejmują drzwi meblowe i fronty lodów
 - Szafka bez ciągu nie oferuje zakresu ciągu; jeden Ctrl+Z przywraca wszystkie wartości z akcji zbiorczej.
 - Po zapisie i ponownym wczytaniu oba buildy pokazują te same wartości i rysunki; nie zmieniają się inne pomieszczenia.
 - Ujednolicenie pionowo/poziomo dla samych drzwi: sprawdzić rysunek, kolumnę Słoje, PDF, rozkrój i Korner; szuflady, klapy, korpusy i półki bez zmian.
+
+Znana długość handlowa profilu nie może być krótsza od odcinka wynikającego z wymiarów frontu docelowego. Taka szafka zostaje pominięta bez zmiany jej dotychczasowych parametrów.

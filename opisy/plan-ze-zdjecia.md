@@ -40,3 +40,5 @@ Odrzucone: klucz, konto lub projekt Firebase autora aplikacji; „publiczne” u
    „Utwórz wariant” przy pomieszczeniu z podkładem — nowy wariant ma ten sam podkład; usunięcie go w jednym wariancie nie zmienia drugiego.
    Pomieszczenie bez podkładu — wariant też bez.
 6. Tryb samolotowy: cała funkcja działa bez internetu; żadne żądanie sieciowe nie wychodzi przy wczytaniu ani zapisie.
+
+Po zmianie skali lub obrotu kadr rzutu obejmuje widoczne zdjęcie, żeby dało się odrysować także dalsze narożniki. Kadr nie wpływa na rzeczywisty wymiar.

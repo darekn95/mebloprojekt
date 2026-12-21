@@ -28,7 +28,17 @@ try {
    const equipment=el('mak-przel').locator('[data-p=agd]');
    const plot=el('mak-plotno');
    const chimney=plot.locator('[data-el=komin-okapu]');
-   const visible=async (l)=>await l.filter({visible:true}).count()>0;
+   // W Chromium 131 potomny SVG bywa zgłaszany jako visible mimo display:none na rodzicu <g>.
+   // Sprawdź również warstwy nadrzędne: okap w elewacji jest schowany jako grupa.
+   const visible=(l)=>l.evaluateAll(els=>els.some(el=>{
+    const r=el.getBoundingClientRect();
+    if(!(r.width>0&&r.height>0))return false;
+    for(let n=el;n;n=n.parentElement){
+     const s=getComputedStyle(n);
+     if(s.display==="none"||s.visibility==="hidden"||s.visibility==="collapse")return false;
+    }
+    return true;
+   }));
    for(const [scope,view] of [['aktywny','iso'],['aktywny','3d'],['szafka','3d'],['aktywny','przod']]){
     await pick('mak-ciag',scope);await pick('mak-widoki',view);
     await chimney.first().waitFor({state:'visible'});

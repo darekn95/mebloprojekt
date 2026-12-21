@@ -27,3 +27,5 @@ W uproszczonym podglądzie 3D Planu Miarka korzysta z powierzchni posadzki, ści
 7. Na widoku ściany przypnij punkt do lewego rantu wnęki (podpowiedź „rant wnęki”), dodaj odsunięcie 80 mm w prawo, potem drugi punkt 300 mm w górę od pierwszego; odczyty zgodne z wymiarami planu. Przesuń wnękę o 50 mm — punkty jadą za nią, odsunięcia bez zmian.
 8. Przyciąganie do parapetu i gniazdka działa; po wyłączeniu przyciągania punkt stoi tam, gdzie kliknięto.
 9. Zamknij Miarkę, zapisz i wczytaj projekt — żadnych punktów w projekcie, PDF ani na liście „Do zmierzenia”.
+
+W perspektywie, przy nakładaniu się powierzchni, cel wynika z głębokości w punkcie kliknięcia, nie z kolejności powierzchni w rysunku.
