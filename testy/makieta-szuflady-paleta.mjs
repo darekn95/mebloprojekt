@@ -49,7 +49,7 @@ async function one(x,route){
      await p.locator('[data-el=mak-pyt-swiatlo][data-v=duzo]').waitFor({timeout:15000});
      pytania.push('po usunięciu: '+(await p.locator('[data-el=mak-pyt-swiatlo]').first().innerText()));
      await p.locator('[data-el=mak-pyt-swiatlo-zwieksz]').click();
-    } else { if(errs.length) throw Error(errs.join('; ')); return levelsNow(p); }
+    } else { if(errs.length) throw Error(errs.join('; ')); return await levelsNow(p); }
    }else {
     await tile.click(); await p.locator('[data-el=mak-wybrany-teraz]').click();
    }

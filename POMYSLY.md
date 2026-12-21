@@ -3,6 +3,28 @@
 Lista rzeczy, które program robi poprawnie, ale mógłby lepiej, oraz braków znalezionych przy analizach całych projektów.
 Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: przenieś go do `BLEDY.md` (naprawione) albo skreśl tu.
 
+## Ulepszenia omówione 20.12.2026
+
+- **Miarka (zamiast samej miarki odstępu):** wspólna w rzucie 2D Planu i odpowiednich widokach Rysunku oraz w 3D (także przekątne przestrzenne). Dwa tryby: „Wymiary elementu” oraz „Odległość między punktami” z przyciąganiem i oznaczeniem zaczepów. Przełącznik jednostek mm / cm. [Opis i próby odbioru](opisy/miarka.md).
+- **Plan ze zdjęcia:** propozycja do wdrożenia. Zdjęcie odręcznego szkicu przygotowuje edytowalny obrys z wymiarami, zamiast pełnić wyłącznie funkcję podkładu. Zachowuje wnęki, występy i skosy. [Opis i próby odbioru](opisy/plan-ze-zdjecia.md).
+- **Zakres zmiany ustawień:** zaakceptowane do późniejszego wdrożenia. Przy edycji uchwytu wybór: tylko szafka, cały ciąg lub całe pomieszczenie; bez klonowania szafki. [Opis i próby odbioru](opisy/zakres-zmian-ustawien.md).
+- **Ustalenia przy szafce:** zaakceptowane do późniejszego wdrożenia. Sekcja w panelu szafki i zbiorczy kafelek Makiety szczegółowej, z dodawaniem i edycją tych samych wpisów. [Opis i próby odbioru](opisy/ustalenia-szafek.md).
+- **Pełne pomieszczenie 3D z punktem patrzenia:** zaakceptowany kierunek na później. W Planie już jest uproszczony, stały podgląd 3D ścian i mebli. W nowym widoku na rzucie 2D zaznaczasz punkt i kierunek patrzenia (np. od wejścia albo ze środka), a pomieszczenie i meble oglądasz z tej perspektywy. Domyślnie widok startuje ze środka pomieszczenia; przy nietypowym obrysie, jeśli ten punkt wypada poza nim, użyć najbliższego poprawnego punktu wewnątrz. Bez zapisywania nazwanych kadrów – ten pomysł odrzucono. Sterowanie z rzutu nie zmienia projektu ani nie przesuwa mebli.
+- **Więcej rodzajów uchwytów meblowych.** Zachować dotychczasowy uchwyt dwupunktowy. Dodać propozycję gałki z jednym punktem montażu oraz uchwytu krawędziowego nakładanego: gotowego na określoną długość albo listwy do docięcia. Przykład Darka: odcinki z jednego profilu, ułożone pionowo przy bocznej krawędzi lub poziomo u góry frontu. Rozdzielić długość handlową od listy odcinków do docięcia, bez zakładania z góry 2,5 lub 3 m. Darek podał przykład poziomy: po 30 mm od lewej i prawej krawędzi samego frontu, np. 600 − 30 − 30 = 540 mm cięcia. Odstępy powinny być edytowalne. W przykładzie ze zdjęć profil zagięty obejmuje krawędź frontu: orientacyjnie ok. 40 mm całkowitej głębokości i ok. 20 mm przed licem; to wartości przykładowe do potwierdzenia, nie domyślne. W kolizjach odróżnić wystawanie przed lico od obrysu przy krawędzi i długości odcinka. Każdy typ powinien mieć swój rzeczywisty obrys do kolizji i regułę montażu; nie przenosić automatycznie dwupunktowego wiercenia na gałkę ani listwę. Konkretne typy, wymiary, otwory, długości i pozycje do ustalenia przed wdrożeniem. Status: propozycja zapisana, bez kodu i bez zlecenia wdrożenia.
+
+- **Próba wniesienia dużej szafki oraz własne punkty pomiarowe:** zaakceptowane wcześniej. [Opis obu decyzji](opisy/zaakceptowane-ulepszenia-2026-12-20.md).
+
+### Kierunki wstępnie omówione, bez zlecenia wdrożenia
+- **Porównanie wariantów kuchni:** przy większych projektach przyda się porównanie dwóch wizualizacji z tego samego ujęcia; szczegóły pozostają do ustalenia.
+- **Automatyczna rezerwa miejsca:** tylko wtedy, gdy program może ją wyliczyć z obecnych danych. Bez dodatkowego formularza, z możliwością zwiększenia rezerwy w ustawieniach elementu. Nie zastępuje odrzuconej osobnej kontroli dostępu serwisowego.
+
+### Skreślone z listy wdrożeń
+- Nazwane kadry 3D: zamiast tego wybór punktu patrzenia w pomieszczeniu.
+- Zapisywanie zestawów warstw „Pomiar / Kolizje / Meble”: zostają istniejące przełączniki.
+- Wydruk szablonu wycięcia 1:1 i osobna kontrola dostępu serwisowego do AGD.
+
+Decyzje pozostają w `DECYZJE.md` dla GPT i Claude’a. Ten spis nie oznacza wdrożenia ani nie zatwierdza scalenia.
+
 ## Pełna analiza 2026-11-21 (prośba użytkownika: „od rozpoczęcia nowego projektu przez kuchnię, salon, pokój dziecka, szafy na
 zawiasach i zabudowy przesuwne na całą ścianę; wysokie pomieszczenia — ogranicza nas płyta”)
 
