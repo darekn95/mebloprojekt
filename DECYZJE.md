@@ -31,7 +31,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
   w nazwie po kolei), przy tej samej nazwie od większej długości. Numery formatek S<nr>-<nr> idą po nowej kolejności.
 - **Stan i gdzie:** zrobione, w `main` przez PR 72 (scalenie na prośbę Darka 2026-12-21: „scalamy do main”); `sortujFormatki` (używa `groupPanels`
   i `projectCutList`), [opis](opisy/formatki.md), suita `formatki-alfabetycznie`. Jeśli Darek wybierze jedną listę bez grup
-  płyt — nowy wpis.
+  płyt — nowy wpis. Po scaleniu pełny przebieg: `start` (oczekiwane `pdf.formatki` i `edycja.formatkiPo` — te same
+  wiersze w nowej kolejności) i `narozn3` (blat A po nazwie ściany, nie po miejscu na liście) dostosowane do kolejności.
 - **Zapisał:** Claude, `claude/project-thread-gieoq6`.
 
 ### 2026-12-21
