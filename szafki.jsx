@@ -5992,7 +5992,7 @@ function computeGeoLiczy(cab, mat, ctx) {
                 uchwytKrawedz: rawCol.klapaUchwyt === "dol" || rawCol.klapaUchwyt === "gora"
                   ? rawCol.klapaUchwyt : (klapa === "gora" ? "dol" : "gora"),
                 // wlasne wystawanie uchwytu, jak przy skrzydle — dotad klapa brala to z calej szafki (audyt GPT N36)
-                handleOut: num((rawCol.handleOuts || [])[0]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[0]), gruboscFrontu: tf };
+                handleOut: num((rawCol.handleOuts || [])[0]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[0]), uchwytWlasny: rawCol.handleModels?.[0]!=null, gruboscFrontu: tf };
               otwieranieFrontu(d, 0, klapa === "gora" ? ["dol", "tipon"] : ["podfrez", "tipon"]);
               doors.push(d);
               c.doors.push(d);
@@ -6042,7 +6042,7 @@ function computeGeoLiczy(cab, mat, ctx) {
               mirror: !!(rawCol.mirrors || [])[i],
               hinges: num((rawCol.hinges || [])[i]) ?? autoHinges(cbandH, dw, tf, zawiasSzeroki, (rawCol.mirrors || [])[i] ? wagaLustra(dw, cbandH, mat) : 0, zawiasyBlum(cab)),
               handle: (rawCol.handles || [])[i] !== false,
-              handleOut: num((rawCol.handleOuts || [])[i]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[i]), gruboscFrontu: tf,
+              handleOut: num((rawCol.handleOuts || [])[i]), modelUchwytu: modelUchwytu(cab, rawCol.handleModels?.[i]), uchwytWlasny: rawCol.handleModels?.[i]!=null, gruboscFrontu: tf,
               handlePos: pozycjaUchwytuDrzwi(rawCol.handlePos?.[i]),
               hingeSide:
                 cnt === 1
@@ -6571,7 +6571,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         doors.push({
           lvl: lv.i, key: `x${lv.i}-${j}-${i}`, type: "drawer", colKey: `${lv.i}-${jKol}`,
           x: dsx0, y, w: dsx1 - dsx0, h: fh, colW: LW, colX0: bx0, dr, nl,
-          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), gruboscFrontu: tf, podfrez: grip > 0, iInGroup: 0, groupN: 1, inset: dIn, cof: dCof,
+          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), uchwytWlasny: d.handleModel!=null, gruboscFrontu: tf, podfrez: grip > 0, iInGroup: 0, groupN: 1, inset: dIn, cof: dCof,
           gWallL: gwL, gWallR: gwR, colY0: lv.y0, colY1: lv.y1,
           bandLo: (lv.dolny ?? lv.i === 0) ? null : dlo, bandHi: (lv.gorny ?? lv.i === L - 1) ? null : dhi,
         });
@@ -6786,7 +6786,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           colX0: bx0,
           dr,
           nl,
-          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), gruboscFrontu: tf,
+          handle: d.handle !== false, modelUchwytu: grip > 0 ? null : modelUchwytu(cab, d.handleModel), uchwytWlasny: d.handleModel!=null, gruboscFrontu: tf,
           // podfrez: front bez uchwytu i bez kreski-symbolu — palce lapia za gorna krawedz
           podfrez: grip > 0,
           iInGroup: 0,
@@ -19457,7 +19457,11 @@ const miarkaEkran = (p) => {
     const m=p.svg.getAttribute("data-miarka-projekcja")?.split(" ").map(Number);
     if(m?.length===16){
       const o=i=>q[0]*m[i]+q[1]*m[i+1]+q[2]*m[i+2]+m[i+3];
-      const d=o(12);return d>0?miarkaCTM(p.svg,m[0]+m[2]*o(4)/d,m[1]+m[3]*o(8)/d):null;
+      const d=o(12);if(d<4-1e-6)return null; // tę samą płaszczyznę bliską stosuje mp3dRzut
+      const x=m[0]+m[2]*o(4)/d, y=m[1]+m[3]*o(8)/d;
+      const v=p.svg.viewBox.baseVal, eps=1e-6;
+      if(x<v.x-eps||x>v.x+v.width+eps||y<v.y-eps||y>v.y+v.height+eps)return null;
+      return miarkaCTM(p.svg,x,y);
     }
     if(!m||m.length!==8)return null;
     return miarkaCTM(p.svg,m[0]+q[0]*m[2]+q[1]*m[4]+q[2]*m[6],m[1]+q[0]*m[3]+q[1]*m[5]+q[2]*m[7]);
@@ -19466,7 +19470,9 @@ const miarkaEkran = (p) => {
 };
 function useMiarka(klucz) {
   const [open,setOpen]=useState(false),[mode,setMode]=useState("distance"),[unit,setUnit]=useState("mm"),[snap,setSnap]=useState(true);
-  const [pts,setPts]=useState([]),[sel,setSel]=useState(null),[hover,setHover]=useState(null);
+  const [zapisanePts,setPts]=useState([]),[sel,setSel]=useState(null),[zapisanyHover,setHover]=useState(null);
+  const pts=zapisanePts.filter(p=>p.svg.isConnected);
+  const hover=zapisanyHover?.svg.isConnected?zapisanyHover:null;
   const [dx,setDx]=useState("0"),[dy,setDy]=useState("0");
   const [dx2,setDx2]=useState("0"),[dy2,setDy2]=useState("0");
   const [,przelicz]=useState(0),root=useRef(null),press=useRef(null);
@@ -29969,7 +29975,8 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
   const items=project.items.slice();
   for(const [it,i] of zakresElementow(project,idx,zakres)){
     if(i===idx) continue; // pole źródłowe jest już zatwierdzone lokalnie
-    const drzwi=(geoFn(project,i)?.doors || []).filter(d=>d.handle && !d.podfrez && ["door","drawer","klapa"].includes(d.type));
+    // Aktualizujemy model szafki: front z lokalnym wyjątkiem go nie dziedziczy.
+    const drzwi=(geoFn(project,i)?.doors || []).filter(d=>d.handle && !d.podfrez && !d.uchwytWlasny && ["door","drawer","klapa"].includes(d.type));
     if(!drzwi.length) {pominiete++; bezZgodnych++; continue;}
     const poprzedni=it.cab.handleModel;
     const wzor=Object.hasOwn(MODELE_UCHWYTOW,poprzedni?.model) ? MODELE_UCHWYTOW[poprzedni.model] : null;
@@ -29987,13 +29994,17 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
 };
 function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
   const [zmiana,setZmiana]=useState(null), [wynik,setWynik]=useState(null);
-  const it=project.items[idx];
+  const it=project.items[idx], klucz=JSON.stringify([idx,it?.nr,it?.roomId,it?.runId]);
+  const aktualna=zmiana?.klucz===klucz &&
+    JSON.stringify(zmiana.wartosc??null)===JSON.stringify(it?.cab.handleModel??null);
+  useEffect(()=>{setZmiana(null);setWynik(null);},[klucz]);
+  useEffect(()=>{if(!aktualna)setZmiana(null);},[aktualna]);
   if (!it || it.cab.sprzetCiagu || it.cab.przesuwne?.on) return null;
   return <div className="rounded border border-stone-200 bg-white p-2 text-xs">
     <EdytorModeluUchwytu value={it.cab.handleModel} onChange={(wartosc,pole)=>{
-      onSave(wartosc);setZmiana({pole,wartosc});setWynik(null);
+      onSave(wartosc);setZmiana({klucz,pole,wartosc});setWynik(null);
     }} />
-    {zmiana && <div data-el="zakres-modelu-uchwytu" className="flex flex-wrap items-center gap-1 pt-2">
+    {aktualna && <div data-el="zakres-modelu-uchwytu" className="flex flex-wrap items-center gap-1 pt-2">
       <span>Zastosuj zmianę:</span>
       {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
         <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-1 hover:border-teal-700"
@@ -36290,6 +36301,10 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     if(!editOpening)setOpeningDirty(true);
   };
   const projected=(x,y,z=0)=>[(x-y)*0.82,(x+y)*0.4-z];
+  const miarkaUproszczone3D=(nazwa,world)=>miarkaPlan.open?{
+    "data-miarka-krawedz":nazwa, "data-miarka-3d":world.flat().join(" ")
+  }:{};
+  const xyz=(q,z)=>[q.x,q.y,z];
   const wallPolys=show3d && issues.errors.length===0 ? walls.map(w=>{
     const os=p.openings.filter(o=>o.wallId===w.id);
     const cuts=[0,w.len,...os.flatMap(o=>[o.at,o.at+o.w])].filter(t=>t>=0&&t<=w.len).sort((a,b)=>a-b);
@@ -36298,7 +36313,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
       const u=cuts[i+1],h=zs[j+1];
       if(u<=t||h<=z||os.some(o=>mpPlanOverlap(o.at,o.w,t,u-t)&&mpPlanOverlap(o.z,o.h,z,h-z)))return null;
       const a=xy(w,t),b=xy(w,u);
-      return {id:w.id+"-"+i+"-"+j,pts:[projected(...a,z),projected(...b,z),projected(...b,h),projected(...a,h)]};
+      const world=[[...a,z],[...b,z],[...b,h],[...a,h]];
+      return {id:w.id+"-"+i+"-"+j,nazwa:w.label||"ściana", world,pts:world.map(q=>projected(...q))};
     }).filter(Boolean));
   }).flat() : [];
   const roomPoints=p.points.map(q=>projected(q.x,q.y));
@@ -36306,8 +36322,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
     const w=walls.find(q=>q.id===f.wallId);if(!w)return [];
     const pts=mpPlanSoffitPoly(p,walls,w,f,sign);
     if(!pts.length)return [];
-    const low=pts.map(q=>projected(q.x,q.y,f.z)), high=pts.map(q=>projected(q.x,q.y,w.h));
-    return [{f,low,faces:[1,2,3].map(i=>{const j=(i+1)%4;return [low[i],low[j],high[j],high[i]];})}];
+    const lowWorld=pts.map(q=>xyz(q,f.z)), highWorld=pts.map(q=>xyz(q,w.h));
+    const faceWorld=[1,2,3].map(i=>{const j=(i+1)%4;return [lowWorld[i],lowWorld[j],highWorld[j],highWorld[i]];});
+    return [{f,lowWorld,faceWorld,low:lowWorld.map(q=>projected(...q)),faces:faceWorld.map(a=>a.map(q=>projected(...q)))}];
   }).sort((a,b)=>b.f.z-a.f.z):[];
   const meble3=show3d ? uk.bryly.flatMap(b=>b.blenda>0 ? [b,{...b,co:"blenda",z0:b.z1,z1:b.z1+b.blenda,
     kolorFrontu:"#e7e5e4",kolorKorpusu:"#e7e5e4"}] : [b]) : [];
@@ -36517,23 +36534,25 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
           {!p.closed||issues.errors.length?<p>Domknij i popraw obrys, aby zobaczyć wnętrze.</p>:
             showComparison&&!porownanie?<p role="status">Porównywany wariant potrzebuje poprawnego, zamkniętego Planu.</p>:
               <Mp3dWidok key={showComparison?"warianty":"jeden"} p={p} room={{...room,ceilingBase:bazowy}} project={projektP} uk={uk} porownanie={porownanie} miarka={miarkaPlan.open&&!podTryb}/>}
-        </>) : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d">
-          {p.closed&&<polygon points={roomPoints.map(q=>q.join(",")).join(" ")} fill="#e2e8f0" />}
-          {wallPolys.map(q=><polygon key={q.id} points={q.pts.map(t=>t.join(",")).join(" ")} fill="#94a3b8" fillOpacity=".42" stroke="#64748b" strokeWidth="8"/>)}
+        </>) : show3d ? <svg className="block h-auto w-full rounded border bg-slate-50" viewBox={[lo3X,lo3Y,width3,height3].join(" ")} role="img" aria-label="Uproszczony podgląd 3D ścian i mebli" data-el="plan-3d"
+          data-miarka-widok="3D" data-miarka-projekcja="0 0 .82 .4 -.82 .4 0 -1">
+          {p.closed&&<polygon {...miarkaUproszczone3D("posadzka",p.points.map(q=>xyz(q,0)))} points={roomPoints.map(q=>q.join(",")).join(" ")} fill="#e2e8f0" />}
+          {wallPolys.map(q=><polygon key={q.id} {...miarkaUproszczone3D(q.nazwa,q.world)} points={q.pts.map(t=>t.join(",")).join(" ")} fill="#94a3b8" fillOpacity=".42" stroke="#64748b" strokeWidth="8"/>)}
           {meble3.map((b,i)=>({b,i,g:Math.min(...b.pts.map(q=>q.x+q.y))})).sort((a,c)=>a.g-c.g||a.b.z0-c.b.z0).map(({b,i})=>{
             // sciany pionowe widoczne od patrzacego (od strony +x +y): normalna na zewnatrz w jego strone; podglad poglądowy
             const cx=b.pts.reduce((a,q)=>a+q.x,0)/b.pts.length, cy=b.pts.reduce((a,q)=>a+q.y,0)/b.pts.length;
             const boki=b.pts.map((q,k)=>{const r=b.pts[(k+1)%b.pts.length];let nx=r.y-q.y,ny=q.x-r.x;
               if(nx*((q.x+r.x)/2-cx)+ny*((q.y+r.y)/2-cy)<0){nx=-nx;ny=-ny;} return nx+ny>1e-6?[q,r]:null;}).filter(Boolean);
+            const nazwa=b.co==="blenda"?"blenda":b.co==="blat"?"blat":b.nazwa||"bryła";
             return <g key={b.runId+"-"+i} data-el={b.co==="blenda"?"plan-3d-blenda":"plan-3d-ciag"} data-wysokosc={b.co==="blenda"?b.z1:undefined}>
-              {boki.map(([q,r],k)=><polygon key={k} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
-              <polygon points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
+              {boki.map(([q,r],k)=><polygon key={k} {...miarkaUproszczone3D(nazwa,[xyz(q,b.z0),xyz(r,b.z0),xyz(r,b.z1),xyz(q,b.z1)])} points={[q,r].map(t=>projected(t.x,t.y,b.z0)).concat([r,q].map(t=>projected(t.x,t.y,b.z1))).map(t=>t.join(",")).join(" ")} fill={b.kolorFrontu||b.kolorKorpusu||"#d8c3a0"} fillOpacity={k%2?.74:.93} stroke={INK} strokeWidth="6" />)}
+              <polygon {...miarkaUproszczone3D(nazwa,b.pts.map(q=>xyz(q,b.z1)))} points={b.pts.map(q=>projected(q.x,q.y,b.z1).join(",")).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} stroke={INK} strokeWidth="6"/>
             </g>;
           })}
-          {soffit3.map(({f,low,faces})=><g key={f.id} data-el="plan-3d-soffit">
+          {soffit3.map(({f,low,faces,lowWorld,faceWorld})=><g key={f.id} data-el="plan-3d-soffit">
             <title>{"Obniżenie sufitu · "+f.z+" mm od podłogi"}</title>
-            {faces.map((pts,i)=><polygon key={i} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
-            <polygon points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
+            {faces.map((pts,i)=><polygon key={i} {...miarkaUproszczone3D("obniżenie sufitu",faceWorld[i])} points={pts.map(t=>t.join(",")).join(" ")} fill="#f59e0b" fillOpacity=".42" stroke="#92400e" strokeWidth="8"/>)}
+            <polygon {...miarkaUproszczone3D("obniżenie sufitu",lowWorld)} points={low.map(t=>t.join(",")).join(" ")} fill="#fde68a" fillOpacity=".55" stroke="#92400e" strokeWidth="8"/>
           </g>)}
         </svg> : <svg data-miarka-widok="Plan 2D" ref={svgRef} className="block h-auto w-full select-none rounded border bg-slate-50 touch-none" viewBox={rzutBox.join(" ")} role="img" aria-label="Rzut pomieszczenia z góry" data-el="plan-2d"
           onPointerDown={poczatekGestu} onPointerMove={aktualizujGest} onPointerUp={koniecGestu}

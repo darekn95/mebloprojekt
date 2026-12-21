@@ -15,6 +15,8 @@ Jeden przycisk „📏 Miarka”, dostępny w Planie pomieszczenia, odpowiednich
 ## Implementacja
 Przyciąganie korzysta z krawędzi konkretnych kształtów renderera i tolerancji ekranowej; wyniki są liczone ze współrzędnych modelu. Rzut ściany obsługuje dynamiczne przypięcie i odsunięcie w osiach ściany. Kąt lub powiększenie kamery jedynie przelicza miejsce znaczników 3D; nie zmienia odcinka. Wyłączone przyciąganie w 3D oznacza punkt na widocznej powierzchni, nie dowolne miejsce w pustej przestrzeni.
 
+W uproszczonym podglądzie 3D Planu Miarka korzysta z powierzchni posadzki, ścian, brył zabudowy i obniżeń sufitu; ten widok nadal nie pokazuje wymiarów nieodwzorowanych osobno formatek. W perspektywie znacznik poza polem widzenia kamery ukrywa się, nie kasując pomiaru. Zmiana drugiego wariantu w porównaniu usuwa punkty wyłącznie z wymienionego obrazu.
+
 ## Próby odbioru
 1. Wybierz na Rysunku półkę i front; sprawdź różne wymiary formatek, w tym grubość.
 2. Zmierz odległość od końca frontu do listwy uchwytu. Znaczniki mają pokazać konkretne krawędzie, a wynik odpowiada wymiarom z modelu.

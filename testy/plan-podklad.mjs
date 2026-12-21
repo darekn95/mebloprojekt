@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
 const pw=await import(process.env.PLAYWRIGHT||"/opt/node22/lib/node_modules/playwright/index.js");
 const {chromium}=pw.chromium?pw:pw.default;
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM||"/opt/pw-browsers/chromium",args:["--no-sandbox"]});
@@ -120,6 +121,35 @@ try{
   await waitSave(()=>JSON.parse(localStorage.getItem("szafki:projekt")).rooms.length===2);
   let [orig,copy]=(await saved()).rooms;
   assert.deepEqual(orig.plan.podkladZdjecia,copy.plan.podkladZdjecia);
+  // Zwykły zapis lokalny zachowuje oba podkłady; współdzielenie je usuwa.
+  const [download]=await Promise.all([
+    page.waitForEvent("download"),page.getByRole("button",{name:"Zapisz do pliku",exact:true}).click()
+  ]);
+  const plik=await readFile(await download.path());
+  const lokalny=JSON.parse(plik);
+  assert.deepEqual(lokalny.rooms.map(r=>r.plan.podkladZdjecia),[orig.plan.podkladZdjecia,copy.plan.podkladZdjecia]);
+  const innyProfil=await browser.newContext({viewport:{width:1450,height:1000}});
+  try {
+    const swiezy=await innyProfil.newPage();
+    await swiezy.addInitScript(()=>localStorage.setItem("mp-tryb","techniczny"));
+    await swiezy.goto(url);
+    await swiezy.locator('[data-el="wczytaj-plik"] input').setInputFiles({
+      name:"podklad-eksport.json",mimeType:"application/json",buffer:plik
+    });
+    await swiezy.locator('[data-el="import-zastap"]').click();
+    await swiezy.waitForFunction(()=>JSON.parse(localStorage.getItem("szafki:projekt"))?.rooms?.length===2);
+    const importowany=await swiezy.evaluate(()=>JSON.parse(localStorage.getItem("szafki:projekt")));
+    assert.deepEqual(importowany.rooms.map(r=>r.plan.podkladZdjecia),lokalny.rooms.map(r=>r.plan.podkladZdjecia));
+    await swiezy.getByRole("button",{name:"Plan pomieszczenia",exact:true}).click();
+    assert.equal(await swiezy.locator('[data-el="plan-podklad-obraz"]').getAttribute("href"),href);
+  } finally { await innyProfil.close(); }
+  await page.evaluate(()=>{window.__podkladWyslany=null;});
+  await page.getByRole("button",{name:"Wyślij do Claude",exact:true}).click();
+  await page.waitForFunction(()=>window.__podkladWyslany?.json);
+  const wspoldzielony=JSON.parse(await page.evaluate(()=>window.__podkladWyslany.json));
+  assert.equal(wspoldzielony.rooms.length,2);
+  assert.ok(wspoldzielony.rooms.every(r=>!r.plan.podkladZdjecia));
+  console.log("  OK podkłady obu wariantów wracają po imporcie w pustym profilu; atrapę wysyłki do Claude opuszczają bez zdjęć");
   await open();await btn("Usuń podkład").click();await btn("Zapisz plan").click();
   await waitSave(()=>!JSON.parse(localStorage.getItem("szafki:projekt")).rooms[1].plan.podkladZdjecia);
   [orig,copy]=(await saved()).rooms;

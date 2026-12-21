@@ -33,6 +33,7 @@ Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmian
 Przy domyślnym modelu uchwytu akcje dotyczą zgodnych szafek wskazanego ciągu lub otwartego wariantu pomieszczenia.
 Domyślnie tylko szafka. Wyjątki pojedynczych frontów i przełączniki bez uchwytu pozostają bez zmian.
 Wybór konkretnego modelu nie kopiuje parametrów pojedynczego frontu; edycja jednego parametru działa dla tego samego modelu.
+Zbiorcza zmiana modelu szafki sprawdza dopasowanie tylko na frontach dziedziczących ten model, nie na frontach z osobnym ustawieniem. Cofnięcie zmiany źródłowej usuwa niezastosowaną akcję zbiorczą.
 Wolnostojące są wyłączone z operacji zbiorczej pomieszczenia do czasu decyzji. Kolor i dekor płyt nadal mają dotychczasowe
 narzędzia; w nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
 Zmiana rodzaju okładziny, grubości, konstrukcji ani typu zawiasu nie należy do tej funkcji.
