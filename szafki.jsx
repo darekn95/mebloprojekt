@@ -28997,7 +28997,8 @@ const makUstawSzuflady = (k, n, sys) => {
   const st = k.kind === "drawers" ? k.drawers || [] : [];
   // Powtórzenie istniejącej liczby nie jest poleceniem resetowania ręcznych wysokości.
   if (k.kind === "drawers" && st.length === n) return;
-  k.kind = "drawers"; delete k.sprzet; POLA_KLAPY.forEach((pole) => delete k[pole]);
+  // szuflady z frontem zastepuja drzwi — szuflady za drzwiami tej kolumny znikaja razem z nimi (zgloszenie Darka 2026-12-21)
+  k.kind = "drawers"; delete k.sprzet; delete k.szuflWewn; POLA_KLAPY.forEach((pole) => delete k[pole]);
   k.drawers = Array.from({ length: n }, (_, i) => (st[i] ? { ...st[i], front: null } : nowa()));
 };
 // Ten sam wybrany odcinek obsługujemy z karty i z palety; sąsiednie odcinki zachowują geometrię.
@@ -30906,18 +30907,24 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         onBlur={(e) => { const v = Math.round(Number(e.currentTarget.value)); if (v > 0 && v !== Math.round(d.h)) ustawF(n, v); }}
         className="w-16 rounded border border-stone-300 px-1 py-0.5 text-right font-mono text-xs focus:border-teal-600 focus:outline-none" />), "mak-szufl-fronty");
     };
-    tresc = tylkoWybrana(edytowalne, (k) => [wiersz(`s${k.li}-${k.jA}`, nazwaK(k), [1, 2, 3, 4, 5].map((n) =>
-      <Btn key={n} el="mak-szuflady" v={n} on={k.c.kind === "drawers" && (k.c.drawers || []).length === n}
-        onClick={() => (slupekSzuflady(k, n) ? null : k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawSzuflady(kk, n)) : szufladyOdc(k, n))}>{n}</Btn>).concat(
+    /* Kolumna z szufladami za drzwiami (zgloszenie Darka 2026-12-21: „trzy szuflady i szuflady za drzwiami” dawalo zwykle
+       szuflady z uchwytami bez drzwi): liczba 1–4, system i „usuń” dotycza szuflad za drzwiami, drzwi zostaja. */
+    const wewnK = (k) => k.nr == null && k.c.kind !== "drawers" && k.c.szuflWewn?.n > 0;
+    tresc = tylkoWybrana(edytowalne, (k) => [wiersz(`s${k.li}-${k.jA}`, wewnK(k) ? "szuflady za drzwiami" : nazwaK(k), (wewnK(k) ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((n) =>
+      <Btn key={n} el="mak-szuflady" v={n} on={wewnK(k) ? Math.round(Number(k.c.szuflWewn.n)) === n : k.c.kind === "drawers" && (k.c.drawers || []).length === n}
+        onClick={() => (wewnK(k) ? zmienKol(k.li, k.j, (kk) => { if (kk.szuflWewn) kk.szuflWewn.n = n; })
+          : slupekSzuflady(k, n) ? null : k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawSzuflady(kk, n)) : szufladyOdc(k, n))}>{n}</Btn>).concat(
       // usuwanie szuflad (uzytkownik 2026-11-11: „brak opcji usuwania”): kolumna / poziom wraca do jednych drzwi
-      k.c.kind === "drawers" ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, "drzwi-1")) : frontOdc(k, "drzwi-1"))}>usuń szuflady</Btn>] : []), "mak-kolumna"),
+      k.c.kind === "drawers" ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawFront(kk, "drzwi-1")) : frontOdc(k, "drzwi-1"))}>usuń szuflady</Btn>]
+        : wewnK(k) ? [<Btn key="us" el="mak-szuflady-usun" onClick={() => zmienKol(k.li, k.j, (kk) => { delete kk.szuflWewn; })}>usuń szuflady</Btn>] : []), "mak-kolumna"),
       /* system szuflad kolumny w szczegolowej (uzytkownik 2026-11-23: wybor systemu „też w szczegółowej”) — wszystkie szuflady kolumny;
          jak lista przy szufladzie w technicznym (`setDrawerSystem`) */
-      ...(tryb === "szczegolowa" && k.nr == null && k.c.kind === "drawers" && (k.c.drawers || []).length > 0 ? (() => {
+      ...(tryb === "szczegolowa" && k.nr == null && ((k.c.kind === "drawers" && (k.c.drawers || []).length > 0) || wewnK(k)) ? (() => {
         /* trzy kroki (2026-12-01): boki szuflad → prowadnica z grupy → otwieranie; wszystkie szuflady kolumny naraz */
-        const ds = k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
+        const iw = wewnK(k);
+        const ds = iw ? [szufladaWewnDane(k.c.szuflWewn)] : k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
         const wszystkie = (pred) => ds.every((d) => pred(wartoscSystemu(d)));
-        const ustaw = (v) => zmienKol(k.li, k.j, (kk) => { kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+        const ustaw = (v) => zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
         return [
           wiersz(`sysb${k.li}-${k.jA}`, "boki szuflad", SZUF_BOKI.map(([g, l]) => {
             const jest = wszystkie((v) => grupaSystemu(v) === g);
@@ -30934,6 +30941,12 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           wiersz(`syso${k.li}-${k.jA}`, "otwieranie", [[false, "cichy domyk"], [true, `push to open (${SZUF_PUSH[b0] || "push"})`]].map(([pu, l]) => {
             const jest = wszystkie((x) => /-push$/.test(x) === pu);
             return <Btn key={String(pu)} el="mak-szuf-otwieranie" v={pu ? "push" : "domyk"} on={jest} onClick={() => !jest && ustaw(b0 + (pu ? "-push" : ""))}>{l}</Btn>;
+          }), "mak-kolumna"),
+          /* montaz frontow szuflad w szczegolowej (Darek 2026-12-21: „nie mamy do wyboru, czy te szuflady są nakładane, czy są z frontami
+             wewnątrz korpusu”) — jak „fronty” przy szufladach w technicznym (`drawerMode`); szuflady za drzwiami maja front zawsze wewnatrz */
+          !iw && wiersz(`sysm${k.li}-${k.jA}`, "fronty szuflad", [["inherit", `jak szafka (${cab.frontMode === "inset" ? "wewnątrz" : "nakładane"})`], ["overlay", "nakładane"], ["inset", "wewnątrz korpusu"]].map(([v, l]) => {
+            const akt = k.c.drawerMode === "overlay" || k.c.drawerMode === "inset" ? k.c.drawerMode : "inherit";
+            return <Btn key={v} el="mak-szuf-montaz" v={v} on={akt === v} onClick={() => akt !== v && zmienKol(k.li, k.j, (kk) => { if (v === "inherit") delete kk.drawerMode; else kk.drawerMode = v; })}>{l}</Btn>;
           }), "mak-kolumna")];
       })() : []),
       ...(tryb === "szczegolowa" && k.nr == null && !przesuwneOn(cab)

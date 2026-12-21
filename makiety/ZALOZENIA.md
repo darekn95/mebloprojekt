@@ -199,6 +199,7 @@ istniejących ciągów. Szczegóły: [Plan pomieszczenia GPT](../PLAN_POMIESZCZE
 | Plan: drzwi standardowe „60”–„100” (skrzydło nominał + 44 mm, do zmiany), podpowiedź typowego otworu w murze; opaska domyślnie 60 mm (zmiana przy otworze, 0 — bez) z kontrolą: szafka na opasce — czerwone „odsuń / podnieś o N mm” | jest (13.12, decyzja użytkownika „Narazie 1 ale też 3”, „60 mm”; `plan-drzwi-opaska`); liczby drzwi do potwierdzenia przez GPT |
 | Plan: pokój prostokątny — przy zmianie długości ściany (wpisanej w planie albo z rysunku) pytanie, czy ściana naprzeciwko ma ten sam wymiar („Tak” — kąty proste zostają, „Nie” — sam koniec ściany) | jest (13.12, decyzja użytkownika; `plan-polaczenie-rysunek`) |
 | Makieta szczegółowa, kolumna z drzwiami: przycisk „Szuflady za drzwiami” (szuflady wewnętrzne za drzwiami na zawiasach, drzwi i półki zostają; inny typ niż front „wewnątrz”) — pełna edycja w Technicznym | jest (`szuflady-za-drzwiami`, `szuflady-wewn-*`; nazwa od 2026-12-20, `DECYZJE.md`) |
+| Makieta szczegółowa, karta Szuflady: przy szufladach za drzwiami liczba 1–4, system i „usuń szuflady” dotyczą szuflad za drzwiami (drzwi zostają); wiersz „fronty szuflad”: jak szafka / nakładane / wewnątrz korpusu | jest (`makieta-szuflady-za-drzwiami`, 2026-12-21) |
 
 ## Ustalenia przy szafce
 
