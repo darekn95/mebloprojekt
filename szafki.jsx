@@ -3226,6 +3226,26 @@ const runItems = (project, id) =>
 const ROOM_FIRST = { id: "p1", name: "Pomieszczenie 1" };
 const roomsOf = (project) => (project && Array.isArray(project.rooms) && project.rooms.length
   ? project.rooms : [ROOM_FIRST]);
+const grupyWariantow = (rooms) => {
+  const grupy = new Map();
+  for (const r of rooms) if (r.grupaWariantow) {
+    if (!grupy.has(r.grupaWariantow)) grupy.set(r.grupaWariantow, []);
+    grupy.get(r.grupaWariantow).push(r);
+  }
+  return grupy;
+};
+const kluczGrupyWariantow = (rooms, dodatkowe = []) => {
+  const zajete = new Set([...grupyWariantow(rooms).keys(), ...dodatkowe]);
+  let n = 1;
+  while (zajete.has("w" + n)) n++;
+  return "w" + n;
+};
+const wariantDoWyceny = (grupa) => grupa.find((r) => r.wariantDoWyceny) || grupa[0];
+const ustawWariantDoWyceny = (p, id) => {
+  const rooms = roomsOf(p), grupa = rooms.find((r) => r.id === id)?.grupaWariantow;
+  if (!grupa) return p;
+  return { ...p, rooms: rooms.map((r) => r.grupaWariantow !== grupa ? r : { ...r, wariantDoWyceny: r.id === id }) };
+};
 const roomOfRun = (project, run) => (run && run.roomId) || roomsOf(project)[0].id;
 const roomOfItem = (project, it) => {
   if (!it) return roomsOf(project)[0].id;
@@ -3482,8 +3502,16 @@ const loadProject = (d) => {
   (Array.isArray(d.rooms) ? d.rooms : []).forEach((r) => {
     if (!r || r.id == null || rooms.some((x) => x.id === String(r.id))) return;
     const plan = mpPlanNormalize(r.plan), ceilingBase=sufitBazowyPokoju(r);
-    rooms.push({ ...(ceilingBase!==null?{ceilingBase}:{}), id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}) });
+    rooms.push({ ...(ceilingBase!==null?{ceilingBase}:{}), id: String(r.id), name: typeof r.name === "string" && r.name.trim() ? r.name : `Pomieszczenie ${rooms.length + 1}`, ...(plan ? { plan } : {}),
+      ...(typeof r.grupaWariantow === "string" && /^w[1-9]\d{0,8}$/.test(r.grupaWariantow)
+        && typeof r.nazwaGrupyWariantow === "string" && r.nazwaGrupyWariantow.trim()
+        ? { grupaWariantow: r.grupaWariantow, nazwaGrupyWariantow: r.nazwaGrupyWariantow.trim().slice(0, 100),
+          wariantDoWyceny: r.wariantDoWyceny === true } : {}) });
   });
+  for (const grupa of grupyWariantow(rooms).values()) {
+    const wybrany = wariantDoWyceny(grupa);
+    grupa.forEach((r) => { r.wariantDoWyceny = r === wybrany; r.nazwaGrupyWariantow = grupa[0].nazwaGrupyWariantow; });
+  }
   if (!rooms.length) rooms.push({ ...ROOM_FIRST });
   const jest = (id) => rooms.some((r) => r.id === id);
   runs.forEach((r) => { if (!jest(r.roomId)) r.roomId = rooms[0].id; });
@@ -3978,12 +4006,15 @@ const opisKluczaKornera = (k) => {
 };
 const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   const rooms = roomsOf(cur).slice(), runs = (cur.runs || []).slice();
-  const mapR = new Map(), mapC = new Map();
+  const mapR = new Map(), mapC = new Map(), mapW = new Map();
   roomsOf(imp).forEach((r) => {
     const nowy = makeRoom(rooms);
     const domyslna = /^Pomieszczenie \d+$/.test((r.name || "").trim());
     const nazwa = domyslna && imp.name ? (roomsOf(imp).length === 1 ? imp.name : `${imp.name} — ${r.name}`) : domyslna ? nowy.name : r.name;
-    rooms.push({ ...r, id: nowy.id, name: wolnaNazwa(nazwa, rooms.map((q) => q.name)) });
+    if (r.grupaWariantow && !mapW.has(r.grupaWariantow))
+      mapW.set(r.grupaWariantow, kluczGrupyWariantow(rooms, mapW.values()));
+    rooms.push({ ...r, id: nowy.id, name: wolnaNazwa(nazwa, rooms.map((q) => q.name)),
+      ...(r.grupaWariantow ? { grupaWariantow: mapW.get(r.grupaWariantow) } : {}) });
     mapR.set(r.id, nowy.id);
   });
   let n = 1; const wolnyC = () => { while (runs.some((q) => q.id === "c" + n) || [...mapC.values()].includes("c" + n)) n++; return "c" + n; };
@@ -3994,7 +4025,8 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   rooms.slice(roomsOf(cur).length).forEach((r) => {
     if (r.plan) r.plan = { ...r.plan,
       points:r.plan.points.map(({sourceRunId,...q})=>mapC.has(sourceRunId)?{...q,sourceRunId:mapC.get(sourceRunId)}:q),
-      mounts: r.plan.mounts.flatMap((m) => mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []) };
+      mounts: r.plan.mounts.flatMap((m) => mapC.has(m.runId) ? [{ ...m, runId: mapC.get(m.runId) }] : []),
+      ...(r.plan.sync ? { sync: Object.fromEntries(Object.entries(r.plan.sync).flatMap(([id, n]) => mapC.has(id) ? [[mapC.get(id), n]] : [])) } : {}) };
   });
   // wlasne plyty z pliku: ta sama — laczy sie z ta w projekcie; inna pod tym samym identyfikatorem — nowy identyfikator i nazwa
   const plyty = (cur.plyty || []).slice(), kCur = cur.korner || {}, kImp = imp.korner || {};
@@ -4055,6 +4087,29 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
   const pierwszy = mapR.values().next().value;
   return pierwszy ? wejdzDoPokoju(p, pierwszy) : p;
+};
+/* Kopia planu i wyposażenia, nie magazynu materiałów ani poprzednich zamówień. */
+const utworzWariantPokoju = (p, id) => {
+  const rooms = roomsOf(p), src = rooms.find((r) => r.id === id);
+  if (!src || !p.items.some((it) => roomOfItem(p, it) === id)) return p;
+  const grupaWariantow = src.grupaWariantow || kluczGrupyWariantow(rooms);
+  const nazwaGrupyWariantow = src.nazwaGrupyWariantow || src.name || "Pomieszczenie";
+  const nazwy = new Set(rooms.map((r) => r.name));
+  let n = 2;
+  while (nazwy.has(nazwaGrupyWariantow + " · Wariant " + n)) n++;
+  const nazwa = nazwaGrupyWariantow + " · Wariant " + n;
+  const wycinek = projektPomieszczenia(p, id);
+  const kopia = JSON.parse(JSON.stringify({ rooms: wycinek.rooms, runs: wycinek.runs, items: wycinek.items }));
+  kopia.rooms = [{ ...kopia.rooms[0], name: nazwa, grupaWariantow: undefined, nazwaGrupyWariantow, wariantDoWyceny: false }];
+  // Numery szafek w kopii są nowe; odznaczone ostrzeżenia nie przechodzą do wariantu.
+  kopia.items = kopia.items.map(({ nr, przeczytane, ...it }) => it);
+  const q = dolaczJakoPomieszczenia(p, { rooms: kopia.rooms, runs: kopia.runs, items: kopia.items,
+    // Zachowaj powiązania z własnymi płytami tego samego projektu.
+    plyty: p.plyty, korner: p.korner });
+  const nowyId = activeRoomOf(q);
+  return { ...q, rooms: roomsOf(q).map((r) => r.id === nowyId ? { ...r, grupaWariantow }
+    : r.id === id && !src.grupaWariantow ? { ...r, name: nazwaGrupyWariantow + " · Wariant 1",
+      grupaWariantow, nazwaGrupyWariantow, wariantDoWyceny: true } : r) };
 };
 const wejdzDoPokoju = (p, roomId) => {
   const akt = p.items[p.active];
@@ -19425,6 +19480,19 @@ const projektPomieszczenia = (project, roomId) => {
     runs: runsInRoom(project, roomId), items, active: 0 };
 };
 
+// Do produkcji trafia dokładnie jeden wariant każdej grupy; niezależnie od otwartego rysunku.
+const projektWariantowDoWyceny = (project, pokazanyPokoj = null) => {
+  const rooms = roomsOf(project), pomin = new Set();
+  for (const grupa of grupyWariantow(rooms).values()) {
+    const wybrany = grupa.find((r) => r.id === pokazanyPokoj) || wariantDoWyceny(grupa);
+    grupa.forEach((r) => { if (r !== wybrany) pomin.add(r.id); });
+  }
+  if (!pomin.size) return project;
+  const items = project.items.filter((it) => !pomin.has(roomOfItem(project, it)));
+  return { ...project, rooms: rooms.filter((r) => !pomin.has(r.id)),
+    runs: (project.runs || []).filter((r) => !pomin.has(roomOfRun(project, r))),
+    items, active: Math.max(0, items.indexOf(project.items[project.active])) };
+};
 const calyProjekt = (project) =>
   project.items.length > 1 || projectParts(project).length > project.items.length;
 
@@ -26265,7 +26333,7 @@ const OknoZamowien = ({ project, setProject, wybrane, setWybrane, onDrukuj, onZa
   const nastepny = (l) => l.reduce((m, z) => Math.max(m, z.nr), 0) + 1;
   const zapisz = () => {
     setWybrane(nastepny(zam));
-    setProject((p) => { const l = Array.isArray(p.zamowienia) ? p.zamowienia : []; return { ...p, zamowienia: [...l, migawkaZamowienia(p, nastepny(l))] }; });
+    setProject((p) => { const l = Array.isArray(p.zamowienia) ? p.zamowienia : []; return { ...p, zamowienia: [...l, migawkaZamowienia(projektWariantowDoWyceny(p), nastepny(l))] }; });
   };
   const btn = "rounded border border-stone-300 bg-white px-2 py-1 text-xs text-stone-700 hover:border-stone-500";
   const wKornerze = roz ? kornerZmian(roz) : [];
@@ -26334,7 +26402,7 @@ const OknoEtykiet = ({ project, opcje, setOpcje, onDrukuj, onZamknij }) => {
   const wielePokoi = roomsOf(project).length > 1;
   const lista = useMemo(() => {
     try {
-      return etykietyFormatek(project, { pokoj: opcje.zakres === "pokoj" ? pokoj : null, szafka: opcje.zakres === "szafka" ? aktywna : null, kolejnosc: opcje.kolejnosc });
+      return etykietyFormatek(opcje.zakres === "projekt" ? projektWariantowDoWyceny(project) : project, { pokoj: opcje.zakres === "pokoj" ? pokoj : null, szafka: opcje.zakres === "szafka" ? aktywna : null, kolejnosc: opcje.kolejnosc });
     } catch (e) { return []; }
   }, [project, opcje.zakres, opcje.kolejnosc, pokoj, aktywna]);
   const start = Math.max(1, Math.min(ETYKIETY_NA_ARKUSZU, Math.round(Number(opcje.start) || 1)));
@@ -30885,7 +30953,7 @@ const projektStartowy = (rodzaj, o = {}) => {
   return { ...p, runs: [run], items: [{ cab, mat, runId: run.id, roomId: ROOM_FIRST.id, offset: 0 }], active: 0 };
 };
 
-function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, switchCabinet, rpOf, zmien, zmienProjekt, ciag, dodaj: dodaj0, dodajGorny, gora = 96, usunPozycje, kopiuj, zam, setZam, zamowienie, pelneOpcje }) {
+function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, dodajWariantPokoju, renameRoom, switchCabinet, rpOf, zmien, zmienProjekt, ciag, dodaj: dodaj0, dodajGorny, gora = 96, usunPozycje, kopiuj, zam, setZam, zamowienie, pelneOpcje }) {
   /* Szeroki ekran (lg): zakladki, karta i rysunek przyklejone pod gornym paskiem (`gora` — jego wysokosc jak „rysunek
      przypiety” w trybie technicznym), rysunek do dolu okna z wlasnym przewijaniem (zgloszenie 2026-11-09: „suwak rysunku
      na dole, ale suwak okna nie na dole i ucina rysunek” — wysokosc liczona z zalozonego paska 100 px). */
@@ -32534,9 +32602,12 @@ function MakietaWidok({ project, tryb, pokoj, switchRoom, addRoom, renameRoom, s
           <Rozwijana el="mak-pomieszczenie" etykieta="Pomieszczenie" wartosc={pokoj}
             opcje={[...roomsOf(project).map((r) => ({ v: r.id, l: r.name })),
               // uzytkownik 2026-11-22: „w prostej i szczegółowej nie mamy opcji dodaj pomieszczenie”
-              ...(addRoom ? [{ v: "__nowe", l: "+ nowe pomieszczenie", opis: "własne ściany i szafki, zamówienie wspólne" }] : [])]}
+              ...(addRoom ? [{ v: "__nowe", l: "+ nowe pomieszczenie", opis: "własne ściany i szafki, zamówienie wspólne" }] : []),
+              // Darek 2026-12-21: w pustym pomieszczeniu nie ma czego kopiować — bez pozycji „Utwórz wariant”
+              ...(dodajWariantPokoju && project.items.some((it) => roomOfItem(project, it) === pokoj) ? [{ v: "__wariant", l: "Utwórz wariant", opis: "kopiuj plan i wyposażenie tego pomieszczenia" }] : [])]}
             onWybierz={(v) => {
               if (v === "__nowe") { setCiagId("aktywny"); addRoom(); return; }
+              if (v === "__wariant") { setCiagId("aktywny"); dodajWariantPokoju(pokoj); return; }
               setCiagId("aktywny"); switchRoom(v); }} />
           <Rozwijana el="mak-ciag" etykieta="Ciąg" wartosc={ciagSc}
             opcje={[{ v: "szafka", l: "Tylko zaznaczona szafka", opis: "duży rysunek do przeciągania" }, { v: "aktywny", l: "Ciąg zaznaczonej szafki", opis: "z ciągiem górnym nad nim" }, { v: "wszystkie", l: "Wszystkie ciągi", opis: wolne.length ? "i szafki wolnostojące" : "" },
@@ -36466,6 +36537,7 @@ export default function App() {
     const room = makeRoom(roomsOf(p));
     return wejdzDoPokoju({ ...p, rooms: [...roomsOf(p), room] }, room.id);
   }), [setProject]);
+  const dodajWariantPokoju = useCallback((id) => setProject((p) => utworzWariantPokoju(p, id)), [setProject]);
   /* Przejscie do innego pomieszczenia to zmiana widoku, nie projektu: bez wpisu w historii, wiec „Ponów” zostaje (audyt GPT N201).
      Puste pomieszczenie (np. po przeniesieniu ostatniej szafki) — pytanie zamiast cichego dodania szafki do zamowienia (N217). */
   const [pustyPokoj, setPustyPokoj] = useState(null);
@@ -39086,7 +39158,10 @@ export default function App() {
 
   // grubosc dopisujemy do etykiety tylko tam, gdzie ta sama plyta wystepuje
   // w projekcie w kilku grubosciach
-  const ambig = useMemo(() => ambiguousThickness(project.items.map((it) => it.mat), project.items.map((it) => matyUzyte(it.cab, it.mat))), [project]);
+  const projProdukcyjny = useMemo(() => projektWariantowDoWyceny(project), [project]);
+  const projEdycji = useMemo(() => projektWariantowDoWyceny(project, pokoj), [project, pokoj]);
+  const niejednoznacznePlyty = (p) => ambiguousThickness(p.items.map((it) => it.mat), p.items.map((it) => matyUzyte(it.cab, it.mat)));
+  const ambig = useMemo(() => niejednoznacznePlyty(projEdycji), [projEdycji]);
 
   const armAktywnej = useMemo(() => {
     const n = projLayout.info && [...projLayout.info.values()].find((k) => k.arm && k.arm.cab.index === project.active);
@@ -39142,8 +39217,40 @@ export default function App() {
   /* Zakres zamowienia: caly projekt albo samo ogladane pomieszczenie (przelacznik
      na pasku pomieszczen). Przy jednym pomieszczeniu to zawsze calosc. */
   const zamTylkoPokoj = zakresZam === "pomieszczenie" && roomsOf(project).length > 1;
-  const projZam = useMemo(() => (zamTylkoPokoj ? projektPomieszczenia(project, pokoj) : project),
-    [project, pokoj, zamTylkoPokoj]);
+  const projZam = useMemo(() => (zamTylkoPokoj ? projektPomieszczenia(project, pokoj) : projProdukcyjny),
+    [project, projProdukcyjny, pokoj, zamTylkoPokoj]);
+  // Nieaktywna alternatywa nie zmienia klucza zapisanej ceny (np. HDF → HDF Brąz).
+  const projNazwZam = zamTylkoPokoj ? projEdycji : projProdukcyjny;
+  const ambigZam = useMemo(() => niejednoznacznePlyty(projNazwZam), [projNazwZam]);
+  const wyborWariantowProjektu = (() => {
+    const grupy = [...grupyWariantow(roomsOf(project)).entries()].filter(([, pokoje]) => pokoje.length > 1);
+    if (!grupy.length) return null;
+    const zajete = new Set(grupy.map(([, wersje]) => wersje[0].nazwaGrupyWariantow));
+    const uzyte = new Set();
+    return <div data-el="warianty-wyceny" className="flex flex-wrap gap-2">
+      {grupy.map(([id, wersje]) => {
+        // Po dołączeniu drugiego projektu nazwy kuchni mogą być identyczne,
+        // ale to dwie niezależne grupy. Pokaż rozróżnienie bez zmiany nazw rysunków.
+        const baza = wersje[0].nazwaGrupyWariantow;
+        let nazwa = baza, n = 2;
+        if (uzyte.has(baza)) {
+          do { nazwa = baza + " (" + n++ + ")"; } while (zajete.has(nazwa) || uzyte.has(nazwa));
+        }
+        uzyte.add(nazwa);
+        return <label key={id} className="flex items-center gap-1 text-xs text-stone-700">
+          Do wyceny: {nazwa}
+          <select data-el="wariant-do-wyceny" aria-label={"Wariant do wyceny: " + nazwa}
+            className="rounded border border-stone-300 bg-white px-1 py-0.5"
+            value={wariantDoWyceny(wersje).id} onChange={(e) => {
+              const id = e.target.value;
+              setProject((p) => ustawWariantDoWyceny(p, id));
+            }}>
+            {wersje.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </select>
+        </label>;
+      })}
+    </div>;
+  })();
   /* Formatki, rozkroj, produkty i wycena — po jednej karcie z przyciskami
      Szafka / Pomieszczenie / Projekt pod tytulem (uzytkownik 2026-10-24: „żeby
      zmniejszyć ilość zakładek”). Przyciski sa w kazdej karcie, ale dzialaja wspolnie:
@@ -39172,6 +39279,7 @@ export default function App() {
         {naSzafke(k) ? `szafka „${(cab.name || "").trim() || "bez nazwy"}”`
           : `${zamTylkoPokoj ? `pomieszczenie „${roomName(project, pokoj)}”` : "cały projekt"} — ${projZam.items.length} ${plural(projZam.items.length, "szafka", "szafki", "szafek")}`}
       </span>
+      {!naSzafke(k) && !zamTylkoPokoj && wyborWariantowProjektu}
     </div>
   ));
   const projectCutList = useMemo(() => {
@@ -39193,7 +39301,7 @@ export default function App() {
           g2.from.set(cabName, (g2.from.get(cabName) || 0) + p.qty);
         } else {
           // Rozkrój zbiorczy potrzebuje również materiału katalogowego: np. HDF 2850 × 2070.
-          map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambig), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m,
+          map.set(key, { ...p, matName: matLabelOf(m, p.matKey, ambigZam), matId: tozsamoscPlyty(m), matColor: m.color, plytaM: m,
             gr: Math.round(Number(m.thickness) || 18),
             kornerDom: kornerDomyslne(m, p.matKey),
             pozaPaleta: kornerInnyArkusz(m, p.matKey),
@@ -39212,7 +39320,7 @@ export default function App() {
         ...p,
         fromLabel: opisZrodel(p.from, p.qty),
       }));
-  }, [projZam, ambig, project.plyty, project.korner]);
+  }, [projZam, ambigZam, project.plyty, project.korner]);
 
   const projectEdgeMeters = useMemo(() => {
     let mm = 0;
@@ -39271,7 +39379,8 @@ export default function App() {
   const rozkrojWejscie = useMemo(() => wierszeRozkroju(autoScope), [wierszeRozkroju, autoScope]);
   /* Eksport do Korner Go (2026-12-03): ta sama lista co w karcie Formatki (szafka albo projekt / pomieszczenie), bez lakieru */
   const [kornerOtw, setKornerOtw] = useState(false);
-  const kornerWarianty = useMemo(() => kornerWariantyProjektu(project.items), [project.items]);
+  const kornerWarianty = useMemo(() => kornerWariantyProjektu(projEdycji.items), [projEdycji.items]);
+  const kornerWariantyZakresu = useMemo(() => kornerWariantyProjektu(projZam.items), [projZam.items]);
   const kornerSzafki = useMemo(() => cutList.filter((p) => !jestLakier(p)).map((p) => {
     const m = plytaFormatki(p, mat) || {};
     const ark = p.matKey === "worktop" ? arkuszBlatu(p, mat) : null;
@@ -39281,11 +39390,11 @@ export default function App() {
       kornerDom: kornerDomyslne(m, p.matKey), pozaPaleta: kornerInnyArkusz(m, p.matKey), szafki: (cab.name || "").trim() };
   }), [cutList, mat, ambig, cab, project, kornerWarianty]);
   const kornerProjektu = useMemo(() => projectCutList.filter((p) => !jestLakier(p)).map((p) => ({
-    name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKorneraMaterialu(p.plytaM, p.matKey, p.arkusz, kornerWarianty, project.korner),
+    name: p.name, a: p.a, b: p.b, qty: p.qty, edges: p.edges, matKey: p.matKey, ...kluczKorneraMaterialu(p.plytaM, p.matKey, p.arkusz, kornerWariantyZakresu, project.korner),
     matName: p.matKey === "worktop" && p.arkusz ? etykietaBlatu(p.matName, p.arkusz) : p.matName, matColor: p.matColor,
     sloje: p.sloje, kornerDom: p.kornerDom, pozaPaleta: p.pozaPaleta, ...(p.otwory ? { otwory: p.otwory } : {}),
     ...(p.dzielona ? { dzielona: true, uzytek: uzytekPlyty(project, p.plytaM) } : {}), ...(p.dociac ? { dociac: p.dociac } : {}),
-    szafki: opisZrodel(p.from, p.qty) })), [projectCutList, project, kornerWarianty]);
+    szafki: opisZrodel(p.from, p.qty) })), [projectCutList, project, kornerWariantyZakresu]);
   // przyciski slojow: zakres szafka / ciag / pomieszczenie / projekt (2026-12-05)
   const [slojeZakres, setSlojeZakres] = useState("szafka");
   const slojeZakresAkt = slojeZakres === "ciag" && !project.items[project.active].runId ? "szafka" : slojeZakres;
@@ -39365,7 +39474,9 @@ export default function App() {
   /* Klucz ceny okucia: nazwa i wariant (a dla pozycji bez `use` — opis produktu bez ilosci), nie opis zastosowan z iloscia — inaczej
      wlasna cena gubila sie przy kazdej zmianie liczby sztuk (audyt GPT N29). */
   const kluczOkucia = (h) => "okucie:" + h.name + "|" + (h.wariant || "") + (h.use ? "" : "|" + (h.specSzt || h.spec));
-  // Klucze aktualnych wariantów muszą obejmować cały projekt także w wycenie szafki i pomieszczenia.
+  // To tylko słownik kluczy, nie lista zakupowa. Okucie w niewybranym wariancie
+  // nadal ma współczesny klucz: jego cena nie może uchodzić za stary klucz
+  // i przejść na inny model po zmianie wariantu do wyceny.
   const kluczeOkucProjektu = useMemo(() => {
     const wszystkie = projZam === project ? projectHardware : scalOkucia(projectParts(project).flatMap((part) => part.hardware));
     return new Set(wszystkie.map(kluczOkucia));
@@ -39415,19 +39526,22 @@ export default function App() {
   const projectEdgeBlatBoki = useMemo(() => krawedzieBoki(projectCutList, true), [projectCutList]);
 
   // Rozkrój rozdziela tożsamości materiałów nawet wtedy, gdy ich nazwy na ekranie są równe.
-  const matWyceny = useMemo(() => {
+  const indeksPlytWyceny = (pro, etykiety) => {
     const byIdLabel = new Map(), idsByLabel = new Map();
-    project.items.forEach((it) => {
+    pro.items.forEach((it) => {
       Object.entries(it.mat || {}).forEach(([key, v]) => {
         if (!v) return;
-        const label = matLabelOf(v, key, ambig), id = tozsamoscPlyty(v);
+        const label = matLabelOf(v, key, etykiety), id = tozsamoscPlyty(v);
         byIdLabel.set(JSON.stringify([id, label]), { color: v.color, key, plyta: v.plyta || null });
         if (!idsByLabel.has(label)) idsByLabel.set(label, new Set());
         idsByLabel.get(label).add(id);
       });
     });
     return { byIdLabel, idsByLabel };
-  }, [project, ambig]);
+  };
+  const matWyceny = useMemo(() => indeksPlytWyceny(projNazwZam, ambigZam), [projNazwZam, ambigZam]);
+  const matWycenySzafki = useMemo(() => projEdycji === projNazwZam
+    ? matWyceny : indeksPlytWyceny(projEdycji, ambig), [projEdycji, projNazwZam, matWyceny, ambig]);
 
   const boardDefault = (label, info) => {
     if (!info) return 0;
@@ -39444,7 +39558,7 @@ export default function App() {
     return isWhiteBoard(info.color) ? DEFAULT_PRICES.plytaBiala : DEFAULT_PRICES.plytaKolor;
   };
 
-  const wycenaZ = (planGroups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, wlasneKawalki = 0, lakierLista = []) => {
+  const wycenaZ = (planGroups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, wlasneKawalki = 0, lakierLista = [], matWyceny = null) => {
     const rows = [];
     const biezace = new Set(projectHardware.map(kluczOkucia));
     // kazda pozycja niesie swoja cene domyslna, wiec dziala tez dla materialow
@@ -39548,13 +39662,13 @@ export default function App() {
     return { rows, sum };
   };
   const planWlasne = autoGotowy ? autoGotowy.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0;
-  const quote = useMemo(() => wycenaZ(autoGotowy?.groups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, planWlasne, projectCutList),
+  const quote = useMemo(() => wycenaZ(autoGotowy?.groups, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, planWlasne, projectCutList, matWyceny),
     [autoGotowy, projectEdgeMb, projectEdgeBlatMb, projectEdgeBoki, projectEdgeBlatBoki, projectHardware, prices, matWyceny, planWlasne, projectCutList]); // eslint-disable-line react-hooks/exhaustive-deps
   // wycena samej szafki (karta „Wycena” na „Szafka”): jej arkusze, obrzeze i okucia
   const quoteSzafki = (() => {
     if (!naSzafke("wycena")) return null;
     return wycenaZ(planSzafki?.groups, krawedzieMb(cutList, false), krawedzieMb(cutList, true), krawedzieBoki(cutList, false), krawedzieBoki(cutList, true), cabHardware,
-      planSzafki ? planSzafki.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0, cutList);
+      planSzafki ? planSzafki.groups.reduce((a, g) => a + (g.zWlasnych || 0), 0) : 0, cutList, matWycenySzafki);
   })();
   const qW = quoteSzafki || quote;
   const planWyceny = quoteSzafki ? planSzafki : autoGotowy;
@@ -39606,25 +39720,25 @@ export default function App() {
   const rozkrojUwagi = useMemo(() => {
     const wszystkie = pokazPlan ? pokazPlan.groups.flatMap((g) => uwagiRozkroju(g).map((t) => ({ level: "warn", mat: g.matLabel,
       text: `Rozkrój — ${bezArkusza(g.matLabel)}: ${t.replace(/^Blat: /, "")}` }))) : [];
-    const pokoje = roomsOf(project);
+    const pokoje = roomsOf(projProdukcyjny);
     if (pokoje.length < 2 || zamTylkoPokoj || !wszystkie.length) return { tu: wszystkie, inne: [] };
     const maty = (roomId) => {
       const zb = new Set();
       /* blat roboczy na wezszym / szerszym arkuszu ma w rozkroju etykiete „… · arkusz 1200” — bez tego uwaga o blacie kuchni
          szla do „innych pomieszczeń” bez nazwy pokoju (audyt GPT N279) */
-      projectParts(projektPomieszczenia(project, roomId)).forEach((part) => part.panels.forEach((q) => {
-        const l = matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambig), ark = q.matKey === "worktop" ? arkuszBlatu(q, part.mat) : null;
+      projectParts(projektPomieszczenia(projProdukcyjny, roomId)).forEach((part) => part.panels.forEach((q) => {
+        const l = matLabelOf(plytaFormatki(q, part.mat) || {}, q.matKey, ambigZam), ark = q.matKey === "worktop" ? arkuszBlatu(q, part.mat) : null;
         zb.add(ark ? etykietaBlatu(l, ark) : l); }));
       return zb;
     };
-    const tutaj = maty(pokoj);
+    const tutaj = pokoje.some((r) => r.id === pokoj) ? maty(pokoj) : new Set();
     const inneP = pokoje.filter((r) => r.id !== pokoj).map((r) => ({ r, maty: maty(r.id) }));
     return {
       tu: wszystkie.filter((m) => tutaj.has(m.mat)),
       inne: wszystkie.filter((m) => !tutaj.has(m.mat)).map((m) => ({ ...m,
         pokoje: inneP.filter((q) => q.maty.has(m.mat)).map((q) => q.r) })),
     };
-  }, [pokazPlan, project, pokoj, zamTylkoPokoj, ambig]);
+  }, [pokazPlan, projProdukcyjny, pokoj, zamTylkoPokoj, ambigZam]);
 
   // uwagi ciagu ida przed uwagami szafki — dotycza calej sciany, wiec sa nadrzedne
   const allMsgs = useMemo(() => [...runMsgs, ...bezWspolnychFormatek(przyciskPolekZawiasy(przyciskiSzuflad(uwagiSzufladZBlatem(geo.msgs, project, project.active, runInfo?.run)), project.active, cab, mat, armCtxOf(projLayoutGeo, project.active)), !!runPl, !!runTp), ...wstawkaMsgs(projLayout, project.active),
@@ -40713,6 +40827,14 @@ export default function App() {
               className="rounded-md border border-dashed border-stone-400 px-3 py-1 text-xs font-medium text-stone-500 hover:border-stone-500 hover:text-stone-700">
               + pomieszczenie
             </button>
+            {/* Darek 2026-12-21: przycisk tylko w pomieszczeniu z szafkami (w pustym nic by nie zrobił) */}
+            {project.items.some((it) => roomOfItem(project, it) === pokoj) && (
+              <button type="button" data-el="utworz-wariant" onClick={() => dodajWariantPokoju(pokoj)}
+                title="Kopiuj plan i wyposażenie jako niezależny układ tego pomieszczenia"
+                className="rounded border border-teal-600 bg-white px-2 py-1 text-xs font-medium text-teal-800 hover:bg-teal-50">
+                Utwórz wariant
+              </button>
+            )}
             {roomsOf(project).length > 1 && (() => {
               const it = project.items[project.active];
               const co = it.runId
@@ -40734,6 +40856,7 @@ export default function App() {
                   options={[{ v: "projekt", l: "Cały projekt" }, { v: "pomieszczenie", l: "To pomieszczenie" }]} />
               </div>
             )}
+            {zakresZam === "projekt" && wyborWariantowProjektu}
             </>)}
           </div>
         </div>
@@ -40892,7 +41015,7 @@ export default function App() {
       </div>
       </header>
 
-      {makieta && <MakietaWidok project={project} tryb={tryb} pokoj={pokoj} switchRoom={switchRoom} addRoom={addRoom} renameRoom={renameRoom} switchCabinet={switchCabinet} rpOf={rpOf} zmien={makietaZmien} zmienProjekt={setProject} ciag={{ setRun, setRunShared, assignCabinet }} zam={zamWMak} setZam={setMakZam} zamowienie={zamWMak ? kartyZamowienia : null} pelneOpcje={otworzPelne} dodaj={addCabinet} dodajGorny={addUpperRun} gora={wysNaglowka + PRZYPIETY_ODSTEP} usunPozycje={removeCabinet} kopiuj={duplicateCabinet} />}
+      {makieta && <MakietaWidok project={project} tryb={tryb} pokoj={pokoj} switchRoom={switchRoom} addRoom={addRoom} dodajWariantPokoju={dodajWariantPokoju} renameRoom={renameRoom} switchCabinet={switchCabinet} rpOf={rpOf} zmien={makietaZmien} zmienProjekt={setProject} ciag={{ setRun, setRunShared, assignCabinet }} zam={zamWMak} setZam={setMakZam} zamowienie={zamWMak ? kartyZamowienia : null} pelneOpcje={otworzPelne} dodaj={addCabinet} dodajGorny={addUpperRun} gora={wysNaglowka + PRZYPIETY_ODSTEP} usunPozycje={removeCabinet} kopiuj={duplicateCabinet} />}
       {makieta && <div className="print-hide mx-auto max-w-[1900px] px-3 pb-6">{uwagiKarta(false)}</div>}
       {pelneWMak && <>
         <style>{`main[data-szuflada] > div:last-child { display: none; } main[data-szuflada] > div:first-child > :not(${pelneWMak.map((id) => "#" + id).join("):not(")}) { display: none; }`}</style>
@@ -43854,14 +43977,14 @@ export default function App() {
         </>}
       </main>
 
-      {(printing || drukKlawisz) && (zamowieniaOkno && zamDoDruku ? <DrukZmian project={project} zam={zamDoDruku} />
+      {(printing || drukKlawisz) && (zamowieniaOkno && zamDoDruku ? <DrukZmian project={projProdukcyjny} zam={zamDoDruku} />
         : etykietyOkno && drukEtykiet ? <DrukEtykiet lista={drukEtykiet.lista} start={drukEtykiet.start} />
-        : etykietyOkno ? <DrukEtykiet lista={etykietyFormatek(project, { pokoj: etykietyOkno.zakres === "pokoj" ? pokoj : null,
+        : etykietyOkno ? <DrukEtykiet lista={etykietyFormatek(etykietyOkno.zakres === "projekt" ? projProdukcyjny : project, { pokoj: etykietyOkno.zakres === "pokoj" ? pokoj : null,
           szafka: etykietyOkno.zakres === "szafka" ? project.active : null, kolejnosc: etykietyOkno.kolejnosc })} start={etykietyOkno.start} />
-        : <PrintReport project={project} />)}
+        : <PrintReport project={zamTylkoPokoj && grupyWariantow(roomsOf(project)).size ? projZam : projProdukcyjny} />)}
       {etykietyOkno && <OknoEtykiet project={project} opcje={etykietyOkno} setOpcje={setEtykietyOkno}
         onDrukuj={(lista, start) => { setDrukEtykiet({ lista, start }); setPrinting(true); }} onZamknij={() => setEtykietyOkno(null)} />}
-      {zamowieniaOkno && <OknoZamowien project={project} setProject={setProject} wybrane={zamWybrane} setWybrane={setZamWybrane}
+      {zamowieniaOkno && <OknoZamowien project={projProdukcyjny} setProject={setProject} wybrane={zamWybrane} setWybrane={setZamWybrane}
         onDrukuj={() => setPrinting(true)} onZamknij={() => setZamowieniaOkno(null)}
         korner={{ kody: project.korner || {}, onKod: ustawKorner, stanPlyt: project.resztki, onWlasnaPlyta: otworzWlasnaZKornera }} />}
 

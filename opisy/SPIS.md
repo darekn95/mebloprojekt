@@ -39,3 +39,4 @@ Zmieniasz zasadę albo liczbę opisaną tutaj, popraw opis w tej samej zmianie.
 | [ustalenia-szafek.md](ustalenia-szafek.md) | Ustalenia przy szafce (pomysł) | 2026-12-20 |
 | [zakres-zmian-ustawien.md](zakres-zmian-ustawien.md) | zakres zmiany ustawienia: szafka / ciąg / pomieszczenie (pomysł) | 2026-12-20 |
 | [zaakceptowane-ulepszenia-2026-12-20.md](zaakceptowane-ulepszenia-2026-12-20.md) | zaakceptowane ulepszenia z 2026-12-20 | 2026-12-20 |
+| [warianty-pomieszczenia.md](warianty-pomieszczenia.md) | warianty pomieszczenia: „Utwórz wariant”, wybór wariantu do wyceny projektu | 2026-12-21 |

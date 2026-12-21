@@ -14,11 +14,10 @@ Błędy naprawione i sprawy do decyzji — `BLEDY.md`. Przy wdrożeniu punktu: p
 
 - **Próba wniesienia dużej szafki oraz własne punkty pomiarowe:** zaakceptowane wcześniej. [Opis obu decyzji](opisy/zaakceptowane-ulepszenia-2026-12-20.md).
 
-### Kierunki wstępnie omówione, bez zlecenia wdrożenia
-- **Porównanie wariantów kuchni:** przy większych projektach przyda się porównanie dwóch wizualizacji z tego samego ujęcia; szczegóły pozostają do ustalenia.
-- **Automatyczna rezerwa miejsca:** tylko wtedy, gdy program może ją wyliczyć z obecnych danych. Bez dodatkowego formularza, z możliwością zwiększenia rezerwy w ustawieniach elementu. Nie zastępuje odrzuconej osobnej kontroli dostępu serwisowego.
+- **Warianty kuchni i porównanie 3D:** [uzgodniony zakres](opisy/warianty-pomieszczenia.md). Tworzenie wariantu i wybór do wyceny teraz na gałęzi roboczej; widoki 3D obok siebie później.
 
 ### Skreślone z listy wdrożeń
+- **Automatyczna rezerwa miejsca przy AGD i drzwiach:** skreślona, bo wybór dodatkowego luzu byłby niejasny. Obecne wykrywanie kolizji bez zmian.
 - Nazwane kadry 3D: zamiast tego wybór punktu patrzenia w pomieszczeniu.
 - Zapisywanie zestawów warstw „Pomiar / Kolizje / Meble”: zostają istniejące przełączniki.
 - Wydruk szablonu wycięcia 1:1 i osobna kontrola dostępu serwisowego do AGD.

@@ -996,3 +996,5 @@ cd testy && bash pelny.sh /tmp/pelny            # albo: bash pelny.sh /tmp/p nar
 | profil sufitu na ścianie (schodki obniżeń) | `mpPlanOdcinkiSufitu`; `data-el` `plan-profil-sufitu` |
 | kreski sufitu na rysunku zabudowy (pozioma + ukośne, „sufit N mm”) | `KreskaSufitu` w `AssemblyView`; `data-el` `rysunek-sufit`; pas ściany w rzucie z góry `SCIANA_GR * 0.8` (tylko rysunek) |
 | strzałki „Poprzednia / Następna ściana” i „Poprzednia / Następna szafka” (Makieta szczegółowa) | `MakietaWidok`: `scianyMak` / `przejdzNaSciane`, `szafkiMak` (zakres rysunku); `aria-label` „Przełączanie ścian”, „Przełączanie szafek” |
+
+| Utwórz wariant / Do wyceny | Pokoje: grupaWariantow, nazwaGrupyWariantow, wariantDoWyceny | utworzWariantPokoju / projektWariantowDoWyceny |
