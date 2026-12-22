@@ -5,3 +5,6 @@ Baza `4650e441ba7b933d0b09f81bb508268f4ea5d9d4`. Zgodnie z poleceniem Darka: naj
 `grupujProfileUchwytow` stosuje first fit decreasing: 2500 mm, odcinki [760,760,680,580,580,560,520,520] daje trzy sztangi; wystarczają dwie: 760+580+580+560 i 760+680+520+520 (po 2480 mm plus rzaz). Wcześniejsza próba w Wycena→Projekt obu wersji: 300 zł zamiast 200 zł przy 100 zł/szt. Ponowna próba funkcji źródłowej po odtworzeniu środowiska: 3 zamiast 2, potwierdzona. Do poprawy po zakończeniu bieżącego cyklu szukania.
 
 Stan: niegotowe do odbioru. Odtworzenie środowiska przerwało dostęp do wcześniejszych logów; czasu oczekiwania ani utraconych logów nie zaliczamy do czystego przebiegu. Kod aplikacji bez zmian.
+
+## Potwierdzony błąd A22-02 – TIP-ON pomija drzwi poziomu kolumny
+Obie wersje, techniczny: źródło ze zwykłymi drzwiami, cel w tym samym ciągu z kolumną `doors:0`, `shelfTargets:[null,null], podzial:[0], segmenty:[{doors:1,hinge:'left'},{doors:0}]`. Zmień źródło na TIP-ON, zastosuj cały ciąg. Wynik 'Zmieniono: 0, pominięto: 1 · bez drzwi: 1', drzwi nadal z uchwytem. `computeGeo` potwierdza istniejące drzwi `d0-0s0-0`, `przeniesOtwieranie` pomija segment bez własnego `handles`. Należy iterować rzeczywiste aktywne odcinki, uwzględniając dziedziczone pola, zachować szuflady/blendy/AGD/otwarte odcinki. Potwierdzone 18:54:36 PL. Od tego momentu licz 15 min aktywnych prób.
