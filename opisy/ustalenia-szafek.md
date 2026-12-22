@@ -14,6 +14,8 @@
 
 **Zapis i montaż:** wpisy są zapisywane z projektem (także w JSON) przy szafce identyfikowanej stałym numerem S. Przycisk „Kopiuj do notatki montażowej” dopisuje kopię wybranego tekstu do istniejącej notatki bez usuwania jej treści; ponowne kliknięcie nie dubluje identycznego wpisu. Późniejsza edycja lub usunięcie prywatnego wpisu nie modyfikuje przekazanej kopii — ją można zmienić w notatce montażowej. Pole przyjmuje do 4000 znaków.
 
+**Kopia i scalanie** (Darek 2026-12-21): „Duplikuj szafkę” nie kopiuje Ustaleń — kopia startuje pusta. Scalenie szafek zbiera Ustalenia wszystkich scalanych (bez powtórzeń). Komunikat „Treść jest w notatce montażowej” pokazuje się tylko, gdy notatka faktycznie zawiera tekst wpisu (np. znika po „Cofnij”).
+
 ## Próby odbioru
 1. Dwie szafki o tej samej nazwie w różnych ciągach. Dodaj wpis przez plus do pustej, w tym samym momencie sprawdź jego obecność w panelu właściwej szafki.
 2. Edytuj wpis ołówkiem w kafelku, potem w panelu; widok zbiorczy zawsze pokazuje aktualny tekst. Zmiana nazwy lub kolejności szafki i ponowne wczytanie projektu nie przenosi wpisu do innej szafki.

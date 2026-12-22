@@ -31,6 +31,14 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 - **Stan i gdzie:** zrobione; `przeniesPlyte`, `opisWynikuPlyty` w `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/plyty-zakres.mjs`.
 - **Zapisał:** Claude, `claude/project-thread-ih2srs`.
 
+### 2026-12-21 · Duplikowanie szafki bez Ustaleń
+- **Słowa użytkownika:** wybór na karcie „Czy przy duplikowaniu szafki kopiować jej Ustalenia?” → „Nie kopiuj Ustaleń”.
+- **Znaczy:** „Duplikuj szafkę” (⧉) daje kopię z pustymi Ustaleniami; wpisy zostają przy oryginale. „Utwórz wariant” nadal kopiuje
+  wpisy (decyzja 2026-12-20 „Tak, kopiuj”). Scalanie szafek zbiera Ustalenia wszystkich scalanych.
+- **Stan i gdzie:** zrobione na `claude/project-thread-7fi2cm` (PR 76); `duplicateZwykla`, [opis](opisy/ustalenia-szafek.md),
+  suita `audyt-bledy-scalanie-rzaz`.
+- **Zapisał:** Claude, `claude/project-thread-7fi2cm`.
+
 ### 2026-12-21 · Formatki: kolejność alfabetyczna
 - **Słowa użytkownika:** „W formatkach mamy lekki bałagan. Trzeba by było to sortować alfabetycznie”, „Elementy.”
 - **Znaczy:** grupy płyt zostają (blat na górze, HDF na dole), w grupie wiersze po nazwie alfabetycznie (polskie litery, liczby

@@ -1259,7 +1259,7 @@ const wymiaryUchwytu = (d) => {
   let blad = "";
   if (!(L > 0) || (pion ? L > d.h : L > d.w)) blad = "długość nie mieści się na froncie";
   if (m.typ === "reling" && (!(m.d > 0) || !(m.h >= m.d) || !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij średnicę, wystawanie i rozstaw";
-  if (m.typ === "galka" && (!(m.h > 0) || !(m.d > 0))) blad ||= "uzupełnij wysokość i średnicę gałki";
+  if (m.typ === "galka" && (!(m.h > 0) || !(m.d > 0))) blad ||= `uzupełnij ${[!(m.h > 0) && "wysokość", !(m.d > 0) && "średnicę"].filter(Boolean).join(" i ")} gałki`;
   if (m.typ === "profil") {
     if (m.polka == null || m.scianka == null || m.nos == null || m.blacha == null || (!m.tnij && !(m.c > 0 && m.c <= L))) blad ||= "uzupełnij wymiary profilu z pomiaru lub karty";
     else if (m.polka <= grubosc) blad ||= "półka profilu nie wystaje przed lico";
@@ -1886,6 +1886,7 @@ const ruraWiersz = (pozycje) => {
     spec: `kupić ${ile.map(([d, n]) => `${n} × ${m(d)} m`).join(" + ")}: potrzeba ${fmt(z.potrzeba)} mm, odpad ${fmt(z.odpad)} mm. Cięcie: ${ciecie}` };
 };
 
+const RZAZ_UCHWYTU = 3; // rzaz piły przy cięciu profilu uchwytu ze sztangi (mm)
 const grupujProfileUchwytow = (lista) => {
   const profile = new Map(), wynik = [];
   for (const h of lista) {
@@ -1897,11 +1898,13 @@ const grupujProfileUchwytow = (lista) => {
   for (const h of profile.values()) {
     // Odcinka uchwytu nie wolno dzielić na kilka sztang. Sortowanie malejące i
     // pierwsza pasująca sztanga nie zaniżają liczby sztuk przy ciasnym cięciu.
+    // Każde kolejne cięcie zabiera rzaz (jak przy listwach profili, Darek 2026-12-07: „cięcie zabiera 2–3 mm i tak trzeba liczyć”):
+    // n odcinków mieści się, gdy suma + (n − 1) · rzaz ≤ sztanga.
     const sztangi = [];
     for (const L of [...h.profilCiecia].sort((a,b)=>b-a)) {
-      let q = sztangi.find(q => q.u + L <= h.profilSztanga + 1e-8);
-      if (!q) { q = {u:0,c:[]}; sztangi.push(q); }
-      q.u += L; q.c.push(L);
+      let q = sztangi.find(q => q.u + RZAZ_UCHWYTU + L <= h.profilSztanga + 1e-8);
+      if (!q) { q = {u:-RZAZ_UCHWYTU,c:[]}; sztangi.push(q); }
+      q.u += RZAZ_UCHWYTU + L; q.c.push(L);
     }
     wynik.push({...h,qty:sztangi.length,
       spec:`${h.specSzt}. Cięcie: ${sztangi.map(q=>q.c.map(fmt).join(" + ")).join("; ")} mm`});
@@ -7250,6 +7253,11 @@ function computeGeoLiczy(cab, mat, ctx) {
       ? "blenda"
       : "element stały";
 
+  // Miejsce frontu w uwadze po ludzku (poziom, kolumna, numer), nie wewnętrzny klucz „d0-0-0”.
+  const gdzieUchwytu = (d) => {
+    const [l, j] = String(d.colKey || "").split("-").map(Number), i = Number(String(d.key || "").split("-").pop());
+    return `${nameOf(d)}${Number.isInteger(i) ? " " + (i + 1) : ""}${Number.isInteger(l) && Number.isInteger(j) ? ` — poziom ${l + 1}, kolumna ${j + 1}` : ""}`;
+  };
   // Zbadanie montażu bez wymuszania przesunięcia uchwytu lub wiercenia.
   for (const d of doors) {
     if (!d.handle || !d.modelUchwytu) continue;
@@ -7258,12 +7266,12 @@ function computeGeoLiczy(cab, mat, ctx) {
     const poza = o.x0 < d.x-tolerancja-0.01 || o.x1 > d.x+d.w+tolerancja+0.01
       || o.y0 < d.y-tolerancja-0.01 || o.y1 > d.y+d.h+tolerancja+0.01;
     d.uchwytNiepasuje = g.blad || poza;
-    if (d.uchwytNiepasuje) add("warn", `Uchwyt „${m.nazwa}” (${nameOf(d)} ${d.key}): ${g.blad || "nie mieści się w wybranym położeniu"}. Sprawdź model przed zamówieniem.`);
+    if (d.uchwytNiepasuje) add("warn", `Uchwyt „${m.nazwa}” (${gdzieUchwytu(d)}): ${g.blad || "nie mieści się w wybranym położeniu"}. Sprawdź model przed zamówieniem.`);
     if (m.typ === "profil" && m.blacha > 0 && doors.some(q => q !== d && q.w > 0 && q.h > 0
       && (q.cof || 0) === (d.cof || 0) && !!q.inset === !!d.inset
       && Math.min(q.x+q.w, o.x1) - Math.max(q.x, o.x0) > 0.01
       && Math.min(q.y+q.h, o.y1) - Math.max(q.y, o.y0) > 0.01))
-      add("warn", `Uchwyt krawędziowy „${m.nazwa}” (${nameOf(d)} ${d.key}) zachodzi na sąsiedni front. Sprawdź szczelinę.`);
+      add("warn", `Uchwyt krawędziowy „${m.nazwa}” (${gdzieUchwytu(d)}) zachodzi na sąsiedni front. Sprawdź szczelinę.`);
   }
 
   /* Drzwi dluzsze od dolu: pod nimi nie moze byc innego frontu, front wpuszczany nie
@@ -19811,14 +19819,25 @@ function OknoModalne({ onClose, etykieta, el, children, szer = "max-w-sm" }) {
   );
 }
 
-const Num = ({ value, onChange, min, max, suffix = "mm" }) => (
-  <div className="flex items-center gap-2">
-    <input type="number" value={value} min={min} max={max} step={1}
-      onChange={(e) => onChange(e.target.value === "" ? "" : Math.round(Number(e.target.value)))}
-      className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 font-mono text-sm text-stone-900 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600" />
-    <span className="text-xs text-stone-400 shrink-0">{suffix}</span>
-  </div>
-);
+/* Pole liczby: w czasie pisania pokazuje to, co wpisano (`tekst`), a wartość z projektu dopiero po wyjściu z pola. Bez tego pole,
+   którego rodzic odrzuca puste (np. wysokość ciągu), nie dawało się wyczyścić — „720”, Backspace × 3 i „805” dawało 7805 —
+   a „-” na początku znikało, więc ujemnego wysunięcia z lica nie dało się wpisać (szukanie błędów 2026-12-21). */
+const Num = ({ value, onChange, min, max, suffix = "mm" }) => {
+  const [tekst, setTekst] = useState(null);
+  // wartość zmieniona z zewnątrz (Ctrl+Z w polu, przycięcie do zakresu) — pole pokazuje projekt; niedokończone „” i „-” zostają
+  useEffect(() => {
+    if (tekst != null && tekst !== "" && tekst !== "-" && Math.round(Number(tekst)) !== Number(value)) setTekst(null);
+  }, [value]);
+  return (
+    <div className="flex items-center gap-2">
+      <input type="number" value={tekst ?? value} min={min} max={max} step={1}
+        onChange={(e) => { setTekst(e.target.value); onChange(e.target.value === "" ? "" : Math.round(Number(e.target.value))); }}
+        onBlur={() => setTekst(null)}
+        className="w-full rounded border border-stone-300 bg-white px-2 py-1.5 font-mono text-sm text-stone-900 focus:border-teal-600 focus:outline-none focus:ring-1 focus:ring-teal-600" />
+      <span className="text-xs text-stone-400 shrink-0">{suffix}</span>
+    </div>
+  );
+};
 
 /* Zmiana podpisu materiału zatwierdzana raz, nie przez kolejne części przepisanej nazwy. */
 function NazwaMaterialu({ value, onSave, ...props }) {
@@ -27576,6 +27595,14 @@ const scalSzafki = (project, idxsIn, wzorIn = null, trybIn = "pojedyncze", opcje
     scalona.extraParts = extra;
     scalona.sloje = { ...bezDod(c0.sloje), ...sl };
     scalona.edgeOverrides = { ...bezDod(c0.edgeOverrides), ...eo }; }
+  /* Ustalenia i notatka montażowa wszystkich scalanych szafek przechodzą do scalonej (wcześniej zostawały tylko z pierwszej,
+     a wpisy pozostałych znikały bez śladu). Ustalenia — w kolejności szafek, bez powtórzeń tego samego wpisu; notatki — akapitami. */
+  { const ust = [], ids = new Set();
+    its.forEach((it) => ustaleniaSzafki(it.cab).forEach((u) => { if (!ids.has(u.id)) { ids.add(u.id); ust.push(u); } }));
+    if (ust.length) scalona.ustalenia = ust;
+    const noty = [];
+    its.forEach((it) => { const n = typeof it.cab.note === "string" ? it.cab.note.trim() : ""; if (n && !noty.includes(n)) noty.push(n); });
+    if (noty.length) scalona.note = noty.join("\n\n"); }
   const znikaja = new Set(idxs.slice(1));
   const nowa = { ...project.items[idxs[0]], cab: scalona, mat: JSON.parse(JSON.stringify(its[kW].mat)) };
   const items = project.items.map((it, i) => (i === idxs[0] ? nowa : it)).filter((_, i) => !znikaja.has(i));
@@ -30007,9 +30034,13 @@ function UstaleniaWpisy({ cab, nr, zmienProjekt, nowyOd = 0 }) {
   const [edycja, setEdycja] = useState(null);
   const [tekst, setTekst] = useState("");
   const [pytanie, setPytanie] = useState(null);
-  const [info, setInfo] = useState("");
+  // Komunikat o skopiowaniu do notatki zależy od stanu projektu, nie od kliknięcia: po „Cofnij” albo edycji notatki znika.
+  const [info, setInfo] = useState(null);
+  const note = typeof cab?.note === "string" ? cab.note.trimEnd() : "";
+  const wpisInfo = info && wpisy.find((w) => w.id === info);
+  const wNotatce = !!wpisInfo && (`\n\n${note}\n\n`).includes(`\n\n${wpisInfo.tekst}\n\n`);
   const btn = "rounded border border-stone-300 bg-white px-2 py-1 text-[11px] text-stone-700 hover:bg-stone-100 disabled:opacity-50";
-  const rozpocznij = (wpis) => { setPytanie(null); setInfo(""); setEdycja(wpis ? wpis.id : "nowy"); setTekst(wpis?.tekst || ""); };
+  const rozpocznij = (wpis) => { setPytanie(null); setInfo(null); setEdycja(wpis ? wpis.id : "nowy"); setTekst(wpis?.tekst || ""); };
   useEffect(() => { if (nowyOd) rozpocznij(null); }, [nowyOd]);
   const zmien = (typ, id, t) => {
     const data = new Date().toISOString();
@@ -30042,19 +30073,19 @@ function UstaleniaWpisy({ cab, nr, zmienProjekt, nowyOd = 0 }) {
           <button type="button" className={btn} data-el="ustalenia-edytuj" title="Edytuj wpis" aria-label="Edytuj wpis"
             onClick={() => rozpocznij(wpis)}>✎</button>
           <button type="button" className={btn} data-el="ustalenia-montaz" onClick={() => {
-            zmien("montaz", wpis.id); setInfo("Treść jest w notatce montażowej. Prywatne wpisy pozostają w projekcie.");
+            zmien("montaz", wpis.id); setInfo(wpis.id);
           }}>Kopiuj do notatki montażowej</button>
           <button type="button" className={btn} data-el="ustalenia-usun" onClick={() => setPytanie(wpis.id)}>Usuń</button>
         </div>
         {pytanie === wpis.id && <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
           Usunąć ten prywatny wpis?
-          <button type="button" className={btn} data-el="ustalenia-potwierdz-usun" onClick={() => { zmien("usun", wpis.id); setPytanie(null); setInfo(""); }}>Tak, usuń</button>
+          <button type="button" className={btn} data-el="ustalenia-potwierdz-usun" onClick={() => { zmien("usun", wpis.id); setPytanie(null); setInfo(null); }}>Tak, usuń</button>
           <button type="button" className={btn} onClick={() => setPytanie(null)}>Anuluj</button>
         </div>}
       </>}
     </div>)}
     {edycja === "nowy" ? edytor(true) : <button data-el="ustalenia-dodaj" type="button" className={btn} onClick={() => rozpocznij(null)}>+ Dodaj wpis</button>}
-    {info && <p role="status" className="text-[11px] text-teal-800">{info}</p>}
+    {wNotatce && <p role="status" className="text-[11px] text-teal-800">Treść jest w notatce montażowej. Prywatne wpisy pozostają w projekcie.</p>}
   </div>;
 }
 
@@ -35855,7 +35886,8 @@ function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
     if(!Number.isFinite(nowe)){setTekst(String(kamera.z));setOko(kamera.z);setKom("Podaj wysokość oka w milimetrach.");return;}
     const v=Math.max(0,Math.min(max,Math.round(nowe)));
     setOko(v);setTekst(String(v));
-    setKom(v!==nowe?"Wysokość oka ograniczono do podłogi lub sufitu nad punktem.":"");
+    // Zaokrąglenie do pełnych mm to nie ograniczenie — komunikat tylko przy wyjściu poza podłogę lub sufit.
+    setKom(v!==Math.round(nowe)?"Wysokość oka ograniczono do podłogi lub sufitu nad punktem.":"");
     if(e?.key==="Enter")e.preventDefault();
   };
   return <section data-el={porownanie?"plan-porownanie-3d":"plan-perspektywa"} className="mb-3 space-y-2 rounded border border-stone-200 p-2" aria-label={porownanie?"Porównanie wariantów w 3D":"Perspektywa z wnętrza pomieszczenia"}>
@@ -35924,6 +35956,8 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
   const [p,setP]=useState(start.p);
   const podklad=p.podkladZdjecia, tracing=podklad?.pokaz===true;
   const [podTryb,setPodTryb]=useState(null);
+  // tekst wpisywany w „Obrót podkładu” — bez niego pole wracało do starego kąta przy „-” i pustym polu (szukanie błędów 2026-12-21)
+  const [podKatTxt,setPodKatTxt]=useState(null);
   const [podPunkty,setPodPunkty]=useState([]);
   const [podMm,setPodMm]=useState("");
   const [podBlad,setPodBlad]=useState("");
@@ -36755,8 +36789,9 @@ function MpPlanEditor({ project, room, onClose, onSave, onEdytujSzafke }) {
               <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="skala"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="skala"?null:"skala");}}>Ustaw skalę</button>
               <button type="button" className={MP_PLAN_BUTTON} aria-pressed={podTryb==="przesun"} onClick={()=>{podResetTrybu();setCelRysunku(null);setPodTryb(podTryb==="przesun"?null:"przesun");}}>Przesuń podkład</button>
               <button type="button" className={MP_PLAN_BUTTON} onClick={()=>{podResetTrybu();podZmien(podNaSrodku(podklad.w,podklad.h,podklad.mm,podklad.kat));}}>Wyśrodkuj podkład</button>
-              <label>Obrót podkładu (°) <input aria-label="Obrót podkładu (°)" type="number" step="1" min="-180" max="180" value={podklad.kat}
-                className={MP_PLAN_INPUT+" w-20"} onChange={e=>{
+              <label>Obrót podkładu (°) <input aria-label="Obrót podkładu (°)" type="number" step="1" min="-180" max="180" value={podKatTxt??podklad.kat}
+                className={MP_PLAN_INPUT+" w-20"} onBlur={()=>setPodKatTxt(null)} onChange={e=>{
+                  setPodKatTxt(e.target.value);
                   const k=mpPlanNum(e.target.value,-180,180);if(k===null)return;
                   const o=podklad.kat*Math.PI/180, a=k*Math.PI/180, gx=podklad.w*podklad.mm/2,gy=podklad.h*podklad.mm/2;
                   // Obrót wokół środka zamiast narożnika, żeby podkład nie wyskakiwał poza rzut.
@@ -37890,6 +37925,8 @@ export default function App() {
     if (!src || bezKopiiL(src)) return p;
     const copy = JSON.parse(JSON.stringify(src));
     delete copy.planWolna; // kopia nie staje na tej samej szafce w planie
+    // Ustalenia dotyczą miejsca szafki (np. rura za nią), nie jej budowy — kopia startuje bez nich (Darek 2026-12-21: „Nie kopiuj Ustaleń”).
+    delete copy.cab.ustalenia;
     const base = (src.cab.name || "Szafka").replace(/\s*\(kopia( \d+)?\)$/, "");
     let name = `${base} (kopia)`;
     for (let n = 2; p.items.some((it) => it.cab.name === name); n++) name = `${base} (kopia ${n})`;

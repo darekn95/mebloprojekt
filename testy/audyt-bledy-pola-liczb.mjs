@@ -1,0 +1,47 @@
+/* Szukanie błędów 2026-12-21: pola liczb (`Num`) w czasie pisania pokazywały wartość z projektu zamiast wpisanej:
+   - „Wysokość i głębokość szafek” ciągu: rodzic odrzuca puste pole, więc „720”, Backspace × 3 i „805” dawało 7805;
+   - „Wysunięcie tej szafki z lica” (hint: ujemne cofa w głąb): „-” znikało, „-12” dawało 12. */
+import pw from './pw.mjs';
+const URL = process.env.STD ? 'http://127.0.0.1:5199/standalone-local.html' : 'http://127.0.0.1:5205/mebloprojekt-app.html';
+let bledy = 0;
+const ok = (l, c, e = '') => { if (!c) bledy++; console.log((c ? '  OK   ' : '  BLAD ') + l + (e ? ' — ' + e : '')); };
+const b = await pw.chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const page = await (await b.newContext({ viewport: { width: 1500, height: 1100 } })).newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+const PL = { on: true, height: 100, mode: 'under', setback: 0 };
+const cab = (name, W) => ({ name, W, H: 720, D: 560, plinth: PL, levels: [{ h: null, cols: [{ kind: 'doors', doors: 1, w: null, shelfTargets: [null] }] }] });
+const P = { name: 'Pola', active: 0, runs: [{ id: 'c1', name: 'Ściana 1', wallW: null, gap: 0, mountY: 0, H: 720, D: 560, plinth: PL, worktop: true, corner: null }],
+  items: [{ cab: cab('S', 600), runId: 'c1', offset: 0 }, { cab: cab('T', 400), runId: 'c1', offset: 0 }] };
+await page.goto(URL);
+await page.evaluate((p) => { localStorage.clear(); localStorage.setItem('szafki:projekt', JSON.stringify(p)); localStorage.setItem('mp-tryb', 'techniczny'); window.__mpBezZwijania = true; }, P);
+await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(800);
+const zapis = () => page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')));
+const ciag = page.locator('#ciag-meblowy');
+const wys = ciag.locator('label').filter({ hasText: /^Wysokość/ }).locator('input[type=number]').first();
+await wys.scrollIntoViewIfNeeded();
+await wys.click(); await page.keyboard.press('End');
+for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+ok('wysokość ciągu: po skasowaniu trzech cyfr pole jest puste', (await wys.inputValue()) === '', JSON.stringify(await wys.inputValue()));
+await page.keyboard.type('805'); await page.keyboard.press('Tab');
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).runs[0].H === 805, null, { timeout: 5000 }).catch(() => {});
+let p = await zapis();
+ok('„805” po skasowaniu daje 805 mm (nie 7805)', p.runs[0].H === 805 && (await wys.inputValue()) === '805', `${p.runs[0].H} / ${await wys.inputValue()}`);
+const wysun = ciag.locator('label').filter({ hasText: /^Wysunięcie tej szafki z lica/ }).locator('input[type=number]').first();
+await wysun.click(); await page.keyboard.press('Control+A'); await page.keyboard.type('-12'); await page.keyboard.press('Tab');
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].offset === -12, null, { timeout: 5000 }).catch(() => {});
+p = await zapis();
+ok('wysunięcie z lica: „-12” wpisane z klawiatury daje -12 (cofnięcie w głąb)', p.items[0].offset === -12 && (await wysun.inputValue()) === '-12', `${p.items[0].offset} / ${await wysun.inputValue()}`);
+const gl = ciag.locator('label').filter({ hasText: /^Głębokość/ }).locator('input[type=number]').first();
+await gl.click(); await page.keyboard.press('Control+A'); await page.keyboard.press('Backspace'); await page.keyboard.press('Tab'); await page.waitForTimeout(300);
+p = await zapis();
+ok('głębokość ciągu: puste pole po wyjściu wraca do wymiaru (560), ciąg bez zmian', p.runs[0].D === 560 && (await gl.inputValue()) === '560', `${p.runs[0].D} / ${await gl.inputValue()}`);
+const kw = page.locator('#korpus label').filter({ hasText: /^Szerokość/ }).locator('input[type=number]').first();
+await kw.scrollIntoViewIfNeeded();
+await kw.click(); await page.keyboard.press('Control+A'); await page.keyboard.type('650'); await page.waitForTimeout(900);
+await page.keyboard.press('Control+z'); await page.waitForTimeout(900);
+p = await zapis();
+ok('Ctrl+Z w polu: pole pokazuje wymiar z projektu po cofnięciu (nie zostaje na wpisanym)', Number(await kw.inputValue()) === p.items[0].cab.W, `${await kw.inputValue()} / ${p.items[0].cab.W}`);
+ok('bez błędów JS', !errors.length, errors.join(' / '));
+await b.close();
+console.log(bledy ? `\nBLEDOW: ${bledy}` : '\nWszystko OK');
+process.exit(bledy ? 1 : 0);

@@ -57,6 +57,9 @@ try{
    await oko.fill("1200");await oko.press("Enter");assert.equal((await odczyt()).z,1200);
    await oko.fill("4000");await oko.press("Enter");assert.equal((await odczyt()).z,2600);assert.match(await d.locator('[data-el="plan-perspektywa"] [role=status]').innerText(),/ograniczono/);
    await oko.fill("-25");await oko.press("Enter");assert.equal((await odczyt()).z,0);
+   // Zaokrąglenie 1600,5 → 1601 to nie ograniczenie do podłogi/sufitu (szukanie błędów 2026-12-21).
+   await oko.fill("1600,5");await oko.press("Enter");assert.equal((await odczyt()).z,1601);
+   assert.doesNotMatch(await d.locator('[data-el="plan-perspektywa"]').innerText(),/ograniczono/);
    console.log("OK środek, perspektywa i okno; ruch tylko z rzutu, wspólne sterowanie kierunkiem, ograniczenie oka");
  });
  const L=[[0,0],[4000,0],[4000,1000],[1000,1000],[1000,4000],[0,4000]];

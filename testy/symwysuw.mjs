@@ -39,9 +39,14 @@ export const symuluj = (bryly, { H, blat = false, nl = [] } = {}) => {
         || s.p[4] <= (nastepny(d) ? nastepny(d).p[1] + 10 : Infinity)));
   };
   const stale = [];
+  /* Plecy wewnętrzne z płyty półek (kolor P) przy froncie wyższym od nich (szuflada na całą wysokość) przechodziły test wysokości
+     i „jechały” z szufladą — fałszywa kolizja z wzmocnieniem przy tyle (losowe edycje, ziarno 501, 2026-12-21). Cienka płyta P
+     dosunięta do tylnej krawędzi korpusu to plecy: tył skrzynki nigdy nie stoi na styk z tyłem korpusu. */
+  const tylKorpusu = Math.max(...bryly.filter((s) => s.color === K).map((s) => s.p[5]));
+  const plecyP = (s) => s.color === P && s.p[5] - s.p[2] <= 20 && s.p[5] >= tylKorpusu - 0.5;
   bryly.forEach((s) => {
     if (fronty.includes(s)) return;
-    const ruch = s.color === METAL || s.color === P || (s.color === UCHWYT && s.p[1] >= 0 && s.p[2] < lico + 1);
+    const ruch = s.color === METAL || (s.color === P && !plecyP(s)) || (s.color === UCHWYT && s.p[1] >= 0 && s.p[2] < lico + 1);
     const d = ruch ? doKtorej(s) : null;
     if (d) d.czesci.push(s); else stale.push({ ...s, co: s.color === K ? 'korpus/wzmocnienie' : s.color === HDF ? 'plecy' : s.color });
   });
