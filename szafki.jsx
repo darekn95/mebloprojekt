@@ -35419,7 +35419,8 @@ const mpPlanDopasujCiag = (project, roomId, p, draft, runId) => {
 };
 
 const MP_PLAN_PRIMARY = "rounded bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-40";
-const MP_PLAN_BUTTON = "rounded border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-stone-50 disabled:opacity-40";
+// Wybrany widok Planu i tryb rzutu („Wskaż punkt” / „Wskaż kierunek”) widać po wyróżnieniu (aria-pressed), jak w MP_PLAN_MALY.
+const MP_PLAN_BUTTON = "rounded border border-stone-300 bg-white px-2.5 py-1 text-sm hover:bg-stone-50 disabled:opacity-40 aria-pressed:border-teal-700 aria-pressed:bg-teal-50 aria-pressed:font-semibold aria-pressed:text-teal-900";
 const MP_PLAN_MALY = "rounded border border-stone-300 bg-white px-1.5 py-0.5 text-xs hover:bg-stone-50 disabled:opacity-40 aria-pressed:border-teal-700 aria-pressed:bg-teal-50 aria-pressed:font-semibold aria-pressed:text-teal-900";
 const MP_PLAN_INPUT = "w-full min-w-0 rounded border border-stone-300 bg-white px-2 py-1 tabular-nums";
 function MpPlanPole({ name,value,onChange,min,max,step=1,inputRef }) {
@@ -35583,17 +35584,25 @@ const mp3dNajblizszy = (plany, q) => {
     const t=(dx*b.dy-dy*b.dx)/det,u=(dx*a.dy-dy*a.dx)/det;
     if(t>=0&&t<=1&&u>=0&&u<=1)candidates.push({x:a.a.x+t*a.dx,y:a.a.y+t*a.dy});
   }
-  let best=null,dd=Infinity;
-  for(const a of candidates){
-    const len=Math.hypot(a.x-q.x,a.y-q.y);
-    if(len>dd+1)continue;
-    for(let i=0;i<32;i++){
-      const rad=2*Math.PI*i/32, r={x:a.x+.1*Math.cos(rad),y:a.y+.1*Math.sin(rad)};
-      const d=Math.hypot(r.x-q.x,r.y-q.y);
-      if(d<dd&&pasuje(r)){best=r;dd=d;}
+  /* Kamera tuż przy ścianie (0,1 mm) widzi ścianę ucięta płaszczyzną bliską — w L albo przy porównaniu dwóch obrysów
+     widok pokazywał tło zamiast ściany. Najpierw szukamy najbliższego punktu z odstępem 300 mm od ścian i ścianek obu obrysów,
+     w ciasnym pomieszczeniu mniejszym; 0,1 mm zostaje tylko jako ostatnia możliwość. */
+  const odcinki=brzegi;
+  const odstep=r=>Math.min(...odcinki.map(w=>{const t=mp3dRzutNaOdcinek(r,w.a,w.b);return Math.hypot(r.x-t.x,r.y-t.y);}));
+  for(const m of [300,100,20,.1]){
+    let best=null,dd=Infinity;
+    for(const a of candidates){
+      const len=Math.hypot(a.x-q.x,a.y-q.y);
+      if(len>dd+m+1)continue;
+      for(let i=0;i<32;i++){
+        const rad=2*Math.PI*i/32, r={x:a.x+m*Math.cos(rad),y:a.y+m*Math.sin(rad)};
+        const d=Math.hypot(r.x-q.x,r.y-q.y);
+        if(d<dd&&pasuje(r)&&odstep(r)>=m-.01){best=r;dd=d;}
+      }
     }
+    if(best)return m>=20?{x:Math.round(best.x),y:Math.round(best.y)}:best;
   }
-  return best;
+  return null;
 };
 // Dzieli także wklęsłą posadzkę bez przekątnych przechodzących przez brakujące ramię L.
 const mp3dTrojkaty = pts => {
@@ -35732,7 +35741,7 @@ const mp3dWebGL = (gl) => {
   if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){gl.deleteProgram(prog);return null;}
   return {gl,prog,buf:gl.createBuffer(),p:gl.getAttribLocation(prog,"p"),c:gl.getAttribLocation(prog,"c")};
 };
-function Mp3dObraz({scena,kamera,onLook,opis,miarka=false}) {
+function Mp3dObraz({scena,kamera,zOka=kamera.z,onLook,opis,miarka=false}) {
   const pp=useMemo(()=>mp3dRzut(scena,kamera),[scena,kamera]);
   const drag=useRef(null),canvas=useRef(null),gfx=useRef(null);
   const [fallback,setFallback]=useState(false);
@@ -35767,7 +35776,7 @@ function Mp3dObraz({scena,kamera,onLook,opis,miarka=false}) {
   const miarkaProjection=[400,260,512,-512,...macierz([-sy,cy,0]),...macierz([-cy*sp,-sy*sp,cp]),...macierz([cy*cp,sy*cp,sp])];
   const punkty=f=>f.v.map(q=>(400+q.x/q.d*400)+","+(260-q.y/q.d*260)).join(" ");
   return <div tabIndex={0} role="group" aria-label={opis} data-el="plan-perspektywa-obraz"
-    data-x={kamera.x} data-y={kamera.y} data-z={kamera.z} data-yaw={kamera.yaw} data-pitch={kamera.pitch}
+    data-x={kamera.x} data-y={kamera.y} data-z={zOka} data-yaw={kamera.yaw} data-pitch={kamera.pitch}
     data-visible={JSON.stringify([...new Set(pp.map(f=>f.tag))])}
     className="relative select-none rounded border bg-slate-100 outline-offset-2 touch-none cursor-grab active:cursor-grabbing"
     onKeyDown={e=>{const k={ArrowRight:[.08,0],ArrowLeft:[-.08,0],ArrowUp:[0,.08],ArrowDown:[0,-.08]}[e.key];if(k){e.preventDefault();e.stopPropagation();onLook(...k);}}}
@@ -35798,6 +35807,9 @@ function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
   const max=poz?Math.min(...sceny.map(s=>mp3dSufitWpunkcie(s.p,s.room,poz))):1600;
   const kamera=useMemo(()=>poz&&({x:poz.x,y:poz.y,z:Math.max(0,Math.min(max,oko)),yaw,pitch}),[poz,max,oko,yaw,pitch]);
   useEffect(()=>{if(kamera)setTekst(String(kamera.z));},[kamera?.z]);
+  /* Oko równo z sufitem albo posadzką leży w ich płaszczyźnie — płaszczyzna znika i widać tło (np. oko 2400 mm w wariancie
+     z sufitem 2400). Obraz liczymy z okiem 5 mm od tych płaszczyzn; pole i zapis kamery pokazują wpisaną wartość. */
+  const kameraObrazu=useMemo(()=>kamera&&{...kamera,z:Math.max(Math.min(5,max/2),Math.min(max-5,kamera.z))},[kamera,max]);
   const mesh=useMemo(()=>sceny.map(s=>mp3dScena(s.p,s.room,s.project,s.uk,open,agd)),[sceny,open,agd]);
   const svg=useRef(null);
   const xs=p.points.map(q=>q.x),ys=p.points.map(q=>q.y);
@@ -35843,6 +35855,8 @@ function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
         <polygon points={p.points.map(q=>q.x+","+q.y).join(" ")} fill="#e2e8f0" stroke="#334155" strokeWidth={kreska}/>
         {porownanie&&<polygon points={porownanie.p.points.map(q=>q.x+","+q.y).join(" ")} fill="none" stroke="#0369a1" strokeWidth={kreska*.6} strokeDasharray={kreska+" "+kreska}/>}
         {uk.bryly.map((b,i)=><polygon key={i} points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill={b.kolorKorpusu||"#d8c3a0"} fillOpacity=".75" stroke="#64748b" strokeWidth={kreska*.35}/>)}
+        {/* Meble porównywanego wariantu: sam obrys przerywaną linią, żeby na rzucie było widać, gdzie stoją w drugim układzie. */}
+        {porownanie&&porownanie.uk.bryly.map((b,i)=><polygon key={"w"+i} data-el="plan-porownanie-mebel" points={b.pts.map(q=>q.x+","+q.y).join(" ")} fill="none" stroke="#0369a1" strokeWidth={kreska*.35} strokeDasharray={kreska*.8+" "+kreska*.5}/>)}
         <g transform={`translate(${kamera.x} ${kamera.y}) rotate(${yaw*180/Math.PI})`} data-el="plan-perspektywa-znacznik" aria-label="Pozycja i kierunek patrzenia">
           <circle r={kreska*1.65} fill="#fff" stroke="#0f766e" strokeWidth={kreska*.5}/>
           <path d={`M0 0 L${kreska*6} 0 l${-kreska*2} ${-kreska*1.35} m${kreska*2} ${kreska*1.35} l${-kreska*2} ${kreska*1.35}`}
@@ -35850,10 +35864,11 @@ function Mp3dWidok({p,room,project,uk,porownanie=null,miarka=false}){
         </g>
       </svg>
       <p className="text-xs text-stone-600">Pozycję i kierunek ustaw na rzucie. W 3D rozglądaj się myszą, palcem lub strzałkami. Projekt się nie zmienia.</p>
-      <div className={porownanie?"grid grid-cols-2 gap-2":"block"}>
+      {/* Na wąskim ekranie (telefon) widoki jeden pod drugim — obok siebie miały po ok. 150 px szerokości. */}
+      <div className={porownanie?"grid grid-cols-1 gap-2 sm:grid-cols-2":"block"}>
         {sceny.map((s,i)=><div key={s.room.id} className="min-w-0">
           {porownanie&&<h3 className="mb-1 text-xs font-semibold">{s.room.name}</h3>}
-          <Mp3dObraz scena={mesh[i]} kamera={kamera} onLook={patrz} miarka={miarka} opis={s.room.name+" · rozglądanie w 3D"}/>
+          <Mp3dObraz scena={mesh[i]} kamera={kameraObrazu} zOka={kamera.z} onLook={patrz} miarka={miarka} opis={s.room.name+" · rozglądanie w 3D"}/>
         </div>)}
       </div>
     </>}
