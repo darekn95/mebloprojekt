@@ -11,3 +11,6 @@ Obie wersje, techniczny: źródło ze zwykłymi drzwiami, cel w tym samym ciągu
 
 ## Potwierdzony błąd A22-03 – niezgodna długość prowadnicy po zmianie systemu w zakresie
 Obie wersje techniczne, dwie szafki w ciągu, po dwie V-BOX; druga ma wspólną NL=270, bez ręcznego NL w szufladach. Zmień pierwszą na DXS-3D, zastosuj cały ciąg. Wynik 'Zmieniono: 2, pominięto: 0', cel nadal `nl:270`, choć oba drawers `system:'dxs'`; NL 270 nie występuje w DXS. `computeGeo` przejmuje rawCol.nl i zgłasza nieistniejącą prowadnicę. `naSystemSzuflad` już zeruje niezgodną NL, nowe `przeniesSystemSzuflad` nie. Zachować prawidłowe NL, a niezgodne przełączyć na auto według docelowego systemu/wersji, także w segmentach. Potwierdzone 19:00 PL; reset licznika.
+
+## Przebieg do 19:10 PL
+29 par suit (artefakt + standalone) zakończonych zielono, 773559 ms rzeczywistego czasu prób. Po ostatnim potwierdzonym A22-03 od zakończenia start 19:00:58 do zakończenia otwier 19:05:57: 299146 ms bez nowej usterki. `losowe` przerwane limitem 240 s (33/38 OK, timeout kliknięcia 3D/otwarte); nie zaliczamy do czystego czasu, ponowić ograniczone ziarno w wolniejszym trybie. Pozostałe 600854 ms aktywnego szukania po A22-03 przed poprawkami. Używać kolejnych starszych suit; nie liczyć bezczynności.
