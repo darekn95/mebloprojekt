@@ -34,8 +34,24 @@ Przy domyślnym modelu uchwytu akcje dotyczą zgodnych szafek wskazanego ciągu 
 Domyślnie tylko szafka. Wyjątki pojedynczych frontów i przełączniki bez uchwytu pozostają bez zmian.
 Wybór konkretnego modelu nie kopiuje parametrów pojedynczego frontu; edycja jednego parametru działa dla tego samego modelu.
 Zbiorcza zmiana modelu szafki sprawdza dopasowanie tylko na frontach dziedziczących ten model, nie na frontach z osobnym ustawieniem. Cofnięcie zmiany źródłowej usuwa niezastosowaną akcję zbiorczą.
-Wolnostojące są wyłączone z operacji zbiorczej pomieszczenia do czasu decyzji. Kolor i dekor płyt nadal mają dotychczasowe
-narzędzia; w nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
+Wolnostojące są wyłączone z operacji zbiorczej pomieszczenia do czasu decyzji (dotyczy uchwytów i lakieru). W nowym zakresie kolor
+lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
+
+### Dekory płyt (2026-12-22)
+Jedna ścieżka `przeniesPlyte(project, idx, k, zakres)` dla trybu technicznego (karta Płyty: „Zmienić ten kolor także w innych
+szafkach?” po zmianie koloru, dekoru albo własnej płyty) i makiety szczegółowej (przy wzorniku „cały ciąg”, w kafelku „Płyty i kolory”
+„jak w tej szafce — w całym pomieszczeniu”).
+- Przenosi się tylko płyta `k` (korpus / fronty / półki / plecy): kolor z nazwą dekoru, a własna płyta z listy projektu w całości
+  (nazwa, grubość, arkusz). Wymiary, wnętrze, cokół, uchwyty i inne płyty zostają.
+- Zakresy: **Cały ciąg** (szafki tego ciągu), **Całe pomieszczenie** (wszystkie szafki otwartego wariantu, także wolnostojące — jak
+  dotychczasowe narzędzia płyt), w technicznym też **Cały projekt** (wszystkie pomieszczenia; z każdej grupy wariantów jeden: otwarty,
+  a w innych grupach wariant do wyceny). Przy przyciskach — ile szafek naprawdę się zmieni; przycisk bez zmian się nie pokazuje.
+- Fronty / półki: gdy w źródle są z osobnej płyty, szafka z frontami z korpusu dostaje je też osobno („fronty oddzielone od płyty
+  korpusu: N”), inaczej zmiany nie byłoby widać. Plecy tylko na plecy HDF; inne pominięte („plecy nie z HDF”). Wolne miejsce w ciągu
+  nie liczy się. Lakierowana grupa dostaje płytę, ale wynik mówi, że tam dalej widać lakier.
+- Wynik: „Zmieniono: N, pominięto: M” z powodami i „już w tym dekorze”. Jedna akcja = jedno „Cofnij”. Po cofnięciu albo innej zmianie
+  płyty źródłowej pytanie znika, żeby nie rozniosło cofniętej wartości.
+- Suita: `testy/plyty-zakres.mjs`.
 Zmiana rodzaju okładziny, grubości, konstrukcji ani typu zawiasu nie należy do tej funkcji.
 W Formatkach przyciski „Tylko drzwi” obejmują drzwi meblowe i fronty lodówek w szafkach z kierunkową płytą
 (włączone „Kierunek usłojenia ma znaczenie”). Nie dodano ostrzeżeń między ciągami.
