@@ -1,4 +1,4 @@
-/* „Cały projekt” przy uchwytach (po jednym wariancie z grupy) i „Całe pomieszczenie” z szafkami wolnostojącymi — przy uchwytach, lakierze i dekorach płyt (Darek 2026-12-22: „jeżeli jest
+/* „Cały projekt” przy uchwytach, lakierze i producencie zawiasów (po jednym wariancie z grupy) i „Całe pomieszczenie” z szafkami wolnostojącymi — przy uchwytach, lakierze i dekorach płyt (Darek 2026-12-22: „jeżeli jest
    całe pomieszczenie, to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”). Szafka wolnostojąca w innym pomieszczeniu
    zostaje bez zmian; jedno „Cofnij” cofa całą akcję. */
 import assert from "node:assert/strict";
@@ -17,8 +17,7 @@ try {
     items:[{cab:cab("A"),runId:"r1",roomId:"p1"},{cab:cab("B"),runId:"r1",roomId:"p1"},{cab:cab("F"),runId:null,roomId:"p1"},{cab:cab("S"),runId:null,roomId:"p2"},
       {cab:cab("V1"),runId:"r3",roomId:"p3"},{cab:cab("V2"),runId:"r4",roomId:"p4"}]};
   await page.addInitScript(proj=>{
-    localStorage.setItem("mp-tryb","techniczny");
-    if(!sessionStorage.getItem("w-fixture")) { localStorage.setItem("szafki:projekt",JSON.stringify(proj));sessionStorage.setItem("w-fixture","1"); }
+    if(!sessionStorage.getItem("w-fixture")) { localStorage.setItem("mp-tryb","techniczny");localStorage.setItem("szafki:projekt",JSON.stringify(proj));sessionStorage.setItem("w-fixture","1"); }
     window.__mpBezZwijania=true;
   },fixture);
   await page.goto(process.env.URL || (process.env.STD ? "http://127.0.0.1:5199/standalone-local.html" : "http://127.0.0.1:5205/mebloprojekt-app.html"));
@@ -62,6 +61,41 @@ try {
   p=await proj();
   assert.deepEqual(p.items.map(x=>x.cab.lakier.hex),["#336699","#336699","#336699","#efece6","#efece6","#efece6"]);
   ok("lakier „Całe pomieszczenie”: B i wolnostojąca F, Salon bez zmian");
+  await page.locator('[data-el="lakier-karta"] [data-el="lakier-hex"]').fill("#993366");
+  await czekaj('p.items[0].cab.lakier.hex==="#993366"');
+  await page.locator('[data-el="zakres-wykonczenia"] button',{hasText:"Cały projekt"}).click();
+  await czekaj('p.items.filter(x=>x.cab.lakier.hex==="#993366").length===5');
+  p=await proj();
+  assert.deepEqual(p.items.map(x=>x.cab.lakier.hex),["#993366","#993366","#993366","#993366","#efece6","#993366"]);
+  assert.match(await page.getByRole("status").filter({hasText:"inne warianty"}).first().innerText(),/Zmieniono: 4, pominięto: 1 · inne warianty: 1/);
+  ok("lakier „Cały projekt”: z grupy wariantów tylko wariant do wyceny");
+
+  // producent zawiasów (tryb techniczny)
+  const zaw=page.locator("#karta-zawiasy");
+  if(!await zaw.getByRole("button",{name:"Blum CLIP top BLUMOTION",exact:true}).isVisible())await zaw.locator("h2").first().click();
+  await zaw.getByRole("button",{name:"Blum CLIP top BLUMOTION",exact:true}).click();
+  await czekaj('p.items[0].cab.zawiasyBlum===true');
+  await page.locator('[data-el="zakres-zawiasow"] [data-zakres="pokoj"]').click();
+  await czekaj('p.items.filter(x=>x.cab.zawiasyBlum).length===3');
+  p=await proj();
+  assert.deepEqual(p.items.map(x=>!!x.cab.zawiasyBlum),[true,true,true,false,false,false]);
+  assert.match(await page.locator('[data-el="zakres-zawiasow-wynik"]').innerText(),/Zmieniono: 2, pominięto: 0/);
+  ok("zawiasy Blum „Całe pomieszczenie”: B i wolnostojąca F, Salon bez zmian");
+  await page.getByTitle("Cofnij (Ctrl+Z)",{exact:true}).click();
+  await czekaj('p.items.filter(x=>x.cab.zawiasyBlum).length===1');
+  ok("jedno „Cofnij” cofa zawiasy w B i F");
+  // po cofnięciu zmiany w źródle wybór zakresu znika
+  await page.getByTitle("Cofnij (Ctrl+Z)",{exact:true}).click();
+  await czekaj('p.items.filter(x=>x.cab.zawiasyBlum).length===0');
+  assert.equal(await page.locator('[data-el="zakres-zawiasow"]').count(),0);
+  ok("po cofnięciu zmiany w szafce wybór zakresu zawiasów znika");
+  await zaw.getByRole("button",{name:"Blum CLIP top BLUMOTION",exact:true}).click();
+  await page.locator('[data-el="zakres-zawiasow"] [data-zakres="projekt"]').click();
+  await czekaj('p.items.filter(x=>x.cab.zawiasyBlum).length===5');
+  p=await proj();
+  assert.deepEqual(p.items.map(x=>!!x.cab.zawiasyBlum),[true,true,true,true,false,true]);
+  assert.match(await page.locator('[data-el="zakres-zawiasow-wynik"]').innerText(),/Zmieniono: 4, pominięto: 1 · inne warianty: 1/);
+  ok("zawiasy „Cały projekt”: z grupy wariantów tylko wariant do wyceny");
 
   // dekor płyty (tryb techniczny)
   await plyty.locator('button[title="Biały mat"]').first().click();
@@ -70,6 +104,20 @@ try {
   p=await proj();
   assert.notEqual((p.items[3].mat.board.color||"").toLowerCase(),"#e8e6e1");
   ok("dekor płyty „Całe pomieszczenie”: B i wolnostojąca F, Salon bez zmian");
+
+  // makieta szczegółowa: przełącznik producenta w karcie frontów, zakres ciągu
+  await page.evaluate(()=>localStorage.setItem("mp-tryb","szczegolowa"));
+  await page.reload({waitUntil:"networkidle"}); await page.waitForTimeout(1200);
+  const zakl=page.locator('[data-el="makieta"] nav [data-zakl="drzwi"]');
+  if((await zakl.getAttribute("aria-pressed"))!=="true"||!(await page.locator('[data-el="mak-karta-panel"]').count()))await zakl.click();
+  await page.locator('[data-el="mak-zawiasy-prod"][data-v="gtv"]').click();
+  await czekaj('!p.items[0].cab.zawiasyBlum');
+  await page.locator('[data-el="zakres-zawiasow"] [data-zakres="ciag"]').click();
+  await czekaj('p.items.filter(x=>x.cab.zawiasyBlum).length===3');
+  p=await proj();
+  assert.deepEqual(p.items.map(x=>!!x.cab.zawiasyBlum),[false,false,true,true,false,true]);
+  assert.match(await page.locator('[data-el="zakres-zawiasow-wynik"]').innerText(),/Zmieniono: 1, pominięto: 0/);
+  ok("makieta: zawiasy GTV „Cały ciąg” — tylko B, wolnostojąca F i reszta bez zmian");
 
   assert.deepEqual(errors,[]);
   ok("bez błędów strony");

@@ -29,7 +29,8 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 - **Słowa użytkownika:** „jeżeli jest całe pomieszczenie, to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”; „trzeba sprawdzić, czy coś jeszcze się nie wyłamuje z tej zasady … albo dotyczy to jednej szafki, albo ciągu, albo całego pomieszczenia”.
 - **Znaczy:** zakres „Całe pomieszczenie” obejmuje wszystkie szafki otwartego wariantu, także wolnostojące — przy uchwytach i lakierze tak jak przy płytach (zastępuje: 2026-12-20, „Zakres zmian ustawień” — wolnostojące wyłączone do czasu decyzji). Przegląd pozostałych zbiorczych zmian (plecy HDF jak korpus, słoje frontów, system szuflad, etykiety, zamówienie): już liczą pomieszczenie razem z wolnostojącymi.
 - **Stan i gdzie:** zrobione; `zakresElementow` w `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/zakres-wolnostojace.mjs`.
-- **Dalej:** „Cały projekt” także przy uchwytach — Darek: „Tak, na pewno”. Jak przy płytach: wszystkie pomieszczenia, z grupy wariantów otwarty albo (w innych grupach) do wyceny; `pokojeZakresuProjektu`, wynik podaje „inne warianty”.
+- **Dalej:** wybór „Lakier i producent zawiasów” (karta „Dodać »Cały projekt« także przy kolorze lakieru?”): kolor lakieru dostaje „Cały projekt”, a producent zawiasów (GTV / Blum, `cab.zawiasyBlum`) zakres szafka / ciąg / pomieszczenie / projekt (`przeniesZawiasy`, `ZakresZawiasow`; drzwi przesuwne pominięte; liczba zawiasów liczy się w każdej szafce) — zastępuje w tym punkcie „nie rozszerzać na zawiasy” z opisu 2026-12-20; kierunek zawiasów i rodzaj zawiasu nadal bez zakresu.
+- „Cały projekt” także przy uchwytach — Darek: „Tak, na pewno”. Jak przy płytach: wszystkie pomieszczenia, z grupy wariantów otwarty albo (w innych grupach) do wyceny; `pokojeZakresuProjektu`, wynik podaje „inne warianty”.
 - **Zapisał:** Claude, `claude/project-thread-ih2srs`.
 
 ### 2026-12-22 · Zakres zmian: dekory płyt dla kilku szafek naraz

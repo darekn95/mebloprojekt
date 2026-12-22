@@ -21,7 +21,10 @@ Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmian
 
 - Dekor/kolor frontu, wykończenie frontu lub korpusu oraz styl frontu dla zgodnego typu, tylko tam, gdzie aplikacja przechowuje daną cechę niezależnie od grubości i konstrukcji. Nie dublować istniejącego stosowania płyt w pomieszczeniu ani nie mieszać samego koloru ze zmianą formatek.
 - Uchwyt krawędziowy docinany: przenosi się wybrany typ (i tylko ten parametr, który był zmieniany). Długość cięcia przelicza każdy front. Nie kopiować pomiaru jednego frontu do pozostałych.
-- Nie rozszerzać na kierunek zawiasów, zawiasy, prowadnice i wymiarowanie; zależą od konkretnej geometrii. Cokół ma już zakres ciągu.
+- Nie rozszerzać na kierunek zawiasów, rodzaj zawiasów, prowadnice i wymiarowanie; zależą od konkretnej geometrii. Cokół ma już zakres ciągu.
+  Wyjątek (Darek 2026-12-22): **producent zawiasów** GTV / Blum ma zakres szafka / ciąg / pomieszczenie / projekt (`przeniesZawiasy`,
+  wiersz `zakres-zawiasow` w karcie „Zawiasy” i w makiecie przy „Zawiasy (cała szafka)”). Przenosi się sam producent, liczba zawiasów
+  liczy się w każdej szafce; szafki z drzwiami przesuwnymi są pominięte z powodem.
 
 ### Kierunek słojów drzwi
 
@@ -36,7 +39,7 @@ Wybór konkretnego modelu nie kopiuje parametrów pojedynczego frontu; edycja je
 Zbiorcza zmiana modelu szafki sprawdza dopasowanie tylko na frontach dziedziczących ten model, nie na frontach z osobnym ustawieniem. Cofnięcie zmiany źródłowej usuwa niezastosowaną akcję zbiorczą.
 „Całe pomieszczenie” obejmuje wszystkie szafki otwartego wariantu, także wolnostojące — przy uchwytach, lakierze i dekorach płyt
 (decyzja Darka 2026-12-22; wcześniej wolnostojące były wyłączone przy uchwytach i lakierze). Wspólna funkcja `zakresElementow`.
-Uchwyty mają też **Cały projekt** (2026-12-22) — jak dekory płyt: wszystkie pomieszczenia, z każdej grupy wariantów jeden (otwarty,
+Uchwyty i kolor lakieru mają też **Cały projekt** (2026-12-22) — jak dekory płyt: wszystkie pomieszczenia, z każdej grupy wariantów jeden (otwarty,
 w innych grupach wariant do wyceny; `pokojeZakresuProjektu`), w wyniku „inne warianty: N”.
 W nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
 
@@ -53,7 +56,7 @@ szafkach?” po zmianie koloru, dekoru albo własnej płyty) i makiety szczegó�
   nie liczy się. Lakierowana grupa dostaje płytę, ale wynik mówi, że tam dalej widać lakier.
 - Wynik: „Zmieniono: N, pominięto: M” z powodami i „już w tym dekorze”. Jedna akcja = jedno „Cofnij”. Po cofnięciu albo innej zmianie
   płyty źródłowej pytanie znika, żeby nie rozniosło cofniętej wartości.
-- Suity: `testy/plyty-zakres.mjs`, `testy/zakres-wolnostojace.mjs` (wolnostojące w pomieszczeniu: uchwyty, lakier, płyty).
+- Suity: `testy/plyty-zakres.mjs`, `testy/zakres-wolnostojace.mjs` (wolnostojące w pomieszczeniu i „Cały projekt”: uchwyty, lakier, zawiasy, płyty).
 Zmiana rodzaju okładziny, grubości, konstrukcji ani typu zawiasu nie należy do tej funkcji.
 W Formatkach przyciski „Tylko drzwi” obejmują drzwi meblowe i fronty lodówek w szafkach z kierunkową płytą
 (włączone „Kierunek usłojenia ma znaczenie”). Nie dodano ostrzeżeń między ciągami.

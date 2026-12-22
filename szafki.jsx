@@ -30289,6 +30289,42 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
   }
   return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci,inneWarianty};
 };
+/* Producent zawiasow (GTV / Blum) dla kilku szafek naraz (Darek 2026-12-22, wybor „Lakier i producent zawiasów”): ciag / pomieszczenie /
+   projekt jak przy uchwytach. Przenosi sie sam producent (`cab.zawiasyBlum`); liczba zawiasow liczy sie w kazdej szafce z jej drzwi.
+   Szafki z drzwiami przesuwnymi nie maja zawiasow — pominiete z powodem. */
+const ZAKRESY_ZBIORCZE = { szafka: "Tylko ta szafka", ciag: "Cały ciąg", pokoj: "Całe pomieszczenie", projekt: "Cały projekt" };
+const przeniesZawiasy = (project, idx, zakres) => {
+  const src = project.items[idx];
+  const w = { projekt: project, n: 0, juz: 0, pominiete: inneWariantyZakresu(project, idx, zakres), przesuwne: 0, inneWarianty: inneWariantyZakresu(project, idx, zakres) };
+  if (!src || zakres === "szafka") return w;
+  const blum = zawiasyBlum(src.cab), items = project.items.slice();
+  for (const [it, i] of zakresElementow(project, idx, zakres)) {
+    if (i === idx || !it.cab || it.cab.sprzetCiagu) continue;
+    if (przesuwneOn(it.cab)) { w.pominiete++; w.przesuwne++; continue; }
+    if (zawiasyBlum(it.cab) === blum) { w.juz++; continue; }
+    const cab = { ...it.cab }; if (blum) cab.zawiasyBlum = true; else delete cab.zawiasyBlum;
+    items[i] = { ...it, cab }; w.n++;
+  }
+  if (w.n) w.projekt = { ...project, items };
+  return w;
+};
+const opisWynikuZawiasow = (w) => `Zmieniono: ${w.n}, pominięto: ${w.pominiete}` + (w.juz ? ` · już z tym producentem: ${w.juz}` : "")
+  + (w.przesuwne ? ` · drzwi przesuwne (bez zawiasów): ${w.przesuwne}` : "") + (w.inneWarianty ? ` · inne warianty: ${w.inneWarianty}` : "");
+/* wiersz „Zastosuj zmianę: …” pod przelacznikiem producenta; znika, gdy producent w tej szafce juz inny (np. po „Cofnij”) */
+function ZakresZawiasow({ project, idx, zmiana, onScope, onClose, wynik }) {
+  const it = project.items[idx];
+  if (!it) return null;
+  const aktualna = zmiana && zmiana.idx === idx && zmiana.blum === zawiasyBlum(it.cab);
+  return <>
+    {aktualna && <div data-el="zakres-zawiasow" className="flex flex-wrap items-center gap-1 pt-1 text-xs">
+      <span>Zastosuj zmianę:</span>
+      {Object.entries(ZAKRESY_ZBIORCZE).filter(([k]) => k !== "ciag" || it.runId).map(([k, l]) =>
+        <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-0.5 hover:border-teal-700"
+          onClick={() => (k === "szafka" ? onClose() : onScope(k))}>{l}</button>)}
+    </div>}
+    {wynik && wynik.idx === idx && <p role="status" data-el="zakres-zawiasow-wynik" className="text-xs text-stone-600">{wynik.text}</p>}
+  </>;
+}
 function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
   const [zmiana,setZmiana]=useState(null), [wynik,setWynik]=useState(null);
   const it=project.items[idx], klucz=JSON.stringify([idx,it?.nr,it?.roomId,it?.runId]);
@@ -30318,7 +30354,8 @@ function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke, pokazKomunikat }) {
   const [cokolZakres, setCokolZakres] = useState(null);
   const [wynikPlyty, setWynikPlyty] = useState(null);
-  useEffect(() => { setCokolZakres(null); setWynikPlyty(null); }, [idx, zakladka]);
+  const [zawZmiana, setZawZmiana] = useState(null), [zawWynik, setZawWynik] = useState(null);
+  useEffect(() => { setCokolZakres(null); setWynikPlyty(null); setZawZmiana(null); setZawWynik(null); }, [idx, zakladka]);
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
   const cab = it.cab;
@@ -31004,8 +31041,11 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     if (!tresc.length) tresc = [<p key="brak" className="text-xs text-stone-500">W tej szafce fronty zmienisz w trybie Technicznym.</p>];
     /* zawiasy GTV / Blum CLIP top BLUMOTION (2026-11-24) — cala szafka; przy drzwiach przesuwnych nie ma zawiasow */
     else if (!przesuwneOn(cab)) tresc = [...tresc, wiersz("zawprod", "Zawiasy (cała szafka)", [
-      <Btn key="g" el="mak-zawiasy-prod" v="gtv" on={!zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { delete c.zawiasyBlum; })}>GTV</Btn>,
-      <Btn key="b" el="mak-zawiasy-prod" v="blum" on={zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { c.zawiasyBlum = true; })}>Blum CLIP top BLUMOTION</Btn>], "mak-zawiasy-prod-w")];
+      <Btn key="g" el="mak-zawiasy-prod" v="gtv" on={!zawiasyBlum(cab)} onClick={() => { zmien(idx, (c) => { delete c.zawiasyBlum; }); setZawZmiana({ idx, blum: false }); setZawWynik(null); }}>GTV</Btn>,
+      <Btn key="b" el="mak-zawiasy-prod" v="blum" on={zawiasyBlum(cab)} onClick={() => { zmien(idx, (c) => { c.zawiasyBlum = true; }); setZawZmiana({ idx, blum: true }); setZawWynik(null); }}>Blum CLIP top BLUMOTION</Btn>,
+      <div key="z" className="basis-full"><ZakresZawiasow project={project} idx={idx} zmiana={zawZmiana} wynik={zawWynik} onClose={() => setZawZmiana(null)}
+        onScope={(z) => { const w = przeniesZawiasy(project, idx, z); if (w.n) zmienProjekt((p) => przeniesZawiasy(p, idx, z).projekt);
+          setZawWynik({ idx, text: opisWynikuZawiasow(w) }); setZawZmiana(null); }} /></div>], "mak-zawiasy-prod-w")];
     if (tryb === "szczegolowa" && !przesuwneOn(cab) && !cab.sprzetCiagu) tresc.push(
       <ModelUchwytuSzafki key={`modele-${idx}`} project={project} idx={idx}
         onSave={handleModel=>zmien(idx,c=>{c.handleModel=handleModel;})}
@@ -37576,6 +37616,7 @@ export default function App() {
   }, [setProject]);
 
   const [infoZmianaKorner, setInfoZmianaKorner] = useState(null);
+  const [zawZmianaT, setZawZmianaT] = useState(null), [zawWynikT, setZawWynikT] = useState(null);
   const [zmianaWykonczenia,setZmianaWykonczenia] = useState(null);
   const [wynikWykonczenia,setWynikWykonczenia] = useState("");
   const przeniesWykonczenie = (zakres) => {
@@ -37585,7 +37626,9 @@ export default function App() {
       && !!it.cab.lakier?.korpus === !!project.items[idx].cab.lakier?.korpus);
     const wybrane = new Set(zgodne.map(([,i])=>i));
     if(wybrane.size) setProject(p=>({...p,items:p.items.map((it,i)=>wybrane.has(i) ? lakierUstaw(it,{[pole]:v}) : it)}));
-    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${lista.length-wybrane.size} (inne elementy lakierowane)`});
+    const inneW = inneWariantyZakresu(project,idx,zakres), innyLakier = lista.length-wybrane.size;
+    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${innyLakier+inneW}`
+      +(innyLakier ? ` · inne elementy lakierowane: ${innyLakier}` : "")+(inneW ? ` · inne warianty: ${inneW}` : "")});
     setZmianaWykonczenia(null);
   };
   const nazwijMaterial = useCallback((key, name) => setProject((p) => {
@@ -45042,9 +45085,12 @@ export default function App() {
                 ? "Blum CLIP top BLUMOTION 110° z cichym domykiem (71B3550 / 71B3650 / 71B3750) i prowadnik 173L6100; liczba wg tabeli Blum — 5 zawiasów do 22 kg"
                 : "GTV — liczba wg tabeli GTV (2 do 6 kg, 3 do 12, 4 do 17, 5 do 20 kg)"}>
                 <Seg value={zawiasyBlum(cab) ? "blum" : "gtv"} el="zawiasy-producent"
-                  onChange={(v) => set({ zawiasyBlum: v === "blum" ? true : undefined })}
+                  onChange={(v) => { set({ zawiasyBlum: v === "blum" ? true : undefined }); setZawZmianaT({ idx: project.active, blum: v === "blum" }); setZawWynikT(null); }}
                   options={[{ v: "gtv", l: "GTV" }, { v: "blum", l: "Blum CLIP top BLUMOTION" }]} />
               </Field>
+              <ZakresZawiasow project={project} idx={project.active} zmiana={zawZmianaT} wynik={zawWynikT} onClose={() => setZawZmianaT(null)}
+                onScope={(z) => { const w = przeniesZawiasy(project, project.active, z); if (w.n) setProject((p) => przeniesZawiasy(p, p.active, z).projekt);
+                  setZawWynikT({ idx: project.active, text: opisWynikuZawiasow(w) }); setZawZmianaT(null); }} />
             </Card>
           )}
 
@@ -45289,7 +45335,7 @@ export default function App() {
               onAppearance={(pole,v)=>{setZmianaWykonczenia({idx:project.active,pole,v});setWynikWykonczenia("");}}
               onItem={(f) => setProject((p) => { const items = p.items.slice(); items[p.active] = f(items[p.active]); return { ...p, items }; })} />
             {zmianaWykonczenia?.idx === project.active && <div data-el="zakres-wykonczenia" className="flex flex-wrap gap-1 text-xs">
-              {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
+              {Object.entries(ZAKRESY_ZBIORCZE).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
                 <MiniBtn key={k} onClick={()=> k==="szafka" ? setZmianaWykonczenia(null) : przeniesWykonczenie(k)}>{l}</MiniBtn>)}
             </div>}
             {wynikWykonczenia?.idx === project.active && <p role="status" className="text-xs">{wynikWykonczenia.text}</p>}
