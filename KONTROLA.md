@@ -131,3 +131,9 @@ Na artefakcie i standalone: `audyt-main-miarka-depth` (głębokość pod kursore
 `audyt-main-podklad-kadr` (szkic 6200 mm), `audyt-main-uchwyt-sztanga`
 (zgodność odcinka z długością handlową) oraz `audyt-main-szuflady-nie-mieszcza`
 (zachowanie dotychczasowego układu przy braku miejsca). [Raport](audyt/main-2026-12-21/README.md).
+
+## Regresja po audycie main (2026-12-22)
+Na obu buildach: `audyt-sztangi-mieszane` (rzaz i wycena zakupu),
+`audyt-zakres-odcinek-drzwi-ui` (podzielone kolumny), `audyt-zakres-nl`
+(NL katalogowe przy zmianie systemu). Funkcje: `audyt-sztangi-mieszane-funkcja`,
+`audyt-zakres-odcinek-drzwi`. [Raport](audyt/audyt-main-2026-12-22.md).
