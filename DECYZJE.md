@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-22 · Zakres zmian: system szuflad, otwieranie drzwi, kierunek usłojenia
+- **Słowa użytkownika:** na listę „system szuflad; otwieranie uchwyt albo TIP-ON; »Kierunek usłojenia ma znaczenie«” — „Tak.”; „jak zrobisz, sprawdź, czy nie ma błędów i scalaj do main”.
+- **Znaczy:** po zmianie w szafce wybór „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (`ZakresZbiorczy`, `useZmianaZbiorcza`). System szuflad — wszystkie szuflady odbiorcy (też w poziomach kolumn i za drzwiami) na wybrany system z wersją PUSH / nośnością (`przeniesSystemSzuflad` → `ustawSystemIPush`); szafka bez szuflad pominięta. Otwieranie — wszystkie kolumny z drzwiami i klapami na uchwyt albo tip-on (`przeniesOtwieranie`; szuflady bez zmian — ich otwieranie to system szuflad; drzwi przesuwne i szafki bez drzwi pominięte); w technicznym przyciski „Drzwi i klapy w całej szafce: uchwyt / tip-on”. Kierunek usłojenia — sam przełącznik `grainMatters` (`przeniesUslojenie`); reguły słojów w Formatkach z zakresem zostają. Zakres obejmuje też resztę zmienianej szafki. Pomieszczenie z wolnostojącymi, projekt — po jednym wariancie z grupy. Jedno „Cofnij”; po innej zmianie szafki albo „Cofnij” wybór znika.
+- **Stan i gdzie:** zrobione; `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/zakres-szuflady-otwieranie.mjs`.
+- **Zapisał:** Claude, `claude/project-thread-ih2srs`.
+
 ### 2026-12-22 · Zakres zmian: „Całe pomieszczenie” także z wolnostojącymi
 - **Słowa użytkownika:** „jeżeli jest całe pomieszczenie, to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”; „trzeba sprawdzić, czy coś jeszcze się nie wyłamuje z tej zasady … albo dotyczy to jednej szafki, albo ciągu, albo całego pomieszczenia”.
 - **Znaczy:** zakres „Całe pomieszczenie” obejmuje wszystkie szafki otwartego wariantu, także wolnostojące — przy uchwytach i lakierze tak jak przy płytach (zastępuje: 2026-12-20, „Zakres zmian ustawień” — wolnostojące wyłączone do czasu decyzji). Przegląd pozostałych zbiorczych zmian (plecy HDF jak korpus, słoje frontów, system szuflad, etykiety, zamówienie): już liczą pomieszczenie razem z wolnostojącymi.

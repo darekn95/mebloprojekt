@@ -43,6 +43,18 @@ Uchwyty i kolor lakieru mają też **Cały projekt** (2026-12-22) — jak dekory
 w innych grupach wariant do wyceny; `pokojeZakresuProjektu`), w wyniku „inne warianty: N”.
 W nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
 
+### System szuflad, otwieranie drzwi i klap, kierunek usłojenia (2026-12-22)
+Po zmianie w szafce pojawia się „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (komponent
+`ZakresZbiorczy`, `data-el="zakres-zbiorczy"` z `data-typ` = `szuflady` / `otwieranie` / `uslojenie`; wynik `zakres-zbiorczy-wynik`).
+- **System szuflad** (makieta: boki / prowadnice / nośność / otwieranie kolumny; techniczny: lista przy szufladzie) — wszystkie szuflady
+  odbiorcy na ten wybór (`ustawSystemIPush`: NL spoza listy wraca na auto, PUSH zdejmuje uchwyt). Szafka bez szuflad — pominięta.
+- **Otwieranie drzwi i klap** (makieta „uchwyt / tip-on” przy kolumnie; techniczny: „Drzwi i klapy w całej szafce”) — wszystkie kolumny
+  z drzwiami i klapami (`makUstawTipon`); szuflady bez zmian; drzwi przesuwne i szafki bez drzwi — pominięte.
+- **Kierunek usłojenia ma znaczenie** (techniczny, karta Płyty) — sam przełącznik `grainMatters`; pełne reguły słojów z zakresem są
+  w Formatkach („Słoje: szafka / ciąg / pomieszczenie / projekt”).
+Zakres obejmuje też resztę zmienianej szafki (np. pozostałe kolumny). Jedno „Cofnij”; inna zmiana tej szafki albo „Cofnij” chowa wybór.
+Suita: `testy/zakres-szuflady-otwieranie.mjs`.
+
 ### Dekory płyt (2026-12-22)
 Jedna ścieżka `przeniesPlyte(project, idx, k, zakres)` dla trybu technicznego (karta Płyty: „Zmienić ten kolor także w innych
 szafkach?” po zmianie koloru, dekoru albo własnej płyty) i makiety szczegółowej (przy wzorniku „cały ciąg”, w kafelku „Płyty i kolory”
