@@ -17,3 +17,6 @@ Obie wersje techniczne, dwie szafki w ciągu, po dwie V-BOX; druga ma wspólną 
 
 ## Próg pierwszego cyklu spełniony 19:20:26 PL
 Po A22-03: 299146 ms (discovery) + 621405 ms (older) = **920551 ms (15 min 20 s)** aktywnych zakończonych zielonych prób na obu buildach. 53 pary zielonych suit łącznie (29+24); losowe przerwane, nie liczone. Przechodzimy do napraw A22-01, A22-02, A22-03 i świeżego przebiegu minimum 15 minut. Main nietknięty.
+
+## Naprawy po cyklu 1 – 19:25 PL
+Commit `28b80b0853a1843b1babfbde10711079bd294eb2`: wszystkie trzy poprawki i pięć nowych suit. Zbudowane oba buildy, standalone SHA256 `fb1341503bbba4dc5133eb9421572aca6244f924d3043070d221cda09fe4c6d6`. Reprodukcje wszystkie zielone: obie wersje Wycena 2 szt./200 PLN, TIP-ON w podzielonej kolumnie, prawidłowe NL po zmianie systemu. Testy celowane i świeży przebieg nadal w toku, potem pełna regresja. W razie utraty środowiska klonuj gałąź `gpt/audyt-main-2026-12-22` (nie main), przygotuj Chromium i oba buildy, kontynuuj od drugiego cyklu. Nie powtarzaj pierwszego cyklu, już udokumentowany. Main bez zmian.
