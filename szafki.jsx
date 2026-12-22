@@ -30142,17 +30142,31 @@ function UstaleniaZbiorcze({ project, zmienProjekt }) {
   </div>;
 }
 
+/* „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące (Darek 2026-12-22: „jeżeli jest całe pomieszczenie,
+   to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”); wspólne dla uchwytów, lakieru i dekorów płyt.
+   „Cały projekt” (dekory płyt, uchwyty — Darek 2026-12-22 „Tak, na pewno”): wszystkie pomieszczenia, a z każdej grupy wariantów
+   jeden — otwarty (pomieszczenie zmienianej szafki), w pozostałych grupach wariant do wyceny. */
+const pokojeZakresuProjektu = (p, idx) => {
+  const rooms = roomsOf(p), zr = roomOfItem(p, p.items[idx]);
+  const grupaZr = (rooms.find((r) => r.id === zr) || {}).grupaWariantow;
+  const dozwolone = new Set(rooms.filter((r) => !r.grupaWariantow || r.id === zr).map((r) => r.id));
+  for (const [g, grupa] of grupyWariantow(rooms)) if (g !== grupaZr) dozwolone.add(wariantDoWyceny(grupa).id);
+  return dozwolone;
+};
 const zakresElementow = (p, idx, zakres) => {
   const x = p.items[idx];
   if (!x) return [];
+  const proj = zakres === "projekt" ? pokojeZakresuProjektu(p, idx) : null;
   return p.items.map((it,i)=>[it,i]).filter(([it,i]) => i === idx || (zakres === "ciag" && x.runId && it.runId === x.runId)
-    || (zakres === "pokoj" && it.runId && roomOfItem(p,it) === roomOfItem(p,x)));
+    || (zakres === "pokoj" && roomOfItem(p,it) === roomOfItem(p,x)) || (proj && proj.has(roomOfItem(p,it))));
 };
+// ile szafek „Cały projekt” pomija, bo stoją w innym wariancie pomieszczenia
+const inneWariantyZakresu = (p, idx, zakres) => (zakres === "projekt" && p.items[idx] ? p.items.length - zakresElementow(p, idx, zakres).length : 0);
 /* Dekor płyty dla kilku szafek naraz (zakres zmian, 2026-12-22: „dekory płyt tak samo jak uchwyty i lakier”). Przenosi się tylko
    płyta `k` (korpus, fronty, półki, plecy HDF): kolor z dekorem, a własna płyta z listy projektu w całości (arkusz, grubość).
    Osobne fronty / półki źródła oddzielają je też u odbiorcy (inaczej zmiana byłaby niewidoczna); rodzaju pleców nie zmienia —
    szafka bez pleców HDF jest pomijana z podaniem powodu.
-   „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące (jak dotąd przy płytach). „Cały projekt” — wszystkie
+   „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące. „Cały projekt” — wszystkie
    pomieszczenia, a z grup wariantów: otwarty wariant i w pozostałych grupach wariant do wyceny. Jedna operacja do cofnięcia. */
 const plytaSzafki = (mat, k) => (mat ? mat[k] || (k === "shelf" ? mat.board : null) : null);
 const plytaDoZakresu = (project, it, k) => {
@@ -30162,18 +30176,7 @@ const plytaDoZakresu = (project, it, k) => {
   if (k === "back" && it.cab.back !== "hdf") return "plecy";
   return null;
 };
-const elementyZakresuPlyty = (p, idx, zakres) => {
-  // pomieszczenie razem z wolnostojacymi — jak dotychczasowe narzedzia plyt („w całym pomieszczeniu”), inaczej niz przy uchwytach
-  if (zakres === "pokoj") return { lista: p.items.map((it, i) => [it, i]).filter(([it]) => roomOfItem(p, it) === roomOfItem(p, p.items[idx])) };
-  if (zakres !== "projekt") return { lista: zakresElementow(p, idx, zakres) };
-  const rooms = roomsOf(p), zr = roomOfItem(p, p.items[idx]);
-  const grupaZr = (rooms.find((r) => r.id === zr) || {}).grupaWariantow;
-  const dozwolone = new Set(rooms.filter((r) => !r.grupaWariantow || r.id === zr).map((r) => r.id));
-  for (const [g, grupa] of grupyWariantow(rooms)) if (g !== grupaZr) dozwolone.add(wariantDoWyceny(grupa).id);
-  const lista = [], inneWarianty = [];
-  p.items.forEach((it, i) => (i === idx || dozwolone.has(roomOfItem(p, it)) ? lista : inneWarianty).push([it, i]));
-  return { lista, inneWarianty: inneWarianty.length };
-};
+const elementyZakresuPlyty = (p, idx, zakres) => ({ lista: zakresElementow(p, idx, zakres), inneWarianty: inneWariantyZakresu(p, idx, zakres) });
 const przeniesPlyte = (project, idx, k, zakres) => {
   const src = plytaSzafki(project.items[idx] && project.items[idx].mat, k);
   const w = { k, projekt: project, n: 0, juz: 0, oddzielone: 0, pominiete: 0, fronty: 0, polki: 0, plecy: 0, inneWarianty: 0, lakier: 0 };
@@ -30263,7 +30266,9 @@ const czyPasujeZakresUchwytu = (d, m) => {
   return !(o.x0<d.x-eps || o.x1>d.x+d.w+eps || o.y0<d.y-eps || o.y1>d.y+d.h+eps);
 };
 const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu) => {
-  let n=0, pominiete=0, bezZgodnych=0, innyModel=0, nieMiesci=0;
+  let n=0, bezZgodnych=0, innyModel=0, nieMiesci=0;
+  const inneWarianty=inneWariantyZakresu(project,idx,zakres);
+  let pominiete=inneWarianty;
   const items=project.items.slice();
   for(const [it,i] of zakresElementow(project,idx,zakres)){
     if(i===idx) continue; // pole źródłowe jest już zatwierdzone lokalnie
@@ -30282,7 +30287,7 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
     if(JSON.stringify(o)===JSON.stringify(poprzedni)) continue;
     items[i]={...it,cab:{...it.cab,handleModel:o}}; n++;
   }
-  return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci};
+  return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci,inneWarianty};
 };
 function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
   const [zmiana,setZmiana]=useState(null), [wynik,setWynik]=useState(null);
@@ -30298,14 +30303,15 @@ function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
     }} />
     {aktualna && <div data-el="zakres-modelu-uchwytu" className="flex flex-wrap items-center gap-1 pt-2">
       <span>Zastosuj zmianę:</span>
-      {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
+      {Object.entries({...podpisZakresuUchwytu, projekt:"Cały projekt"}).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
         <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-1 hover:border-teal-700"
           onClick={()=>{ if(k!=="szafka") setWynik(onScope(k,zmiana));setZmiana(null); }}>{l}</button>)}
     </div>}
     {wynik && <p role="status">Zmieniono: {wynik.n}, pominięto: {wynik.pominiete}
       {wynik.bezZgodnych > 0 && ` · bez zgodnego frontu z uchwytem: ${wynik.bezZgodnych}`}
       {wynik.innyModel > 0 && ` · inny model uchwytu: ${wynik.innyModel}`}
-      {wynik.nieMiesci > 0 && ` · uchwyt nie mieści się: ${wynik.nieMiesci}`}</p>}
+      {wynik.nieMiesci > 0 && ` · uchwyt nie mieści się: ${wynik.nieMiesci}`}
+      {wynik.inneWarianty > 0 && ` · inne warianty: ${wynik.inneWarianty}`}</p>}
   </div>;
 }
 
