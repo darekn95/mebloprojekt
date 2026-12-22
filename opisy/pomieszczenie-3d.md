@@ -6,7 +6,7 @@
 1. Nowy widok obok obecnego uproszczonego podglądu 3D w Planie: pomieszczenie (ściany, otwory, obniżenia, skosy) i meble widziane
    **z perspektywy osoby stojącej w pokoju**.
 2. **Punkt i kierunek wybiera się na rzucie 2D** (znacznik oka z kierunkiem). Domyślnie środek pomieszczenia; przy nietypowym
-   obrysie, gdy środek wypada poza nim, najbliższy poprawny punkt wewnątrz. Punktu nie da się postawić poza obrysem ani w ścianie.
+   obrysie, gdy środek wypada poza nim, najbliższy poprawny punkt wewnątrz, 300 mm od ścian (tuż przy ścianie widok pokazywał tło). Punktu nie da się postawić poza obrysem ani w ścianie.
 3. **Stoję i rozglądam się** (wybór Darka): w samym 3D tylko obrót „głowy” na boki i w górę / w dół (palec, mysz, strzałki).
    Bez chodzenia w 3D — żeby przejść, wskazuje się nowy punkt na rzucie.
 4. **Wysokość oka 1600 mm, z polem do zmiany** (wybór Darka), np. 1200 mm — widok z pozycji siedzącej. Wartość w granicach
