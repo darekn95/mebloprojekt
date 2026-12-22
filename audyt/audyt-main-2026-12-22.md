@@ -20,3 +20,6 @@ Po A22-03: 299146 ms (discovery) + 621405 ms (older) = **920551 ms (15 min 20 s)
 
 ## Naprawy po cyklu 1 – 19:25 PL
 Commit `28b80b0853a1843b1babfbde10711079bd294eb2`: wszystkie trzy poprawki i pięć nowych suit. Zbudowane oba buildy, standalone SHA256 `fb1341503bbba4dc5133eb9421572aca6244f924d3043070d221cda09fe4c6d6`. Reprodukcje wszystkie zielone: obie wersje Wycena 2 szt./200 PLN, TIP-ON w podzielonej kolumnie, prawidłowe NL po zmianie systemu. Testy celowane i świeży przebieg nadal w toku, potem pełna regresja. W razie utraty środowiska klonuj gałąź `gpt/audyt-main-2026-12-22` (nie main), przygotuj Chromium i oba buildy, kontynuuj od drugiego cyklu. Nie powtarzaj pierwszego cyklu, już udokumentowany. Main bez zmian.
+
+## Drugi cykl po naprawach zakończony 19:41:12 PL
+Na tych samych buildach: 12 par suit celowanych, 229382 ms; osobny świeży przebieg **909790 ms (15 min 9 s)** bez nowej usterki, 31 par prób w tym dodatkowe losowe edycje (seed 83, 6 kroków, oba buildy). Wszystkie zielone. Pełny przebieg rozpoczęty 19:41 PL, 411 suit z podzielonymi macierzą szuflad i ziarnami losowymi 11/23/37 w każdej wersji; 4 równoległe na wersję, timeouty triage osobno. Po utracie środowiska nie wracaj już do cyklu 15 min, tylko kontynuuj pełną regresję na bieżącym commicie (o ile nie ma kolejnego potwierdzonego błędu). Main nietknięty.
