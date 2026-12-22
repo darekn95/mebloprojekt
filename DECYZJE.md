@@ -25,6 +25,12 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-22 · Zakres zmian: dekory płyt dla kilku szafek naraz
+- **Słowa użytkownika:** na uwagę, że zakres działa dla uchwytów i lakieru, a dekory płyt zmienia się po staremu: „Tak, od razu zajmij się tym … Wytestować bardzo dokładnie”; „jak … przygotujesz tą wersję, to od razu wgraj ją na main i daj znać”.
+- **Znaczy:** dekor płyty (korpus, fronty, półki, plecy HDF) idzie jedną wspólną ścieżką (`przeniesPlyte`) w trybie technicznym i w makiecie szczegółowej: tylko ta szafka (domyślnie) / cały ciąg / całe pomieszczenie — przy wariantach tylko otwarty wariant / w technicznym także cały projekt (z każdej grupy wariantów jeden: otwarty albo do wyceny). Wynik „Zmieniono: N, pominięto: M” z powodami, jedno „Cofnij”. Własna płyta przechodzi z arkuszem. Osobne fronty / półki źródła oddzielają je też u odbiorcy; plecy przechodzą tylko na plecy HDF. Pomieszczenie obejmuje też wolnostojące (jak dotąd przy płytach; inaczej niż przy uchwytach). Pytanie znika po cofnięciu zmiany źródła.
+- **Stan i gdzie:** zrobione; `przeniesPlyte`, `opisWynikuPlyty` w `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/plyty-zakres.mjs`.
+- **Zapisał:** Claude, `claude/project-thread-ih2srs`.
+
 ### 2026-12-21 · Formatki: kolejność alfabetyczna
 - **Słowa użytkownika:** „W formatkach mamy lekki bałagan. Trzeba by było to sortować alfabetycznie”, „Elementy.”
 - **Znaczy:** grupy płyt zostają (blat na górze, HDF na dole), w grupie wiersze po nazwie alfabetycznie (polskie litery, liczby

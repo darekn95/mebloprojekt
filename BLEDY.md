@@ -18,6 +18,8 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-22 | Dekor frontów „cały ciąg” zmieniał niewidoczną płytę | Szafki z frontami z płyty korpusu dostawały nowy `mat.front`, ale fronty zostawały w kolorze korpusu; teraz dostają osobne fronty (wynik: „fronty oddzielone od płyty korpusu”). Plecy szły też do szafek bez HDF, a pytanie w technicznym po „Cofnij” roznosiło cofniętą wartość. Suita `plyty-zakres`. | ten commit |
+| 2026-12-22 | „Cały projekt” przy płytach zmieniał wszystkie warianty pomieszczenia | Zakres projektu bierze z grupy wariantów tylko otwarty wariant (w innych grupach — do wyceny). Suita `plyty-zakres`. | ten commit |
 | 2026-12-21 | N341: kończący się autozapis usuwał komunikat o nieudanym pobraniu | Okno kopii przechowuje własną instrukcję, niezależną od późniejszego komunikatu tła. Weryfikuje to wymuszony opóźniony autozapis w `audytgpt23-etykiety`. | ten commit |
 | 2026-12-21 | MPA-001: Miarka trafiała w zasłoniętą szafę | W perspektywie wybór po głębokości punktu, nie średniej głębokości całej powierzchni. Suita `audyt-main-miarka-depth`. | ten commit |
 | 2026-12-21 | MPA-002: za krótka sztanga profilu po zbiorczej zmianie | Nie przypisujemy znanej długości handlowej krótszej niż odcinek na froncie. Suita `audyt-main-uchwyt-sztanga`. | ten commit |

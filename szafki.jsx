@@ -30117,6 +30117,68 @@ const zakresElementow = (p, idx, zakres) => {
   return p.items.map((it,i)=>[it,i]).filter(([it,i]) => i === idx || (zakres === "ciag" && x.runId && it.runId === x.runId)
     || (zakres === "pokoj" && it.runId && roomOfItem(p,it) === roomOfItem(p,x)));
 };
+/* Dekor płyty dla kilku szafek naraz (zakres zmian, 2026-12-22: „dekory płyt tak samo jak uchwyty i lakier”). Przenosi się tylko
+   płyta `k` (korpus, fronty, półki, plecy HDF): kolor z dekorem, a własna płyta z listy projektu w całości (arkusz, grubość).
+   Osobne fronty / półki źródła oddzielają je też u odbiorcy (inaczej zmiana byłaby niewidoczna); rodzaju pleców nie zmienia —
+   szafka bez pleców HDF jest pomijana z podaniem powodu.
+   „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące (jak dotąd przy płytach). „Cały projekt” — wszystkie
+   pomieszczenia, a z grup wariantów: otwarty wariant i w pozostałych grupach wariant do wyceny. Jedna operacja do cofnięcia. */
+const plytaSzafki = (mat, k) => (mat ? mat[k] || (k === "shelf" ? mat.board : null) : null);
+const plytaDoZakresu = (project, it, k) => {
+  // sprzet ciagu zostaje (maskownica, blenda, front zmywarki tna sie z jego wlasnych plyt); wolne miejsce nie ma plyt
+  if (!it || !it.mat || !it.cab || !plytaSzafki(it.mat, k) || wolneCiagu(it.cab)) return "brak";
+  if (!uzywaPlyty(it.cab, k)) return k === "front" ? "fronty" : "polki";
+  if (k === "back" && it.cab.back !== "hdf") return "plecy";
+  return null;
+};
+const elementyZakresuPlyty = (p, idx, zakres) => {
+  // pomieszczenie razem z wolnostojacymi — jak dotychczasowe narzedzia plyt („w całym pomieszczeniu”), inaczej niz przy uchwytach
+  if (zakres === "pokoj") return { lista: p.items.map((it, i) => [it, i]).filter(([it]) => roomOfItem(p, it) === roomOfItem(p, p.items[idx])) };
+  if (zakres !== "projekt") return { lista: zakresElementow(p, idx, zakres) };
+  const rooms = roomsOf(p), zr = roomOfItem(p, p.items[idx]);
+  const grupaZr = (rooms.find((r) => r.id === zr) || {}).grupaWariantow;
+  const dozwolone = new Set(rooms.filter((r) => !r.grupaWariantow || r.id === zr).map((r) => r.id));
+  for (const [g, grupa] of grupyWariantow(rooms)) if (g !== grupaZr) dozwolone.add(wariantDoWyceny(grupa).id);
+  const lista = [], inneWarianty = [];
+  p.items.forEach((it, i) => (i === idx || dozwolone.has(roomOfItem(p, it)) ? lista : inneWarianty).push([it, i]));
+  return { lista, inneWarianty: inneWarianty.length };
+};
+const przeniesPlyte = (project, idx, k, zakres) => {
+  const src = plytaSzafki(project.items[idx] && project.items[idx].mat, k);
+  const w = { k, projekt: project, n: 0, juz: 0, oddzielone: 0, pominiete: 0, fronty: 0, polki: 0, plecy: 0, inneWarianty: 0, lakier: 0 };
+  if (!src || !["ciag", "pokoj", "projekt"].includes(zakres) || (zakres === "ciag" && !project.items[idx].runId)
+    || (k === "back" && project.items[idx].cab.back !== "hdf")) return w;
+  const { lista, inneWarianty = 0 } = elementyZakresuPlyty(project, idx, zakres);
+  w.inneWarianty = inneWarianty; w.pominiete = inneWarianty;
+  const items = project.items.slice();
+  for (const [it, i] of lista) {
+    if (i === idx) continue;
+    const powod = plytaDoZakresu(project, it, k);
+    if (powod === "brak") continue;   // wolne miejsce, element bez plyt — nie szafka do zmiany
+    /* fronty / polki z plyty korpusu: gdy w tej szafce sa z osobnej plyty, odbiorca tez je dostaje osobno („Fronty: antracyt” w calym
+       ciagu ma byc widac na frontach); gdy i tu sa z korpusu — zmiana byla niewidoczna, pomijamy */
+    const oddziel = (powod === "fronty" || powod === "polki") && uzywaPlyty(project.items[idx].cab, k);
+    if (powod && !oddziel) { w.pominiete++; w[powod]++; continue; }
+    const m = plytaSzafki(it.mat, k);
+    if (!oddziel && tenSamKolor(m, src) && (!src.plyta || JSON.stringify(m.arkusz || null) === JSON.stringify(plytaDla(project, src, m).arkusz || null))) { w.juz++; continue; }
+    items[i] = { ...it, mat: { ...it.mat, [k]: src.plyta ? plytaDla(project, src, m) : { ...bezPlyty(m), color: src.color, decor: src.decor || "" } },
+      ...(oddziel ? { cab: { ...it.cab, [k === "front" ? "frontSameAsBoard" : "shelfSameAsBoard"]: false } } : {}) };
+    w.n++; if (oddziel) w.oddzielone++;
+    // plyta zmieniona, ale na rysunku i w zamowieniu tej grupy widac lakier (`zLakierem`) — mowimy o tym w wyniku
+    const lk = it.cab.lakier || {};
+    if (lakierOn(it.cab) && (k === "board" ? lk.korpus : k === "front" ? lk.fronty : k === "shelf" ? lk.polki : false)) w.lakier++;
+  }
+  if (w.n) w.projekt = { ...project, items };
+  return w;
+};
+const opisWynikuPlyty = (w) => `Zmieniono: ${w.n}, pominięto: ${w.pominiete}`
+  + (w.juz ? ` · już w tym dekorze: ${w.juz}` : "")
+  + (w.oddzielone ? ` · ${w.k === "shelf" ? "półki" : "fronty"} oddzielone od płyty korpusu: ${w.oddzielone}` : "")
+  + (w.fronty ? ` · fronty z płyty korpusu: ${w.fronty}` : "")
+  + (w.polki ? ` · półki z płyty korpusu: ${w.polki}` : "")
+  + (w.plecy ? ` · plecy nie z HDF: ${w.plecy}` : "")
+  + (w.inneWarianty ? ` · inne warianty: ${w.inneWarianty}` : "")
+  + (w.lakier ? ` · w tym lakierowane (tam dalej widać lakier): ${w.lakier}` : "");
 const podpisZakresuUchwytu = { szafka:"Tylko ta szafka", ciag:"Cały ciąg", pokoj:"Całe pomieszczenie" };
 const POLA_MODELU_UCHWYTU = {
   nazwa:["Nazwa modelu"], c:["Rozstaw C (mm)"], l:["Długość L (mm)"], h:["Wystawanie H (mm)"],
@@ -30218,7 +30280,8 @@ function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
 
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke, pokazKomunikat }) {
   const [cokolZakres, setCokolZakres] = useState(null);
-  useEffect(() => { setCokolZakres(null); }, [idx, zakladka]);
+  const [wynikPlyty, setWynikPlyty] = useState(null);
+  useEffect(() => { setCokolZakres(null); setWynikPlyty(null); }, [idx, zakladka]);
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
   const cab = it.cab;
@@ -30499,14 +30562,14 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
      w trybie technicznym (kolor, bez wlasnej plyty, dekor czysci sie); „cały ciąg” — ten sam kolor w szafkach ciagu. */
   const ustawPlyte = (k, hex, calyCiag) => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => ((i === idx || (calyCiag && run && x.runId === run.id)) && x.mat && (x.mat[k] || (k === "shelf" && x.mat.board))
     ? { ...x, mat: { ...x.mat, [k]: { ...bezPlyty(x.mat[k] || x.mat.board), color: hex, decor: "" } } } : x)) }));
-  /* „cały ciąg”: plyta tej szafki (kolor z dekorem, a wlasna plyta w calosci — arkusz, kod Kornera po tozsamosci) w pozostalych szafkach
-     ciagu; ta szafka bez zmian. Wczesniej szedl sam kolor przez `ustawPlyte`, ktory odpinal wlasna plyte takze od tej szafki (audyt GPT N210). */
-  const plytaNaCiag = (k) => zmienProjekt((p) => {
-    const zr = p.items[idx] && p.items[idx].mat, src = zr && (zr[k] || (k === "shelf" && zr.board));
-    if (!src || !run) return p;
-    return { ...p, items: p.items.map((x, i) => (i !== idx && x.runId === run.id && x.mat && (x.mat[k] || (k === "shelf" && x.mat.board))
-      ? { ...x, mat: { ...x.mat, [k]: src.plyta ? plytaDla(p, src, x.mat[k] || x.mat.board) : { ...bezPlyty(x.mat[k] || x.mat.board), color: src.color, decor: src.decor || "" } } } : x)) };
-  });
+  /* „cały ciąg” / „całe pomieszczenie”: plyta tej szafki (kolor z dekorem, a wlasna plyta w calosci — arkusz, kod Kornera po tozsamosci)
+     w pozostalych zgodnych szafkach ciagu albo otwartego wariantu pomieszczenia; ta szafka bez zmian (audyt GPT N210). Wspolna sciezka
+     `przeniesPlyte` z trybem technicznym; wynik — ile zmieniono i ile pominieto (zakres zmian, 2026-12-22). */
+  const plytaNaZakres = (k, zakres) => {
+    const w = przeniesPlyte(project, idx, k, zakres);
+    if (w.n) zmienProjekt((p) => przeniesPlyte(p, idx, k, zakres).projekt);
+    setWynikPlyty({ idx, k, zakres, text: opisWynikuPlyty(w) });
+  };
   /* „Fronty inne niż korpus” / „Półki inne niż korpus” (uzytkownik 2026-11-10: „jak w technicznym — wtedy pojawia się
      paleta kolorów”): to samo pole co „z tej samej płyty co korpus” w trybie technicznym (`frontSameAsBoard`,
      `shelfSameAsBoard`); paleta frontow / polek tylko przy wlaczonym przelaczniku. */
@@ -30521,14 +30584,16 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     const akt = ((it.mat || {})[k] || (it.mat || {}).board || {}).color || "";
     return wiersz(`mat-${k}`, `${l}: ${paletteName(akt) || ((it.mat || {})[k] || {}).decor || "kolor własny"}`, [
       ...PALETA.map(([n, hex]) => (
-        <button key={hex} title={n} data-el="mak-plyta" data-k={k} data-v={hex} onClick={() => ustawPlyte(k, hex, false)}
+        <button key={hex} title={n} data-el="mak-plyta" data-k={k} data-v={hex} onClick={() => { ustawPlyte(k, hex, false); setWynikPlyty(null); }}
           className={`h-5 w-5 rounded border ${akt.toLowerCase() === hex.toLowerCase() ? "border-teal-700 ring-1 ring-teal-700" : "border-stone-300"}`} style={{ background: hex }} />
       )),
       ...(k === "back" ? [<Btn key="jk" el="mak-plyta-hdf-korpus" on={akt.toLowerCase() === String(((it.mat || {}).board || {}).color || "").toLowerCase()}
         onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => ((i === idx || (run && x.runId === run.id)) && x.mat && x.mat.back && x.mat.board
           ? { ...x, mat: { ...x.mat, back: { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "" } } } : x)) }))}>jak korpus{run ? " (cały ciąg)" : ""}</Btn>] : []),
       ...(run ? [<Btn key="c" el="mak-plyta-ciag" v={k} title="Ta sama płyta co w tej szafce (z dekorem, własna płyta z arkuszem i kodem) w pozostałych szafkach ciągu"
-        onClick={() => plytaNaCiag(k)}>cały ciąg</Btn>] : []),
+        onClick={() => plytaNaZakres(k, "ciag")}>cały ciąg</Btn>] : []),
+      ...(wynikPlyty && wynikPlyty.idx === idx && wynikPlyty.k === k && wynikPlyty.zakres === "ciag" ? [<span key="w" role="status" data-el="mak-plyta-wynik" data-k={k}
+        className="basis-full text-[11px] text-stone-600">{wynikPlyty.text}</span>] : []),
     ], "mak-plyta-wiersz");
   });
   /* Liczba kolumn poziomu (przegroda): jak przyciski w zakladce Przegroda — nowe kolumny jak ostatnia, szerokosci auto */
@@ -31339,9 +31404,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
   else if (zakladka === "plyty") {
     /* Plyty i kolory (2026-11-22): korpus / fronty / polki zaznaczonej szafki (jak w zakladce Szafka — tam zostaja), do calego ciagu
        albo pomieszczenia, kolor cokolu i maskownic przy tej szafce — wszystkie kolory w jednym miejscu */
-    const pokoj0 = roomOfItem(project, it);
-    const wPokoju = (k) => zmienProjekt((p) => { const src = (p.items[idx].mat || {})[k] || (p.items[idx].mat || {}).board; if (!src) return p;
-      return { ...p, items: p.items.map((x) => (roomOfItem(p, x) === pokoj0 && !x.cab.sprzetCiagu && x.mat && (x.mat[k] || (k === "shelf" && x.mat.board)) ? { ...x, mat: { ...x.mat, [k]: { ...src } } } : x)) }; });
+    // wspolna sciezka zakresu zmian (`przeniesPlyte`): otwarty wariant, wlasna plyta z arkuszem, wynik pod wierszem
+    const wPokoju = (k) => plytaNaZakres(k, "pokoj");
     const pl = (run && !cab.plinth?.local && run.plinth) || cab.plinth || {};
     const kolorCok = (v) => { if (run && !cab.plinth?.local) ciag.setRunShared(run.id, { plinth: { ...pl, kolor: v } }); else zmien(idx, (c) => { c.plinth = { ...(c.plinth || {}), kolor: v }; }); };
     const Lr = run ? runItems(project, run.id) : [], kk = Lr.findIndex((q) => q.i === idx);
@@ -31351,7 +31415,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     tresc = [
       ...(cab.sprzetCiagu ? [] : plytyRows.filter(Boolean)),
       ...(cab.sprzetCiagu ? [] : [wiersz("pl-pokoj", "jak w tej szafce — w całym pomieszczeniu", [["board", "korpus"], ...(inne("frontSameAsBoard") ? [["front", "fronty"]] : []), ...(inne("shelfSameAsBoard") ? [["shelf", "półki"]] : [])].map(([k, l]) =>
-        <Btn key={k} el="mak-plyta-pokoj" v={k} onClick={() => wPokoju(k)}>{l}</Btn>), "mak-plyta-pokoj-w")]),
+        <Btn key={k} el="mak-plyta-pokoj" v={k} onClick={() => wPokoju(k)}>{l}</Btn>).concat(wynikPlyty && wynikPlyty.idx === idx && wynikPlyty.zakres === "pokoj"
+          ? [<span key="w" role="status" data-el="mak-plyta-pokoj-wynik" className="basis-full text-[11px] text-stone-600">{wynikPlyty.text}</span>] : []), "mak-plyta-pokoj-w")]),
       ...(pl.on && !cab.sprzetCiagu ? [wiersz("pl-cok", "kolor cokołu", [["front", "jak fronty"], ["korpus", "jak korpus"]].map(([v, l]) =>
         <Btn key={v} el="mak-plyty-cokol" v={v} on={(cokolJakKorpus(pl) ? "korpus" : "front") === v} onClick={() => kolorCok(v)}>{l}</Btn>), "mak-plyty-cokol-w")] : []),
       ...(maski.length ? [wiersz("pl-mask", maskownicaCab(cab) ? "kolor maskownicy" : "kolor maskownic przy tej szafce", [["korpus", "jak korpus"], ["front", "jak fronty"]].map(([v, l]) =>
@@ -37508,16 +37573,23 @@ export default function App() {
      ciagu, pomieszczenia albo projektu (uzytkownik 2026-10-24: „żeby później nie
      robić tego po kolei dla każdej szafki osobno”). Kopiuje kolor i dekor,
      tylko tam, gdzie ta plyta jest uzywana. Pytanie znika po zmianie szafki. */
-  const [zmianaKoloru, setZmianaKoloru] = useState(null);
-  const kolorDlaInnych = useCallback((k, idxs) => setProject((p) => {
-    const src = p.items[p.active].mat[k];
-    const zbior = new Set(idxs);
-    return { ...p, items: p.items.map((it, i) => (!zbior.has(i) ? it
-      /* wlasna plyta idzie w calosci (nazwa, grubosc, arkusz — jak przy wyborze w jednej szafce), kolor z wzornika ja zdejmuje.
-         Wczesniej szedl sam identyfikator i nazwa: arkusz zostawal poprzedni (albo zaden) az do odswiezenia (audyt GPT N208). */
-      : { ...it, mat: { ...it.mat, [k]: src.plyta ? plytaDla(p, src, it.mat[k])
-        : { ...bezPlyty(it.mat[k]), color: src.color, decor: src.decor || "" } } })) };
-  }), [setProject]);
+  const [zmianaKoloru, setZmianaKoloruRaw] = useState(null);
+  const [wynikKoloru, setWynikKoloru] = useState(null);
+  const setZmianaKoloru = useCallback((v) => { setZmianaKoloruRaw(v); setWynikKoloru(null); }, []);
+  /* pytanie dotyczy plyty takiej, jaka byla zaraz po zmianie (`v`): po „Cofnij” albo innej zmianie tej plyty znika — inaczej
+     zakres rozniosl by cofnieta wartosc po ciagu (jak `aktualna` przy modelu uchwytu) */
+  const plytaZmiany = (z) => JSON.stringify(((project.items[z.idx] || {}).mat || {})[z.k] ?? null);
+  useEffect(() => {
+    if (!zmianaKoloru) return;
+    if (zmianaKoloru.v === undefined) setZmianaKoloruRaw((z) => (z && z.v === undefined ? { ...z, v: plytaZmiany(z) } : z));
+    else if (plytaZmiany(zmianaKoloru) !== zmianaKoloru.v) setZmianaKoloruRaw(null);
+  }, [zmianaKoloru, project]);
+  // jedna operacja do cofniecia; wynik (zmienione / pominiete z powodem) zostaje pod płytą, pytanie liczy pozostałe zakresy od nowa
+  const kolorDlaInnych = (k, zakres) => {
+    const w = przeniesPlyte(project, project.active, k, zakres);
+    if (w.n) setProject((p) => przeniesPlyte(p, p.active, k, zakres).projekt);
+    setWynikKoloru({ idx: project.active, k, text: opisWynikuPlyty(w) });
+  };
 
   /* Nozki w ciagu (uzytkownik 2026-10-24): po zmianie nozek szafki pytamy, czy tak
      samo w calym ciagu; karta ciagu ustawia je od razu wszystkim. `patch` — pola
@@ -45120,31 +45192,28 @@ export default function App() {
                     </div>
                   );
                 })()}
-                {zmianaKoloru && zmianaKoloru.idx === project.active && zmianaKoloru.k === k && (() => {
-                  const inne = (f) => project.items.map((_, i) => i).filter((i) => {
-                    const it = project.items[i];
-                    return i !== project.active && f(it) && uzywaPlyty(it.cab, k) && !tenSamKolor(it.mat[k], mat[k]);
-                  });
-                  const ciag = runInfo ? inne((it) => it.runId === runInfo.run.id) : [];
-                  const pok = inne((it) => roomOfItem(project, it) === pokoj);
-                  const wszystkie = inne(() => true);
+                {zmianaKoloru && zmianaKoloru.v !== undefined && zmianaKoloru.idx === project.active && zmianaKoloru.k === k && plytaZmiany(zmianaKoloru) === zmianaKoloru.v && (() => {
+                  /* wspolna sciezka zakresu zmian (`przeniesPlyte`, jak w makiecie): liczba przy przycisku — ile szafek naprawde sie
+                     zmieni; pomieszczenie bez wolnostojacych i tylko w otwartym wariancie, projekt — po jednym wariancie z grupy */
+                  const n = (z) => przeniesPlyte(project, project.active, k, z).n;
+                  const nC = runInfo ? n("ciag") : 0, nP = n("pokoj"), nW = n("projekt");
                   const opcje = [
-                    ...(ciag.length ? [[`Cały ciąg „${runInfo.run.name || "ciąg"}”`, ciag]] : []),
-                    ...(pok.length > ciag.length ? [["Całe pomieszczenie", pok]] : []),
-                    ...(wszystkie.length > pok.length ? [["Cały projekt", wszystkie]] : []),
+                    ...(nC ? [["ciag", `Cały ciąg „${runInfo.run.name || "ciąg"}”`, nC]] : []),
+                    ...(nP > nC ? [["pokoj", "Całe pomieszczenie", nP]] : []),
+                    ...(nW > Math.max(nP, nC) ? [["projekt", "Cały projekt", nW]] : []),
                   ];
                   if (!opcje.length) return null;
                   return (
                     <div data-el="kolor-dla-innych" className="rounded border border-teal-200 bg-teal-50 px-2 py-1.5 text-xs text-stone-700">
                       Zmienić ten kolor także w innych szafkach?
                       <div className="mt-1 flex flex-wrap gap-1">
-                        {opcje.map(([l, idxs]) => (
-                          <button key={l} onClick={() => kolorDlaInnych(k, idxs)}
+                        {opcje.map(([z, l, ile]) => (
+                          <button key={z} data-zakres={z} onClick={() => kolorDlaInnych(k, z)}
                             className="rounded bg-teal-700 px-2 py-0.5 text-white hover:bg-teal-800">
-                            {l} — {idxs.length} {plural(idxs.length, "szafka", "szafki", "szafek")}
+                            {l} — {ile} {plural(ile, "szafka", "szafki", "szafek")}
                           </button>
                         ))}
-                        <button onClick={() => setZmianaKoloru(null)}
+                        <button data-zakres="szafka" onClick={() => setZmianaKoloru(null)}
                           className="rounded border border-stone-300 bg-white px-2 py-0.5 hover:bg-stone-50">
                           Tylko ta szafka
                         </button>
@@ -45152,6 +45221,8 @@ export default function App() {
                     </div>
                   );
                 })()}
+                {wynikKoloru && wynikKoloru.idx === project.active && wynikKoloru.k === k &&
+                  <p role="status" data-el="kolor-dla-innych-wynik" className="text-xs text-stone-600">{wynikKoloru.text}</p>}
               </div>
             ))}
             {geo.isWorktop && (
