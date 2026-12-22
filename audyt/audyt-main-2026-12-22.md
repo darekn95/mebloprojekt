@@ -14,3 +14,6 @@ Obie wersje techniczne, dwie szafki w ciągu, po dwie V-BOX; druga ma wspólną 
 
 ## Przebieg do 19:10 PL
 29 par suit (artefakt + standalone) zakończonych zielono, 773559 ms rzeczywistego czasu prób. Po ostatnim potwierdzonym A22-03 od zakończenia start 19:00:58 do zakończenia otwier 19:05:57: 299146 ms bez nowej usterki. `losowe` przerwane limitem 240 s (33/38 OK, timeout kliknięcia 3D/otwarte); nie zaliczamy do czystego czasu, ponowić ograniczone ziarno w wolniejszym trybie. Pozostałe 600854 ms aktywnego szukania po A22-03 przed poprawkami. Używać kolejnych starszych suit; nie liczyć bezczynności.
+
+## Próg pierwszego cyklu spełniony 19:20:26 PL
+Po A22-03: 299146 ms (discovery) + 621405 ms (older) = **920551 ms (15 min 20 s)** aktywnych zakończonych zielonych prób na obu buildach. 53 pary zielonych suit łącznie (29+24); losowe przerwane, nie liczone. Przechodzimy do napraw A22-01, A22-02, A22-03 i świeżego przebiegu minimum 15 minut. Main nietknięty.
