@@ -12,7 +12,7 @@ Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmian
 
 1. Obok zmienianego ustawienia, po zatwierdzeniu wartości, pokaż wybór zakresu: **Tylko ta szafka** (domyślnie), **Cały ciąg**, **Całe pomieszczenie**. Proponowany interfejs to mały wybór przy polu lub nienachalna akcja po zmianie; bez modalnego pytania przy każdym kliknięciu i bez zapamiętywania szerokiego zakresu na następną edycję.
 2. Przenosi się tylko zmianę w edytowanym polu: np. nowy typ uchwytu, nie jego położenie, długość ani całe wnętrze. Wymiary uchwytu zależne od konkretnego frontu przelicza się dla odbiorcy; nie kopiuje się długości listwy od frontu o innej szerokości.
-3. **Cały ciąg** = szafki o identyfikatorze tego ciągu; niedostępne dla szafki bez ciągu. **Całe pomieszczenie** = zgodne szafki we wszystkich jego ciągach (włączenie wolnostojących do tej akcji pozostaje do ustalenia). Granica pomieszczenia po ID, nie po nazwie ani numerze ściany.
+3. **Cały ciąg** = szafki o identyfikatorze tego ciągu; niedostępne dla szafki bez ciągu. **Całe pomieszczenie** = zgodne szafki we wszystkich jego ciągach i wolnostojące (ustalone 2026-12-22). Granica pomieszczenia po ID, nie po nazwie ani numerze ściany.
 4. Sama zmiana typu nie włącza uchwytów na frontach ustawionych jako „bez uchwytu” ani na elementach nieobsługujących typu. Jeżeli typ jest niezgodny z danym frontem, pozostaw jego dotychczasowe ustawienia i pokaż, ile pominięto i dlaczego. Nie przeliczaj ani nie zmieniaj liczby szuflad/półek, frontów lub sprzętów.
 5. Zastosowanie zbiorcze zapisuje jedną operację do cofnięcia. Po wyniku podać liczbę zmienionych i pominiętych; brak dodatkowego potwierdzenia po świadomym wybraniu zakresu.
 6. Wdrożyć uzgodnione pola razem, w jednej paczce z testami. Nie zastępować istniejących zakresów cokołu i płyt ani nie naruszać ich lokalnych wyjątków. Gałki i listwy są odrębnymi typami; w testach zakresu wolno użyć obecnych ustawień uchwytu, jeżeli biblioteka typów jeszcze nie jest gotowa.
@@ -21,7 +21,10 @@ Darek: gdy zmienia uchwyt w jednej szafce, chce zdecydować, czy tę samą zmian
 
 - Dekor/kolor frontu, wykończenie frontu lub korpusu oraz styl frontu dla zgodnego typu, tylko tam, gdzie aplikacja przechowuje daną cechę niezależnie od grubości i konstrukcji. Nie dublować istniejącego stosowania płyt w pomieszczeniu ani nie mieszać samego koloru ze zmianą formatek.
 - Uchwyt krawędziowy docinany: przenosi się wybrany typ (i tylko ten parametr, który był zmieniany). Długość cięcia przelicza każdy front. Nie kopiować pomiaru jednego frontu do pozostałych.
-- Nie rozszerzać na kierunek zawiasów, zawiasy, prowadnice i wymiarowanie; zależą od konkretnej geometrii. Cokół ma już zakres ciągu.
+- Nie rozszerzać na kierunek zawiasów, rodzaj zawiasów, prowadnice i wymiarowanie; zależą od konkretnej geometrii. Cokół ma już zakres ciągu.
+  Wyjątek (Darek 2026-12-22): **producent zawiasów** GTV / Blum ma zakres szafka / ciąg / pomieszczenie / projekt (`przeniesZawiasy`,
+  wiersz `zakres-zawiasow` w karcie „Zawiasy” i w makiecie przy „Zawiasy (cała szafka)”). Przenosi się sam producent, liczba zawiasów
+  liczy się w każdej szafce; szafki z drzwiami przesuwnymi są pominięte z powodem.
 
 ### Kierunek słojów drzwi
 
@@ -34,8 +37,23 @@ Przy domyślnym modelu uchwytu akcje dotyczą zgodnych szafek wskazanego ciągu 
 Domyślnie tylko szafka. Wyjątki pojedynczych frontów i przełączniki bez uchwytu pozostają bez zmian.
 Wybór konkretnego modelu nie kopiuje parametrów pojedynczego frontu; edycja jednego parametru działa dla tego samego modelu.
 Zbiorcza zmiana modelu szafki sprawdza dopasowanie tylko na frontach dziedziczących ten model, nie na frontach z osobnym ustawieniem. Cofnięcie zmiany źródłowej usuwa niezastosowaną akcję zbiorczą.
-Wolnostojące są wyłączone z operacji zbiorczej pomieszczenia do czasu decyzji (dotyczy uchwytów i lakieru). W nowym zakresie kolor
-lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
+„Całe pomieszczenie” obejmuje wszystkie szafki otwartego wariantu, także wolnostojące — przy uchwytach, lakierze i dekorach płyt
+(decyzja Darka 2026-12-22; wcześniej wolnostojące były wyłączone przy uchwytach i lakierze). Wspólna funkcja `zakresElementow`.
+Uchwyty i kolor lakieru mają też **Cały projekt** (2026-12-22) — jak dekory płyt: wszystkie pomieszczenia, z każdej grupy wariantów jeden (otwarty,
+w innych grupach wariant do wyceny; `pokojeZakresuProjektu`), w wyniku „inne warianty: N”.
+W nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym przeznaczeniem lakierowania.
+
+### System szuflad, otwieranie drzwi i klap, kierunek usłojenia (2026-12-22)
+Po zmianie w szafce pojawia się „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (komponent
+`ZakresZbiorczy`, `data-el="zakres-zbiorczy"` z `data-typ` = `szuflady` / `otwieranie` / `uslojenie`; wynik `zakres-zbiorczy-wynik`).
+- **System szuflad** (makieta: boki / prowadnice / nośność / otwieranie kolumny; techniczny: lista przy szufladzie) — wszystkie szuflady
+  odbiorcy na ten wybór (`ustawSystemIPush`: NL spoza listy wraca na auto, PUSH zdejmuje uchwyt). Szafka bez szuflad — pominięta.
+- **Otwieranie drzwi i klap** (makieta „uchwyt / tip-on” przy kolumnie; techniczny: „Drzwi i klapy w całej szafce”) — wszystkie kolumny
+  z drzwiami i klapami (`makUstawTipon`); szuflady bez zmian; drzwi przesuwne i szafki bez drzwi — pominięte.
+- **Kierunek usłojenia ma znaczenie** (techniczny, karta Płyty) — sam przełącznik `grainMatters`; pełne reguły słojów z zakresem są
+  w Formatkach („Słoje: szafka / ciąg / pomieszczenie / projekt”).
+Zakres obejmuje też resztę zmienianej szafki (np. pozostałe kolumny). Jedno „Cofnij”; inna zmiana tej szafki albo „Cofnij” chowa wybór.
+Suita: `testy/zakres-szuflady-otwieranie.mjs`.
 
 ### Dekory płyt (2026-12-22)
 Jedna ścieżka `przeniesPlyte(project, idx, k, zakres)` dla trybu technicznego (karta Płyty: „Zmienić ten kolor także w innych
@@ -43,15 +61,14 @@ szafkach?” po zmianie koloru, dekoru albo własnej płyty) i makiety szczegó�
 „jak w tej szafce — w całym pomieszczeniu”).
 - Przenosi się tylko płyta `k` (korpus / fronty / półki / plecy): kolor z nazwą dekoru, a własna płyta z listy projektu w całości
   (nazwa, grubość, arkusz). Wymiary, wnętrze, cokół, uchwyty i inne płyty zostają.
-- Zakresy: **Cały ciąg** (szafki tego ciągu), **Całe pomieszczenie** (wszystkie szafki otwartego wariantu, także wolnostojące — jak
-  dotychczasowe narzędzia płyt), w technicznym też **Cały projekt** (wszystkie pomieszczenia; z każdej grupy wariantów jeden: otwarty,
+- Zakresy: **Cały ciąg** (szafki tego ciągu), **Całe pomieszczenie** (wszystkie szafki otwartego wariantu, także wolnostojące), w technicznym też **Cały projekt** (wszystkie pomieszczenia; z każdej grupy wariantów jeden: otwarty,
   a w innych grupach wariant do wyceny). Przy przyciskach — ile szafek naprawdę się zmieni; przycisk bez zmian się nie pokazuje.
 - Fronty / półki: gdy w źródle są z osobnej płyty, szafka z frontami z korpusu dostaje je też osobno („fronty oddzielone od płyty
   korpusu: N”), inaczej zmiany nie byłoby widać. Plecy tylko na plecy HDF; inne pominięte („plecy nie z HDF”). Wolne miejsce w ciągu
   nie liczy się. Lakierowana grupa dostaje płytę, ale wynik mówi, że tam dalej widać lakier.
 - Wynik: „Zmieniono: N, pominięto: M” z powodami i „już w tym dekorze”. Jedna akcja = jedno „Cofnij”. Po cofnięciu albo innej zmianie
   płyty źródłowej pytanie znika, żeby nie rozniosło cofniętej wartości.
-- Suita: `testy/plyty-zakres.mjs`.
+- Suity: `testy/plyty-zakres.mjs`, `testy/zakres-wolnostojace.mjs` (wolnostojące w pomieszczeniu i „Cały projekt”: uchwyty, lakier, zawiasy, płyty).
 Zmiana rodzaju okładziny, grubości, konstrukcji ani typu zawiasu nie należy do tej funkcji.
 W Formatkach przyciski „Tylko drzwi” obejmują drzwi meblowe i fronty lodówek w szafkach z kierunkową płytą
 (włączone „Kierunek usłojenia ma znaczenie”). Nie dodano ostrzeżeń między ciągami.

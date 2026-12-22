@@ -44,8 +44,10 @@ const proj={items:[i({...cab,handleModel:model},"p1","r1"),i(cab,"p1","r1"),i(ca
   rooms:[w("p1"),w("p2")],runs:[{id:"r1",roomId:"p1"},{id:"r2",roomId:"p1"},{id:"r3",roomId:"p2"}],active:0};
 const zmiana={pole:"model",wartosc:model}, oblicz=(p,i)=>g(p.items[i].cab);
 const r=F.przeniesModelUchwytu(proj,0,"pokoj",zmiana,oblicz);
-assert.equal(r.n,2); assert.equal(r.pominiete,1);
-assert.equal(r.projekt.items[3],proj.items[3]); assert.equal(r.projekt.items[4],proj.items[4]); assert.equal(r.projekt.items[5],proj.items[5]);
+// wolnostojąca w tym samym pomieszczeniu też (decyzja Darka 2026-12-22: „Całe pomieszczenie” — wszystkie elementy)
+assert.equal(r.n,3); assert.equal(r.pominiete,1);
+assert.equal(r.projekt.items[3],proj.items[3]); assert.equal(r.projekt.items[4],proj.items[4]);
+assert.deepEqual(r.projekt.items[5].cab.handleModel,{model:"reling96"});
 assert.deepEqual(r.projekt.items[1].cab,{...cab,handleModel:{model:"reling96"}});
 assert.equal(F.przeniesModelUchwytu(proj,0,"ciag",zmiana,oblicz).n,1);
-console.log("  OK   Zakres ciągu i aktywnego pomieszczenia bez zmiany innego wariantu i szafek z wyłączonymi uchwytami.");
+console.log("  OK   Zakres ciągu i aktywnego pomieszczenia (z wolnostojącą) bez zmiany innego wariantu i szafek z wyłączonymi uchwytami.");

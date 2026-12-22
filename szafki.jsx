@@ -30142,17 +30142,31 @@ function UstaleniaZbiorcze({ project, zmienProjekt }) {
   </div>;
 }
 
+/* „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące (Darek 2026-12-22: „jeżeli jest całe pomieszczenie,
+   to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”); wspólne dla uchwytów, lakieru i dekorów płyt.
+   „Cały projekt” (dekory płyt, uchwyty — Darek 2026-12-22 „Tak, na pewno”): wszystkie pomieszczenia, a z każdej grupy wariantów
+   jeden — otwarty (pomieszczenie zmienianej szafki), w pozostałych grupach wariant do wyceny. */
+const pokojeZakresuProjektu = (p, idx) => {
+  const rooms = roomsOf(p), zr = roomOfItem(p, p.items[idx]);
+  const grupaZr = (rooms.find((r) => r.id === zr) || {}).grupaWariantow;
+  const dozwolone = new Set(rooms.filter((r) => !r.grupaWariantow || r.id === zr).map((r) => r.id));
+  for (const [g, grupa] of grupyWariantow(rooms)) if (g !== grupaZr) dozwolone.add(wariantDoWyceny(grupa).id);
+  return dozwolone;
+};
 const zakresElementow = (p, idx, zakres) => {
   const x = p.items[idx];
   if (!x) return [];
+  const proj = zakres === "projekt" ? pokojeZakresuProjektu(p, idx) : null;
   return p.items.map((it,i)=>[it,i]).filter(([it,i]) => i === idx || (zakres === "ciag" && x.runId && it.runId === x.runId)
-    || (zakres === "pokoj" && it.runId && roomOfItem(p,it) === roomOfItem(p,x)));
+    || (zakres === "pokoj" && roomOfItem(p,it) === roomOfItem(p,x)) || (proj && proj.has(roomOfItem(p,it))));
 };
+// ile szafek „Cały projekt” pomija, bo stoją w innym wariancie pomieszczenia
+const inneWariantyZakresu = (p, idx, zakres) => (zakres === "projekt" && p.items[idx] ? p.items.length - zakresElementow(p, idx, zakres).length : 0);
 /* Dekor płyty dla kilku szafek naraz (zakres zmian, 2026-12-22: „dekory płyt tak samo jak uchwyty i lakier”). Przenosi się tylko
    płyta `k` (korpus, fronty, półki, plecy HDF): kolor z dekorem, a własna płyta z listy projektu w całości (arkusz, grubość).
    Osobne fronty / półki źródła oddzielają je też u odbiorcy (inaczej zmiana byłaby niewidoczna); rodzaju pleców nie zmienia —
    szafka bez pleców HDF jest pomijana z podaniem powodu.
-   „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące (jak dotąd przy płytach). „Cały projekt” — wszystkie
+   „Całe pomieszczenie” — wszystkie szafki otwartego wariantu, także wolnostojące. „Cały projekt” — wszystkie
    pomieszczenia, a z grup wariantów: otwarty wariant i w pozostałych grupach wariant do wyceny. Jedna operacja do cofnięcia. */
 const plytaSzafki = (mat, k) => (mat ? mat[k] || (k === "shelf" ? mat.board : null) : null);
 const plytaDoZakresu = (project, it, k) => {
@@ -30162,18 +30176,7 @@ const plytaDoZakresu = (project, it, k) => {
   if (k === "back" && it.cab.back !== "hdf") return "plecy";
   return null;
 };
-const elementyZakresuPlyty = (p, idx, zakres) => {
-  // pomieszczenie razem z wolnostojacymi — jak dotychczasowe narzedzia plyt („w całym pomieszczeniu”), inaczej niz przy uchwytach
-  if (zakres === "pokoj") return { lista: p.items.map((it, i) => [it, i]).filter(([it]) => roomOfItem(p, it) === roomOfItem(p, p.items[idx])) };
-  if (zakres !== "projekt") return { lista: zakresElementow(p, idx, zakres) };
-  const rooms = roomsOf(p), zr = roomOfItem(p, p.items[idx]);
-  const grupaZr = (rooms.find((r) => r.id === zr) || {}).grupaWariantow;
-  const dozwolone = new Set(rooms.filter((r) => !r.grupaWariantow || r.id === zr).map((r) => r.id));
-  for (const [g, grupa] of grupyWariantow(rooms)) if (g !== grupaZr) dozwolone.add(wariantDoWyceny(grupa).id);
-  const lista = [], inneWarianty = [];
-  p.items.forEach((it, i) => (i === idx || dozwolone.has(roomOfItem(p, it)) ? lista : inneWarianty).push([it, i]));
-  return { lista, inneWarianty: inneWarianty.length };
-};
+const elementyZakresuPlyty = (p, idx, zakres) => ({ lista: zakresElementow(p, idx, zakres), inneWarianty: inneWariantyZakresu(p, idx, zakres) });
 const przeniesPlyte = (project, idx, k, zakres) => {
   const src = plytaSzafki(project.items[idx] && project.items[idx].mat, k);
   const w = { k, projekt: project, n: 0, juz: 0, oddzielone: 0, pominiete: 0, fronty: 0, polki: 0, plecy: 0, inneWarianty: 0, lakier: 0 };
@@ -30263,7 +30266,9 @@ const czyPasujeZakresUchwytu = (d, m) => {
   return !(o.x0<d.x-eps || o.x1>d.x+d.w+eps || o.y0<d.y-eps || o.y1>d.y+d.h+eps);
 };
 const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu) => {
-  let n=0, pominiete=0, bezZgodnych=0, innyModel=0, nieMiesci=0;
+  let n=0, bezZgodnych=0, innyModel=0, nieMiesci=0;
+  const inneWarianty=inneWariantyZakresu(project,idx,zakres);
+  let pominiete=inneWarianty;
   const items=project.items.slice();
   for(const [it,i] of zakresElementow(project,idx,zakres)){
     if(i===idx) continue; // pole źródłowe jest już zatwierdzone lokalnie
@@ -30282,8 +30287,121 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
     if(JSON.stringify(o)===JSON.stringify(poprzedni)) continue;
     items[i]={...it,cab:{...it.cab,handleModel:o}}; n++;
   }
-  return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci};
+  return {projekt:n ? {...project,items} : project,n,pominiete,bezZgodnych,innyModel,nieMiesci,inneWarianty};
 };
+/* Producent zawiasow (GTV / Blum) dla kilku szafek naraz (Darek 2026-12-22, wybor „Lakier i producent zawiasów”): ciag / pomieszczenie /
+   projekt jak przy uchwytach. Przenosi sie sam producent (`cab.zawiasyBlum`); liczba zawiasow liczy sie w kazdej szafce z jej drzwi.
+   Szafki z drzwiami przesuwnymi nie maja zawiasow — pominiete z powodem. */
+const ZAKRESY_ZBIORCZE = { szafka: "Tylko ta szafka", ciag: "Cały ciąg", pokoj: "Całe pomieszczenie", projekt: "Cały projekt" };
+const przeniesZawiasy = (project, idx, zakres) => {
+  const src = project.items[idx];
+  const w = { projekt: project, n: 0, juz: 0, pominiete: inneWariantyZakresu(project, idx, zakres), przesuwne: 0, inneWarianty: inneWariantyZakresu(project, idx, zakres) };
+  if (!src || zakres === "szafka") return w;
+  const blum = zawiasyBlum(src.cab), items = project.items.slice();
+  for (const [it, i] of zakresElementow(project, idx, zakres)) {
+    if (i === idx || !it.cab || it.cab.sprzetCiagu) continue;
+    if (przesuwneOn(it.cab)) { w.pominiete++; w.przesuwne++; continue; }
+    if (zawiasyBlum(it.cab) === blum) { w.juz++; continue; }
+    const cab = { ...it.cab }; if (blum) cab.zawiasyBlum = true; else delete cab.zawiasyBlum;
+    items[i] = { ...it, cab }; w.n++;
+  }
+  if (w.n) w.projekt = { ...project, items };
+  return w;
+};
+const opisWynikuZawiasow = (w) => `Zmieniono: ${w.n}, pominięto: ${w.pominiete}` + (w.juz ? ` · już z tym producentem: ${w.juz}` : "")
+  + (w.przesuwne ? ` · drzwi przesuwne (bez zawiasów): ${w.przesuwne}` : "") + (w.inneWarianty ? ` · inne warianty: ${w.inneWarianty}` : "");
+/* wiersz „Zastosuj zmianę: …” pod przelacznikiem producenta; znika, gdy producent w tej szafce juz inny (np. po „Cofnij”) */
+function ZakresZawiasow({ project, idx, zmiana, onScope, onClose, wynik }) {
+  const it = project.items[idx];
+  if (!it) return null;
+  const aktualna = zmiana && zmiana.idx === idx && zmiana.blum === zawiasyBlum(it.cab);
+  return <>
+    {aktualna && <div data-el="zakres-zawiasow" className="flex flex-wrap items-center gap-1 pt-1 text-xs">
+      <span>Zastosuj zmianę:</span>
+      {Object.entries(ZAKRESY_ZBIORCZE).filter(([k]) => k !== "ciag" || it.runId).map(([k, l]) =>
+        <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-0.5 hover:border-teal-700"
+          onClick={() => (k === "szafka" ? onClose() : onScope(k))}>{l}</button>)}
+    </div>}
+    {wynik && wynik.idx === idx && <p role="status" data-el="zakres-zawiasow-wynik" className="text-xs text-stone-600">{wynik.text}</p>}
+  </>;
+}
+/* Kolejne ustawienia z zakresem szafka / ciag / pomieszczenie / projekt (Darek 2026-12-22, „Tak” na: system szuflad, otwieranie uchwyt /
+   TIP-ON, kierunek uslojenia). Kazde: czysta funkcja `(project, idx, zakres, wartosc) → { projekt, n, juz, pominiete, powody }`;
+   zakres obejmuje tez zmieniana szafke (np. reszte jej kolumn), jedna operacja do cofniecia, wynik z powodami pominiec. */
+const wynikZbiorczy = (project, idx, zakres) => ({ projekt: project, n: 0, juz: 0, pominiete: inneWariantyZakresu(project, idx, zakres), powody: {},
+  inneWarianty: inneWariantyZakresu(project, idx, zakres) });
+const zbiorczo = (project, idx, zakres, zmienCab) => {
+  const w = wynikZbiorczy(project, idx, zakres), items = project.items.slice();
+  for (const [it, i] of zakresElementow(project, idx, zakres)) {
+    if (!it.cab || (it.cab.sprzetCiagu && i !== idx)) continue;
+    const r = zmienCab(it.cab);
+    if (typeof r === "string") { if (i !== idx) { w.pominiete++; w.powody[r] = (w.powody[r] || 0) + 1; } continue; }
+    if (JSON.stringify(r) === JSON.stringify(it.cab)) { if (i !== idx) w.juz++; continue; }
+    items[i] = { ...it, cab: r }; w.n++;
+  }
+  if (w.n) w.projekt = { ...project, items };
+  return w;
+};
+// system szuflad: wszystkie szuflady szafki (kolumny, poziomy kolumn, szuflady za drzwiami) na `wybor` z `MAK_SYSTEMY_SZUF`
+const przeniesSystemSzuflad = (project, idx, zakres, wybor) => zbiorczo(project, idx, zakres, (cab) => {
+  if (!systemyWSzafce(cab).length) return "bez szuflad";
+  const zmien = (c) => ({ ...c, drawers: (c.drawers || []).map((d) => ustawSystemIPush(d, wybor)) });
+  return { ...cab, szufladyMieszane: undefined, szufladyInne: undefined, levels: (cab.levels || []).map((lv) => ({ ...lv, cols: (lv.cols || []).map((c) => {
+    const col = c.kind === "drawers" ? zmien(c) : zbiorySzuflad(c).length ? { ...c, segmenty: c.segmenty.map((sg) => (sg && sg.kind === "drawers" ? zmien(sg) : sg)) } : c;
+    return col.szuflWewn?.n ? { ...col, szuflWewn: { ...col.szuflWewn, system: wybor } } : col;
+  }) })) };
+});
+// otwieranie drzwi i klap: uchwyt albo tip-on we wszystkich kolumnach z drzwiami (szuflady — system szuflad, osobno)
+const przeniesOtwieranie = (project, idx, zakres, tipon) => zbiorczo(project, idx, zakres, (cab0) => {
+  if (przesuwneOn(cab0)) return "drzwi przesuwne";
+  const cab = JSON.parse(JSON.stringify(cab0));
+  let drzwi = 0;
+  (cab.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => {
+    if ((c.kind || "doors") === "doors" && !c.sprzet && c.doors > 0) { makUstawTipon(c, tipon); drzwi++; }
+    (c.segmenty || []).forEach((sg) => { if (sg && Array.isArray(sg.handles) && (sg.kind || "doors") === "doors") {
+      const n = Math.max(1, sg.handles.length); sg.handles = Array(n).fill(!tipon); sg.otwieranie = tipon ? Array(n).fill("tipon") : []; drzwi++; } });
+  }));
+  return drzwi ? cab : "bez drzwi";
+});
+const przeniesUslojenie = (project, idx, zakres, on) => zbiorczo(project, idx, zakres, (cab) => ({ ...cab, grainMatters: !!on }));
+const ZBIORCZE = {
+  szuflady: { fn: przeniesSystemSzuflad, nazwa: (v) => `system szuflad: ${(MAK_SYSTEMY_SZUF.find(([x]) => x === v) || [v, v])[1]}` },
+  otwieranie: { fn: przeniesOtwieranie, nazwa: (v) => `drzwi i klapy: ${v ? "tip-on" : "uchwyt"}` },
+  uslojenie: { fn: przeniesUslojenie, nazwa: (v) => `kierunek usłojenia ${v ? "ma znaczenie" : "dowolny"}` },
+};
+const opisWynikuZbiorczego = (w) => `Zmieniono: ${w.n}, pominięto: ${w.pominiete}` + (w.juz ? ` · już tak ustawione: ${w.juz}` : "")
+  + Object.entries(w.powody).map(([k, n]) => ` · ${k}: ${n}`).join("") + (w.inneWarianty ? ` · inne warianty: ${w.inneWarianty}` : "");
+/* stan „Zastosuj zmianę” po zmianie w szafce: `v` — szafka zaraz po zmianie; inna zmiana tej szafki albo „Cofnij” chowa wybor */
+function useZmianaZbiorcza(project) {
+  const [zb, setZb] = useState(null), [wynik, setWynik] = useState(null);
+  const snap = (z) => JSON.stringify(((project.items || [])[z.idx] || {}).cab ?? null);
+  useEffect(() => {
+    if (!zb) return;
+    if (zb.v === undefined) setZb((z) => (z && z.v === undefined ? { ...z, v: snap(z) } : z));
+    else if (snap(zb) !== zb.v) setZb(null);
+  });
+  const aktualna = zb && zb.v !== undefined && snap(zb) === zb.v ? zb : null;
+  return { zb: aktualna, start: (idx, typ, wartosc) => { setZb({ idx, typ, wartosc }); setWynik(null); }, zamknij: () => setZb(null),
+    wynik, setWynik, reset: () => { setZb(null); setWynik(null); } };
+}
+function ZakresZbiorczy({ project, idx, stan, zastosuj, typy = null }) {
+  const it = project.items[idx];
+  if (!it) return null;
+  const z = stan.zb && stan.zb.idx === idx && (!typy || typy.includes(stan.zb.typ)) ? stan.zb : null;
+  const wynik = stan.wynik && stan.wynik.idx === idx && (!typy || typy.includes(stan.wynik.typ)) ? stan.wynik : null;
+  return <>
+    {z && <div data-el="zakres-zbiorczy" data-typ={z.typ} className="flex flex-wrap items-center gap-1 py-1 text-xs">
+      <span>Zastosuj ({ZBIORCZE[z.typ].nazwa(z.wartosc)}):</span>
+      {Object.entries(ZAKRESY_ZBIORCZE).filter(([k]) => k !== "ciag" || it.runId).map(([k, l]) =>
+        <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-0.5 hover:border-teal-700"
+          onClick={() => { if (k === "szafka") { stan.zamknij(); return; }
+            const w = ZBIORCZE[z.typ].fn(project, idx, k, z.wartosc);
+            if (w.n) zastosuj((p) => ZBIORCZE[z.typ].fn(p, idx, k, z.wartosc).projekt);
+            stan.setWynik({ idx, typ: z.typ, text: opisWynikuZbiorczego(w) }); stan.zamknij(); }}>{l}</button>)}
+    </div>}
+    {wynik && <p role="status" data-el="zakres-zbiorczy-wynik" data-typ={wynik.typ} className="text-xs text-stone-600">{wynik.text}</p>}
+  </>;
+}
 function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
   const [zmiana,setZmiana]=useState(null), [wynik,setWynik]=useState(null);
   const it=project.items[idx], klucz=JSON.stringify([idx,it?.nr,it?.roomId,it?.runId]);
@@ -30298,21 +30416,24 @@ function ModelUchwytuSzafki({ project, idx, onSave, onScope }) {
     }} />
     {aktualna && <div data-el="zakres-modelu-uchwytu" className="flex flex-wrap items-center gap-1 pt-2">
       <span>Zastosuj zmianę:</span>
-      {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
+      {Object.entries({...podpisZakresuUchwytu, projekt:"Cały projekt"}).filter(([k])=>k!=="ciag"|| it.runId).map(([k,l])=>
         <button key={k} data-zakres={k} type="button" className="rounded border border-stone-300 px-2 py-1 hover:border-teal-700"
           onClick={()=>{ if(k!=="szafka") setWynik(onScope(k,zmiana));setZmiana(null); }}>{l}</button>)}
     </div>}
     {wynik && <p role="status">Zmieniono: {wynik.n}, pominięto: {wynik.pominiete}
       {wynik.bezZgodnych > 0 && ` · bez zgodnego frontu z uchwytem: ${wynik.bezZgodnych}`}
       {wynik.innyModel > 0 && ` · inny model uchwytu: ${wynik.innyModel}`}
-      {wynik.nieMiesci > 0 && ` · uchwyt nie mieści się: ${wynik.nieMiesci}`}</p>}
+      {wynik.nieMiesci > 0 && ` · uchwyt nie mieści się: ${wynik.nieMiesci}`}
+      {wynik.inneWarianty > 0 && ` · inne warianty: ${wynik.inneWarianty}`}</p>}
   </div>;
 }
 
 function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProjekt, ciag, geoOf, onOdznacz, kolZ, wybierzKol, kopiuj, usun, pelneOpcje, przesunSzafke, wskazPolke, pokazKomunikat }) {
   const [cokolZakres, setCokolZakres] = useState(null);
   const [wynikPlyty, setWynikPlyty] = useState(null);
-  useEffect(() => { setCokolZakres(null); setWynikPlyty(null); }, [idx, zakladka]);
+  const [zawZmiana, setZawZmiana] = useState(null), [zawWynik, setZawWynik] = useState(null);
+  const zbM = useZmianaZbiorcza(project);
+  useEffect(() => { setCokolZakres(null); setWynikPlyty(null); setZawZmiana(null); setZawWynik(null); zbM.reset(); }, [idx, zakladka]);
   const it = project.items[idx];
   if (!it) return <p className="text-sm text-stone-500">Kliknij szafkę na rysunku — tu pokaże się jej karta.</p>;
   const cab = it.cab;
@@ -30976,8 +31097,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         ? [<Btn key="szd" el="mak-front" v="szuflada-drzwi" on={!!makSzufDrzwiUklad(cab)} onClick={() => !makSzufDrzwiUklad(cab)
           && zmien(idx, (c) => makUstawSzufDrzwi(c, { sys: systemKontekstu(project, idx), geoF: makGeoKopii(it.mat, ciagStoi(run) && !cab.naPodlodze) }))}>Szuflada + drzwi</Btn>] : []),
       ...((k.c.kind || "doors") === "doors" && k.c.doors > 0 ? [grupa("go", "otwieranie"),
-        <Btn key="u" el="mak-otw" v="uchwyt" on={!tipon(k.c)} onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawTipon(kk, false)) : tiponOdc(k, false))}>uchwyt</Btn>,
-        <Btn key="t" el="mak-otw" v="tipon" on={tipon(k.c)} onClick={() => (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawTipon(kk, true)) : tiponOdc(k, true))}>tip-on</Btn>,
+        <Btn key="u" el="mak-otw" v="uchwyt" on={!tipon(k.c)} onClick={() => { (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawTipon(kk, false)) : tiponOdc(k, false)); zbM.start(idx, "otwieranie", false); }}>uchwyt</Btn>,
+        <Btn key="t" el="mak-otw" v="tipon" on={tipon(k.c)} onClick={() => { (k.nr == null ? zmienKol(k.li, k.j, (kk) => ustawTipon(kk, true)) : tiponOdc(k, true)); zbM.start(idx, "otwieranie", true); }}>tip-on</Btn>,
         grupa("gl", "lustro na froncie"),
         <Btn key="l" el="mak-lustro" on={makLustro(k.c)} onClick={() => zmienKol(k.li, k.jA, (kk) => makUstawLustro(kk, !makLustro(k.c)))}>lustro</Btn>] : []),
       ...(!przesuwneOn(cab) && (k.c.kind || "doors") === "doors" && k.c.doors > 0 && !k.c.klapa ? (() => {
@@ -30998,8 +31119,11 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
     if (!tresc.length) tresc = [<p key="brak" className="text-xs text-stone-500">W tej szafce fronty zmienisz w trybie Technicznym.</p>];
     /* zawiasy GTV / Blum CLIP top BLUMOTION (2026-11-24) — cala szafka; przy drzwiach przesuwnych nie ma zawiasow */
     else if (!przesuwneOn(cab)) tresc = [...tresc, wiersz("zawprod", "Zawiasy (cała szafka)", [
-      <Btn key="g" el="mak-zawiasy-prod" v="gtv" on={!zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { delete c.zawiasyBlum; })}>GTV</Btn>,
-      <Btn key="b" el="mak-zawiasy-prod" v="blum" on={zawiasyBlum(cab)} onClick={() => zmien(idx, (c) => { c.zawiasyBlum = true; })}>Blum CLIP top BLUMOTION</Btn>], "mak-zawiasy-prod-w")];
+      <Btn key="g" el="mak-zawiasy-prod" v="gtv" on={!zawiasyBlum(cab)} onClick={() => { zmien(idx, (c) => { delete c.zawiasyBlum; }); setZawZmiana({ idx, blum: false }); setZawWynik(null); }}>GTV</Btn>,
+      <Btn key="b" el="mak-zawiasy-prod" v="blum" on={zawiasyBlum(cab)} onClick={() => { zmien(idx, (c) => { c.zawiasyBlum = true; }); setZawZmiana({ idx, blum: true }); setZawWynik(null); }}>Blum CLIP top BLUMOTION</Btn>,
+      <div key="z" className="basis-full"><ZakresZawiasow project={project} idx={idx} zmiana={zawZmiana} wynik={zawWynik} onClose={() => setZawZmiana(null)}
+        onScope={(z) => { const w = przeniesZawiasy(project, idx, z); if (w.n) zmienProjekt((p) => przeniesZawiasy(p, idx, z).projekt);
+          setZawWynik({ idx, text: opisWynikuZawiasow(w) }); setZawZmiana(null); }} /></div>], "mak-zawiasy-prod-w")];
     if (tryb === "szczegolowa" && !przesuwneOn(cab) && !cab.sprzetCiagu) tresc.push(
       <ModelUchwytuSzafki key={`modele-${idx}`} project={project} idx={idx}
         onSave={handleModel=>zmien(idx,c=>{c.handleModel=handleModel;})}
@@ -31071,7 +31195,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         const iw = wewnK(k);
         const ds = iw ? [szufladaWewnDane(k.c.szuflWewn)] : k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
         const wszystkie = (pred) => ds.every((d) => pred(wartoscSystemu(d)));
-        const ustaw = (v) => zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+        const ustaw = (v) => { zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+          zbM.start(idx, "szuflady", v); };
         return [
           wiersz(`sysb${k.li}-${k.jA}`, "boki szuflad", SZUF_BOKI.map(([g, l]) => {
             const jest = wszystkie((v) => grupaSystemu(v) === g);
@@ -31590,6 +31715,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           className="flex w-full items-center justify-between gap-2 rounded-md bg-teal-700 px-2.5 py-2 text-left text-xs font-semibold text-white shadow-sm hover:bg-teal-800">
           <span>Wszystkie opcje<span className="block text-[10px] font-normal text-teal-50">{MAK_PELNE[zakladka][0]}</span></span><span aria-hidden="true" className="text-base">›</span></button>)}
       <div>{tresc}</div>
+      <ZakresZbiorczy project={project} idx={idx} stan={zbM} zastosuj={zmienProjekt} />
       {tryb === "szczegolowa" && zakladka === "szafka" && <UstaleniaPanel item={it} zmienProjekt={zmienProjekt} />}
       {/* „Co zrobi program” i podpowiedz w kazdej zakladce szafki (makieta „Dodaj”: pod karta kazdej zakladki) */}
       {["drzwi", "szuflady", "polki", "przegroda", "wzmocnienia"].includes(zakladka) && (() => { const co = makCoZrobiSzafka(cab, geoKarty, run, it.mat);
@@ -37570,6 +37696,8 @@ export default function App() {
   }, [setProject]);
 
   const [infoZmianaKorner, setInfoZmianaKorner] = useState(null);
+  const [zawZmianaT, setZawZmianaT] = useState(null), [zawWynikT, setZawWynikT] = useState(null);
+  const zbT = useZmianaZbiorcza(project);
   const [zmianaWykonczenia,setZmianaWykonczenia] = useState(null);
   const [wynikWykonczenia,setWynikWykonczenia] = useState("");
   const przeniesWykonczenie = (zakres) => {
@@ -37579,7 +37707,9 @@ export default function App() {
       && !!it.cab.lakier?.korpus === !!project.items[idx].cab.lakier?.korpus);
     const wybrane = new Set(zgodne.map(([,i])=>i));
     if(wybrane.size) setProject(p=>({...p,items:p.items.map((it,i)=>wybrane.has(i) ? lakierUstaw(it,{[pole]:v}) : it)}));
-    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${lista.length-wybrane.size} (inne elementy lakierowane)`});
+    const inneW = inneWariantyZakresu(project,idx,zakres), innyLakier = lista.length-wybrane.size;
+    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${innyLakier+inneW}`
+      +(innyLakier ? ` · inne elementy lakierowane: ${innyLakier}` : "")+(inneW ? ` · inne warianty: ${inneW}` : "")});
     setZmianaWykonczenia(null);
   };
   const nazwijMaterial = useCallback((key, name) => setProject((p) => {
@@ -39761,10 +39891,10 @@ export default function App() {
     col.drawers.push({ ...newDrawer(), ...(sys === "dxs" ? { system: "dxs" } : {}), ...(col.fingerGrip ? { handle: false } : {}) });
   });
   // „vbox” / „dxs”, z „-push” — wersja push to open (2026-11-23): bez uchwytu, prowadnice PUSH
-  const setDrawerSystem = (i, j, k, wybor) => editLevels((L) => {
+  const setDrawerSystem = (i, j, k, wybor) => { editLevels((L) => {
     const col = kolumnaW(L, i, j);
     col.drawers[k] = ustawSystemIPush(col.drawers[k], wybor);
-  });
+  }); zbT.start(project.active, "szuflady", wybor); };
   const removeDrawer = (i, j, k) => editLevels((L) => kolumnaW(L, i, j).drawers.splice(k, 1));
   /* „+ wzmocnienie” stawia nowe w pierwszym wolnym miejscu (gora z przodu, gora z tylu, dol z przodu, dol z tylu) — drugie klikniecie
      dawalo dwie plyty w tym samym miejscu i podwojne wiercenia (audyt GPT N227). Wszystkie zajete — jak dotad gora z przodu, z bledem. */
@@ -43618,6 +43748,13 @@ export default function App() {
               i podzielić go na kolumny. Puste pole wymiaru znaczy „podziel resztę równo".
             </p>
 
+            {/* otwieranie drzwi i klap calej szafki + zakres (2026-12-22); szuflady — system szuflad przy szufladzie */}
+            <div data-el="otwieranie-szafki" className="flex flex-wrap items-center gap-1 text-xs">
+              <span className="text-stone-500">Drzwi i klapy w całej szafce:</span>
+              {[[false, "uchwyt"], [true, "tip-on"]].map(([on, l]) => <MiniBtn key={l} onClick={() => {
+                setProject((p) => przeniesOtwieranie(p, p.active, "szafka", on).projekt); zbT.start(project.active, "otwieranie", on); }}>{l}</MiniBtn>)}
+            </div>
+            <ZakresZbiorczy project={project} idx={project.active} stan={zbT} zastosuj={setProject} typy={["szuflady", "otwieranie"]} />
             <ModelUchwytuSzafki key={project.items[project.active].id || project.active} project={project} idx={project.active}
               onSave={handleModel=>set({handleModel})}
               onScope={(zakres,zmiana)=>{ const wynik=przeniesModelUchwytu(project,project.active,zakres,zmiana);
@@ -45036,9 +45173,12 @@ export default function App() {
                 ? "Blum CLIP top BLUMOTION 110° z cichym domykiem (71B3550 / 71B3650 / 71B3750) i prowadnik 173L6100; liczba wg tabeli Blum — 5 zawiasów do 22 kg"
                 : "GTV — liczba wg tabeli GTV (2 do 6 kg, 3 do 12, 4 do 17, 5 do 20 kg)"}>
                 <Seg value={zawiasyBlum(cab) ? "blum" : "gtv"} el="zawiasy-producent"
-                  onChange={(v) => set({ zawiasyBlum: v === "blum" ? true : undefined })}
+                  onChange={(v) => { set({ zawiasyBlum: v === "blum" ? true : undefined }); setZawZmianaT({ idx: project.active, blum: v === "blum" }); setZawWynikT(null); }}
                   options={[{ v: "gtv", l: "GTV" }, { v: "blum", l: "Blum CLIP top BLUMOTION" }]} />
               </Field>
+              <ZakresZawiasow project={project} idx={project.active} zmiana={zawZmianaT} wynik={zawWynikT} onClose={() => setZawZmianaT(null)}
+                onScope={(z) => { const w = przeniesZawiasy(project, project.active, z); if (w.n) setProject((p) => przeniesZawiasy(p, p.active, z).projekt);
+                  setZawWynikT({ idx: project.active, text: opisWynikuZawiasow(w) }); setZawZmianaT(null); }} />
             </Card>
           )}
 
@@ -45277,13 +45417,14 @@ export default function App() {
             <Check checked={cab.shelfSameAsBoard !== false}
               onChange={(v) => set({ shelfSameAsBoard: v })}
               label="Półki z tej samej płyty co korpus" />
-            <Check checked={cab.grainMatters} onChange={(v) => set({ grainMatters: v })}
+            <Check checked={cab.grainMatters} onChange={(v) => { set({ grainMatters: v }); zbT.start(project.active, "uslojenie", v); }}
               label="Kierunek usłojenia ma znaczenie" />
+            <ZakresZbiorczy project={project} idx={project.active} stan={zbT} zastosuj={setProject} typy={["uslojenie"]} />
             <LakierUstawienia it={project.items[project.active]} el="lakier-karta"
               onAppearance={(pole,v)=>{setZmianaWykonczenia({idx:project.active,pole,v});setWynikWykonczenia("");}}
               onItem={(f) => setProject((p) => { const items = p.items.slice(); items[p.active] = f(items[p.active]); return { ...p, items }; })} />
             {zmianaWykonczenia?.idx === project.active && <div data-el="zakres-wykonczenia" className="flex flex-wrap gap-1 text-xs">
-              {Object.entries(podpisZakresuUchwytu).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
+              {Object.entries(ZAKRESY_ZBIORCZE).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
                 <MiniBtn key={k} onClick={()=> k==="szafka" ? setZmianaWykonczenia(null) : przeniesWykonczenie(k)}>{l}</MiniBtn>)}
             </div>}
             {wynikWykonczenia?.idx === project.active && <p role="status" className="text-xs">{wynikWykonczenia.text}</p>}

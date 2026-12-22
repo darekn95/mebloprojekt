@@ -25,6 +25,20 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-22 · Zakres zmian: system szuflad, otwieranie drzwi, kierunek usłojenia
+- **Słowa użytkownika:** na listę „system szuflad; otwieranie uchwyt albo TIP-ON; »Kierunek usłojenia ma znaczenie«” — „Tak.”; „jak zrobisz, sprawdź, czy nie ma błędów i scalaj do main”.
+- **Znaczy:** po zmianie w szafce wybór „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (`ZakresZbiorczy`, `useZmianaZbiorcza`). System szuflad — wszystkie szuflady odbiorcy (też w poziomach kolumn i za drzwiami) na wybrany system z wersją PUSH / nośnością (`przeniesSystemSzuflad` → `ustawSystemIPush`); szafka bez szuflad pominięta. Otwieranie — wszystkie kolumny z drzwiami i klapami na uchwyt albo tip-on (`przeniesOtwieranie`; szuflady bez zmian — ich otwieranie to system szuflad; drzwi przesuwne i szafki bez drzwi pominięte); w technicznym przyciski „Drzwi i klapy w całej szafce: uchwyt / tip-on”. Kierunek usłojenia — sam przełącznik `grainMatters` (`przeniesUslojenie`); reguły słojów w Formatkach z zakresem zostają. Zakres obejmuje też resztę zmienianej szafki. Pomieszczenie z wolnostojącymi, projekt — po jednym wariancie z grupy. Jedno „Cofnij”; po innej zmianie szafki albo „Cofnij” wybór znika.
+- **Stan i gdzie:** zrobione; `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/zakres-szuflady-otwieranie.mjs`.
+- **Zapisał:** Claude, `claude/project-thread-ih2srs`.
+
+### 2026-12-22 · Zakres zmian: „Całe pomieszczenie” także z wolnostojącymi
+- **Słowa użytkownika:** „jeżeli jest całe pomieszczenie, to ma dotyczyć całego pomieszczenia dla wszystkich tych elementów”; „trzeba sprawdzić, czy coś jeszcze się nie wyłamuje z tej zasady … albo dotyczy to jednej szafki, albo ciągu, albo całego pomieszczenia”.
+- **Znaczy:** zakres „Całe pomieszczenie” obejmuje wszystkie szafki otwartego wariantu, także wolnostojące — przy uchwytach i lakierze tak jak przy płytach (zastępuje: 2026-12-20, „Zakres zmian ustawień” — wolnostojące wyłączone do czasu decyzji). Przegląd pozostałych zbiorczych zmian (plecy HDF jak korpus, słoje frontów, system szuflad, etykiety, zamówienie): już liczą pomieszczenie razem z wolnostojącymi.
+- **Stan i gdzie:** zrobione; `zakresElementow` w `szafki.jsx`; [opis](opisy/zakres-zmian-ustawien.md); suita `testy/zakres-wolnostojace.mjs`.
+- **Dalej:** wybór „Lakier i producent zawiasów” (karta „Dodać »Cały projekt« także przy kolorze lakieru?”): kolor lakieru dostaje „Cały projekt”, a producent zawiasów (GTV / Blum, `cab.zawiasyBlum`) zakres szafka / ciąg / pomieszczenie / projekt (`przeniesZawiasy`, `ZakresZawiasow`; drzwi przesuwne pominięte; liczba zawiasów liczy się w każdej szafce) — zastępuje w tym punkcie „nie rozszerzać na zawiasy” z opisu 2026-12-20; kierunek zawiasów i rodzaj zawiasu nadal bez zakresu.
+- „Cały projekt” także przy uchwytach — Darek: „Tak, na pewno”. Jak przy płytach: wszystkie pomieszczenia, z grupy wariantów otwarty albo (w innych grupach) do wyceny; `pokojeZakresuProjektu`, wynik podaje „inne warianty”.
+- **Zapisał:** Claude, `claude/project-thread-ih2srs`.
+
 ### 2026-12-22 · Zakres zmian: dekory płyt dla kilku szafek naraz
 - **Słowa użytkownika:** na uwagę, że zakres działa dla uchwytów i lakieru, a dekory płyt zmienia się po staremu: „Tak, od razu zajmij się tym … Wytestować bardzo dokładnie”; „jak … przygotujesz tą wersję, to od razu wgraj ją na main i daj znać”.
 - **Znaczy:** dekor płyty (korpus, fronty, półki, plecy HDF) idzie jedną wspólną ścieżką (`przeniesPlyte`) w trybie technicznym i w makiecie szczegółowej: tylko ta szafka (domyślnie) / cały ciąg / całe pomieszczenie — przy wariantach tylko otwarty wariant / w technicznym także cały projekt (z każdej grupy wariantów jeden: otwarty albo do wyceny). Wynik „Zmieniono: N, pominięto: M” z powodami, jedno „Cofnij”. Własna płyta przechodzi z arkuszem. Osobne fronty / półki źródła oddzielają je też u odbiorcy; plecy przechodzą tylko na plecy HDF. Pomieszczenie obejmuje też wolnostojące (jak dotąd przy płytach; inaczej niż przy uchwytach). Pytanie znika po cofnięciu zmiany źródła.
