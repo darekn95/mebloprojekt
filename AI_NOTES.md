@@ -2,6 +2,8 @@
 
 # Notatki robocze dla AI i Claude
 
+[CHECK] 2026-12-23 — A23-01–05, gałąź `gpt/audyt-main-2026-12-23`, baza `c259274`. Reprodukcje i wyniki w `audyt/audyt-main-2026-12-23.md`. Bez zmian tabel katalogowych, danych użytkownika i formatu projektu.
+
 Ten plik trzyma informacje robocze, żeby nie dopisywać ich za każdym razem do `README.md` ani do kodu aplikacji.
 
 ## Zasady wymiany zmian z Claude

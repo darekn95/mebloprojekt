@@ -268,8 +268,8 @@ const ulozenieSlojow = (p, grainMatters) => {
 const tozsamoscPlyty = (m) => (!m ? "" : m.lakier ? `lakier:${Math.round(Number(m.thickness) || 0)}|${String(m.kolorLakieru || "").trim()}|${String(m.color || "").toLowerCase()}`
   : m.plyta ? `plyta:${m.plyta}`
   : [String(m.name || "").trim(), String(m.color || "").toLowerCase(), String(m.decor || "").trim(), Math.round(Number(m.thickness) || 0)].join("|"));
-// grupa rozkroju: tozsamosci plyt (te same co kawalki) i etykieta — dwie grupy o tej samej etykiecie roznia sie tozsamoscia (N233)
-const kluczGrupyRozkroju = (g) => `${(g.matIds || []).join(",")}|${g.matLabel}`;
+// Tylko formularz rozróżnia formaty arkusza. Zapas kawałków tej samej płyty jest wspólny.
+const kluczGrupyRozkroju = (g) => JSON.stringify([g.matIds, g.matLabel, g.sheetW, g.sheetH]);
 // wlasny kawalek nalezy do grupy rozkroju: po tozsamosci, stare zapisy (bez niej) — po etykiecie
 const resztkaGrupy = (q, g) => (q && q.matId ? (g.matIds || []).includes(q.matId) : !!q && q.matLabel === g.matLabel);
 
@@ -1728,6 +1728,15 @@ const PUSH_SZCZELINA = 4;
 const VBOX_PUSH = { drazek: "223774", drazekL: 1100, mocowania: "223852", lsOdLW: 106, drazekOdFrontu: 500 };
 const pushSzuflady = (d) => !!(d && d.push);
 const nlSystemu = (sys, push, nos, blum) => (sys === "dxs" ? (blum ? TANDEM.nl : push ? DXS.nl.filter((v) => v <= DXP_NL_MAX) : DXS.nl) : sys === "tbx" ? (Number(nos) === 65 ? TBX.nl65 : TBX.nl30) : VBOX.nl);
+// Tabela konkretnej prowadnicy. Klasa N ma węższy zakres niż pozostałe TANDEMBOX.
+const nlSzuflady = (d, hClass = d.hClass) => {
+  const lista = nlSystemu(systemSzuflady(d), d.push, d.nosnosc, d.blum);
+  return d.system === "tbx" && hClass === 79.5 ? lista.filter(v => TBX.nlN.includes(v)) : lista;
+};
+const wspolneNL = (drawers) => {
+  const listy = drawers.map(d => nlSzuflady(d));
+  return (listy[0] || []).filter(v => listy.every(lista => lista.includes(v)));
+};
 const nazwaSystemu = (d) => (systemSzuflady(d) === "dxs" ? (d && d.blum ? "TANDEM" : pushSzuflady(d) ? "DXP-3D PUSH" : "DXS-3D") : systemSzuflady(d) === "tbx" ? `TANDEMBOX${tbx65(d) ? " 65 kg" : ""}`
   : pushSzuflady(d) ? "V-BOX PUSH II" : "V-BOX");
 /* Skrzynka o metalowych bokach — V-BOX albo TANDEMBOX: te same obliczenia w `computeGeo`, rozne tabele (2026-11-23) */
@@ -3484,18 +3493,6 @@ const systemyWSzafce = (cab) => wariantyWSzafce(cab).map(v => {
   const b = podstawaSystemu(v);
   return b === "tandem" ? "dxs" : b.startsWith("tbx") ? "tbx" : b;
 });
-const systemWewWkontekscie = (project, idx) => {
-  const it = project.items?.[idx];
-  if (!it) return "vbox";
-  const inne = project.items.filter((_, i) => i !== idx);
-  const lokalnie = wariantyWSzafce(it.cab);
-  const ciag = it.runId ? inne.filter(x => x.runId === it.runId).flatMap(x => wariantyWSzafce(x.cab)) : [];
-  const pokoj = inne.filter(x => roomOfItem(project, x) === roomOfItem(project, it)).flatMap(x => wariantyWSzafce(x.cab));
-  const warianty = lokalnie.length ? lokalnie : ciag.length ? ciag : pokoj;
-  const liczby = new Map(warianty.map(v => [v, 0]));
-  warianty.forEach(v => liczby.set(v, liczby.get(v) + 1));
-  return warianty.reduce((a,b) => liczby.get(b) > liczby.get(a) ? b : a, warianty[0]) || "vbox";
-};
 // przewazajacy system (remis — pierwszy z listy); null, gdy szuflad nie ma
 const przewazajacySystem = (arr) => {
   if (!arr.length) return null;
@@ -3503,20 +3500,21 @@ const przewazajacySystem = (arr) => {
   arr.forEach(v => liczby.set(v, liczby.get(v) + 1));
   return arr.reduce((a,b) => liczby.get(b) > liczby.get(a) ? b : a, arr[0]);
 };
+// Nowa szuflada dziedziczy pełny wariant, w tym producenta, nośność i otwieranie.
+const wariantKolumny = (col) => col?.kind === "drawers" ? przewazajacySystem((col.drawers || []).map(wartoscSystemu)) : null;
 const systemKontekstu = (project, idx, col = null) => {
-  const zKol = przewazajacySystem(col && col.kind === "drawers" ? (col.drawers || []).map(systemSzuflady) : []);
-  if (zKol) return zKol;
-  const items = (project && project.items) || [];
-  const it = items[idx];
-  const zSzafki = it ? przewazajacySystem(systemyWSzafce(it.cab)) : null;
-  if (zSzafki) return zSzafki;
-  const inne = items.filter((x, k) => k !== idx);
-  const runId = it ? it.runId || null : null;
-  const zCiagu = runId ? przewazajacySystem(inne.filter((x) => x.runId === runId).flatMap((x) => systemyWSzafce(x.cab))) : null;
-  if (zCiagu) return zCiagu;
-  const pok = it ? roomOfItem(project, it) : null;
-  const zPom = pok ? przewazajacySystem(inne.filter((x) => roomOfItem(project, x) === pok).flatMap((x) => systemyWSzafce(x.cab))) : null;
-  return zPom || "vbox";
+  const items = project?.items || [], it = items[idx];
+  const tutaj = wariantKolumny(col) || przewazajacySystem(wariantyWSzafce(it?.cab));
+  if (tutaj || !it) return tutaj || "vbox";
+  const zGrupy = (pasuje) => przewazajacySystem(items.filter(pasuje).flatMap(x => wariantyWSzafce(x.cab)));
+  const ciag = it.runId && zGrupy(x => x.runId === it.runId);
+  const pokoj = roomOfItem(project, it);
+  return ciag || (pokoj && zGrupy(x => roomOfItem(project, x) === pokoj)) || "vbox";
+};
+const nowaSzufladaKolumny = (col, sys) => {
+  const d = ustawSystemIPush(newDrawer(), sys || "vbox");
+  if (col.fingerGrip) d.handle = false;
+  return d;
 };
 /* Wszystkie szuflady szafki na jeden system. Przy zmianie wracaja pola, ktore
    ten system liczy inaczej: bok (V-BOX z listy, DXS w mm), tyl, reling. */
@@ -6655,7 +6653,7 @@ function computeGeoLiczy(cab, mat, ctx) {
         if (d.blum ? tbok < 17 || tbok > 19 : ![16, 18, 19].includes(Math.round(tbok)))
           add("warn", `${where2}: ${d.blum ? "Blum TANDEM 560F jest na skrzynkę z płyty 17–19 mm" : "DXS-3D jest na skrzynkę z płyty 16–19 mm (instrukcja liczy 18)"}, a płyta półek ma ${fmt(tbok)} mm — sprawdź szerokość skrzynki.`);
         const dr = {
-          i, y, h: fh, x: dsx0, w: dsx1 - dsx0, system: "dxs", push: pushSzuflady(d), tipon: !!DS.tipon, blum: !!d.blum, hClass: hBok, nl, fixed: num(d.front) !== null, bx0, bx1, zabudowa: lwP ? { L: lwP.L, R: lwP.R } : null,
+          i, y, h: fh, x: dsx0, w: dsx1 - dsx0, system: "dxs", push: pushSzuflady(d), tipon: !!DS.tipon, blum: !!d.blum, hClass: hBok, nl, nlMaxTu, fixed: num(d.front) !== null, bx0, bx1, zabudowa: lwP ? { L: lwP.L, R: lwP.R } : null,
           // od spodu prowadnicy: dol boku, spod dna i tylu, gora boku — wspolne dla rysunkow i kontroli
           bokOd: DS.bokOd, dnoOd: DS.dnoOd, gora: DS.bokOd + hBok,
           rail: { y0: railY0, h: hBok, d: nl || 0, setback: dInsetExtra },
@@ -6777,17 +6775,15 @@ function computeGeoLiczy(cab, mat, ctx) {
         const zaSkrzynka = (c.rails || []).filter((r) => (r.z0 > 0 || r.y0 < railY0) && r.y0 < railY0 + BX.gora(hClass) && r.y1 > railY0   // na licu — gdy schodzi pod spod skrzynki (N363)
           && r.x1 > dsx0 && r.x0 < dsx1);
         const limTyl = zaSkrzynka.length ? Math.min(...zaSkrzynka.map((r) => r.z0)) : null;
-        // Wewnętrzna szuflada nie ma ręcznego NL i nie może przejąć
-        // długości innego systemu z tabeli zbiorczej całej kolumny.
-        const tabelaAuto = wewn && BX.sys === "tbx" && hClass === 79.5
-          ? BX.nl.filter(v => TBX.nlN.includes(v)) : BX.nl;
-        const maxWewn = wewn ? maxNlFor(dsx0, dsx1, dInsetExtra, lv.y0, lv.y1, tabelaAuto) : colMaxNL;
-        if (wewn && maxWewn === null && colMaxNL !== null && tabelaAuto.length)
+        // A23-02: kolumna może łączyć szuflady z różnymi katalogami NL.
+        const tabelaAuto = nlSzuflady(d, hClass);
+        const maxDlaSzuflady = maxNlFor(dsx0, dsx1, dInsetExtra, lv.y0, lv.y1, tabelaAuto);
+        if (maxDlaSzuflady === null && colMaxNL !== null && tabelaAuto.length)
           add("error", `${where}, szuflada ${i + 1}: korpus za płytki na prowadnicę ${BX.nazwa}; najkrótsza NL ${tabelaAuto[0]} mm potrzebuje ${tabelaAuto[0] + 3 + dInsetExtra} mm do pleców. Zmniejsz cofnięcie lub zmień prowadnicę.`);
         const nlTyl = limTyl === null ? null
           : ([...tabelaAuto].reverse().find((v) => v + 4 + dInsetExtra <= limTyl) ?? null);
-        const nlMaxTu = nlPrzedElementem(limTyl === null ? maxWewn
-          : maxWewn === null ? null : nlTyl === null ? null : Math.min(maxWewn, nlTyl), tabelaAuto, railY0 + Math.min(BX.odProw(hClass), BX.dno(hClass)), railY0 + BX.gora(hClass));
+        const nlMaxTu = nlPrzedElementem(limTyl === null ? maxDlaSzuflady
+          : maxDlaSzuflady === null ? null : nlTyl === null ? null : Math.min(maxDlaSzuflady, nlTyl), tabelaAuto, railY0 + Math.min(BX.odProw(hClass), BX.dno(hClass)), railY0 + BX.gora(hClass));
         const nlAuto = num(rawCol.nl) ?? nlMaxTu;
         const nl = num(d.nl) ?? nlAuto; // NL tej konkretnej szuflady
         // V-BOX: otwory wymagane w instrukcji s. 6 muszą wypaść w rzeczywistej płycie.
@@ -6801,7 +6797,7 @@ function computeGeoLiczy(cab, mat, ctx) {
            takiej nie poda, ale import ja przyjmowal i zamowienie mowilo „NL 325”
            (audyt GPT N19). Przycisk: najblizsza krotsza z tabeli, ktora sie miesci. */
         if (nl !== null && !BX.nl.includes(nl)) {
-          const zTabeli = [...BX.nl].reverse().find((v) => v <= nl && (nlMaxTu == null || v <= nlMaxTu));
+          const zTabeli = [...tabelaAuto].reverse().find((v) => v <= nl && (nlMaxTu == null || v <= nlMaxTu));
           add("error", `${where}, szuflada ${i + 1}: prowadnice NL ${nl} — nie ma takiej długości w ${BX.nazwa} (${BX.nl.join(", ")}).`
             + (zTabeli ? `|fixnl:${lv.i}:${j}:${i}:${zTabeli}` : ""));
         }
@@ -6816,8 +6812,9 @@ function computeGeoLiczy(cab, mat, ctx) {
             `${where}, szuflada ${i + 1}: NL ${nl} wjeżdża tyłem skrzynki we wzmocnienie ${2 * limTyl > carcassDepth ? "przy plecach" : "w przedniej części korpusu"} — do niego jest ${fmt(limTyl)} mm od lica.`
             + (nlTyl ? `|fixnl:${lv.i}:${j}:${i}:${nlTyl}` : ""));
         if (BX.sys === "tbx" && nl !== null && hClass === 79.5 && !TBX.nlN.includes(nl)) {
-          const nN = [...TBX.nlN].reverse().find((v) => v <= nl) ?? TBX.nlN[0];
-          add("error", `${where}, szuflada ${i + 1}: TANDEMBOX N ma prowadnice tylko NL ${TBX.nlN.join(", ")}.|fixnl:${lv.i}:${j}:${i}:${nN}`);
+          const nN = nlMaxTu == null ? null : [...tabelaAuto].reverse().find(v => v <= nl && v <= nlMaxTu) ?? tabelaAuto[0];
+          add("error", `${where}, szuflada ${i + 1}: TANDEMBOX N ma prowadnice tylko NL ${TBX.nlN.join(", ")}.`
+            + (nN ? `|fixnl:${lv.i}:${j}:${i}:${nN}` : ""));
         }
         if (BX.sys === "tbx") tbxSzuflad += 1;
         if (nl !== null && !montazBezPrzegrody) {
@@ -6826,7 +6823,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           const glWnetrza = carcassDepth - backIntrusion;
           if (need > glWnetrza) {
             // najdluzsza prowadnica, ktora sie tu zmiesci — do przycisku naprawy
-            const fitNl = [...BX.nl]
+            const fitNl = [...tabelaAuto]
               .reverse()
               .find((v) => v + 3 + dInsetExtra <= glWnetrza && (colMaxNL == null || v <= colMaxNL));
             add(
@@ -6845,7 +6842,7 @@ function computeGeoLiczy(cab, mat, ctx) {
           x: dsx0,
           w: dsx1 - dsx0,
           hClass,
-          nl,
+          nl, nlMaxTu,
           montazBezPrzegrody,
           fixed: num(d.front) !== null,
           system: BX.sys, push: (BX.sys === "vbox" || BX.sys === "tbx") && pushSzuflady(d), tiponJ: BX.sys === "tbx" && pushSzuflady(d) && nl !== null ? tiponJednostka(d, nl) : undefined, nosnosc: BX.sys === "tbx" && tbx65(d) ? 65 : undefined, bx0, bx1, zabudowa: lwP ? { L: lwP.L, R: lwP.R } : null,
@@ -8585,7 +8582,7 @@ function computeGeoLiczy(cab, mat, ctx) {
             const gap = Math.round(freeDepth - drNl); // luz miedzy tylem szuflady a zabudowa
             if (gap >= 4) return; // w porzadku
             // tylko dlugosci z katalogu systemu tej szuflady — DXS nie ma NL 270 (audyt GPT N110)
-            const maxNlFit = [...nlSystemu(dr.system, dr.push, dr.nosnosc, dr.blum)].reverse().find((v) => v + 4 <= freeDepth);
+            const maxNlFit = [...nlSzuflady(dr)].reverse().find((v) => v + 4 <= freeDepth);
             const act = maxNlFit ? `|fixnl:${lv.i}:${jSzuflady(c, dr)}:${dr.i}:${maxNlFit}` : "";
             const gdzie = `${dr.seg ? gdziePoziomKol(lv.i, c.j, dr.seg.nr) : `Poziom ${lv.i + 1}, kolumna ${c.j + 1}`}, szuflada ${dr.i + 1}`;
             if (gap < 0) {
@@ -8741,7 +8738,7 @@ function computeGeoLiczy(cab, mat, ctx) {
             const gap = Math.round(freeDepth - drNl);
             if (gap >= 4) return;
             // tylko dlugosci z katalogu systemu tej szuflady — DXS nie ma NL 270 (audyt GPT N110)
-            const maxNlFit = [...nlSystemu(dr.system, dr.push, dr.nosnosc, dr.blum)].reverse().find((v) => v + 4 <= freeDepth);
+            const maxNlFit = [...nlSzuflady(dr)].reverse().find((v) => v + 4 <= freeDepth);
             const act = maxNlFit ? `|fixnl:${lv.i}:${jSzuflady(c, dr)}:${dr.i}:${maxNlFit}` : "";
             const gdzie = `${dr.seg ? gdziePoziomKol(lv.i, c.j, dr.seg.nr) : `Poziom ${lv.i + 1}, kolumna ${c.j + 1}`}, szuflada ${dr.i + 1}`;
             const co = ob.mask ? "zabudowy elementu" : "elementu";
@@ -29107,7 +29104,8 @@ const makUstawFront = (k, v) => {
 };
 // system szuflad z szafki / ciagu / pomieszczenia (`systemKontekstu`), jak „Szuflady” w trybie technicznym
 const makUstawSzuflady = (k, n, sys) => {
-  const nowa = () => (sys === "dxs" ? { ...newDrawer(), system: "dxs" } : newDrawer());
+  const wariant = wariantKolumny(k) || sys;
+  const nowa = () => nowaSzufladaKolumny(k, wariant);
   const st = k.kind === "drawers" ? k.drawers || [] : [];
   // Powtórzenie istniejącej liczby nie jest poleceniem resetowania ręcznych wysokości.
   if (k.kind === "drawers" && st.length === n) return;
@@ -30341,6 +30339,8 @@ const przeniesModelUchwytu = (project, idx, zakres, zmiana, geoFn = geoZProjektu
     const drzwi=(geoFn(project,i)?.doors || []).filter(d=>d.handle && !d.podfrez && !d.uchwytWlasny && ["door","drawer","klapa"].includes(d.type));
     if(!drzwi.length) {pominiete++; bezZgodnych++; continue;}
     const poprzedni=it.cab.handleModel;
+    // A23-04: wybór tego samego modelu nie zeruje jego parametrów ani ceny.
+    if (zmiana.pole === "model" && (poprzedni?.model || "dowolny") === (zmiana.wartosc?.model || "dowolny")) continue;
     const wzor=Object.hasOwn(MODELE_UCHWYTOW,poprzedni?.model) ? MODELE_UCHWYTOW[poprzedni.model] : null;
     // Typ wybiera model, ale nie rusza położenia mocowania frontów. Zmiana
     // pojedynczego wymiaru jest kompatybilna tylko z modelem o takim samym ID.
@@ -31314,7 +31314,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         && (mozeDodacSzufladyWewn(k.c, cab) || k.c.szuflWewn?.n) ? [
           wiersz(`szwewn${k.li}-${k.j}`, "Za drzwiami na zawiasach", [
             <Btn key="szwewn" el="mak-szuflady-wewn" on={!!k.c.szuflWewn?.n}
-              onClick={() => k.c.szuflWewn?.n ? zmienKol(k.li,k.j,kk=>{delete kk.szuflWewn;}) : miejsceWewn(k,opcjaSzufladWewn(systemWewWkontekscie(project,idx)))}>Szuflady za drzwiami</Btn>,
+              onClick={() => k.c.szuflWewn?.n ? zmienKol(k.li,k.j,kk=>{delete kk.szuflWewn;}) : miejsceWewn(k,opcjaSzufladWewn(systemKontekstu(project,idx)))}>Szuflady za drzwiami</Btn>,
             <span key="opis" className="text-[11px] text-stone-500">Zostawia zewnętrzne drzwi; wymiary i wybór światła w trybie Technicznym.</span>
           ], "mak-kolumna")
         ] : []),
@@ -39872,7 +39872,7 @@ export default function App() {
       if (v === "drawers" && !(col.drawers || []).length) {
         // system z szafki / ciagu / pomieszczenia (domyslnie V-BOX)
         const sys = systemKontekstu(project, project.active);
-        const nowa = () => (sys === "dxs" ? { ...newDrawer(), system: "dxs" } : newDrawer());
+        const nowa = () => nowaSzufladaKolumny(col, sys);
         /* Trzy szuflady, chyba ze sie nie mieszcza: w niskim poziomie pod blatem
            (np. po „klapy zamiast drzwi”) gorna V-BOX nie wchodzila pod wzmocnienie —
            blad zaraz po kliknieciu „Szuflady” (zgloszenie uzytkownika 2026-10-21).
@@ -39977,7 +39977,7 @@ export default function App() {
   const addDrawer = (i, j) => editLevels((L) => {
     const col = kolumnaW(L, i, j), sys = systemKontekstu(project, project.active, col);
     // N353: „podfrez zamiast uchwytu” dotyczy także nowo dodanej szuflady.
-    col.drawers.push({ ...newDrawer(), ...(sys === "dxs" ? { system: "dxs" } : {}), ...(col.fingerGrip ? { handle: false } : {}) });
+    col.drawers.push(nowaSzufladaKolumny(col, sys));
   });
   // „vbox” / „dxs”, z „-push” — wersja push to open (2026-11-23): bez uchwytu, prowadnice PUSH
   const setDrawerSystem = (i, j, k, wybor) => { editLevels((L) => {
@@ -40546,16 +40546,20 @@ export default function App() {
                           </div>
     </>
   );
-  const uiSzuflad = (lv, c, rawCol, jA) => (
+  const uiSzuflad = (lv, c, rawCol, jA) => {
+    const listaNL = wspolneNL(c.drawers || []);
+    const autoNL = [...new Set((c.drawers || []).filter(d => rawCol.drawers[d.i]?.nl == null).map(d => d.nlMaxTu))];
+    return (
                           <div className="space-y-2">
                             <div className="flex items-center gap-2 text-xs">
                               <span className="text-stone-500">głębokość NL</span>
                               <select value={rawCol.nl ?? ""}
                                 onChange={(e) => setColNL(lv.i, jA, e.target.value)}
                                 className="rounded border border-stone-300 bg-white px-1.5 py-1 font-mono text-xs focus:border-teal-600 focus:outline-none">
-                                <option value="">auto {geo.maxNL ? `(${geo.maxNL})` : ""}</option>
-                                {/* dlugosci systemow szuflad tej kolumny (V-BOX ma tez 270, DXS-3D nie) */}
-                                {[...new Set((c.drawers || []).flatMap((dr) => nlSystemu(dr.system, dr.push, dr.nosnosc, dr.blum)))].sort((a, b) => a - b).map((v) => (
+                                <option value="">auto{autoNL.length === 1 && autoNL[0] ? ` (${autoNL[0]})` : ""}</option>
+                                {rawCol.nl != null && !listaNL.includes(Number(rawCol.nl)) && <option disabled value={rawCol.nl}>{rawCol.nl} (poza listą)</option>}
+                                {/* Wspólna długość musi występować we wszystkich systemach kolumny. */}
+                                {listaNL.map((v) => (
                                   <option key={v} value={v}>{v}</option>
                                 ))}
                               </select>
@@ -40708,8 +40712,10 @@ export default function App() {
                                   title="Głębokość NL tej szuflady — puste bierze głębokość kolumny"
                                   onChange={(e) => setDrawerNL(lv.i, jA, dr.i, e.target.value)}
                                   className="shrink-0 rounded border border-stone-300 bg-white px-1 py-1 font-mono text-[11px] focus:border-teal-600 focus:outline-none">
-                                  <option value="">NL {dr.nl ?? c.nl ?? "auto"}</option>
-                                  {nlSystemu(dr.system, dr.push, dr.nosnosc, dr.blum).map((v) => (
+                                  <option value="">NL {rawCol.nl ?? dr.nlMaxTu ?? "auto"}</option>
+                                  {rawCol.drawers[dr.i]?.nl != null && !nlSzuflady(dr).includes(Number(rawCol.drawers[dr.i].nl)) &&
+                                    <option disabled value={rawCol.drawers[dr.i].nl}>{rawCol.drawers[dr.i].nl} (poza listą)</option>}
+                                  {nlSzuflady(dr).map((v) => (
                                     <option key={v} value={v}>{v}</option>
                                   ))}
                                 </select>
@@ -40731,7 +40737,8 @@ export default function App() {
                                 : "Lewe pole to wysokość boku V-BOX, prawe to wysokość frontu. Puste = podziel pasmo równo."}
                             </p>
                           </div>
-  );
+    );
+  };
   /* Poziom kolumny jak osobna kolumna (uzytkownik 2026-10-24: „pełna struktura jak
      dla całej kolumny … kolumna jak odrębna szafka”): półki i drzwi, szuflady albo
      blenda. Szuflady i blenda nie maja polek w srodku — polki tego poziomu znikaja
@@ -44694,7 +44701,7 @@ export default function App() {
                             <legend>Szuflady za drzwiami</legend>
                             {przesuwneOn(cab) && <p>Nieaktywne przy drzwiach przesuwnych. Ustawienia są zachowane.</p>}
                             <label className="flex items-center gap-2"><input type="checkbox" checked={!!rawCol.szuflWewn?.n}
-                              onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn=opcjaSzufladWewn(systemWewWkontekscie(project, project.active)); else delete k.szuflWewn; })} />
+                              onChange={e => editLevels(ls => { const k=ls[lv.i].cols[c.j]; if(e.target.checked) k.szuflWewn=opcjaSzufladWewn(systemKontekstu(project, project.active)); else delete k.szuflWewn; })} />
                               Dodaj szuflady za drzwiami, zachowaj drzwi i półki</label>
                             {!!rawCol.szuflWewn?.n && <>
                               <label className="flex items-center gap-2">Światło między półkami

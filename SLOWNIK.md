@@ -12,6 +12,7 @@ coś jest zrobione tak, a nie inaczej; ten plik mówi *jak się to nazywa*;
 
 ---
 
+- **Audyt 23.12** — dodanie szuflady i NL (`audyt-dodaj-szuflade-system`, `audyt-nl-katalog-auto`, `audyt-nl-wspolna-lista`), cena i wymiary profilu (`przeniesModelUchwytu`, `audyt-zakres-zachowaj-profil`), formularz własnego kawałka (`kluczGrupyRozkroju`, `audyt-rozkroj-formularz-arkusz`).
 - **Światło ościeżnicy (mm)** → `room.plan.openings[].swiatloW` (opcjonalna szerokość przejścia, nadpisuje wartość z rozmiaru drzwi w próbie wniesienia). **Próba wniesienia i postawienia szafki** → `mpPlanProbyWniesienia`; wynik wyliczany na bieżąco, niezapisywany.
 
 ## 1. Pojęcia, które łatwo pomylić
@@ -192,8 +193,8 @@ Narożnik · Cokół · Blat · Wieszanie. Pusta podsekcja się nie pokazuje.
 | system szuflady: V-BOX / DXS-3D (pierwsze pole wiersza, `select data-el="szuflada-system"`) | `drawer.system` (`"dxs"`; brak = V-BOX) — `systemSzuflady(d)`; zmiana: `setDrawerSystem` → `zmienSystemSzuflady` (bok i tył wracają na auto, reling i podniesiony tył zdjęte, NL spoza listy systemu → auto) |
 | bok (DXS-3D, mm; `data-el="dxs-bok"`) | `drawer.h` — liczba (V-BOX: z listy `VBOX.heights`), `"auto"` = najwyższy z luzem `SZUFLADA_ZAPAS` pod tym, co wyżej |
 | tył (DXS-3D, mm; `data-el="dxs-tyl"`) | `drawer.backHeight` (puste = bok − 10, góra równo z bokami) |
-| NL szuflady / głębokość NL kolumny | `drawer.nl` / `col.nl` — lista z systemu (`nlSystemu`: V-BOX z 270, DXS-3D bez) |
-| nowa szuflada („+ szuflada”, kolumna → „Szuflady”) | system z `systemKontekstu(project, idx, col)`: kolumna → szafka → ciąg → pomieszczenie → V-BOX |
+| NL szuflady / głębokość NL kolumny | `drawer.nl` / `col.nl` — lista konkretnej prowadnicy (`nlSzuflady`, w tym klasa N), część wspólna dla kolumny (`wspolneNL`), limit z geometrii `dr.nlMaxTu` |
+| nowa szuflada („+ szuflada”, kolumna → „Szuflady”) | pełny wariant z `systemKontekstu(project, idx, col)` i `nowaSzufladaKolumny`: kolumna → szafka → ciąg → pomieszczenie → V-BOX |
 | Wzmocnienia korpusu: Wysokość / Głębokość / Położenie / Przy boku / Liczone od tyłu / Skraca drzwi | `rail.h`, `rail.depth`, `rail.pos`, `rail.side`, `rail.fromBack`, `rail.reducesDoor` |
 | kolumna „Sprzęt” (rodzaj obok „Półki i drzwi / Szuflady / Blenda”; karta `data-el="sprzet-kolumny"`) | `col.sprzet = { typ, …własne wymiary }` (`typ`: `"piekarnik"` / `"mikrofala"`); `setColKind(…, "sprzet")`, `setSprzet(lv, col, patch)`; w `computeGeo` kolumna idzie przez `kolumnaSprzetu` (pusta wnęka: bez drzwi, półek, szuflad), wynik `c.sprzet` ({ x0, x1, y0, y1 frontu, `bryla`, `wneka: { w, h, d }` } + parametry) |
 | pola sprzętu: Front — szerokość / wysokość, Wnęka — szerokość od / do, wysokość min., głębokość min., drzwi (w dół / zawias z lewej / z prawej), Drzwi — wysokość / szerokość, Uchwyt przed frontem | `col.sprzet.frontW`, `frontH`, `wMin`, `wMax`, `hMin`, `dMin`, `drzwi` (`"dol"` / `"lewe"` / `"prawe"`), `drzwiWym`, `uchwyt` — puste = typowe z `SPRZETY[typ]` (`sprzetKolumny(col)`, lista `SPRZET_POLA`); zmiana typu czyści wszystkie |

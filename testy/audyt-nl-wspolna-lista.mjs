@@ -36,4 +36,6 @@ try {
   await wspolna.selectOption('300');
   await page.waitForFunction(()=>{const c=JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.levels[0].cols[0];return c.nl===300 && c.drawers[0].nl===270});
   console.log('  OK   Własne 270 i wspólne 300 zapisane razem');
+  assert.equal(await vbox.locator('option[value=""]').innerText(),'NL 300');
+  console.log('  OK   Po usunięciu wyjątku lista zapowiada przejęcie 300 mm z kolumny');
 } finally {await b.close()}

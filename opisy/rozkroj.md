@@ -120,3 +120,7 @@ Listwa dystansowa z płyty (szafka wisząca z dala od ściany, `opisy/ciagi.md`)
 Arkusz katalogowy (np. HDF 2850 × 2070 mm) musi zostać zachowany także po zsumowaniu formatek kilku szafek. Rozkrój i Wycena projektu stosują tę samą decyzję o arkuszu co karta pojedynczej szafki i zestawienie PDF. Wpisanie innego kodu Kornera nadal wyłącza przypisanie formatu z katalogu.
 
 W starszym zapisie wymiary arkusza mogą być zachowane tylko w materiale szafki. Gdy nie ma odpowiedniego wpisu na liście płyt projektu, Rozkrój i PDF używają poprawnie zapisanych wymiarów materiału, z normalnym okrawaniem. Nowszy wpis na liście projektu ma pierwszeństwo. Zbiorcze formatki nie łączą w jedną grupę materiałów z różnymi formatami arkusza.
+
+### Własny kawałek a format arkusza
+
+Gdy jeden dekor ma kilka formatów arkusza, formularz otwiera się wyłącznie w klikniętej grupie. Kawałki w magazynie pozostają wspólne dla tej samej płyty. Jedną sztukę można wykorzystać tylko raz (`audyt-rozkroj-formularz-arkusz`, N150).
