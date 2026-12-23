@@ -1836,6 +1836,33 @@ const listwaZakup = (kawalki, ODC = LISTWA_ODCINKI) => {
       const g = [];
       reszty.forEach((k) => { const x = g.find((q) => q.zal + k.dl <= MAX); if (x) { x.zal += k.dl; x.kawalki.push(k); } else g.push({ zal: k.dl, kawalki: [k] }); });
       najlepsze = { g };
+      /* Pierwszy pasujacy potrafi kupic odcinek za duzo (Claude 2026-12-23, jak A22-01 przy sztangach uchwytow: 11 listew
+         zawieszek — 9 m zamiast 8 m). Ograniczone szukanie tanszego ukladu; dolna granica: reszta kawalkow ponad wolne
+         miejsce w kupionych juz odcinkach wymaga co najmniej tylu mm nowych odcinkow. Bez lepszego — zostaje plan wyzej. */
+      let najc = koszt(g), budzet = 20000;
+      // rem[i] — suma kawalkow od i-tego do konca (rem[n] = 0); dol — zakup nie moze byc krotszy niz wszystkie kawalki
+      const rem = reszty.map((_, i) => reszty.slice(i).reduce((s, k) => s + k.dl, 0)).concat(0), dol = rem[0];
+      const grupy = [];
+      let c = 0, luz = 0;
+      const szukaj = (i) => {
+        if (--budzet < 0 || najc <= dol) return;
+        if (c + Math.max(0, rem[i] - luz) >= najc) return;
+        if (i === reszty.length) { najc = c; najlepsze = { g: grupy.map((q) => ({ zal: q.zal, kawalki: [...q.kawalki] })) }; return; }
+        const k = reszty[i], tried = new Set();
+        for (const q of grupy) {
+          if (q.zal + k.dl > MAX || tried.has(q.zal)) continue;
+          tried.add(q.zal);
+          const d0 = odcinek(q.zal), d1 = odcinek(q.zal + k.dl);
+          c += d1 - d0; luz += d1 - d0 - k.dl; q.zal += k.dl; q.kawalki.push(k);
+          szukaj(i + 1);
+          q.kawalki.pop(); q.zal -= k.dl; c -= d1 - d0; luz -= d1 - d0 - k.dl;
+        }
+        const d = odcinek(k.dl);
+        c += d; luz += d - k.dl; grupy.push({ zal: k.dl, kawalki: [k] });
+        szukaj(i + 1);
+        grupy.pop(); c -= d; luz -= d - k.dl;
+      };
+      szukaj(0);
     }
     (najlepsze ? najlepsze.g : []).forEach((g) => {
       const dl = odcinek(g.zal);
@@ -1900,11 +1927,38 @@ const grupujProfileUchwytow = (lista) => {
     // pierwsza pasująca sztanga nie zaniżają liczby sztuk przy ciasnym cięciu.
     // Każde kolejne cięcie zabiera rzaz (jak przy listwach profili, Darek 2026-12-07: „cięcie zabiera 2–3 mm i tak trzeba liczyć”):
     // n odcinków mieści się, gdy suma + (n − 1) · rzaz ≤ sztanga.
-    const sztangi = [];
-    for (const L of [...h.profilCiecia].sort((a,b)=>b-a)) {
+    const ciecia = [...h.profilCiecia].sort((a,b)=>b-a);
+    let sztangi = [];
+    for (const L of ciecia) {
       let q = sztangi.find(q => q.u + RZAZ_UCHWYTU + L <= h.profilSztanga + 1e-8);
       if (!q) { q = {u:-RZAZ_UCHWYTU,c:[]}; sztangi.push(q); }
       q.u += RZAZ_UCHWYTU + L; q.c.push(L);
+    }
+    // A22-01: FFD jest bezpiecznym planem, ale może zawyżyć zakup. Szukamy
+    // lepszego rozłożenia bez dzielenia odcinków, z ograniczoną liczbą prób.
+    // Dodanie rzazu do każdego odcinka i do pojemności odpowiada n−1 cięciom.
+    const cap = h.profilSztanga + RZAZ_UCHWYTU, eps = 1e-8;
+    const min = Math.ceil((ciecia.reduce((sum,L)=>sum+L+RZAZ_UCHWYTU,0)-eps)/cap);
+    if (ciecia.length <= 64 && ciecia.every(L=>Number.isFinite(L)&&L>0&&L<=h.profilSztanga+eps)) {
+      let budget = 50000;
+      for (let count = min; count < sztangi.length && budget > 0; count++) {
+        const bins = Array.from({length:count},()=>({u:0,c:[]}));
+        const pack = i => {
+          if (i===ciecia.length) return true;
+          if (--budget<0) return false;
+          const L=ciecia[i], cost=L+RZAZ_UCHWYTU, tried=new Set();
+          for (const q of bins) {
+            if (q.u+cost>cap+eps || tried.has(q.u)) continue;
+            const old=q.u; tried.add(old);
+            q.u+=cost; q.c.push(L);
+            if (pack(i+1)) return true;
+            q.c.pop();q.u=old;
+            if (budget<=0 || old===0) break;
+          }
+          return false;
+        };
+        if (pack(0)) { sztangi=bins.filter(q=>q.c.length).map(q=>({u:q.u-RZAZ_UCHWYTU,c:q.c})); break; }
+      }
     }
     wynik.push({...h,qty:sztangi.length,
       spec:`${h.specSzt}. Cięcie: ${sztangi.map(q=>q.c.map(fmt).join(" + ")).join("; ")} mm`});
@@ -3514,6 +3568,17 @@ const ustawSystemIPush = (d, wybor) => {
     return out;
   }
   return ustawPushSzuflady(out, push);
+};
+/* Po zmianie systemu jednej lub kilku szuflad w szafce (techniczny, makieta, uwaga „Zmień na …”): wspolna NL kolumny / odcinka
+   spoza katalogu nowej prowadnicy wraca na auto, jak w zakresie (A22-03). Szuflady bez wlasnej NL, dla ktorych wspolna dalej
+   jest dobra (np. V-BOX obok zmienionej DXS-3D), dostaja ja jako wlasna — ich prowadnice sie nie zmieniaja (Claude 2026-12-23).
+   Zmienia `c` w miejscu (wewnatrz `editLevels` / `zmienKol`). */
+const nlKolumnyPoSystemie = (c) => {
+  if (!c || c.nl == null || !Array.isArray(c.drawers)) return;
+  const pasuje = (d) => nlSystemu(systemSzuflady(d), pushSzuflady(d), d.nosnosc, d.blum).includes(Number(c.nl));
+  if (c.drawers.every((d) => d.nl != null || pasuje(d))) return;
+  c.drawers = c.drawers.map((d) => (d.nl == null && pasuje(d) ? { ...d, nl: c.nl } : d));
+  c.nl = null;
 };
 const wartoscSystemu = (d) => (systemSzuflady(d) === "tbx" ? `tbx${tbx65(d) ? "-65" : ""}${pushSzuflady(d) ? "-push" : ""}` : systemSzuflady(d) === "dxs" && d && d.blum ? (pushSzuflady(d) ? "tandem-push" : "tandem") : `${systemSzuflady(d)}${pushSzuflady(d) ? "-push" : ""}`);
 /* wersja push (2026-11-23): bez uchwytu (push to open), DXP-3D — NL do 550; powrot do cichego domyku oddaje uchwyt */
@@ -21414,7 +21479,7 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
       // „sysszuf:<poziom>:<kolumna>:<szuflada>:<wybor>” — inny system szuflady (wartosci jak w `MAK_SYSTEMY_SZUF`), 2026-11-24
       const [, li, j, k, wybor] = action.split(":");
       const naz = (MAK_SYSTEMY_SZUF.find(([v]) => v === wybor) || [wybor, wybor])[1];
-      return { label: `Zmień na ${naz}`, run: () => editLevels((L) => { const c = kolumnaW(L, li, j); c.drawers[+k] = ustawSystemIPush(c.drawers[+k], wybor); }) };
+      return { label: `Zmień na ${naz}`, run: () => editLevels((L) => { const c = kolumnaW(L, li, j); c.drawers[+k] = ustawSystemIPush(c.drawers[+k], wybor); nlKolumnyPoSystemie(c); }) };
     }
     if (action.startsWith("fixh:")) {
       const [, li, j, k, val] = action.split(":");
@@ -30345,9 +30410,16 @@ const zbiorczo = (project, idx, zakres, zmienCab) => {
 // system szuflad: wszystkie szuflady szafki (kolumny, poziomy kolumn, szuflady za drzwiami) na `wybor` z `MAK_SYSTEMY_SZUF`
 const przeniesSystemSzuflad = (project, idx, zakres, wybor) => zbiorczo(project, idx, zakres, (cab) => {
   if (!systemyWSzafce(cab).length) return "bez szuflad";
-  const zmien = (c) => ({ ...c, drawers: (c.drawers || []).map((d) => ustawSystemIPush(d, wybor)) });
+  const zmien = (c, dziedziczoneNL) => {
+    const drawers=(c.drawers || []).map(d=>ustawSystemIPush(d,wybor));
+    // A22-03: wspólne NL kolumny/odcinka też musi należeć do katalogu
+    // docelowej prowadnicy; w przeciwnym razie wraca na auto.
+    const wspolneNL=c.nl===undefined ? dziedziczoneNL : c.nl;
+    const nl=wspolneNL != null && drawers.some(d=>!nlSystemu(systemSzuflady(d),pushSzuflady(d),d.nosnosc,d.blum).includes(Number(wspolneNL))) ? null : c.nl;
+    return { ...c, ...(nl!==undefined?{nl}:{}), drawers };
+  };
   return { ...cab, szufladyMieszane: undefined, szufladyInne: undefined, levels: (cab.levels || []).map((lv) => ({ ...lv, cols: (lv.cols || []).map((c) => {
-    const col = c.kind === "drawers" ? zmien(c) : zbiorySzuflad(c).length ? { ...c, segmenty: c.segmenty.map((sg) => (sg && sg.kind === "drawers" ? zmien(sg) : sg)) } : c;
+    const col = c.kind === "drawers" ? zmien(c) : zbiorySzuflad(c).length ? { ...c, segmenty: c.segmenty.map((sg) => (sg && sg.kind === "drawers" ? zmien(sg,c.nl) : sg)) } : c;
     return col.szuflWewn?.n ? { ...col, szuflWewn: { ...col.szuflWewn, system: wybor } } : col;
   }) })) };
 });
@@ -30357,9 +30429,26 @@ const przeniesOtwieranie = (project, idx, zakres, tipon) => zbiorczo(project, id
   const cab = JSON.parse(JSON.stringify(cab0));
   let drzwi = 0;
   (cab.levels || []).forEach((lv) => (lv.cols || []).forEach((c) => {
-    if ((c.kind || "doors") === "doors" && !c.sprzet && c.doors > 0) { makUstawTipon(c, tipon); drzwi++; }
-    (c.segmenty || []).forEach((sg) => { if (sg && Array.isArray(sg.handles) && (sg.kind || "doors") === "doors") {
-      const n = Math.max(1, sg.handles.length); sg.handles = Array(n).fill(!tipon); sg.otwieranie = tipon ? Array(n).fill("tipon") : []; drzwi++; } });
+    const maDrzwi = r => (r.kind || "doors") === "doors" && !r.sprzet && Number(r.doors)>0;
+    // A22-02: odcinki dziedziczą pola kolumny, ale mogą mieć własną liczbę
+    // drzwi. Zmieniamy wyłącznie istniejące fronty, także gdy brak handles.
+    const granice=[...new Set((c.podzial || []).map(Number))].filter(k=>Number.isInteger(k)&&k>=0&&k<(c.shelfTargets || []).length-1);
+    if (!granice.length || c.kind==="drawers" || c.kind==="blenda") {
+      if (maDrzwi(c)) { makUstawTipon(c,tipon); drzwi++; }
+      return;
+    }
+    for (let nr=0;nr<=granice.length;nr++) {
+      const sg=c.segmenty?.[nr], raw={...c,...(sg||{})};
+      if (!maDrzwi(raw)) continue;
+      const n=Math.max(1,Math.round(Number(raw.doors)));
+      drzwi++;
+      // odcinek juz tak otwierany (np. dziedziczy TIP-ON kolumny) — bez zapisu, zeby wynik pokazal „już”, a nie „Zmieniono”
+      const uchwyty=raw.handles==null ? Array(n).fill(true) : raw.handles, otw=raw.otwieranie || [];
+      if (uchwyty.length===n && uchwyty.every(h=>h===!tipon) && (tipon ? otw.length===n && otw.every(o=>o==="tipon") : !otw.includes("tipon"))) continue;
+      if (!c.segmenty) c.segmenty=[];
+      while (c.segmenty.length<=nr) c.segmenty.push(null);
+      c.segmenty[nr]={...(sg||{}),handles:Array(n).fill(!tipon),otwieranie:tipon?Array(n).fill("tipon"):[]};
+    }
   }));
   return drzwi ? cab : "bez drzwi";
 });
@@ -31195,7 +31284,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         const iw = wewnK(k);
         const ds = iw ? [szufladaWewnDane(k.c.szuflWewn)] : k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
         const wszystkie = (pred) => ds.every((d) => pred(wartoscSystemu(d)));
-        const ustaw = (v) => { zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+        const ustaw = (v) => { zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else { kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); nlKolumnyPoSystemie(kk); } });
           zbM.start(idx, "szuflady", v); };
         return [
           wiersz(`sysb${k.li}-${k.jA}`, "boki szuflad", SZUF_BOKI.map(([g, l]) => {
@@ -39894,6 +39983,7 @@ export default function App() {
   const setDrawerSystem = (i, j, k, wybor) => { editLevels((L) => {
     const col = kolumnaW(L, i, j);
     col.drawers[k] = ustawSystemIPush(col.drawers[k], wybor);
+    nlKolumnyPoSystemie(col);
   }); zbT.start(project.active, "szuflady", wybor); };
   const removeDrawer = (i, j, k) => editLevels((L) => kolumnaW(L, i, j).drawers.splice(k, 1));
   /* „+ wzmocnienie” stawia nowe w pierwszym wolnym miejscu (gora z przodu, gora z tylu, dol z przodu, dol z tylu) — drugie klikniecie

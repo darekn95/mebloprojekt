@@ -1,3 +1,5 @@
+[CHECK] 2026-12-22 — Audyt GPT A22-01/02/03 na bazie 4650e44; przebieg i reprodukcje w audyt/audyt-main-2026-12-22.md. Zmiany robocze, bez PR i scalania.
+
 # Notatki robocze dla AI i Claude
 
 Ten plik trzyma informacje robocze, żeby nie dopisywać ich za każdym razem do `README.md` ani do kodu aplikacji.

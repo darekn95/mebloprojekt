@@ -47,9 +47,9 @@ W nowym zakresie kolor lakieru kopiuje się tylko między szafkami z tym samym p
 Po zmianie w szafce pojawia się „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (komponent
 `ZakresZbiorczy`, `data-el="zakres-zbiorczy"` z `data-typ` = `szuflady` / `otwieranie` / `uslojenie`; wynik `zakres-zbiorczy-wynik`).
 - **System szuflad** (makieta: boki / prowadnice / nośność / otwieranie kolumny; techniczny: lista przy szufladzie) — wszystkie szuflady
-  odbiorcy na ten wybór (`ustawSystemIPush`: NL spoza listy wraca na auto, PUSH zdejmuje uchwyt). Szafka bez szuflad — pominięta.
+  odbiorcy na ten wybór (`ustawSystemIPush`: NL spoza listy wraca na auto, także wspólna NL kolumny lub jej odcinka; PUSH zdejmuje uchwyt). Szafka bez szuflad — pominięta.
 - **Otwieranie drzwi i klap** (makieta „uchwyt / tip-on” przy kolumnie; techniczny: „Drzwi i klapy w całej szafce”) — wszystkie kolumny
-  z drzwiami i klapami (`makUstawTipon`); szuflady bez zmian; drzwi przesuwne i szafki bez drzwi — pominięte.
+  z drzwiami i klapami, także odcinki podzielonej kolumny z dziedziczonym uchwytem (`makUstawTipon` / `przeniesOtwieranie`); szuflady, blendy i otwarte odcinki bez zmian; drzwi przesuwne i szafki bez drzwi — pominięte.
 - **Kierunek usłojenia ma znaczenie** (techniczny, karta Płyty) — sam przełącznik `grainMatters`; pełne reguły słojów z zakresem są
   w Formatkach („Słoje: szafka / ciąg / pomieszczenie / projekt”).
 Zakres obejmuje też resztę zmienianej szafki (np. pozostałe kolumny). Jedno „Cofnij”; inna zmiana tej szafki albo „Cofnij” chowa wybór.
