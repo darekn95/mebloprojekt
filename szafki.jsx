@@ -1836,6 +1836,33 @@ const listwaZakup = (kawalki, ODC = LISTWA_ODCINKI) => {
       const g = [];
       reszty.forEach((k) => { const x = g.find((q) => q.zal + k.dl <= MAX); if (x) { x.zal += k.dl; x.kawalki.push(k); } else g.push({ zal: k.dl, kawalki: [k] }); });
       najlepsze = { g };
+      /* Pierwszy pasujacy potrafi kupic odcinek za duzo (Claude 2026-12-23, jak A22-01 przy sztangach uchwytow: 11 listew
+         zawieszek — 9 m zamiast 8 m). Ograniczone szukanie tanszego ukladu; dolna granica: reszta kawalkow ponad wolne
+         miejsce w kupionych juz odcinkach wymaga co najmniej tylu mm nowych odcinkow. Bez lepszego — zostaje plan wyzej. */
+      let najc = koszt(g), budzet = 20000;
+      // rem[i] — suma kawalkow od i-tego do konca (rem[n] = 0); dol — zakup nie moze byc krotszy niz wszystkie kawalki
+      const rem = reszty.map((_, i) => reszty.slice(i).reduce((s, k) => s + k.dl, 0)).concat(0), dol = rem[0];
+      const grupy = [];
+      let c = 0, luz = 0;
+      const szukaj = (i) => {
+        if (--budzet < 0 || najc <= dol) return;
+        if (c + Math.max(0, rem[i] - luz) >= najc) return;
+        if (i === reszty.length) { najc = c; najlepsze = { g: grupy.map((q) => ({ zal: q.zal, kawalki: [...q.kawalki] })) }; return; }
+        const k = reszty[i], tried = new Set();
+        for (const q of grupy) {
+          if (q.zal + k.dl > MAX || tried.has(q.zal)) continue;
+          tried.add(q.zal);
+          const d0 = odcinek(q.zal), d1 = odcinek(q.zal + k.dl);
+          c += d1 - d0; luz += d1 - d0 - k.dl; q.zal += k.dl; q.kawalki.push(k);
+          szukaj(i + 1);
+          q.kawalki.pop(); q.zal -= k.dl; c -= d1 - d0; luz -= d1 - d0 - k.dl;
+        }
+        const d = odcinek(k.dl);
+        c += d; luz += d - k.dl; grupy.push({ zal: k.dl, kawalki: [k] });
+        szukaj(i + 1);
+        grupy.pop(); c -= d; luz -= d - k.dl;
+      };
+      szukaj(0);
     }
     (najlepsze ? najlepsze.g : []).forEach((g) => {
       const dl = odcinek(g.zal);
@@ -3541,6 +3568,17 @@ const ustawSystemIPush = (d, wybor) => {
     return out;
   }
   return ustawPushSzuflady(out, push);
+};
+/* Po zmianie systemu jednej lub kilku szuflad w szafce (techniczny, makieta, uwaga „Zmień na …”): wspolna NL kolumny / odcinka
+   spoza katalogu nowej prowadnicy wraca na auto, jak w zakresie (A22-03). Szuflady bez wlasnej NL, dla ktorych wspolna dalej
+   jest dobra (np. V-BOX obok zmienionej DXS-3D), dostaja ja jako wlasna — ich prowadnice sie nie zmieniaja (Claude 2026-12-23).
+   Zmienia `c` w miejscu (wewnatrz `editLevels` / `zmienKol`). */
+const nlKolumnyPoSystemie = (c) => {
+  if (!c || c.nl == null || !Array.isArray(c.drawers)) return;
+  const pasuje = (d) => nlSystemu(systemSzuflady(d), pushSzuflady(d), d.nosnosc, d.blum).includes(Number(c.nl));
+  if (c.drawers.every((d) => d.nl != null || pasuje(d))) return;
+  c.drawers = c.drawers.map((d) => (d.nl == null && pasuje(d) ? { ...d, nl: c.nl } : d));
+  c.nl = null;
 };
 const wartoscSystemu = (d) => (systemSzuflady(d) === "tbx" ? `tbx${tbx65(d) ? "-65" : ""}${pushSzuflady(d) ? "-push" : ""}` : systemSzuflady(d) === "dxs" && d && d.blum ? (pushSzuflady(d) ? "tandem-push" : "tandem") : `${systemSzuflady(d)}${pushSzuflady(d) ? "-push" : ""}`);
 /* wersja push (2026-11-23): bez uchwytu (push to open), DXP-3D — NL do 550; powrot do cichego domyku oddaje uchwyt */
@@ -21441,7 +21479,7 @@ const NoteLine = ({ text, color, icon, przed, po, editLevels, editItemLevels, ed
       // „sysszuf:<poziom>:<kolumna>:<szuflada>:<wybor>” — inny system szuflady (wartosci jak w `MAK_SYSTEMY_SZUF`), 2026-11-24
       const [, li, j, k, wybor] = action.split(":");
       const naz = (MAK_SYSTEMY_SZUF.find(([v]) => v === wybor) || [wybor, wybor])[1];
-      return { label: `Zmień na ${naz}`, run: () => editLevels((L) => { const c = kolumnaW(L, li, j); c.drawers[+k] = ustawSystemIPush(c.drawers[+k], wybor); }) };
+      return { label: `Zmień na ${naz}`, run: () => editLevels((L) => { const c = kolumnaW(L, li, j); c.drawers[+k] = ustawSystemIPush(c.drawers[+k], wybor); nlKolumnyPoSystemie(c); }) };
     }
     if (action.startsWith("fixh:")) {
       const [, li, j, k, val] = action.split(":");
@@ -30403,10 +30441,13 @@ const przeniesOtwieranie = (project, idx, zakres, tipon) => zbiorczo(project, id
       const sg=c.segmenty?.[nr], raw={...c,...(sg||{})};
       if (!maDrzwi(raw)) continue;
       const n=Math.max(1,Math.round(Number(raw.doors)));
+      drzwi++;
+      // odcinek juz tak otwierany (np. dziedziczy TIP-ON kolumny) — bez zapisu, zeby wynik pokazal „już”, a nie „Zmieniono”
+      const uchwyty=raw.handles==null ? Array(n).fill(true) : raw.handles, otw=raw.otwieranie || [];
+      if (uchwyty.length===n && uchwyty.every(h=>h===!tipon) && (tipon ? otw.length===n && otw.every(o=>o==="tipon") : !otw.includes("tipon"))) continue;
       if (!c.segmenty) c.segmenty=[];
       while (c.segmenty.length<=nr) c.segmenty.push(null);
       c.segmenty[nr]={...(sg||{}),handles:Array(n).fill(!tipon),otwieranie:tipon?Array(n).fill("tipon"):[]};
-      drzwi++;
     }
   }));
   return drzwi ? cab : "bez drzwi";
@@ -31243,7 +31284,7 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
         const iw = wewnK(k);
         const ds = iw ? [szufladaWewnDane(k.c.szuflWewn)] : k.c.drawers || [], v0 = wartoscSystemu(ds[0] || {}), b0 = podstawaSystemu(v0), g0 = grupaSystemu(v0), push0 = /-push$/.test(v0);
         const wszystkie = (pred) => ds.every((d) => pred(wartoscSystemu(d)));
-        const ustaw = (v) => { zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); });
+        const ustaw = (v) => { zmienKol(k.li, k.j, (kk) => { if (iw) { if (kk.szuflWewn) kk.szuflWewn.system = v; } else { kk.drawers = (kk.drawers || []).map((d) => ustawSystemIPush(d, v)); nlKolumnyPoSystemie(kk); } });
           zbM.start(idx, "szuflady", v); };
         return [
           wiersz(`sysb${k.li}-${k.jA}`, "boki szuflad", SZUF_BOKI.map(([g, l]) => {
@@ -39942,6 +39983,7 @@ export default function App() {
   const setDrawerSystem = (i, j, k, wybor) => { editLevels((L) => {
     const col = kolumnaW(L, i, j);
     col.drawers[k] = ustawSystemIPush(col.drawers[k], wybor);
+    nlKolumnyPoSystemie(col);
   }); zbT.start(project.active, "szuflady", wybor); };
   const removeDrawer = (i, j, k) => editLevels((L) => kolumnaW(L, i, j).drawers.splice(k, 1));
   /* „+ wzmocnienie” stawia nowe w pierwszym wolnym miejscu (gora z przodu, gora z tylu, dol z przodu, dol z tylu) — drugie klikniecie

@@ -18,6 +18,9 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-23 | Listwa montażowa do zawieszek przy ponad 9 kawałkach (np. 11 szafek wiszących): kupowano odcinek za dużo — 9 m zamiast 8 m (Claude, podobny do A22-01) | Powyżej 9 kawałków był tylko „pierwszy pasujący”; teraz po nim ograniczone szukanie tańszego układu z dolną granicą. Suita `audyt-listwa-zawieszek-duzo`. | ten commit |
+| 2026-12-23 | Zmiana systemu jednej szuflady (techniczny, makieta, uwaga „Zmień na …”) zostawiała wspólną NL 270 kolumny przy DXS-3D — błąd „nie ma takiej długości” (Claude, podobny do A22-03) | `nlKolumnyPoSystemie`: niezgodna wspólna NL wraca na auto, szuflady, którym pasowała, dostają ją jako własną. Suita `audyt-szuflada-system-nl`. | ten commit |
+| 2026-12-23 | Po poprawce A22-02 szafka już cała z TIP-ON w podzielonej kolumnie liczyła się w zakresie jako „Zmieniono” (Claude, odbiór A22-02) | Odcinek już tak otwierany nie jest przepisywany. Suita `audyt-zakres-odcinek-drzwi-juz`. | ten commit |
 | 2026-12-22 | A22-01: trzy sztangi uchwytów zamiast dwóch | FFD pomijało lepsze rozłożenie mieszanych długości; ograniczone wyszukiwanie zachowuje rzaz i bezpieczny plan awaryjny. Suity `audyt-sztangi-mieszane`, `audyt-sztangi-mieszane-funkcja`. | ten commit |
 | 2026-12-22 | A22-02: TIP-ON pomijał drzwi odcinka podzielonej kolumny | Sprawdzano tablicę handles zamiast rzeczywistych drzwi z dziedziczeniem; teraz zmieniane istniejące fronty odcinków. Suity `audyt-zakres-odcinek-drzwi`, `audyt-zakres-odcinek-drzwi-ui`. | ten commit |
 | 2026-12-22 | A22-03: wspólne NL 270 po zmianie V-BOX na DXS-3D | Zakres zmieniał tylko pola szuflad; niezgodna wspólna NL kolumny lub odcinka wraca na auto. Suita `audyt-zakres-nl`. | ten commit |

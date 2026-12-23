@@ -137,3 +137,5 @@ Na obu buildach: `audyt-sztangi-mieszane` (rzaz i wycena zakupu),
 `audyt-zakres-odcinek-drzwi-ui` (podzielone kolumny), `audyt-zakres-nl`
 (NL katalogowe przy zmianie systemu). Funkcje: `audyt-sztangi-mieszane-funkcja`,
 `audyt-zakres-odcinek-drzwi`. [Raport](audyt/audyt-main-2026-12-22.md).
+Odbiór Claude (2026-12-23): `audyt-listwa-zawieszek-duzo` i `audyt-zakres-odcinek-drzwi-juz` (funkcje),
+`audyt-szuflada-system-nl` (obie wersje: zmiana systemu jednej szuflady przy wspólnej NL kolumny).
