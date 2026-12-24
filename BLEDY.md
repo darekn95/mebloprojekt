@@ -18,6 +18,12 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-24 | C24-01 — `audyt-c24-import-plyt` | Powtórne dołączenie po zmianie nazwy podwajało zapas. Zapamiętanie źródła płyty przywraca jeden kawałek i zakup brakującego arkusza. | `4207f73` |
+| 2026-12-24 | C24-02 — `audyt-c24-import-plyt` | Kolizja z drugą nazwą w pliku łączyła różne kody i zapasy. Program rezerwuje nazwy z pliku i przypisuje każdą dotychczasową płytę najwyżej raz. | `4207f73` |
+| 2026-12-24 | C24-03 — `audyt-c24-import-plyt` | Kod usuniętej płyty przechodził na nową. Usuwanie czyści wpis Kornera, import omija stare zajęte identyfikatory. | `4207f73` |
+| 2026-12-24 | C24-04 — `audyt-c24-import-plyt` | Cena po usuniętej płycie nadpisywała nową. Usuwanie czyści tylko jej cenę po ID, zachowując cennik pozostałych pozycji. | `4207f73` |
+| 2026-12-24 | C24-05 — `audyt-c24-import-plyt` | Wyczyszczone pole kasowało kod z pliku do chwili odświeżenia. Łączenie uwzględnia wyłącznie wypełnione pola kodów. | `4207f73` |
+| 2026-12-24 | C24-06 — `audyt-c24-import-plyt` | Ostrzeżenie zawierało klucz techniczny i undefined mm. Opis płyty podaje nazwę i grubość. | `4207f73` |
 | 2026-12-23 | A23-01 — `audyt-dodaj-szuflade-system` | Dodanie szuflady rozróżniało tylko DXS i V-BOX. Techniczny i makieta dziedziczą pełny wariant prowadnic. | `c8b0190` |
 | 2026-12-23 | A23-02 — `audyt-nl-katalog-auto` | Automat brał zakres całej kolumny zamiast katalogu szuflady. Dobór według systemu, nośności i klasy N, także w zamówieniu i wierceniach. | `c8b0190` |
 | 2026-12-23 | A23-03 — `audyt-nl-wspolna-lista` | Wspólna lista zawierała długości dostępne tylko dla części szuflad. Każda zachowuje własną listę, kolumna dostaje część wspólną. | `c8b0190` |

@@ -34,6 +34,7 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
   - formatka pominięta w rozkroju (większa niż arkusz) — nad „Razem” czerwona ramka „Wycena niepełna” z jej nazwą i wymiarem,
     „Razem (niepełne)” (N264);
   - cena okucia zapisuje się pod kluczem wariantu (`kluczOkucia`) — nie przechodzi na inny wariant tego samego produktu (N234);
+  - usunięcie własnej płyty usuwa jej ręczną cenę przypisaną do ID i wpis Kornera. Przy dołączeniu do starszego projektu program omija ID zajęte przez takie pozostałości. Ceny innych materiałów oraz usług pozostają bez zmian (C24);
   - cena własnej płyty — pod jej identyfikatorem (`plytaw:<id>`), zapasowo pod starą nazwą; zmiana nazwy płyty jej nie gubi (N235);
   - **arkusze płyty** — liczba z rozkroju, cena wg materiału: biała 223,10 zł, w kolorze 240 zł (2800 × 2100 × 18), HDF 70 zł;
   - **formatowanie płyty** — stała stawka z cennika Korner Go (`KORNER_FORMATOWANIE`: KORUSLFOR0011, 42,00 zł netto / 51,66 zł brutto

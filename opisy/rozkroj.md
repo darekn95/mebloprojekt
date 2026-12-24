@@ -86,6 +86,8 @@ nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii 
 
 W karcie „Płyty” przy kolorach płyty jest kwadrat „+”: płyta spoza wzornika (np. Egger na zamówienie) z własną nazwą, grubością, wymiarem arkusza (domyślnie 2800 × 2070), ceną za arkusz i kolorem na rysunkach. Lista jest w projekcie (`project.plyty`), pod wzornikiem w osobnym rzędzie „Własne płyty” (ramka przerywana, znak „W”). Szafka wskazuje płytę (`mat[k].plyta`) — rozkrój układa jej formatki na jej arkuszu (okrawanym jak zwykły, po 19,4 mm z każdej strony), wycena bierze jej cenę. Zmiana płyty (✎) przechodzi do wszystkich szafek z nią; kolor z wzornika, własny kolor, nazwa albo grubość wpisane ręcznie odpinają szafkę od płyty; usunięcie płyty z listy zostawia szafkom jej nazwę i kolor.
 
+**Powtórne dołączenie pliku (C24).** Po automatycznym nadaniu nazwy, np. „Dąb (3)”, program zapisuje w `zPliku` pierwotną nazwę i identyfikator płyty. Przy następnym imporcie sprawdza też kolor, grubość, format i zgodność kodów. Każdą dotychczasową płytę można przypisać tylko raz w jednym imporcie. Kolejne szafki powstają normalnie, a kawałek już obecny w zapasie pozostaje w jednej sztuce. Ręczna zmiana nazwy usuwa powiązanie ze źródłem. Program nie scala wstecz istniejących pozycji na podstawie samego dopisku „(2)”.
+
 ## Własne kawałki płyty (2026-10-24)
 
 Formatka, która nie mieści się na arkuszu płyty, ale mieści się na własnym kawałku tej płyty (`project.resztki`), ma w uwagach

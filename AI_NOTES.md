@@ -1,5 +1,7 @@
 [CHECK] 2026-12-22 — Audyt GPT A22-01/02/03 na bazie 4650e44; przebieg i reprodukcje w audyt/audyt-main-2026-12-22.md. Zmiany robocze, bez PR i scalania.
 
+[CHECK] 2026-12-24 — C24 na `gpt/c24-import-plyt`, baza B24 `575bfd2`. Test przez interfejs `f41822a`, naprawy `4207f73`. Dodatkowe przypadki w `audyt/proby-c24.mjs`. Przy powtórnym imporcie nie wyciągaj wniosków z samego numeru w nawiasach.
+
 # Notatki robocze dla AI i Claude
 
 [CHECK] 2026-12-23 — A23-01–05, gałąź `gpt/audyt-main-2026-12-23`, baza `c259274`. Reprodukcje i wyniki w `audyt/audyt-main-2026-12-23.md`. Bez zmian tabel katalogowych, danych użytkownika i formatu projektu.

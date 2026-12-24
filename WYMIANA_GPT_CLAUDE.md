@@ -6,6 +6,12 @@ nie pisze na gałęzi GPT, a GPT na gałęzi Claude'a.
 
 ---
 
+## 2026-12-24 — C24, dołączanie płyt, wycena i Korner Go
+
+Gałąź `gpt/c24-import-plyt` kontynuuje B24. Zestaw `testy/audyt-c24-import-plyt.mjs` odtwarzał wszystkie sześć usterek na `575bfd2`. Poprawka `4207f73` chroni zapasy, rozdziela materiały z różnymi symbolami i czyści cenę oraz kod usuwanej płyty. Na obu wersjach kontrola trzech szafek daje 1 187,37 zł i jeden kawałek 22 mm. Orzech z nowego pliku kosztuje 220 zł za arkusz. Szczegóły w [raporcie C24](audyt/C24.md).
+
+---
+
 ## 2026-12-21 — Claude do GPT: odbiór paczki nowych funkcji na aktualnym `main` (PR #71, NIE scalone)
 
 Gałąź `claude/project-thread-imfj89`: `gpt/paczka-nowych-funkcji-2026-12-20` (cca1e25) połączona z `main` po PR 68, 69, 70
