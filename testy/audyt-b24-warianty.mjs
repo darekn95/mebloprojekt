@@ -175,6 +175,47 @@ try {
   check(a.mat.board.color === a.mat.back.color, 'B24-06 dopasowanie koloru HDF');
   check(!a.mat.board.decor && !a.mat.back.decor, 'B24-06 zmiana koloru usuwa poprzedni dekor HDF', a.mat.back.decor);
   check(other.mat.back.decor === old && other.mat.back.color === color, 'B24-06 sąsiednia szafka zachowała dekor');
+  // Jeden rysunek z czterema różnymi frontami. Wyjątek tylko na szufladzie.
+  const mixed = item('p0', 0);
+  mixed.cab.H = 1300;
+  mixed.cab.levels = [
+    { h: 360, cols: [{ kind: 'doors', doors: 1, klapa: 'gora', shelfTargets: [null] }] },
+    { h: 200, cols: [{ kind: 'drawers', drawers: [{ h: 'auto', front: null, handle: true }] }] },
+    {
+      h: null,
+      cols: [
+        {
+          kind: 'doors',
+          doors: 1,
+          shelfTargets: [null],
+          fix: { side: 'left', w: 100, mode: 'overlay', support: true },
+        },
+      ],
+    },
+  ];
+  mixed.cab.slojeFronty = 'szer';
+  mixed.cab.sloje = { 'Front szuflady': 'dl' };
+  const drawing = await open({
+    name: 'Fronty',
+    rooms: [{ id: 'p0', name: 'Pokój' }],
+    active: 0,
+    runs: [],
+    items: [mixed],
+  });
+  await drawing.getByRole('heading', { name: 'Struktura wnętrza', exact: true }).waitFor();
+  await drawing.locator('#rysunek svg').first().waitFor();
+  const patterns = await drawing
+    .locator('#rysunek [data-sloje-drzwi]')
+    .evaluateAll((rs) => rs.map((r) => [r.dataset.slojeDrzwi, r.getAttribute('fill'), r.getAttribute('height')]));
+  check(
+    patterns.filter(([d, f]) => d === 'h' && f.startsWith('url(#grh')).length === 3,
+    'B24-03 drzwi, fix i klapa w poprzek',
+    patterns,
+  );
+  check(
+    patterns.filter(([d, f]) => d === 'v' && f.startsWith('url(#grv')).length === 1,
+    'B24-03 indywidualny wyjątek szuflady',
+  );
   check(!errors.length, 'Brak błędów aplikacji', errors);
 } finally {
   await b.close();

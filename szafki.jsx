@@ -202,6 +202,9 @@ const slojeWyboru = (p) => !p.dzielona && p.matKey !== "worktop";
 // przyciski zbiorcze w tabeli formatek szafki: niewidoczne (sloje bez znaczenia) i fronty
 const SLOJE_NIEWIDOCZNE = /^(Półka|Dno|Wieniec|Tył szuflady|Bok szuflady|Przód szuflady|Wzmocnienie|Listwa|Kątownik|Wspornik|Plecy)/;
 const SLOJE_FRONTY = /^(Drzwi|Front|Klapa|Element stały|Wypełnienie)/;
+// Nazwa wpisana ręcznie (np. „Drzwi zapasowe”) nie określa funkcji formatki.
+const dodatkowaFormatka = (p) => p.klucz?.startsWith("#dodatkowa:");
+const frontDoSlojow = (p) => !dodatkowaFormatka(p) && SLOJE_FRONTY.test(p.name || "");
 /* przyciski zbiorcze (2026-12-05): reguly szafek z zakresu (szafka / ciag / pomieszczenie / projekt); wyjatki formatek zdejmowane
    („fronty …” — tylko wyjatki frontow) */
 const SLOJE_PRZYCISKI = [["wszystkie", "wszystkie wzdłuż"], ["widoczne", "widoczne wzdłuż, niewidoczne dowolnie"], ["dowolnie", "wszystkie dowolnie"],
@@ -224,9 +227,9 @@ const slojeUst = (cab) => ({ grainMatters: !!(cab && cab.grainMatters), slojeNie
 const slojeDomyslne = (p, ust) => {
   const u = ust && typeof ust === "object" ? ust : { grainMatters: !!ust };
   if (p.matKey === "back") return "dow";
-  if (u.slojeFronty && SLOJE_FRONTY.test(p.name || "")) return u.slojeFronty;
+  if (u.slojeFronty && frontDoSlojow(p)) return u.slojeFronty;
   if (!u.grainMatters) return "dow";
-  if (u.slojeNiew && SLOJE_NIEWIDOCZNE.test(p.name || "")) return "dow";
+  if (u.slojeNiew && !dodatkowaFormatka(p) && SLOJE_NIEWIDOCZNE.test(p.name || "")) return "dow";
   return "dl";
 };
 const slojeFormatki = (p, ust) => (!slojeWyboru(p) ? (p.matKey === "worktop" ? "dl" : "dow")
@@ -2742,6 +2745,8 @@ const maskowniceZaCiagiem = (p) => {
   return items ? { ...p, items } : p;
 };
 /* HDF w kolorze korpusu idzie za korpusem (2026-11-22): zmieniony kolor korpusu — plecy, ktore mialy jego stary kolor, dostaja nowy */
+// Nazwa handlowa własnej płyty korpusu nie jest oznaczeniem HDF (N322).
+const hdfJakKorpus = (m) => ({ ...m.back, color: m.board.color, decor: m.board.plyta ? "" : m.board.decor || "", kolorOk: undefined });
 const hdfZaKorpusem = (p, prev) => {
   if (!prev || !prev.items || prev.items.length !== p.items.length) return p;
   let items = null;
@@ -2750,7 +2755,10 @@ const hdfZaKorpusem = (p, prev) => {
     if (!m || !m0 || !m.board || !m0.board || !m.back || !m0.back) return;
     const lc = (x) => String(x || "").toLowerCase();
     if (lc(m.board.color) === lc(m0.board.color) || lc(m0.back.color) !== lc(m0.board.color) || lc(m.back.color) !== lc(m0.back.color)) return;
-    items = items || p.items.slice(); items[i] = { ...it, mat: { ...m, back: { ...m.back, color: m.board.color } } };
+    // Osobny opis HDF zachowaj. Dekor przejęty z korpusu zmienia się razem z kolorem.
+    const back = m.back.plyta || (m.back.decor && m.back.decor !== m0.board.decor)
+      ? { ...m.back, color: m.board.color } : hdfJakKorpus(m);
+    items = items || p.items.slice(); items[i] = { ...it, mat: { ...m, back } };
   });
   return items ? { ...p, items } : p;
 };
@@ -8046,14 +8054,19 @@ function computeGeoLiczy(cab, mat, ctx) {
         note: nw > 0 ? "krawędź przednia; róg wycięty pod wzmocnienie tylne B" : "krawędź przednia" });
   });
 
+  const teksturaFrontu = (d, nazwa) => {
+    const stan = cab.sloje?.[nazwa] ?? cab.slojeFronty;
+    if (stan === "dl" || stan === "szer") d.teksturaSlojow = stan === "dl" ? "v" : "h";
+  };
   const doorSizes = new Map();
   doors.forEach((d) => {
-    // tylko wlasciwe drzwi — szuflady, fix i blenda maja osobne formatki
+    if (d.type === "drawer") return teksturaFrontu(d, "Front szuflady");
+    if (d.type === "fix") return teksturaFrontu(d, "Element stały (fix)");
+    if (d.type === "klapa") return teksturaFrontu(d, "Klapa");
     if (d.type !== "door") return;
     const nazwa = d.lodowka ? `Front lodówki${d.lodowka.nazwa ? ` — ${d.lodowka.nazwa}` : ""}`
       : cab.frontMode === "overlay" ? "Drzwi nakładane" : "Drzwi wpuszczane";
-    const stan = cab.sloje?.[nazwa];
-    if (stan === "dl" || stan === "szer") d.teksturaSlojow = stan === "dl" ? "v" : "h";
+    teksturaFrontu(d, nazwa);
     // front lodowki osobno (uzytkownik 2026-11-05) — w zamowieniu widac, ktory to front i jak wisi
     const lod = d.lodowka ? `|${d.lodowka.nazwa}|${d.lodowka.montaz}` : "";
     const k = `${Math.round(d.h)}x${Math.round(d.w)}${lod}`;
@@ -8389,8 +8402,8 @@ function computeGeoLiczy(cab, mat, ctx) {
      kierunek na widoku. Przyciski: fronty jak boki / wszystkie fronty wzdluz / w poprzek (`slojefronty:<stan>`). */
   {
     const st = (p) => slojeFormatki(p, cab);
-    const boki = [...new Set(panels.filter((p) => /^Bok( lewy| prawy)?$/.test(p.name)).map(st).filter((x) => x !== "dow"))];
-    const fr = panels.filter((p) => SLOJE_FRONTY.test(p.name) && slojeWyboru(p)).map((p) => [p.name, st(p)]).filter(([, x]) => x !== "dow");
+    const boki = [...new Set(panels.filter((p) => !dodatkowaFormatka(p) && /^Bok( lewy| prawy)?$/.test(p.name)).map(st).filter((x) => x !== "dow"))];
+    const fr = panels.filter((p) => frontDoSlojow(p) && slojeWyboru(p)).map((p) => [p.name, st(p)]).filter(([, x]) => x !== "dow");
     const frSt = [...new Set(fr.map(([, x]) => x))];
     const nazwy = (x) => [...new Set(fr.filter(([, y]) => y === x).map(([n]) => n))].join(", ");
     if (frSt.length > 1)
@@ -11421,7 +11434,7 @@ const slojeCiaguMsgs = (project, i) => {
   const kier = { dl: [], szer: [] };
   wCiagu.forEach(([x, k]) => {
     let g; try { g = geoZProjektu(project, k); } catch (e) { return; }
-    const st = new Set(g.panels.filter((p) => SLOJE_FRONTY.test(p.name) && slojeWyboru(p)).map((p) => slojeFormatki(p, x.cab)).filter((v) => v !== "dow"));
+    const st = new Set(g.panels.filter((p) => frontDoSlojow(p) && slojeWyboru(p)).map((p) => slojeFormatki(p, x.cab)).filter((v) => v !== "dow"));
     const nazwa = (x.cab.name || "").trim() || `Szafka ${k + 1}`;
     st.forEach((v) => kier[v].push(nazwa));
   });
@@ -30850,8 +30863,8 @@ function MakietaKarta({ project, idx, tryb, zakladka, zmien, zmienWys, zmienProj
           className={`h-5 w-5 rounded border ${akt.toLowerCase() === hex.toLowerCase() ? "border-teal-700 ring-1 ring-teal-700" : "border-stone-300"}`} style={{ background: hex }} />
       )),
       ...(k === "back" ? [<Btn key="jk" el="mak-plyta-hdf-korpus" on={akt.toLowerCase() === String(((it.mat || {}).board || {}).color || "").toLowerCase()}
-        onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => ((i === idx || (run && x.runId === run.id)) && x.mat && x.mat.back && x.mat.board
-          ? { ...x, mat: { ...x.mat, back: { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "" } } } : x)) }))}>jak korpus{run ? " (cały ciąg)" : ""}</Btn>] : []),
+        onClick={() => zmienProjekt((p) => ({ ...p, items: p.items.map((x, i) => ((i === idx || (run && x.runId === run.id)) && x.cab.back === "hdf" && x.mat && x.mat.back && x.mat.board
+          ? { ...x, mat: { ...x.mat, back: hdfJakKorpus(x.mat) } } : x)) }))}>jak korpus{run ? " (cały ciąg)" : ""}</Btn>] : []),
       ...(run ? [<Btn key="c" el="mak-plyta-ciag" v={k} title="Ta sama płyta co w tej szafce (z dekorem, własna płyta z arkuszem i kodem) w pozostałych szafkach ciągu"
         onClick={() => plytaNaZakres(k, "ciag")}>cały ciąg</Btn>] : []),
       ...(wynikPlyty && wynikPlyty.idx === idx && wynikPlyty.k === k && wynikPlyty.zakres === "ciag" ? [<span key="w" role="status" data-el="mak-plyta-wynik" data-k={k}
@@ -39704,13 +39717,11 @@ export default function App() {
     if (/^hdf(korpus|zostaw)(:(1|ciag|pokoj))?$/.test(action)) {
       const korpus = action.startsWith("hdfkorpus"), zakres = action.split(":")[1] || "projekt";
       setProject((p) => {
-        const akt = p.items[p.active] || {}, pokojA = roomOfItem(p, akt);
-        const wZakresie = (x, i) => (zakres === "1" ? i === p.active : zakres === "ciag" ? (akt.runId ? x.runId === akt.runId : i === p.active)
-          : zakres === "pokoj" ? roomOfItem(p, x) === pokojA : true);
-        return { ...p, items: p.items.map((x, i) => (wZakresie(x, i) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
+        const indeksy = new Set(zakresElementow(p, p.active, zakres).map(([, i]) => i));
+        return { ...p, items: p.items.map((x, i) => (indeksy.has(i) && x.cab.back === "hdf" && hdfInnyKolor(x.mat)
           /* kolor korpusu, ale nie nazwa handlowa wlasnej plyty laminowanej (audyt GPT N322: HDF dostawal „Egger QC36”, a CSV tracil kod
              HDF) — przy wlasnej plycie dekor HDF pusty: nazwe / kod HDF w tym kolorze wybierasz sam */
-          ? { ...x, mat: { ...x.mat, back: korpus ? { ...x.mat.back, color: x.mat.board.color, decor: x.mat.board.plyta ? "" : x.mat.board.decor || "", kolorOk: undefined }
+          ? { ...x, mat: { ...x.mat, back: korpus ? hdfJakKorpus(x.mat)
             : { ...x.mat.back, kolorOk: hdfParaKolorow(x.mat) } } } : x)) };
       }); return; }
     // „slupeksc:<i>:<mm>” — slupek na koncu ciagu przy samej scianie: szpara 0, glebszy o nia (lico w linii)
@@ -41281,29 +41292,32 @@ export default function App() {
   // przyciski slojow: zakres szafka / ciag / pomieszczenie / projekt (2026-12-05)
   const [slojeZakres, setSlojeZakres] = useState("szafka");
   const slojeZakresAkt = slojeZakres === "ciag" && !project.items[project.active].runId ? "szafka" : slojeZakres;
-  const wZakresieSlojow = (p, x, i) => { const akt = p.items[p.active];
-    return slojeZakresAkt === "szafka" ? i === p.active : slojeZakresAkt === "ciag" ? x.runId === akt.runId
-      : slojeZakresAkt === "pokoj" ? roomOfItem(p, x) === roomOfItem(p, akt) : true; };
-  const slojeIle = project.items.filter((x, i) => wZakresieSlojow(project, x, i)).length;
-  const ustawSlojeZakresu = (k) => setProject((p) => ({ ...p,
-    items: p.items.map((x, i) => (wZakresieSlojow(p, x, i) ? { ...x, cab: { ...x.cab, ...slojeRegula(x.cab, k) } } : x)) }));
-  // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
-  const ustawSlojeDrzwi = (st) => setProject((p) => {
-    let zm=false;
-    const items=p.items.map((it,i)=>{
-      if(!wZakresieSlojow(p,it,i)) return it;
-      const g=geoZProjektu(p,i);
-      const mapa={...it.cab.sloje};
-      const ds=g.panels.filter(q=>slojeWyboru(q) && /^(Drzwi|Front lodówki)/.test(q.name)
-        && q.matKey!=="back" && it.cab.grainMatters);
-      let lokalnie=false;
-      for(const q of ds) if(mapa[kluczWyjatku(q)]!==st){mapa[kluczWyjatku(q)]=st;lokalnie=true;}
-      if(!lokalnie)return it;
-      zm=true;
-      return {...it,cab:{...it.cab,sloje:mapa}};
-    });
-    return zm ? {...p,items} : p;
+  const zakresSlojow = (p) => zakresElementow(p, p.active, slojeZakresAkt);
+  const slojeIle = zakresSlojow(project).length;
+  const ustawSlojeZakresu = (k) => setProject((p) => {
+    const items = p.items.slice();
+    for (const [x, i] of zakresSlojow(p)) items[i] = { ...x, cab: { ...x.cab, ...slojeRegula(x.cab, k) } };
+    return { ...p, items };
   });
+  const ustawSlojeDrzwi = (st) => setProject((p) => {
+    let items;
+    for (const [it, i] of zakresSlojow(p)) {
+      if (!it.cab.grainMatters) continue;
+      const { panels } = geoZProjektu(p, i);
+      const mapa = { ...it.cab.sloje };
+      const drzwi = panels.filter((q) => !dodatkowaFormatka(q) && slojeWyboru(q) && q.matKey !== "back"
+        && /^(Drzwi|Front lodówki)/.test(q.name) && mapa[kluczWyjatku(q)] !== st);
+      if (!drzwi.length) continue;
+      // Starsze projekty odczytują wyjątek także po nazwie. Zachowaj kierunek imiennika pod jego własnym kluczem.
+      for (const q of panels) if (dodatkowaFormatka(q) && mapa[q.klucz] === undefined && drzwi.some((d) => d.name === q.name))
+        mapa[q.klucz] = slojeFormatki(q, it.cab);
+      for (const q of drzwi) mapa[kluczWyjatku(q)] = st;
+      items = items || p.items.slice();
+      items[i] = { ...it, cab: { ...it.cab, sloje: mapa } };
+    }
+    return items ? { ...p, items } : p;
+  });
+  // sloje jednej formatki szafki: wyjatek po nazwie; rowny ustawieniu szafki — zdjety
   const ustawSlojeFormatki = (p, st) => {
     const o = { ...(cab.sloje || {}) }, dom = st === slojeDomyslne(p, cab);
     rozdzielWyjatekNazwy(o, p, cutList);
