@@ -26281,9 +26281,11 @@ const gruboscGrupyLakieru = (cab, mat, g) => Math.round(Number(g === "korpus" ? 
 const lakierGrubosc = (it, g, v) => {
   const cab = { ...it.cab }, mat = { ...(it.mat || defaultMaterials) };
   const odlacz = (same, k) => { if (cab[same] !== false) { cab[same] = false; mat[k] = { ...mat.board }; } };
-  if (g === "korpus") { odlacz("frontSameAsBoard", "front"); odlacz("shelfSameAsBoard", "shelf"); mat.board = { ...mat.board, thickness: v }; }
-  else if (g === "polki") { odlacz("shelfSameAsBoard", "shelf"); mat.shelf = { ...mat.shelf, thickness: v }; }
-  else { odlacz("frontSameAsBoard", "front"); mat.front = { ...mat.front, thickness: v }; }
+  // A24-04. Po ręcznej zmianie grubości nie pobieraj ponownie starej wartości z listy płyt przy wczytaniu.
+  const ustaw = (k) => { const m = mat[k]; mat[k] = { ...(m?.plyta ? bezPlyty(m) : m), thickness: v }; };
+  if (g === "korpus") { odlacz("frontSameAsBoard", "front"); odlacz("shelfSameAsBoard", "shelf"); ustaw("board"); }
+  else if (g === "polki") { odlacz("shelfSameAsBoard", "shelf"); ustaw("shelf"); }
+  else { odlacz("frontSameAsBoard", "front"); ustaw("front"); }
   return { ...it, cab, mat };
 };
 function LakierUstawienia({ it, onItem, onAppearance, el = "lakier" }) {
@@ -30395,6 +30397,25 @@ function ZakresZawiasow({ project, idx, zmiana, onScope, onClose, wynik }) {
    zakres obejmuje tez zmieniana szafke (np. reszte jej kolumn), jedna operacja do cofniecia, wynik z powodami pominiec. */
 const wynikZbiorczy = (project, idx, zakres) => ({ projekt: project, n: 0, juz: 0, pominiete: inneWariantyZakresu(project, idx, zakres), powody: {},
   inneWarianty: inneWariantyZakresu(project, idx, zakres) });
+// A24-01/03. Jedno pole na szafkę obejmuje wszystkie zaznaczone grupy, także niewidoczne przy korpusie.
+const teSameGrupyLakieru = (a, b) => LAKIER_GRUPY.every(([k]) => !!a[k] === !!b[k])
+  && (!a.korpus || !!a.ukryte === !!b.ukryte);
+const przeniesKolorLakieru = (project, idx, zakres, pole) => {
+  const w = wynikZbiorczy(project, idx, zakres), cab = project.items[idx]?.cab;
+  if (!lakierOn(cab) || !["kolor", "hex"].includes(pole)) return w;
+  const src = cab.lakier, items = project.items.slice();
+  const kolor = (lk) => pole === "hex" ? String(lk.hex || LAKIER_HEX).toLowerCase() : (lk.kolor || "");
+  for (const [it, i] of zakresElementow(project, idx, zakres)) {
+    if (i === idx) continue;
+    if (!lakierOn(it.cab) || !teSameGrupyLakieru(src, it.cab.lakier)) {
+      w.pominiete++;
+      w.powody["inne elementy lakierowane"] = (w.powody["inne elementy lakierowane"] || 0) + 1;
+    } else if (kolor(it.cab.lakier) === kolor(src)) w.juz++;
+    else { items[i] = lakierUstaw(it, { [pole]: src[pole] }); w.n++; }
+  }
+  if (w.n) w.projekt = { ...project, items };
+  return w;
+};
 const zbiorczo = (project, idx, zakres, zmienCab) => {
   const w = wynikZbiorczy(project, idx, zakres), items = project.items.slice();
   for (const [it, i] of zakresElementow(project, idx, zakres)) {
@@ -37787,19 +37808,15 @@ export default function App() {
   const [infoZmianaKorner, setInfoZmianaKorner] = useState(null);
   const [zawZmianaT, setZawZmianaT] = useState(null), [zawWynikT, setZawWynikT] = useState(null);
   const zbT = useZmianaZbiorcza(project);
-  const [zmianaWykonczenia,setZmianaWykonczenia] = useState(null);
-  const [wynikWykonczenia,setWynikWykonczenia] = useState("");
+  // A24-02. Tak jak przy innych ustawieniach cofnięcie zmiany źródłowej zamyka wybór zakresu.
+  const lakierT = useZmianaZbiorcza(project);
   const przeniesWykonczenie = (zakres) => {
-    const {idx,pole,v} = zmianaWykonczenia;
-    const lista = zakresElementow(project,idx,zakres).filter(([,i])=>i!==idx);
-    const zgodne = lista.filter(([it])=>lakierOn(it.cab) && !!it.cab.lakier?.fronty === !!project.items[idx].cab.lakier?.fronty
-      && !!it.cab.lakier?.korpus === !!project.items[idx].cab.lakier?.korpus);
-    const wybrane = new Set(zgodne.map(([,i])=>i));
-    if(wybrane.size) setProject(p=>({...p,items:p.items.map((it,i)=>wybrane.has(i) ? lakierUstaw(it,{[pole]:v}) : it)}));
-    const inneW = inneWariantyZakresu(project,idx,zakres), innyLakier = lista.length-wybrane.size;
-    setWynikWykonczenia({idx,text:`Zmieniono: ${wybrane.size}, pominięto: ${innyLakier+inneW}`
-      +(innyLakier ? ` · inne elementy lakierowane: ${innyLakier}` : "")+(inneW ? ` · inne warianty: ${inneW}` : "")});
-    setZmianaWykonczenia(null);
+    const z = lakierT.zb;
+    if (!z || z.idx !== project.active) return;
+    const w = przeniesKolorLakieru(project, z.idx, zakres, z.typ);
+    if (w.n) setProject(w.projekt);
+    lakierT.setWynik({ idx: z.idx, items: w.projekt.items, text: opisWynikuZbiorczego(w) });
+    lakierT.zamknij();
   };
   const nazwijMaterial = useCallback((key, name) => setProject((p) => {
     const it = p.items[p.active], m = it?.mat?.[key];
@@ -45518,13 +45535,14 @@ export default function App() {
               label="Kierunek usłojenia ma znaczenie" />
             <ZakresZbiorczy project={project} idx={project.active} stan={zbT} zastosuj={setProject} typy={["uslojenie"]} />
             <LakierUstawienia it={project.items[project.active]} el="lakier-karta"
-              onAppearance={(pole,v)=>{setZmianaWykonczenia({idx:project.active,pole,v});setWynikWykonczenia("");}}
+              onAppearance={(pole, v) => lakierT.start(project.active, pole, v)}
               onItem={(f) => setProject((p) => { const items = p.items.slice(); items[p.active] = f(items[p.active]); return { ...p, items }; })} />
-            {zmianaWykonczenia?.idx === project.active && <div data-el="zakres-wykonczenia" className="flex flex-wrap gap-1 text-xs">
+            {lakierT.zb?.idx === project.active && lakierOn(cab) && <div data-el="zakres-wykonczenia" className="flex flex-wrap gap-1 text-xs">
               {Object.entries(ZAKRESY_ZBIORCZE).filter(([k])=>k!=="ciag" || project.items[project.active].runId).map(([k,l])=>
-                <MiniBtn key={k} onClick={()=> k==="szafka" ? setZmianaWykonczenia(null) : przeniesWykonczenie(k)}>{l}</MiniBtn>)}
+                <MiniBtn key={k} onClick={()=> k==="szafka" ? lakierT.zamknij() : przeniesWykonczenie(k)}>{l}</MiniBtn>)}
             </div>}
-            {wynikWykonczenia?.idx === project.active && <p role="status" className="text-xs">{wynikWykonczenia.text}</p>}
+            {lakierT.wynik?.idx === project.active && lakierT.wynik.items === project.items &&
+              <p role="status" className="text-xs">{lakierT.wynik.text}</p>}
             <Check checked={!!cab.texture} onChange={(v) => set({ texture: v })}
               label="Rysuj strukturę słojów zamiast gładkiego koloru" />
             {cab.texture && (
