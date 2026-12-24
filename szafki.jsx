@@ -3779,6 +3779,9 @@ const loadProject = (d) => {
       grubosc: Math.max(1, Math.round(Number(q.grubosc) || 18)),
       arkusz: { w: Math.max(200, Math.round(Number((q.arkusz || {}).w) || PLYTA_WLASNA_ARKUSZ.w)), h: Math.max(200, Math.round(Number((q.arkusz || {}).h) || PLYTA_WLASNA_ARKUSZ.h)) },
       cena: Math.max(0, Number(q.cena) || 0),
+      // C24-01. Pochodzenie tylko dla automatycznie przemianowanej płyty. Sam dopisek „(2)” niczego nie dowodzi.
+      ...(typeof q.zPliku?.id === "string" && typeof q.zPliku.nazwa === "string" && q.zPliku.nazwa
+        ? { zPliku: { id: q.zPliku.id, nazwa: q.zPliku.nazwa } } : {}),
       // cena wpisana jawnie (takze 0 zl) — bez niej wycena bierze cene z listy (N262)
       ...(q.cenaJawna || Number(q.cena) > 0 ? { cenaJawna: true } : {}) }));
   /* dwie wlasne plyty o tej samej nazwie — ta sama etykieta, wspolny arkusz i cena w zamowieniu
@@ -4213,7 +4216,7 @@ const wolnaNazwa = (nazwa, zajete) => {
 const kornerPola = (v) => [String((v || {}).kod || "").trim(), String((v || {}).obrzeze || "").trim()];
 // oba kody wpisane i rozne (pusty po jednej stronie to nie spor — bierze sie wpisany)
 const kornerSprzeczne = (a, b) => { const x = kornerPola(a), y = kornerPola(b); return x.some((v, i) => v && y[i] && v !== y[i]); };
-const plytaTaSama = (a, b) => a.nazwa === b.nazwa && String(a.kolor || "").toLowerCase() === String(b.kolor || "").toLowerCase()
+const zgodneDanePlyty = (a, b) => String(a.kolor || "").toLowerCase() === String(b.kolor || "").toLowerCase()
   && Number(a.grubosc) === Number(b.grubosc) && Number((a.arkusz || {}).w || 0) === Number((b.arkusz || {}).w || 0)
   && Number((a.arkusz || {}).h || 0) === Number((b.arkusz || {}).h || 0);
 const roznicaPlyt = (a, b) => [a.nazwa !== b.nazwa && `nazwę „${b.nazwa}”`, Number(a.grubosc) !== Number(b.grubosc) && `grubość ${b.grubosc} mm`,
@@ -4221,10 +4224,14 @@ const roznicaPlyt = (a, b) => [a.nazwa !== b.nazwa && `nazwę „${b.nazwa}”`,
   (Number((a.arkusz || {}).w || 0) !== Number((b.arkusz || {}).w || 0) || Number((a.arkusz || {}).h || 0) !== Number((b.arkusz || {}).h || 0))
     && `arkusz ${(b.arkusz || {}).w} × ${(b.arkusz || {}).h}`].filter(Boolean);
 // klucz kodow Kornera (`tozsamoscPlyty`) czytelnie — do komunikatu
-const opisKluczaKornera = (k) => {
+const opisKluczaKornera = (k, plyty) => {
+  if (k.startsWith("plyta:")) {
+    const pl = plyty.find((x) => x.id === k.slice(6));
+    return pl ? `${pl.nazwa} ${pl.grubosc} mm` : "płyta własna";
+  }
   if (k.startsWith("lakier:")) return `${LAKIER_NAZWA} ${k.slice(7).split("|")[0]} mm`;
   const [nazwa, , decor, gr] = k.split("|");
-  return `${(decor || "").trim() || nazwa || "płyta"} ${gr} mm`;
+  return ((decor || "").trim() || nazwa || "płyta") + (gr ? ` ${gr} mm` : "");
 };
 const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   const rooms = roomsOf(cur).slice(), runs = (cur.runs || []).slice();
@@ -4252,21 +4259,36 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   });
   // wlasne plyty z pliku: ta sama — laczy sie z ta w projekcie; inna pod tym samym identyfikatorem — nowy identyfikator i nazwa
   const plyty = (cur.plyty || []).slice(), kCur = cur.korner || {}, kImp = imp.korner || {};
-  const mapP = new Map();
-  (imp.plyty || []).forEach((q) => {
+  // C24-01/02. Szukamy tylko wśród płyt sprzed dołączenia. Dwie różne płyty z jednego
+  // pliku nie mogą trafić na tę samą pozycję, nawet gdy program musi zmienić nazwę jednej z nich.
+  const poprzednie = cur.plyty || [], zPliku = imp.plyty || [], mapP = new Map(), przypisane = new Set();
+  const zajeteId = new Set([...poprzednie, ...zPliku].map((x) => x.id));
+  const nazwyPliku = zPliku.map((x) => x.nazwa);
+  // W starszych zapisach po usunięciu płyty mogły zostać jej cena lub symbol.
+  const maWpis = (id) => kCur[`plyta:${id}`] != null || (cur.prices || {})[`plytaw:${id}`] != null;
+  zPliku.forEach((q) => {
     const kq = kImp[`plyta:${q.id}`];
-    const zgodna = (x) => plytaTaSama(x, q) && !kornerSprzeczne(kCur[`plyta:${x.id}`], kq);
-    const jest = plyty.find((x) => x.id === q.id);
-    const taka = jest && zgodna(jest) ? jest : plyty.find((x) => x.id !== q.id && zgodna(x));
-    if (taka) { mapP.set(q.id, taka); return; }
+    const zgodna = (x) => !przypisane.has(x.id) && zgodneDanePlyty(x, q) && !kornerSprzeczne(kCur[`plyta:${x.id}`], kq);
+    const jest = poprzednie.find((x) => x.id === q.id);
+    const taka = (jest && jest.nazwa === q.nazwa && zgodna(jest) && jest)
+      || poprzednie.find((x) => x.zPliku?.id === q.id && x.zPliku.nazwa === q.nazwa && zgodna(x))
+      || poprzednie.find((x) => x.nazwa === q.nazwa && zgodna(x));
+    if (taka) { przypisane.add(taka.id); mapP.set(q.id, taka); return; }
     let id = q.id;
-    if (jest) { let n = 2; while ([...plyty, ...(imp.plyty || [])].some((x) => x.id === `${q.id}-${n}`)) n++; id = `${q.id}-${n}`; }
-    const pl = { ...q, id, nazwa: wolnaNazwa(q.nazwa, plyty.map((x) => x.nazwa)) };
+    if (jest || maWpis(id)) {
+      let n = 2;
+      while (zajeteId.has(`${q.id}-${n}`) || maWpis(`${q.id}-${n}`)) n++;
+      id = `${q.id}-${n}`;
+      zajeteId.add(id);
+    }
+    const nazwa = plyty.some((x) => x.nazwa === q.nazwa)
+      ? wolnaNazwa(q.nazwa, [...plyty.map((x) => x.nazwa), ...nazwyPliku]) : q.nazwa;
+    const pl = { ...q, id, nazwa, ...(nazwa !== q.nazwa ? { zPliku: { id: q.id, nazwa: q.nazwa } } : {}) };
     plyty.push(pl);
     mapP.set(q.id, pl);
     const rozn = jest ? roznicaPlyt(jest, q) : [];
-    if (jest) uwagi.push(`płyta „${q.nazwa}” z pliku ma ${rozn.length ? rozn.join(", ") : "inny kod Kornera"} niż płyta „${jest.nazwa}” w projekcie — dodana osobno${pl.nazwa !== q.nazwa ? ` jako „${pl.nazwa}”` : ""}`);
-    else if (pl.nazwa !== q.nazwa) uwagi.push(`płyta „${q.nazwa}” z pliku różni się od tej o tej nazwie w projekcie — dodana jako „${pl.nazwa}”`);
+    if (jest) uwagi.push(`płyta „${q.nazwa}” z pliku ma ${rozn.length ? rozn.join(", ") : "inny kod Kornera"} niż płyta „${jest.nazwa}” w projekcie — dodana osobno jako „${pl.nazwa}” (${pl.grubosc} mm)`);
+    else if (pl.nazwa !== q.nazwa) uwagi.push(`płyta „${q.nazwa}” z pliku różni się od tej o tej nazwie w projekcie — dodana jako „${pl.nazwa}” (${pl.grubosc} mm)`);
   });
   const klPlyty = (k) => { const m = /^plyta:(.*)$/.exec(k); return m && mapP.has(m[1]) ? `plyta:${mapP.get(m[1]).id}` : k; };
   // material szafki z pliku: dane jej plyty (tej w projekcie albo dodanej osobno); plyta spoza listy pliku, a jest w projekcie — bez odwolania
@@ -4283,10 +4305,15 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   // kody Kornera: z pliku pod nowym kluczem plyty; ten sam klucz — pola z projektu wygrywaja, sprzeczne kody innych plyt — uwaga
   const korner = { ...kCur };
   Object.entries(kImp).forEach(([k0, v]) => {
+    // Nie dołączaj osieroconego kodu po płycie usuniętej w starym pliku.
+    if (k0.startsWith("plyta:") && !mapP.has(k0.slice(6))) return;
     const k = klPlyty(k0);
     if (!korner[k]) { korner[k] = v; return; }
-    if (kornerSprzeczne(korner[k], v)) uwagi.push(`kod Kornera z pliku dla „${opisKluczaKornera(k)}” pominięty — zostaje kod z projektu`);
-    korner[k] = { ...v, ...korner[k] };
+    if (kornerSprzeczne(korner[k], v)) uwagi.push(`kod Kornera z pliku dla „${opisKluczaKornera(k, plyty)}” pominięty — zostaje kod z projektu`);
+    // C24-05. Puste pole traktujemy jak przy odczycie pliku. Zachowaj też jawne plik: false.
+    const pola = { ...korner[k] };
+    for (const pole of ["kod", "obrzeze"]) if (!pola[pole]?.trim()) delete pola[pole];
+    korner[k] = { ...v, ...pola };
   });
   /* wlasne kawalki: ten sam (identyfikator — takze z dopisanym przy wczesniejszym dolaczeniu „-2” — i dane) nie dochodzi drugi raz;
      kazdy kawalek projektu odpowiada najwyzej jednemu z pliku; inny pod zajetym identyfikatorem — nowy identyfikator */
@@ -37905,12 +37932,12 @@ export default function App() {
     if (ah !== null && !(ah >= 200 && ah <= 6000)) bledy.h = "szerokość arkusza 200–6000 mm";
     if (ce !== null && !(ce >= 0 && Number.isFinite(ce))) bledy.cena = "cena 0 zł lub więcej (puste — cena z listy)";
     if (Object.keys(bledy).length) { setFormPlyty({ ...f, bledyPol: bledy, blad: `Popraw: ${Object.values(bledy).join(", ")}.` }); return; }
-    const pl = { id, nazwa, kolor: f.kolor || "#d8c3a0",
+    const stara = (project.plyty || []).find((q) => q.id === id);
+    const pl = { id, nazwa, ...(stara?.zPliku && stara.nazwa === nazwa ? { zPliku: stara.zPliku } : {}), kolor: f.kolor || "#d8c3a0",
       grubosc: Math.round(gr ?? 18),
       arkusz: { w: Math.round(aw ?? PLYTA_WLASNA_ARKUSZ.w), h: Math.round(ah ?? PLYTA_WLASNA_ARKUSZ.h) },
       cena: ce ?? 0, ...(ce !== null ? { cenaJawna: true } : {}) };
     // cena z wyceny wpisana pod stara nazwa plyty przechodzi pod jej identyfikator (zmiana nazwy nie zmienia ceny, N235)
-    const stara = (project.plyty || []).find((q) => q.id === id);
     setProject((p) => ({ ...p,
       prices: (() => { const pr = { ...(p.prices || {}) }, kId = `plytaw:${id}`;
         if (stara && pr[kId] == null) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
@@ -37938,7 +37965,11 @@ export default function App() {
     if (!odpieta && pl) odpieta = { m: bezPlyty(matZPlyty(pl, {})), k: "board" };
     const resztki = odpieta ? (p.resztki || []).map((q) => (q.matId === `plyta:${id}`
       ? { ...q, matId: tozsamoscPlyty(odpieta.m), matLabel: matLabelOf(odpieta.m, odpieta.k) } : q)) : p.resztki;
-    return { ...p, plyty: (p.plyty || []).filter((q) => q.id !== id), ...(resztki ? { resztki } : {}),
+    // C24-03/04. Usuń wyłącznie powiązania tej płyty. Cofnięcie przywróci je razem z płytą.
+    const prices = { ...p.prices }, korner = { ...p.korner };
+    delete prices[`plytaw:${id}`];
+    delete korner[`plyta:${id}`];
+    return { ...p, prices, korner, plyty: (p.plyty || []).filter((q) => q.id !== id), ...(resztki ? { resztki } : {}),
       items: p.items.map((it) => (COLORED_KEYS.some((k2) => it.mat[k2] && it.mat[k2].plyta === id)
         ? { ...it, mat: Object.fromEntries(Object.entries(it.mat).map(([k2, v]) => [k2, v && v.plyta === id ? bezPlyty(v) : v])) } : it)) }; }), [setProject]);
 
