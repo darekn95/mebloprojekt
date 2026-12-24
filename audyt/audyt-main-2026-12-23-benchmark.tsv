@@ -1,0 +1,7 @@
+# Wyniki pierwszej serii pomiarowej (przerwana sesja po pięciu konfiguracjach). Testowany kod 48c803eb5bbfd979075cc803d2c1a4cfe498c239. Host: 9 CPU, 9.7 GiB RAM, Node 24.24.0, Chromium 158.0.8127.0. 40 uruchomień z 20 suit na każdą konfigurację. Wyniki porównawcze wstępne, czekają na drugie powtórzenie.
+seria	pierwsza_s	powtorki	bledy	OK	razem_s	steal_proc
+01-xargs-7	78.903	0	0	968	78.912	6.08
+02-watki-15	59.981	0	0	968	59.988	5.74
+03-xargs-12	58.254	0	0	968	58.262	4.79
+04-procesy-15	54.461	0	0	968	54.469	2.82
+05-xargs-15	54.048	0	0	968	54.055	3.63
