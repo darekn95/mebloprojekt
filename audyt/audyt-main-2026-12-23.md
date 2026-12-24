@@ -35,4 +35,27 @@ Test startowy na bazie przeszedł na obu wersjach (po 71 kontroli). Dwie serie p
 
 - SHA-256 `szafki.jsx` — `b7e93ac68857ee37fd1d9423808e9e1957de04edd1b3a2e008a164e6601215f6`.
 - SHA-256 `standalone.html` — `a4c19739e5b0327e282d721fdfe53b7b146bf89d4a5b68491ca5974921d6eba9`.
-- Trwa pełny przebieg na obu wersjach. Gałąź robocza, bez PR i bez scalenia.
+- Kod i standalone nie zmieniły się podczas dokończenia prób. Gałąź robocza, bez PR i bez scalenia.
+
+## Zakończenie 24 grudnia: ponowny audyt i pełna regresja
+
+- Po poprawkach 902,278 s aktywnych prób bez nowej usterki: 96 par (192 uruchomienia), 1912 zaliczonych kontroli. [Rejestr](audyt-main-2026-12-23-postfix.tsv).
+- Pełny przebieg: 420 suit na artefakcie i 420 na standalone, 8632 zaliczone kontrole na każdym, razem **840/840 zielonych, 17 264 kontroli**. Pierwsze uruchomienie 839/840; pojedynczy timeout w standalone `audytgpt38-fokus-glebokosci` przy oczekiwaniu na zapis po edycji w Makiecie szczegółowej. Izolowane powtórzenie z PW_WOLNO=1 zaliczyło wszystkie 6 kontroli, także techniczny i prosty; nie potwierdzono błędu aplikacji. Bez osłabiania testów.
+- Losowe edycje: ziarna 11, 23, 37, po 22 kroki na każdym buildzie; macierz szuflad podzielona na 4 części, obie wersje zielone. Długie próby uruchomione po zwykłych w mniejszej równoległości; całość pierwszego przebiegu ok. 45 minut.
+- [Manifest](audyt-main-2026-12-23-regresja-lista.txt), [rejestr wyników](audyt-main-2026-12-23-regresja.tsv). Wiersz OK_RERUN zastępuje wcześniejszy FAIL dla tej samej wersji i suity; liczby nie sumują nieudanego podejścia. SHA źródeł jak wyżej.
+
+## Pomiar równoległości
+
+Na bezczynnych hostach chmurowych o jednakowych nominalnych parametrach (9 CPU, 9,7 GiB RAM, identyczny Node i Chromium); zmiana hosta po przerwanej serii 06. 20 istniejących suit na każdym buildzie = 40 uruchomień × 10 serii, 400/400 zielonych, 9680 kontroli. Wszystkie konfiguracje miały równe liczby kontroli w każdej suicie; nie było powtórek. Czas całkowity obejmuje ewentualne powtórki.
+
+| Konfiguracja | 1. próba [s] | 2. próba [s] | Średnia [s] |
+|---|---:|---:|---:|
+| xargs 7 | 78,912 | 71,968 | 75,440 |
+| xargs 12 | 58,262 | 52,238 | 55,250 |
+| xargs 15 | 54,055 | 54,058 | 54,057 |
+| wątki 15 | 59,988 | 53,279 | 56,634 |
+| procesy 15 | 54,469 | 51,762 | 53,116 |
+
+15 zwykłych paczek i 15 procesów praktycznie remisują (ok. 0,94 s różnicy średniej, mniejszej niż rozrzut prób procesów). Prostą opcję 15 zastosowano w zwykłych suitach pełnego przebiegu, długie po 4. To wynik dla danego środowiska/próbki, nie uniwersalny standard i nie pomiar wielu wirtualnych maszyn. Szczegóły [serii](audyt-main-2026-12-23-benchmark.tsv) i [pakietów](audyt-main-2026-12-23-benchmark-pakiety.tsv).
+
+Stan: pięć napraw gotowych do niezależnego odbioru. Main i Pages bez zmian.
