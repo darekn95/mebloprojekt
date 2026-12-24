@@ -19,7 +19,7 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 
 ### Co program liczy sam
 - **Liczba nowych szuflad** po kliknięciu „Szuflady”: 3, a gdy się nie mieszczą — 2 albo 1, czyli najwięcej, przy których szafka ma najmniej błędów.
-- **System nowej szuflady** (też „+ szuflada”): jak w tej kolumnie, potem jak w szafce, ciągu, pomieszczeniu; gdy nigdzie nie ma szuflad — V-BOX.
+- **System nowej szuflady** (też „+ szuflada”): jak w tej kolumnie, potem jak w szafce, ciągu, pomieszczeniu; gdy nigdzie nie ma szuflad — V-BOX. W obu trybach przechodzi pełny wariant prowadnic, w tym producent, nośność i otwieranie. Przy remisie zostaje pierwszy z najczęściej używanych wariantów. Ręczna długość pojedynczej szuflady nie przechodzi na nową.
 - **Ustawienia klapy kolumny** znikają przy zmianie z drzwi na szuflady.
 - **Fronty**: pasmo kolumny dzielone równo. Front wpisany ręcznie zostaje, reszta pasma dzieli się na pozostałe.
 - **Nałożenie frontu na dno / wieniec**: front nakładany dolnej szuflady zachodzi 15 mm na dno, a górnej — 15 mm na wieniec (karta „Luzy drzwi”; pod blatem bez wieńca nie wychodzi ponad korpus). Fronty: „jak szafka”, „na korpusie” albo „wewnątrz”.
@@ -40,7 +40,7 @@ szuflada S”. Szczegóły podziału — `opisy/poziomy.md`.
 - **Uchwyt**: włączany osobno na każdym froncie.
 - **Wcięcie na palce (podfrez) zamiast uchwytu** — w kolumnie, przy frontach wpuszczanych i nakładanych (nakładane od 2026-10-24, decyzja użytkownika): każdy front niższy od góry o podaną głębokość (domyślnie 18 mm), prowadnice i podział pasma bez zmian, uchwyty kolumny znikają (pojedynczy można włączyć z powrotem); wyłączenie oddaje uchwyty. W szczelinie nad frontem widać skrzynkę. **Górny front nakładany** zachodzi na płytę nad sobą (wieniec, przegroda, wzmocnienie przy licu), więc jego wcięcie liczy się od spodu tej płyty: front kończy się podaną głębokość pod nią, a nie pod swoją dawną górą (2026-10-24 — przy 18 mm zostawały palcom 3 mm). Przy wpuszczanych i niższych frontach wystarcza głębokość od góry frontu. Niższy górny front może dostać niższy bok skrzynki (np. 189 mm → 127 zamiast 178). Na rysunkach front bez uchwytu (z podfrezem czy bez) nie ma żadnej kreski — dawny symbol szuflady wyglądał jak uchwyt (podfrez 2026-10-24, każda szuflada 2026-11-23, zrzut biurka wiszącego); uchwyt rysuje się tylko, gdy jest.
 - **Tył**: V-BOX — podniesiony, DXS-3D — wysokość w mm.
-- **NL**: dla całej kolumny albo dla jednej szuflady.
+- **NL** dla całej kolumny albo dla jednej szuflady. Lista kolumny pokazuje długości wspólne dla wszystkich prowadnic. Pojedyncza szuflada ma swoją listę, a ręczna długość ma pierwszeństwo. W trybie auto długość wynika z miejsca i katalogu danej szuflady (także klasy N). Przykładowo w komodzie o głębokości 700 mm bez przeszkód V-BOX może mieć 600 mm, a TANDEMBOX 65 kg obok niej 650 mm. Wczytane wartości spoza listy pozostają widoczne do poprawy.
 - **Luz między frontami**: wspólny z drzwiami, domyślnie 2 mm.
 - **„dopasuj fronty”**: dzieli pasmo proporcjonalnie do wysokości boków — tych dobranych w geometrii (`hClass`), także przy boku „auto” (audyt GPT N97: wpis „auto” dawał NaN we wszystkich frontach); minimalny front V-BOX z tabeli, DXS bez minimum; wynik zapisuje się tylko, gdy wszystkie fronty są liczbami. Pasmo i luz — tej kolumny / poziomu kolumny (montaż „Wewnątrz” / „Na korpusie”, własny luz), a nie poziomu szafki (audyt GPT N108).
 
@@ -198,7 +198,7 @@ W szafie z drzwiami przesuwnymi szuflady stoją w zabudowie (dwa boki 18 mm przy
 Inny typ niż szuflada z frontem wewnątrz (wpuszczanym): to szuflady **za** zwykłymi drzwiami na zawiasach, w wybranym świetle
 między półkami (Techniczny → „Szuflady za drzwiami”, Makieta szczegółowa → przycisk „Szuflady za drzwiami”; dane `col.szuflWewn`).
 Do 4 szuflad, drzwi i półki zostają. Front wewnętrzny bez uchwytu, cofnięty od wewnętrznej strony drzwi (`cofSzufladWewn`; przy
-drzwiach wpuszczanych + grubość frontu). Prowadnice z szafki, potem ciągu i pomieszczenia (`systemWewWkontekscie`).
+drzwiach wpuszczanych + grubość frontu). Prowadnice z szafki, potem ciągu i pomieszczenia (`systemKontekstu`).
 
 - **Dystans prowadnicy** (Darek 2026-12-20, `DECYZJE.md`): od strony zawiasu (przy dwojgu drzwiach — z obu stron) zawsze **dwie płyty
   18 mm sklejone** w 36 × 60 mm (wysokość do zmiany, najmniej 60), długość jak prowadnica — jedna płyta nie zostawia miejsca na regulację

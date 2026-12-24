@@ -98,6 +98,7 @@ przeciąganiu i dwukliku** (przyciąganie, linie pomocnicze, okienka). Tego zabr
 
 | Założenie | Stan |
 |---|---|
+| Zwiększenie liczby szuflad zachowuje wariant prowadnic kolumny, nośność i otwieranie | poprawione 23.12, `makUstawSzuflady`, `audyt-nl-katalog-auto` |
 | Szuflady 1–5, „usuń szuflady”, „Fronty po równo” | jest |
 | **Wysokość każdej szuflady z osobna w karcie** (użytkownik 15.11: „szybka wysokość każdej z osobna”) | dorobione 15.11 (`mak-szufl-fronty`) |
 | „Szuflada + drzwi”: u góry 170 / na dole 200, 1 / 2 drzwi, „Szuflada typowa” | jest |

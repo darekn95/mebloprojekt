@@ -1,0 +1,12 @@
+# Dwa powtórzenia, 20 suit × oba buildy, kod 48c803eb5bbfd979075cc803d2c1a4cfe498c239. Hosty chmurowe o takich samych parametrach (9 CPU, 9.7 GiB RAM, Node 24.24.0, Chromium 158.0.8127.0); po przerwaniu sesji zmienił się host między serią 06 a 07. Brak równoległej regresji. Wszystkie 400 uruchomień zielone, 9680 kontroli, zgodność per suite, identyczne SHA plików. Procesy i xargs 15 są praktycznie na równi; proste xargs 15 to preferencja dla tej próbki, nie uniwersalne optimum. 
+seria	pierwsza_s	powtorki	bledy	OK	razem_s	steal_proc
+01-xargs-7	78.903	0	0	968	78.912	6.08
+02-watki-15	59.981	0	0	968	59.988	5.74
+03-xargs-12	58.254	0	0	968	58.262	4.79
+04-procesy-15	54.461	0	0	968	54.469	2.82
+05-xargs-15	54.048	0	0	968	54.055	3.63
+06-xargs-15	54.049	0	0	968	54.058	3.31
+07-procesy-15	51.753	0	0	968	51.762	2.91
+08-xargs-12	52.229	0	0	968	52.238	2.96
+09-watki-15	53.269	0	0	968	53.279	3.7
+10-xargs-7	71.96	0	0	968	71.968	2.35

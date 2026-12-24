@@ -25,6 +25,13 @@ z GPT to wtedy on też będzie dopisywał tam co ja zadecydowałem”).
 
 ## Rejestr (najnowsze na górze)
 
+### 2026-12-23 · Testy równoległe na większej próbce
+
+- **Słowa użytkownika** — „To w wolnej chwili zrób testy która opcja byłaby najszybszą na jakimś przykładowym teście który już był ale takim większym”.
+- **Znaczy** — porównać zwykłe uruchomienie pakietów, wątki i procesy na tych samych scenariuszach i obu wersjach. Pomiar na jednej maszynie. Decyzja o dwóch sesjach Claude z 15 grudnia pozostaje w mocy.
+- **Stan** — przygotowano porównanie 40 paczek w 10 seriach. Skrypt `testy/pomiar-pakietow.py`. Wyniki po zakończeniu w `audyt/audyt-main-2026-12-23.md`.
+- **Zapisał** GPT na `gpt/audyt-main-2026-12-23`.
+
 ### 2026-12-22 · Zakres zmian: system szuflad, otwieranie drzwi, kierunek usłojenia
 - **Słowa użytkownika:** na listę „system szuflad; otwieranie uchwyt albo TIP-ON; »Kierunek usłojenia ma znaczenie«” — „Tak.”; „jak zrobisz, sprawdź, czy nie ma błędów i scalaj do main”.
 - **Znaczy:** po zmianie w szafce wybór „Zastosuj (…): Tylko ta szafka / Cały ciąg / Całe pomieszczenie / Cały projekt” (`ZakresZbiorczy`, `useZmianaZbiorcza`). System szuflad — wszystkie szuflady odbiorcy (też w poziomach kolumn i za drzwiami) na wybrany system z wersją PUSH / nośnością (`przeniesSystemSzuflad` → `ustawSystemIPush`); szafka bez szuflad pominięta. Otwieranie — wszystkie kolumny z drzwiami i klapami na uchwyt albo tip-on (`przeniesOtwieranie`; szuflady bez zmian — ich otwieranie to system szuflad; drzwi przesuwne i szafki bez drzwi pominięte); w technicznym przyciski „Drzwi i klapy w całej szafce: uchwyt / tip-on”. Kierunek usłojenia — sam przełącznik `grainMatters` (`przeniesUslojenie`); reguły słojów w Formatkach z zakresem zostają. Zakres obejmuje też resztę zmienianej szafki. Pomieszczenie z wolnostojącymi, projekt — po jednym wariancie z grupy. Jedno „Cofnij”; po innej zmianie szafki albo „Cofnij” wybór znika.

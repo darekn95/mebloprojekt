@@ -18,6 +18,11 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-23 | A23-01 — `audyt-dodaj-szuflade-system` | Dodanie szuflady rozróżniało tylko DXS i V-BOX. Techniczny i makieta dziedziczą pełny wariant prowadnic. | `c8b0190` |
+| 2026-12-23 | A23-02 — `audyt-nl-katalog-auto` | Automat brał zakres całej kolumny zamiast katalogu szuflady. Dobór według systemu, nośności i klasy N, także w zamówieniu i wierceniach. | `c8b0190` |
+| 2026-12-23 | A23-03 — `audyt-nl-wspolna-lista` | Wspólna lista zawierała długości dostępne tylko dla części szuflad. Każda zachowuje własną listę, kolumna dostaje część wspólną. | `c8b0190` |
+| 2026-12-23 | A23-04 — `audyt-zakres-zachowaj-profil` | Wybór tego samego modelu w zakresie odtwarzał domyślne parametry uchwytu. Pozostawiono wpisane wymiary i cenę. | `c8b0190` |
+| 2026-12-23 | A23-05 — `audyt-rozkroj-formularz-arkusz` | Formularz identyfikował tylko materiał. Rozróżnia też wymiary arkusza. | `c8b0190` |
 | 2026-12-23 | Listwa montażowa do zawieszek przy ponad 9 kawałkach (np. 11 szafek wiszących): kupowano odcinek za dużo — 9 m zamiast 8 m (Claude, podobny do A22-01) | Powyżej 9 kawałków był tylko „pierwszy pasujący”; teraz po nim ograniczone szukanie tańszego układu z dolną granicą. Suita `audyt-listwa-zawieszek-duzo`. | ten commit |
 | 2026-12-23 | Zmiana systemu jednej szuflady (techniczny, makieta, uwaga „Zmień na …”) zostawiała wspólną NL 270 kolumny przy DXS-3D — błąd „nie ma takiej długości” (Claude, podobny do A22-03) | `nlKolumnyPoSystemie`: niezgodna wspólna NL wraca na auto, szuflady, którym pasowała, dostają ją jako własną. Suita `audyt-szuflada-system-nl`. | ten commit |
 | 2026-12-23 | Po poprawce A22-02 szafka już cała z TIP-ON w podzielonej kolumnie liczyła się w zakresie jako „Zmieniono” (Claude, odbiór A22-02) | Odcinek już tak otwierany nie jest przepisywany. Suita `audyt-zakres-odcinek-drzwi-juz`. | ten commit |

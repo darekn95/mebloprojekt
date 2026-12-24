@@ -69,3 +69,7 @@ zachowują dotychczasowe uchwyty.
 - Krawędziowy nakładany Γ: https://allegro.pl/produkt/uchwyt-meblowy-krawedziowy-srebrny-matowe-5-2-x-4-x-1-9-cm-9724e88e-69dd-4a00-9768-478bdf76123e?offerId=18171498573
 - Krawędziowy 64/80 („wpuszczany” w tytule): https://allegro.pl/produkt/uchwyt-meblowy-krawedziowy-wpuszczany-aluminium-zloty-64mm-80mm-d5e8b164-9507-4d72-ba8e-95501c5c8b54?offerId=17848941974
 - Gałka fi 30: https://allegro.pl/produkt/galka-meblowa-uchwyt-fi-30-mm-chrom-mat-montaz-na-srube-47d3d871-fd96-43dd-ad04-17f4f9910865?offerId=18152064642
+
+### Zmiana modelu w wielu szafkach
+
+Jeśli szafka ma już wybrany model, zastosowanie tego samego modelu w ciągu, pomieszczeniu lub projekcie zachowuje jego wymiary, nazwę i cenę. Zmiana jednego parametru w zakresie nadal dotyczy tylko tego parametru. Sprawdza to `audyt-zakres-zachowaj-profil` z wyceną jednego odcinka.

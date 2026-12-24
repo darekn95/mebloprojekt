@@ -61,6 +61,9 @@ aż będzie zielone. Nie oddajesz czerwonego. Nie da się naprawić — piszesz 
 
 | Kiedy | Co się stało | Jak by to wyszło od razu |
 |---|---|---|
+| 2026-12-23 | Nowa szuflada traciła wariant prowadnic. Auto i wspólna NL wybierały długości z innego katalogu. | `audyt-dodaj-szuflade-system`, `audyt-nl-katalog-auto`, `audyt-nl-wspolna-lista`. Porównać także zamówienie i wiercenia. |
+| 2026-12-23 | Wybór tego samego modelu kasował cenę i wymiary profilu. | `audyt-zakres-zachowaj-profil` z odczytem wyceny projektu. |
+| 2026-12-23 | Dwa formularze własnego kawałka dla jednego dekoru z różnymi formatami. | `audyt-rozkroj-formularz-arkusz`. |
 | 2026-12-15 | Kontrola Planu porównywała szafkę w L z jej własnym „ramieniem” (fałszywe „nachodzi na”) — żadna suita Planu nie miała szafki w L, każda sprawdzała swój mały przypadek | test startowy: wszystkie rodzaje szafek naraz w jednym projekcie z Planem (pkt 4) |
 | 2026-12-15 | Słupek z palety + sprzęt: pozostały poziom zostaje z półkami z całej wysokości (światła 40 mm, zawiasy na półkach) — suity słupków sprawdzały sprzęt, nie Uwagi całej szafki po wstawieniu | test startowy (dokładna lista Uwag każdej szafki); `BLEDY.md` „Do naprawy” |
 | 2026-12-09 (PR GPT z 9.12) | 15 suit czerwonych na `main` (napisy, przyciski, nowe pytania) — zmiany bez pełnego przebiegu | pkt 4: pełny przebieg |
