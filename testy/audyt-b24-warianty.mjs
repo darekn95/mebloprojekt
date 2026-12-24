@@ -12,7 +12,11 @@ const rooms = ['K1', 'K2', 'S1', 'S2', 'Biuro'].map((name, i) => ({
   name,
   id: 'p' + i,
   ...(i < 4
-    ? { grupaWariantow: name[0], nazwaGrupyWariantow: i < 2 ? 'Kuchnia' : 'Salon', wariantDoWyceny: i % 2 === 1 }
+    ? {
+        grupaWariantow: i < 2 ? 'w1' : 'w2',
+        nazwaGrupyWariantow: i < 2 ? 'Kuchnia' : 'Salon',
+        wariantDoWyceny: i % 2 === 1,
+      }
     : {}),
 }));
 const color = '#d8c3a0',
@@ -86,6 +90,12 @@ try {
   await page.locator('button[data-sloje-szafki=fronty-szer]').click();
   await page.waitForFunction(
     () => JSON.parse(localStorage.getItem('szafki:projekt')).items[0].cab.slojeFronty === 'szer',
+  );
+  const savedRooms = await page.evaluate(() => JSON.parse(localStorage.getItem('szafki:projekt')).rooms);
+  check(
+    savedRooms.map((r) => r.grupaWariantow).join(',') === 'w1,w1,w2,w2,' &&
+      mask(savedRooms, (r) => r.wariantDoWyceny) === '01010',
+    'B24-01 zapis zachowuje obie grupy i wybór do wyceny',
   );
   scope(await read(page), (x) => x.cab.slojeFronty === 'szer', 'B24-01 słoje frontów');
   check((await selected(door, 'szer')) === 1, 'B24-02 właściwe drzwi w poprzek');
