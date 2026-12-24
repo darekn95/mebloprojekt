@@ -345,8 +345,9 @@ Kafelki można przeciągnąć na rysunek albo kliknąć.
   Przy dołączaniu (audyt GPT N197–N199, 2026-12-05): nazwa pomieszczenia zajęta — kolejny wolny numer „(2)”, „(3)”…; własna płyta z pliku
   o tych samych danych (nazwa, kolor, grubość, arkusz) i bez sprzecznego kodu Kornera to ta sama płyta co w projekcie (cena zostaje z projektu),
   inna pod tym samym identyfikatorem albo nazwą — osobna płyta z nową nazwą („… (2)”), a szafki z pliku, ich kody Kornera i kawałki idą za nią;
-  własny kawałek już obecny w projekcie nie dochodzi drugi raz, inny pod zajętym identyfikatorem dostaje nowy. Co rozdzielono albo pominięto —
-  ramka „Uwaga” obok paska (`import-uwagi`, „OK” zamyka). Ciąg domyślnie: ciąg
+  własny kawałek już obecny w projekcie nie dochodzi drugi raz, inny pod zajętym identyfikatorem dostaje nowy. Przy zmianie nazwy program uwzględnia też wszystkie nazwy z pliku. Ponowne dołączenie pliku po automatycznej zmianie nazwy
+  zachowuje jeden zapas. Kody i obrzeża z pliku uzupełniają puste pola. Wyłączenie eksportu pozostaje w mocy.
+  Zmiany nazw i konflikty widać w ramce „Uwaga” obok paska (`import-uwagi`, „OK” zamyka). Ciąg domyślnie: ciąg
   zaznaczonej szafki z piętrem nad nim (cały pokój na raz jest za drobny do chwytania półek);
   „Wszystkie ciągi” — cały pokój i szafki wolnostojące; „Tylko zaznaczona szafka” — duży rysunek
   jednej szafki do przeciągania półek i szuflad.
