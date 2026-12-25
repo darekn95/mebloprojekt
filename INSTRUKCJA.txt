@@ -1,0 +1,27 @@
+SREBRNY ANALOG - tarcza na Fenix 8 AMOLED (43, 47 i 51 mm)
+
+CO ZAINSTALOWAĆ (raz, wszystko darmowe)
+1. Java 17 lub nowsza (np. Temurin z adoptium.net).
+2. Visual Studio Code, a w nim rozszerzenie "Monkey C" od Garmina.
+3. Connect IQ SDK Manager z developer.garmin.com/connect-iq/sdk
+   Zaloguj się kontem Garmin, pobierz najnowsze SDK, a w zakładce Devices
+   swój zegarek: fenix 8 43mm albo fenix 8 47mm / 51mm.
+
+KOMPILACJA
+1. Rozpakuj ZIP i otwórz folder SrebrnyAnalog w VS Code.
+2. Ctrl+Shift+P -> "Monkey C: Generate a Developer Key" (tylko raz).
+3. Podgląd na komputerze: F5 (Run Without Debugging / Run).
+4. Ctrl+Shift+P -> "Monkey C: Build for Device", wybierz zegarek i folder.
+   Powstanie plik .prg.
+
+WGRANIE NA ZEGAREK
+1. Podłącz Fenixa kablem USB i zamknij Garmin Express.
+2. Skopiuj plik .prg do folderu GARMIN/Apps na zegarku.
+3. Odłącz zegarek, przytrzymaj MENU -> Tarcza zegarka i wybierz
+   Srebrny Analog.
+
+USTAWIENIA (na zegarku, w opcjach tej tarczy)
+- Kroki, bateria, 24h: włączone = wersja z danymi, wyłączone = prosta.
+- Czerwony sekundnik: wyłączony = srebrny.
+
+W trybie always-on tarcza pokazuje tylko przygaszone wskazówki i 12 kresek.

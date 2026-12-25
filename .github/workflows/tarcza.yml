@@ -1,0 +1,33 @@
+name: Tarcza Garmin
+
+on:
+  push:
+    branches: [tarcza-garmin]
+
+# Tylko odczyt: automat niczego nie zapisuje w repozytorium.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Kompilacja
+        run: |
+          mkdir -p "$RUNNER_TEMP/wynik"
+          docker run --rm -v "$PWD:/app:ro" -v "$RUNNER_TEMP/wynik:/wynik" \
+            --entrypoint /bin/bash ghcr.io/matco/connectiq-tester:latest -c '
+              set -e
+              cp -r /app /tmp/app && cd /tmp/app
+              openssl genrsa -out /tmp/key.pem 4096
+              openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/key.pem -out /tmp/key.der -nocrypt
+              monkeyc -e -r -f monkey.jungle -o /wynik/SrebrnyAnalog.iq -y /tmp/key.der -w -l 3'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SrebrnyAnalog
+          path: ${{ runner.temp }}/wynik/SrebrnyAnalog.iq
+          if-no-files-found: error
