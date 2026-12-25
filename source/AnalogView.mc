@@ -30,11 +30,11 @@ class AnalogView extends WatchUi.WatchFace {
 
     function onLayout(dc as Dc) as Void {
         _k = dc.getWidth() / 400.0;
-        var big = vector(34);
-        var small = vector(22);
+        var big = vector(44);
+        var small = vector(29);
         if (big != null) { _big = big; }
         if (small != null) { _small = small; }
-        _ring = vector(19);
+        _ring = vector(25);
     }
 
     private function vector(size as Number) as Graphics.VectorFont? {
@@ -73,13 +73,13 @@ class AnalogView extends WatchUi.WatchFace {
         drawMarks(dc, full);
         drawInfo(dc, full);
 
-        var s = full ? 1.0 : 1.2;
+        var s = full ? 1.0 : 1.12;
         var min = t.min + t.sec / 60.0;
         var hour = (t.hour % 12) + min / 60.0;
-        drawHand(dc, hour * 30, 80 * s, 8.0);
-        drawHand(dc, min * 6, 125 * s, 6.0);
+        drawHand(dc, hour * 30, 95 * s, 9.0);
+        drawHand(dc, min * 6, 146 * s, 7.0);
         dc.setColor(red ? RED : 0xD1D1D1, Graphics.COLOR_TRANSPARENT);
-        radial(dc, t.sec * 6, -28.0, 132 * s, 2.5);
+        radial(dc, t.sec * 6, -28.0, 156 * s, 3.0);
         dc.setColor(SILVER, Graphics.COLOR_TRANSPARENT);
         dc.fillCircle(_cx, _cy, 8 * _k);
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
@@ -92,25 +92,25 @@ class AnalogView extends WatchUi.WatchFace {
         _cy += (((t.min / 5) % 5) - 2) * 3;
         dc.setColor(0x5E5E5E, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < 12; i++) {
-            radial(dc, i * 30, 160.0, 176.0, 2.0);
+            radial(dc, i * 30, 174.0, 190.0, 2.0);
         }
         dc.setColor(SILVER, Graphics.COLOR_TRANSPARENT);
-        radial(dc, ((t.hour % 12) + t.min / 60.0) * 30, 0.0, 92.0, 5.0);
-        radial(dc, t.min * 6, 0.0, 146.0, 3.0);
+        radial(dc, ((t.hour % 12) + t.min / 60.0) * 30, 0.0, 104.0, 5.0);
+        radial(dc, t.min * 6, 0.0, 164.0, 3.0);
     }
 
     private function drawRing(dc as Dc) as Void {
         dc.setColor(0xD1D1D1, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon([pt(0, 0.0, 184.0), pt(0, 9.0, 168.0), pt(0, -9.0, 168.0)]);
+        dc.fillPolygon([pt(0, 0.0, 198.0), pt(0, 10.0, 180.0), pt(0, -10.0, 180.0)]);
         for (var i = 1; i < 24; i++) {
             var deg = i * 15;
             if (i % 2 == 1) {
                 dc.setColor(DARK, Graphics.COLOR_TRANSPARENT);
-                radial(dc, deg, 166.0, 176.0, 2.0);
+                radial(dc, deg, 180.0, 194.0, 2.5);
                 continue;
             }
             dc.setColor(SILVER, Graphics.COLOR_TRANSPARENT);
-            var p = pt(deg, 0.0, 171.0);
+            var p = pt(deg, 0.0, 186.0);
             var ring = _ring;
             if (ring != null) {
                 dc.drawAngledText(p[0], p[1], ring, i.toString(), CENTER, 360 - deg);
@@ -121,7 +121,7 @@ class AnalogView extends WatchUi.WatchFace {
     }
 
     private function drawMarks(dc as Dc, full as Boolean) as Void {
-        var r = full ? 148.0 : 184.0;
+        var r = full ? 171.0 : 197.0;
         for (var i = 0; i < 60; i++) {
             if (i % 5 == 0) {
                 dc.setColor(LIGHT, Graphics.COLOR_TRANSPARENT);
@@ -138,19 +138,19 @@ class AnalogView extends WatchUi.WatchFace {
         if (!full) {
             dc.setColor(SILVER, Graphics.COLOR_TRANSPARENT);
             dc.setPenWidth(1);
-            dc.drawRectangle(_cx + 98 * _k, _cy - 14 * _k, 36 * _k, 28 * _k);
-            text(dc, 116, 0, _small, now.day.toString(), LIGHT);
+            dc.drawRectangle(_cx + 116 * _k, _cy - 17 * _k, 44 * _k, 34 * _k);
+            text(dc, 138, 0, _small, now.day.toString(), LIGHT);
             return;
         }
-        text(dc, 0, -116, _big, "12", LIGHT);
-        text(dc, 0, 116, _big, "6", LIGHT);
-        text(dc, -118, 0, _big, "9", LIGHT);
-        text(dc, 118, 0, _big, "3", LIGHT);
+        text(dc, 0, -137, _big, "12", LIGHT);
+        text(dc, 0, 137, _big, "6", LIGHT);
+        text(dc, -139, 0, _big, "9", LIGHT);
+        text(dc, 139, 0, _big, "3", LIGHT);
 
         var steps = ActivityMonitor.getInfo().steps;
-        text(dc, -74, 0, _small, steps == null ? "--" : steps.toString(), 0xD1D1D1);
-        text(dc, 75, 0, _small, System.getSystemStats().battery.format("%d") + "%", 0xD1D1D1);
-        text(dc, 0, 72, _small, DAYS[(now.day_of_week as Number) - 1] + " "
+        text(dc, -86, 0, _small, steps == null ? "--" : steps.toString(), 0xD1D1D1);
+        text(dc, 86, 0, _small, System.getSystemStats().battery.format("%d") + "%", 0xD1D1D1);
+        text(dc, 0, 84, _small, DAYS[(now.day_of_week as Number) - 1] + " "
             + now.day + "." + now.month, 0xD1D1D1);
     }
 
