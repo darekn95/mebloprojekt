@@ -3765,7 +3765,7 @@ const loadProject = (d) => {
       Object.keys(LEGACY_MAT_NAMES).forEach((old) => {
         const from = "plyta:" + old;
         const to = "plyta:" + matLabelOf(m, key, ambig);
-        if (prices[from] != null && prices[to] == null && LEGACY_MAT_NAMES[old] === m.name) {
+        if (prices[from] != null && prices[to] === undefined && LEGACY_MAT_NAMES[old] === m.name) {
           prices[to] = prices[from];
           delete prices[from];
         }
@@ -4315,9 +4315,11 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     for (const pole of ["kod", "obrzeze"]) if (!pola[pole]?.trim()) delete pola[pole];
     korner[k] = { ...v, ...pola };
   });
-  /* wlasne kawalki: ten sam (identyfikator — takze z dopisanym przy wczesniejszym dolaczeniu „-2” — i dane) nie dochodzi drugi raz;
-     kazdy kawalek projektu odpowiada najwyzej jednemu z pliku; inny pod zajetym identyfikatorem — nowy identyfikator */
-  const resztki = (cur.resztki || []).slice(), bazaId = (id) => String(id).replace(/-\d+$/, ""), uzyte = new Set();
+  // Po połączeniu wcześniej łączonych plików program może nadać kolejne
+  // numery, np. rk1 → rk1-2 → rk1-2-2. Porównuj pierwotny numer
+  // wraz z danymi kawałka. Jednej sztuki nie wolno dopasować dwukrotnie.
+  const bazaId = (id) => String(id).replace(/(?:-(?:[2-9]|[1-9]\d+))+$/, "");
+  const resztki = (cur.resztki || []).slice(), uzyte = new Set();
   let pominiete = 0;
   (imp.resztki || []).forEach((q0) => {
     const pl = q0.matId && /^plyta:/.test(q0.matId) ? mapP.get(q0.matId.slice(6)) : null;
@@ -37940,7 +37942,7 @@ export default function App() {
     // cena z wyceny wpisana pod stara nazwa plyty przechodzi pod jej identyfikator (zmiana nazwy nie zmienia ceny, N235)
     setProject((p) => ({ ...p,
       prices: (() => { const pr = { ...(p.prices || {}) }, kId = `plytaw:${id}`;
-        if (stara && pr[kId] == null) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
+        if (stara && pr[kId] === undefined) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
           if (k) pr[kId] = pr[k]; }
         return pr; })(),
       plyty: [...(p.plyty || []).filter((q) => q.id !== id), pl],
@@ -41427,22 +41429,26 @@ export default function App() {
   }, [project, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
   const poprawnaCena = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
-  const wpisanaCena = (key, biezace = null) => {
-    const v = poprawnaCena(prices[key]);
-    // ujemna cena (np. z wczytanego pliku) nie odejmuje od wyceny — jak puste pole: cena domyslna (audyt GPT N288)
-    if (v != null) return v;
-    /* Ceny okuc zapisane pod starym kluczem (nazwa | opis z iloscia — audyt GPT
-       N29): jesli pod ta nazwa jest jedna cena, bierzemy ja zamiast domyslnej.
-       Klucz innego, biezacego wariantu tego produktu to nie stara cena — cena zawiasu nakladanego szla tez na wpuszczany
-       (audyt GPT N234). */
-    const m = /^okucie:([^|]*)/.exec(key);
-    if (m) {
-      const stare = [...new Set(Object.entries(prices)
-        .filter(([k, x]) => k.startsWith(`okucie:${m[1]}|`) && !(biezace && biezace.has(k)) && !kluczeOkucProjektu.has(k)
-          && poprawnaCena(x) != null).map(([, x]) => x))];
-      if (stare.length === 1) return stare[0];
-    }
-    return null;
+  // N29: stary klucz zawiera tylko nazwę i opis. Klucze bez opisu lub z dodatkowym
+  // separatorem oraz same warianty handlowe pozostają współczesne nawet po usunięciu
+  // ostatniej szafki z danym okuciem (A27). Nie przenoś ich ceny na inny wariant.
+  const dawnyOpisOkucia = (opis) => opis !== "" && !opis.includes("|")
+    && !Object.prototype.hasOwnProperty.call(ZAWIAS_BLUM.kody, opis)
+    && !/^(?:okrągła|kwadratowa), [\d.,]+ mm, /.test(opis)
+    && !/^(?:grubość [\d.,]+|[\d.,]+ × [\d.,]+) mm$/.test(opis);
+  const wpisanaCena = (key, zapas, biezace) => {
+    // null to świadome wyczyszczenie tego pola, a 0 to cena. Przy braku
+    // wpisu lub uszkodzonej wartości nadal wolno użyć ceny z dawnego pliku.
+    const cena = poprawnaCena(prices[key]);
+    if (cena != null || prices[key] === null) return cena;
+    if (zapas) return poprawnaCena(prices[zapas]);
+    const m = /^okucie:[^|]*\|/.exec(key);
+    if (!m) return null;
+    const stare = new Set(Object.entries(prices)
+      .filter(([k, x]) => k.startsWith(m[0]) && !biezace.has(k) && !kluczeOkucProjektu.has(k)
+        && dawnyOpisOkucia(k.slice(m[0].length)) && poprawnaCena(x) != null)
+      .map(([, x]) => x));
+    return stare.size === 1 ? [...stare][0] : null;
   };
 
   /* Obrzeze 22 × 2 mm idzie na plyte; krawedzie blatu roboczego (38 mm) liczymy
@@ -41508,10 +41514,9 @@ export default function App() {
     // kazda pozycja niesie swoja cene domyslna, wiec dziala tez dla materialow
     // i okuc, ktorych nie da sie z gory wypisac w stalej
     const add = (r) => {
-      const wartoscPola = poprawnaCena(prices[r.key]) ?? (r.zapas ? poprawnaCena(prices[r.zapas]) : null);
-      const wpisana = wartoscPola ?? wpisanaCena(r.key, biezace);
+      const wpisana = wpisanaCena(r.key, r.zapas, biezace);
       const def = r.def || 0;
-      rows.push({ ...r, def, wartoscPola, wpisana, price: wpisana ?? def });
+      rows.push({ ...r, def, wpisana, price: wpisana ?? def });
     };
     if (planGroups)
       planGroups.forEach((g) => {
@@ -42463,7 +42468,7 @@ export default function App() {
                       <td className="py-1.5 pr-3 text-right">
                         <PoleCeny
                           aria-label={`Cena brutto: ${r.label}`}
-                          value={r.wartoscPola}
+                          value={r.wpisana}
                           placeholder={r.def ? String(r.def) : "0"}
                           title={r.def
                             ? `Cena domyślna: ${zl(r.def)} zł brutto. Wpisz swoją albo 0, żeby wyzerować pozycję.`
