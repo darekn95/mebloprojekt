@@ -18,6 +18,10 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-27 | A27-01 — `audyt-a27-ceny` | Po zniknięciu ostatniego okucia z danego wariantu jego cena trafiała na inny model. Program rozpoznaje współczesne klucze także po zmianie drzwi lub nóżek. | `e3a1424` |
+| 2026-12-27 | A27-02 — `audyt-a27-ceny` | Pole ceny okucia było puste, choć wycena uwzględniała stawkę ze starego pliku. Pole i suma używają teraz tej samej wartości. | `e3a1424` |
+| 2026-12-27 | A27-03 — `audyt-a27-ceny` | Po skasowaniu ceny okucia, ABS lub płyty wracała dawna stawka, także po zmianie nazwy płyty. Jawnie puste pole przywraca domyślną cenę tej pozycji. | `e3a1424` |
+| 2026-12-27 | A27-04 — `audyt-a27-kawalki` | Przy ponownym dołączeniu łączonych wcześniej projektów rozkrój dostawał fikcyjne kawałki. Program uwzględnia wszystkie kolejne numery nadane przy kolizjach, dane materiału, wymiary i liczbę sztuk. | `e3a1424` |
 | 2026-12-24 | C24-01 — `audyt-c24-import-plyt` | Powtórne dołączenie po zmianie nazwy podwajało zapas. Zapamiętanie źródła płyty przywraca jeden kawałek i zakup brakującego arkusza. | `4207f73` |
 | 2026-12-24 | C24-02 — `audyt-c24-import-plyt` | Kolizja z drugą nazwą w pliku łączyła różne kody i zapasy. Program rezerwuje nazwy z pliku i przypisuje każdą dotychczasową płytę najwyżej raz. | `4207f73` |
 | 2026-12-24 | C24-03 — `audyt-c24-import-plyt` | Kod usuniętej płyty przechodził na nową. Usuwanie czyści wpis Kornera, import omija stare zajęte identyfikatory. | `4207f73` |

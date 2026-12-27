@@ -117,3 +117,35 @@ for (const field of ['kod', 'obrzeze']) {
   assert.equal(q.korner['plyta:' + q.items[2].mat.board.plyta][field], 'INNY');
 }
 console.log('  OK   Sprzeczny kod płyty lub obrzeża rozdziela materiały także po odczycie');
+
+// A27. Numery po kolejnych połączeniach i osobne wpisy o różnych danych.
+{
+  const f = (id, w, qty = 1) => {
+    const a = fixture([board('q', 'Dąb')]);
+    Object.assign(a.resztki[0], { id, w, qty });
+    return a;
+  };
+  const merge = (a, b) => reload(dolaczJakoPomieszczenia(a, b, []));
+  let count = 0;
+  for (const depth of [1, 2, 3, 4, 7, 10])
+    for (const suffix of [2, 3, 9, 10, 11, 45])
+      for (const qty of [1, 2, 4]) {
+        const parent = 'rk44' + ('-' + suffix).repeat(depth);
+        const x = f(parent, 1100, qty);
+        const y = f(parent, 1200, qty);
+        const pair = merge(x, y);
+        assert.equal(pair.resztki.length, 2);
+        for (const key of [parent, 'rk44', parent + '-2']) {
+          const z = merge(pair, f(key, 1200, qty));
+          assert.deepEqual(z.resztki, pair.resztki);
+          count++;
+        }
+        for (const extra of [f('rk99', 1200, qty), f('rk44', 1200, qty + 1), f('rk44', 1201, qty)]) {
+          const z = merge(pair, extra);
+          assert.equal(z.resztki.length, 3);
+          assert.deepEqual(merge(z, extra).resztki, z.resztki);
+          count++;
+        }
+      }
+  console.log('  OK   Dalsze numery, różna liczba sztuk, inny identyfikator i rozmiar', count);
+}
