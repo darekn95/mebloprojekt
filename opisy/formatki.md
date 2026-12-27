@@ -147,7 +147,7 @@ Darek: „19 super” (propozycja GPT „Etykiety montażowe ze stałym ID forma
 - **Numer szafki** — stały, przy pozycji projektu (`it.nr`), nie w `cab` (kopia szafki, szablon i schowek go nie niosą).
   - Nadaje go `numerySzafek` w `naprawProjekt`, więc przy każdej zmianie projektu i przy wczytaniu.
   - Starszy projekt dostaje numery po kolei.
-  - Nowa szafka, kopia i szafka z importu dostają kolejny wolny numer.
+  - Nowa szafka, kopia i szafka z importu dostają kolejny wolny numer. Przy dołączaniu pomieszczeń program numeruje szafki według licznika bieżącego projektu. Jeśli usunięto S2, a najwyższy nadany numer to S3, kolejne dołączone szafki dostaną S4 i S5 nawet wtedy, gdy w pliku miały S2 i S90. Zastąpienie całego projektu zachowuje numery z pliku (B27).
   - Edycja, przesunięcie i usunięcie innej szafki numeru nie zmieniają.
   - Numer usuniętej szafki nie wraca: `nrSzafekMax` jest w zapisie, pliku i „Wyślij do Claude”.
   - Dwie pozycje z tym samym numerem (kopia): numer zostaje przy tej, która miała go wcześniej (ten sam `cab`), druga dostaje nowy.

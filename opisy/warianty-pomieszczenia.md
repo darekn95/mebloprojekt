@@ -2,6 +2,8 @@
 
 Przy nazwie pomieszczenia jest akcja **Utwórz wariant**, dostępna też na liście pomieszczeń w Makiecie. Pierwsze użycie daje „Kuchnia · Wariant 1” i niezależną kopię „Kuchnia · Wariant 2”, w której otwiera się rysunek. Obie nazwy można edytować. Kopiowane są ściany, otwory, instalacje, notatki planu, ciągi, szafki i ich rozmieszczenie. Ciągi zachowują powiązania w ramach kopii, a szafki dostają własne numery. Ceny, katalog i magazyn płyt pozostają wspólne; zamówienie nie jest kopiowane.
 
+Jeśli nazwy z początkowymi numerami wariantów są zajęte, program wybiera pierwsze wolne numery dla obu pomieszczeń. Np. gdy istnieją już „Kuchnia · Wariant 1” i „Kuchnia · Wariant 2”, z osobnej „Kuchni” powstaną warianty 3 i 4. Inne pomieszczenia zachowują swoje nazwy (B27).
+
 Rysunek i zakres **Pomieszczenie** pokazują otwarty układ. Przy zakresie **Projekt** pole „Do wyceny” wybiera po jednym wariancie każdej kuchni; pozostałe pomieszczenia liczą się normalnie. Wybór jest wspólny dla wyceny, rozkroju i formatek, zbiorczych wydruków i zamówień. Otworzenie innego wariantu do edycji nie zmienia tego wyboru. Po skasowaniu wybranego wariantu do wyceny stosuje się pierwszy pozostały.
 
 **Porównaj w 3D (gałąź pakietu, bez publikacji).** Pokaż dwa warianty obok siebie, z tym samym punktem i kierunkiem patrzenia. Domyślnie od środka pomieszczenia; obrót i zmiana widoku są wspólne. Bez zapisywania nazwanych kadrów i bez mieszania wariantów w wycenie.

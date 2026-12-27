@@ -51,8 +51,7 @@ async function rooms(n) {
   await p.waitForFunction((count) => JSON.parse(localStorage['szafki:projekt']).rooms.length === count, n);
   return read();
 }
-async function join(other) {
-  const n = (await read()).rooms.length + other.rooms.length;
+async function offer(other) {
   await el('wczytaj-plik')
     .locator('input')
     .setInputFiles({
@@ -60,6 +59,10 @@ async function join(other) {
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(other)),
     });
+}
+async function join(other) {
+  const n = (await read()).rooms.length + other.rooms.length;
+  await offer(other);
   await el('import-dolacz').click();
   const saved = await rooms(n);
   if (await el('import-uwagi-ok').count()) await el('import-uwagi-ok').click();
@@ -104,6 +107,11 @@ try {
   await el('wczytaj-plik').first().waitFor();
   await el('zakres-formatki').first().getByRole('button', { name: 'Szafka', exact: true }).click();
   check('Po odświeżeniu numer pierwszej formatki to S4-01', await el('formatka-id').first().innerText(), 'S4-01');
+  await offer(other);
+  await el('import-zastap').click();
+  const replaced = await rooms(1);
+  check('Zastąpienie całego projektu zachowuje numery pliku', nums(replaced), [2, 90]);
+  check('Zastąpienie przywraca również licznik pliku', replaced.nrSzafekMax, 90);
   await seed(
     doc(
       ['Kuchnia', 'Kuchnia · Wariant 1', 'Kuchnia · Wariant 2'],
@@ -126,6 +134,20 @@ try {
     'Oryginał zostaje w wycenie, kopia otwarta',
     [v.rooms.filter((r) => r.wariantDoWyceny).map((r) => r.id), v.items[v.active].roomId],
     [['p1'], v.rooms[3].id],
+  );
+  check(
+    'Pierwsze wolne numery wariantów to 3 i 4',
+    [v.rooms[0].name, v.rooms[3].name],
+    ['Kuchnia · Wariant 3', 'Kuchnia · Wariant 4'],
+  );
+  await seed(incoming);
+  await p.locator('[data-pokoj="p2"] button[title^="Usuń pomieszczenie"]').click();
+  await p.getByRole('button', { name: 'Usuń razem z szafkami', exact: true }).click();
+  const last = await rooms(1);
+  check(
+    'Po usunięciu wszystkich szafek w projekcie pozostaje jedna startowa',
+    [last.items.length, last.items[last.active]?.roomId],
+    [1, 'p1'],
   );
   check('Brak błędów strony', errors, []);
 } finally {
