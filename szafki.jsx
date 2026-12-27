@@ -4194,9 +4194,13 @@ const newProject = () => ({
   active: 0,
 });
 
-/* Wejscie do pomieszczenia: aktywna staje sie jego pierwsza szafka. Puste
-   pomieszczenie (nowe albo po usunieciu ciagu) dostaje szafke startowa, jak
-   nowy projekt — aplikacja zawsze ma jakas szafke do pokazania. */
+// Przy automatycznej zmianie widoku pomijamy puste pokoje. Wejście do
+// pustego pokoju przez wejdzDoPokoju tworzyłoby dodatkową szafkę (B27).
+const pierwszyPokojZSzafka = (p, ids) => {
+  const zajete = new Set(p.items.map((it) => roomOfItem(p, it)));
+  return ids.find((id) => zajete.has(id));
+};
+
 /* Wczytany projekt jako nowe pomieszczenia otwartego (uzytkownik 2026-11-22: „po wciśnięciu Wczytaj plik zastępuje całkowicie projekt
    zamiast zapytać, czy nie stworzyć nowego pomieszczenia”): pomieszczenia i ciagi dostaja nowe numery (odwolania ciagow — rog, ciag
    gorny — i szafek przepiete), wlasne plyty i kawalki dochodza, ceny zostaja z otwartego projektu. `imp` — po `loadProject`.
@@ -4294,7 +4298,9 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   // material szafki z pliku: dane jej plyty (tej w projekcie albo dodanej osobno); plyta spoza listy pliku, a jest w projekcie — bez odwolania
   const matPrzepiety = (mat) => Object.fromEntries(Object.entries(mat || {}).map(([k, m]) => [k,
     !m || !m.plyta ? m : mapP.has(m.plyta) ? matZPlyty(mapP.get(m.plyta), m) : plyty.some((x) => x.id === m.plyta) ? bezPlyty(m) : m]));
-  const nowe = (imp.items || []).map((it) => ({
+  // Numery na naklejkach należą do projektu docelowego. Także numer po
+  // usuniętej szafce jest zarezerwowany. Nowe nada numerySzafek (B27).
+  const nowe = (imp.items || []).map(({ nr, ...it }) => ({
     ...it, mat: matPrzepiety(it.mat),
     runId: it.runId ? mapC.get(it.runId) || null : null,
     roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value,
@@ -4336,7 +4342,7 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   });
   if (pominiete) uwagi.push(`${pominiete} ${plural(pominiete, "własny kawałek", "własne kawałki", "własnych kawałków")} z pliku już ${pominiete === 1 ? "jest" : "są"} w projekcie — nie ${pominiete === 1 ? "dodany" : "dodane"} drugi raz`);
   const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
-  const pierwszy = mapR.values().next().value;
+  const pierwszy = pierwszyPokojZSzafka(p, [...mapR.values()]);
   return pierwszy ? wejdzDoPokoju(p, pierwszy) : p;
 };
 /* Kopia planu i wyposażenia, nie magazynu materiałów ani poprzednich zamówień. */
@@ -4346,20 +4352,25 @@ const utworzWariantPokoju = (p, id) => {
   const grupaWariantow = src.grupaWariantow || kluczGrupyWariantow(rooms);
   const nazwaGrupyWariantow = src.nazwaGrupyWariantow || src.name || "Pomieszczenie";
   const nazwy = new Set(rooms.map((r) => r.name));
-  let n = 2;
-  while (nazwy.has(nazwaGrupyWariantow + " · Wariant " + n)) n++;
-  const nazwa = nazwaGrupyWariantow + " · Wariant " + n;
+  // Także nazwa oryginału może już należeć do innego pokoju (B27).
+  let n = src.grupaWariantow ? 2 : 1;
+  const kolejnaNazwa = () => {
+    while (nazwy.has(nazwaGrupyWariantow + " · Wariant " + n)) n++;
+    return nazwaGrupyWariantow + " · Wariant " + n++;
+  };
+  const nazwaOryginalu = src.grupaWariantow ? src.name : kolejnaNazwa();
+  const nazwa = kolejnaNazwa();
   const wycinek = projektPomieszczenia(p, id);
   const kopia = JSON.parse(JSON.stringify({ rooms: wycinek.rooms, runs: wycinek.runs, items: wycinek.items }));
   kopia.rooms = [{ ...kopia.rooms[0], name: nazwa, grupaWariantow: undefined, nazwaGrupyWariantow, wariantDoWyceny: false }];
   // Numery szafek w kopii są nowe; odznaczone ostrzeżenia nie przechodzą do wariantu.
-  kopia.items = kopia.items.map(({ nr, przeczytane, ...it }) => it);
+  kopia.items = kopia.items.map(({ przeczytane, ...it }) => it);
   const q = dolaczJakoPomieszczenia(p, { rooms: kopia.rooms, runs: kopia.runs, items: kopia.items,
     // Zachowaj powiązania z własnymi płytami tego samego projektu.
     plyty: p.plyty, korner: p.korner });
   const nowyId = activeRoomOf(q);
   return { ...q, rooms: roomsOf(q).map((r) => r.id === nowyId ? { ...r, grupaWariantow }
-    : r.id === id && !src.grupaWariantow ? { ...r, name: nazwaGrupyWariantow + " · Wariant 1",
+    : r.id === id && !src.grupaWariantow ? { ...r, name: nazwaOryginalu,
       grupaWariantow, nazwaGrupyWariantow, wariantDoWyceny: true } : r) };
 };
 const wejdzDoPokoju = (p, roomId) => {
@@ -4430,7 +4441,10 @@ const usunPokoj = (p, id, cel) => {
       active: Math.max(0, items.indexOf(p.items[p.active])) };
   }
   q = { ...q, rooms: zostaja };
-  return wejdzDoPokoju(q, byl === id ? (cel || zostaja[0].id) : byl);
+  if (byl !== id) return wejdzDoPokoju(q, byl);
+  // Dopiero gdy usunięto wszystkie szafki, potrzebna jest startowa.
+  const pierwszy = pierwszyPokojZSzafka(q, zostaja.map((r) => r.id));
+  return wejdzDoPokoju(q, cel || pierwszy || zostaja[0].id);
 };
 
 /* ---------- geometria ---------- */
