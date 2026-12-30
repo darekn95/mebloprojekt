@@ -4300,13 +4300,14 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     !m || !m.plyta ? m : mapP.has(m.plyta) ? matZPlyty(mapP.get(m.plyta), m) : plyty.some((x) => x.id === m.plyta) ? bezPlyty(m) : m]));
   // Numery na naklejkach należą do projektu docelowego. Także numer po
   // usuniętej szafce jest zarezerwowany. Nowe nada numerySzafek (B27).
-  const nowe = (imp.items || []).map(({ nr, ...it }) => ({
+  const nowe = (imp.items || []).map(({ nr, planWolna, ...it }) => ({
     ...it, mat: matPrzepiety(it.mat),
     runId: it.runId ? mapC.get(it.runId) || null : null,
     roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value,
     // Identyfikator ściany jest lokalny dla przenoszonego planu; zmienia się tylko pokój.
-    ...(it.planWolna && mapR.has(it.planWolna.roomId)
-      ? { planWolna: { ...it.planWolna, roomId: mapR.get(it.planWolna.roomId) } } : {}),
+    // Sprawdź pokój przed zmianą ID. Nowy numer może być taki sam jak numer usuniętego pokoju z pliku.
+    ...(planWolna && !it.runId && planWolna.roomId === it.roomId && mapR.has(it.roomId)
+      ? { planWolna: { ...planWolna, roomId: mapR.get(it.roomId) } } : {}),
   }));
   // kody Kornera: z pliku pod nowym kluczem plyty; ten sam klucz — pola z projektu wygrywaja, sprzeczne kody innych plyt — uwaga
   const korner = { ...kCur };
@@ -34671,7 +34672,15 @@ const usunMartweKotwicePlanu = (project) => {
     zmiana = true;
     return { ...r, plan: { ...p, mounts, ...(sync ? { sync } : {}) } };
   });
-  return zmiana ? { ...project, rooms } : project;
+  // Po przeniesieniu do innego pokoju lub włączeniu do ciągu dawna ściana
+  // nie może wrócić przy odłączeniu. Cofnij nadal ma oryginalną szafkę.
+  const items = (project.items || []).map(it => {
+    if (!it.planWolna || (!it.runId && it.planWolna.roomId === roomOfItem(project, it))) return it;
+    zmiana = true;
+    const { planWolna, ...reszta } = it;
+    return reszta;
+  });
+  return zmiana ? { ...project, rooms, items } : project;
 };
 // Stary zapis może mieć kotwicę usuniętego ciągu lub ciągu z innego pokoju.
 const mpPlanPokoju = (project,roomId) => {
