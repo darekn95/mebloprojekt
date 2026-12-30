@@ -1,3 +1,5 @@
+[CHECK] 2026-12-30 — A30 na `gpt/audyt-2026-12-27`, po B27 `5f6ddce`. Plan, przenoszenie szafki, ciąg i dołączanie pliku w `49ac539`. Wyniki w `audyt/A30.md`. Bez PR, scalenia i wdrożenia.
+
 [CHECK] 2026-12-27 — B27 na `gpt/audyt-2026-12-27`, po A27 `fb285b9`. Poprawki i test przez interfejs `5097f66`. Szczegóły w `audyt/B27.md`, dodatkowe próby w `audyt/proby-b27.mjs`. Bez PR, scalenia i wdrożenia.
 
 [CHECK] 2026-12-27 — A27 na `gpt/audyt-2026-12-27`, baza `ce09a89`. Poprawki i testy `e3a1424`. Przypadki oraz wyniki w `audyt/A27.md`. Bez scalania i wdrożenia.

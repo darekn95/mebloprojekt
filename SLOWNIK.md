@@ -58,6 +58,7 @@ narożnika przy froncie**, a nie wzmocnienie. To nie to samo co:
 | „+ pomieszczenie” | `makeRoom` → „Pomieszczenie N” |
 | nazwa szafki — drugie kliknięcie w aktywną szafkę na pasku szafek (pole „Nazwa szafki”; Enter zapisuje, Esc wraca) | `cab.name`, stan edycji `nazwaSzafki` w `App`; w górnym pasku zostaje tylko nazwa projektu `project.name` |
 | ✎ (zmień nazwę), × (usuń) | `renameRoom`; `usunPokoj(p, id, cel)` — okno „Usunąć …?”: „Przenieś i usuń pomieszczenie” / „Usuń razem z szafkami” |
+| Szafka wolnostojąca na ścianie w Planie | `items[].planWolna` (pokój, ściana i strona). `usunMartweKotwicePlanu` usuwa je przy zmianie pokoju lub wejściu do ciągu. `dolaczJakoPomieszczenia` sprawdza pokój przed zmianą ID. Test `audyt-a30-plan-przenosiny`. |
 | „Przenieś szafkę / zabudowę … do…” | `przeniesDoPokoju` — ciąg idzie z całą grupą (`grupaCiagow`: róg + piętro), „Ściana N” zajęta w celu dostaje wolny numer (`przeniesCiagi`) |
 | „Zamówienie: Cały projekt / To pomieszczenie” | `zakresZam` (domyślnie „projekt”), `projZam = projektPomieszczenia(project, pokoj)` — formatki, produkty, rozkrój i wycena |
 | „Łazienka: 1 ostrzeżenie” w nagłówku, kropka przy kafelku | `innePokojeNotes` (uwagi szafek z innych pomieszczeń) |

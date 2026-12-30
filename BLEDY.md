@@ -18,6 +18,9 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-30 | A30-01 — `audyt-a30-plan-przenosiny` | Przeniesienie szafki do innego pokoju, także przy usuwaniu starego pokoju, zostawiało `planWolna`. Powrót przywracał dawną ścianę. Program usuwa przypisanie w tej samej zmianie, a Cofnij przywraca je razem z szafką. | `49ac539` |
+| 2026-12-30 | A30-02 — `audyt-a30-plan-przenosiny` | Po włączeniu szafki do ciągu i odłączeniu bez odświeżenia wracała dawna ściana. Odczyt zapisu ją usuwał. Teraz znika już podczas włączania do ciągu. | `49ac539` |
+| 2026-12-30 | A30-03 — `audyt-a30-plan-przenosiny` | Dołączenie starszego pliku mogło podpiąć szafkę do ściany po ponownym użyciu numeru pokoju. Import sprawdza powiązanie przed zmianą numerów. | `49ac539` |
 | 2026-12-27 | B27-01 — `audyt-b27-pomieszczenia` | Przy dołączeniu pliku z pustym pierwszym pokojem program dopisywał do zamówienia szafkę startową. Otwiera teraz pierwszy dołączony pokój z wyposażeniem. | `5097f66` |
 | 2026-12-27 | B27-02 — `audyt-b27-pomieszczenia` | Usunięcie aktywnego pokoju razem z meblami dodawało szafkę do pierwszego pustego pokoju mimo wyposażenia w innym. Program wybiera pozostały urządzony pokój. | `5097f66` |
 | 2026-12-27 | B27-03 — `audyt-b27-pomieszczenia` | Import przywracał zarezerwowany numer skasowanej szafki i zmieniał licznik zgodnie z obcym plikiem. Numery dla dołączanych szafek nadaje teraz projekt docelowy. | `5097f66` |
