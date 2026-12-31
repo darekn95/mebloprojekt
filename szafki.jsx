@@ -3765,7 +3765,7 @@ const loadProject = (d) => {
       Object.keys(LEGACY_MAT_NAMES).forEach((old) => {
         const from = "plyta:" + old;
         const to = "plyta:" + matLabelOf(m, key, ambig);
-        if (prices[from] != null && prices[to] == null && LEGACY_MAT_NAMES[old] === m.name) {
+        if (prices[from] != null && prices[to] === undefined && LEGACY_MAT_NAMES[old] === m.name) {
           prices[to] = prices[from];
           delete prices[from];
         }
@@ -4194,9 +4194,13 @@ const newProject = () => ({
   active: 0,
 });
 
-/* Wejscie do pomieszczenia: aktywna staje sie jego pierwsza szafka. Puste
-   pomieszczenie (nowe albo po usunieciu ciagu) dostaje szafke startowa, jak
-   nowy projekt — aplikacja zawsze ma jakas szafke do pokazania. */
+// Przy automatycznej zmianie widoku pomijamy puste pokoje. Wejście do
+// pustego pokoju przez wejdzDoPokoju tworzyłoby dodatkową szafkę (B27).
+const pierwszyPokojZSzafka = (p, ids) => {
+  const zajete = new Set(p.items.map((it) => roomOfItem(p, it)));
+  return ids.find((id) => zajete.has(id));
+};
+
 /* Wczytany projekt jako nowe pomieszczenia otwartego (uzytkownik 2026-11-22: „po wciśnięciu Wczytaj plik zastępuje całkowicie projekt
    zamiast zapytać, czy nie stworzyć nowego pomieszczenia”): pomieszczenia i ciagi dostaja nowe numery (odwolania ciagow — rog, ciag
    gorny — i szafek przepiete), wlasne plyty i kawalki dochodza, ceny zostaja z otwartego projektu. `imp` — po `loadProject`.
@@ -4294,13 +4298,16 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   // material szafki z pliku: dane jej plyty (tej w projekcie albo dodanej osobno); plyta spoza listy pliku, a jest w projekcie — bez odwolania
   const matPrzepiety = (mat) => Object.fromEntries(Object.entries(mat || {}).map(([k, m]) => [k,
     !m || !m.plyta ? m : mapP.has(m.plyta) ? matZPlyty(mapP.get(m.plyta), m) : plyty.some((x) => x.id === m.plyta) ? bezPlyty(m) : m]));
-  const nowe = (imp.items || []).map((it) => ({
+  // Numery na naklejkach należą do projektu docelowego. Także numer po
+  // usuniętej szafce jest zarezerwowany. Nowe nada numerySzafek (B27).
+  const nowe = (imp.items || []).map(({ nr, planWolna, ...it }) => ({
     ...it, mat: matPrzepiety(it.mat),
     runId: it.runId ? mapC.get(it.runId) || null : null,
     roomId: it.roomId ? mapR.get(it.roomId) || it.roomId : mapR.values().next().value,
     // Identyfikator ściany jest lokalny dla przenoszonego planu; zmienia się tylko pokój.
-    ...(it.planWolna && mapR.has(it.planWolna.roomId)
-      ? { planWolna: { ...it.planWolna, roomId: mapR.get(it.planWolna.roomId) } } : {}),
+    // Sprawdź pokój przed zmianą ID. Nowy numer może być taki sam jak numer usuniętego pokoju z pliku.
+    ...(planWolna && !it.runId && planWolna.roomId === it.roomId && mapR.has(it.roomId)
+      ? { planWolna: { ...planWolna, roomId: mapR.get(it.roomId) } } : {}),
   }));
   // kody Kornera: z pliku pod nowym kluczem plyty; ten sam klucz — pola z projektu wygrywaja, sprzeczne kody innych plyt — uwaga
   const korner = { ...kCur };
@@ -4315,9 +4322,11 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     for (const pole of ["kod", "obrzeze"]) if (!pola[pole]?.trim()) delete pola[pole];
     korner[k] = { ...v, ...pola };
   });
-  /* wlasne kawalki: ten sam (identyfikator — takze z dopisanym przy wczesniejszym dolaczeniu „-2” — i dane) nie dochodzi drugi raz;
-     kazdy kawalek projektu odpowiada najwyzej jednemu z pliku; inny pod zajetym identyfikatorem — nowy identyfikator */
-  const resztki = (cur.resztki || []).slice(), bazaId = (id) => String(id).replace(/-\d+$/, ""), uzyte = new Set();
+  // Po połączeniu wcześniej łączonych plików program może nadać kolejne
+  // numery, np. rk1 → rk1-2 → rk1-2-2. Porównuj pierwotny numer
+  // wraz z danymi kawałka. Jednej sztuki nie wolno dopasować dwukrotnie.
+  const bazaId = (id) => String(id).replace(/(?:-(?:[2-9]|[1-9]\d+))+$/, "");
+  const resztki = (cur.resztki || []).slice(), uzyte = new Set();
   let pominiete = 0;
   (imp.resztki || []).forEach((q0) => {
     const pl = q0.matId && /^plyta:/.test(q0.matId) ? mapP.get(q0.matId.slice(6)) : null;
@@ -4334,7 +4343,7 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
   });
   if (pominiete) uwagi.push(`${pominiete} ${plural(pominiete, "własny kawałek", "własne kawałki", "własnych kawałków")} z pliku już ${pominiete === 1 ? "jest" : "są"} w projekcie — nie ${pominiete === 1 ? "dodany" : "dodane"} drugi raz`);
   const p = { ...cur, rooms, runs, items: [...cur.items, ...nowe], plyty, resztki, ...(Object.keys(korner).length ? { korner } : {}) };
-  const pierwszy = mapR.values().next().value;
+  const pierwszy = pierwszyPokojZSzafka(p, [...mapR.values()]);
   return pierwszy ? wejdzDoPokoju(p, pierwszy) : p;
 };
 /* Kopia planu i wyposażenia, nie magazynu materiałów ani poprzednich zamówień. */
@@ -4344,20 +4353,25 @@ const utworzWariantPokoju = (p, id) => {
   const grupaWariantow = src.grupaWariantow || kluczGrupyWariantow(rooms);
   const nazwaGrupyWariantow = src.nazwaGrupyWariantow || src.name || "Pomieszczenie";
   const nazwy = new Set(rooms.map((r) => r.name));
-  let n = 2;
-  while (nazwy.has(nazwaGrupyWariantow + " · Wariant " + n)) n++;
-  const nazwa = nazwaGrupyWariantow + " · Wariant " + n;
+  // Także nazwa oryginału może już należeć do innego pokoju (B27).
+  let n = src.grupaWariantow ? 2 : 1;
+  const kolejnaNazwa = () => {
+    while (nazwy.has(nazwaGrupyWariantow + " · Wariant " + n)) n++;
+    return nazwaGrupyWariantow + " · Wariant " + n++;
+  };
+  const nazwaOryginalu = src.grupaWariantow ? src.name : kolejnaNazwa();
+  const nazwa = kolejnaNazwa();
   const wycinek = projektPomieszczenia(p, id);
   const kopia = JSON.parse(JSON.stringify({ rooms: wycinek.rooms, runs: wycinek.runs, items: wycinek.items }));
   kopia.rooms = [{ ...kopia.rooms[0], name: nazwa, grupaWariantow: undefined, nazwaGrupyWariantow, wariantDoWyceny: false }];
   // Numery szafek w kopii są nowe; odznaczone ostrzeżenia nie przechodzą do wariantu.
-  kopia.items = kopia.items.map(({ nr, przeczytane, ...it }) => it);
+  kopia.items = kopia.items.map(({ przeczytane, ...it }) => it);
   const q = dolaczJakoPomieszczenia(p, { rooms: kopia.rooms, runs: kopia.runs, items: kopia.items,
     // Zachowaj powiązania z własnymi płytami tego samego projektu.
     plyty: p.plyty, korner: p.korner });
   const nowyId = activeRoomOf(q);
   return { ...q, rooms: roomsOf(q).map((r) => r.id === nowyId ? { ...r, grupaWariantow }
-    : r.id === id && !src.grupaWariantow ? { ...r, name: nazwaGrupyWariantow + " · Wariant 1",
+    : r.id === id && !src.grupaWariantow ? { ...r, name: nazwaOryginalu,
       grupaWariantow, nazwaGrupyWariantow, wariantDoWyceny: true } : r) };
 };
 const wejdzDoPokoju = (p, roomId) => {
@@ -4428,7 +4442,10 @@ const usunPokoj = (p, id, cel) => {
       active: Math.max(0, items.indexOf(p.items[p.active])) };
   }
   q = { ...q, rooms: zostaja };
-  return wejdzDoPokoju(q, byl === id ? (cel || zostaja[0].id) : byl);
+  if (byl !== id) return wejdzDoPokoju(q, byl);
+  // Dopiero gdy usunięto wszystkie szafki, potrzebna jest startowa.
+  const pierwszy = pierwszyPokojZSzafka(q, zostaja.map((r) => r.id));
+  return wejdzDoPokoju(q, cel || pierwszy || zostaja[0].id);
 };
 
 /* ---------- geometria ---------- */
@@ -34655,7 +34672,15 @@ const usunMartweKotwicePlanu = (project) => {
     zmiana = true;
     return { ...r, plan: { ...p, mounts, ...(sync ? { sync } : {}) } };
   });
-  return zmiana ? { ...project, rooms } : project;
+  // Po przeniesieniu do innego pokoju lub włączeniu do ciągu dawna ściana
+  // nie może wrócić przy odłączeniu. Cofnij nadal ma oryginalną szafkę.
+  const items = (project.items || []).map(it => {
+    if (!it.planWolna || (!it.runId && it.planWolna.roomId === roomOfItem(project, it))) return it;
+    zmiana = true;
+    const { planWolna, ...reszta } = it;
+    return reszta;
+  });
+  return zmiana ? { ...project, rooms, items } : project;
 };
 // Stary zapis może mieć kotwicę usuniętego ciągu lub ciągu z innego pokoju.
 const mpPlanPokoju = (project,roomId) => {
@@ -37940,7 +37965,7 @@ export default function App() {
     // cena z wyceny wpisana pod stara nazwa plyty przechodzi pod jej identyfikator (zmiana nazwy nie zmienia ceny, N235)
     setProject((p) => ({ ...p,
       prices: (() => { const pr = { ...(p.prices || {}) }, kId = `plytaw:${id}`;
-        if (stara && pr[kId] == null) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
+        if (stara && pr[kId] === undefined) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
           if (k) pr[kId] = pr[k]; }
         return pr; })(),
       plyty: [...(p.plyty || []).filter((q) => q.id !== id), pl],
@@ -41427,22 +41452,26 @@ export default function App() {
   }, [project, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
   const poprawnaCena = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
-  const wpisanaCena = (key, biezace = null) => {
-    const v = poprawnaCena(prices[key]);
-    // ujemna cena (np. z wczytanego pliku) nie odejmuje od wyceny — jak puste pole: cena domyslna (audyt GPT N288)
-    if (v != null) return v;
-    /* Ceny okuc zapisane pod starym kluczem (nazwa | opis z iloscia — audyt GPT
-       N29): jesli pod ta nazwa jest jedna cena, bierzemy ja zamiast domyslnej.
-       Klucz innego, biezacego wariantu tego produktu to nie stara cena — cena zawiasu nakladanego szla tez na wpuszczany
-       (audyt GPT N234). */
-    const m = /^okucie:([^|]*)/.exec(key);
-    if (m) {
-      const stare = [...new Set(Object.entries(prices)
-        .filter(([k, x]) => k.startsWith(`okucie:${m[1]}|`) && !(biezace && biezace.has(k)) && !kluczeOkucProjektu.has(k)
-          && poprawnaCena(x) != null).map(([, x]) => x))];
-      if (stare.length === 1) return stare[0];
-    }
-    return null;
+  // N29: stary klucz zawiera tylko nazwę i opis. Klucze bez opisu lub z dodatkowym
+  // separatorem oraz same warianty handlowe pozostają współczesne nawet po usunięciu
+  // ostatniej szafki z danym okuciem (A27). Nie przenoś ich ceny na inny wariant.
+  const dawnyOpisOkucia = (opis) => opis !== "" && !opis.includes("|")
+    && !Object.prototype.hasOwnProperty.call(ZAWIAS_BLUM.kody, opis)
+    && !/^(?:okrągła|kwadratowa), [\d.,]+ mm, /.test(opis)
+    && !/^(?:grubość [\d.,]+|[\d.,]+ × [\d.,]+) mm$/.test(opis);
+  const wpisanaCena = (key, zapas, biezace) => {
+    // null to świadome wyczyszczenie tego pola, a 0 to cena. Przy braku
+    // wpisu lub uszkodzonej wartości nadal wolno użyć ceny z dawnego pliku.
+    const cena = poprawnaCena(prices[key]);
+    if (cena != null || prices[key] === null) return cena;
+    if (zapas) return poprawnaCena(prices[zapas]);
+    const m = /^okucie:[^|]*\|/.exec(key);
+    if (!m) return null;
+    const stare = new Set(Object.entries(prices)
+      .filter(([k, x]) => k.startsWith(m[0]) && !biezace.has(k) && !kluczeOkucProjektu.has(k)
+        && dawnyOpisOkucia(k.slice(m[0].length)) && poprawnaCena(x) != null)
+      .map(([, x]) => x));
+    return stare.size === 1 ? [...stare][0] : null;
   };
 
   /* Obrzeze 22 × 2 mm idzie na plyte; krawedzie blatu roboczego (38 mm) liczymy
@@ -41508,10 +41537,9 @@ export default function App() {
     // kazda pozycja niesie swoja cene domyslna, wiec dziala tez dla materialow
     // i okuc, ktorych nie da sie z gory wypisac w stalej
     const add = (r) => {
-      const wartoscPola = poprawnaCena(prices[r.key]) ?? (r.zapas ? poprawnaCena(prices[r.zapas]) : null);
-      const wpisana = wartoscPola ?? wpisanaCena(r.key, biezace);
+      const wpisana = wpisanaCena(r.key, r.zapas, biezace);
       const def = r.def || 0;
-      rows.push({ ...r, def, wartoscPola, wpisana, price: wpisana ?? def });
+      rows.push({ ...r, def, wpisana, price: wpisana ?? def });
     };
     if (planGroups)
       planGroups.forEach((g) => {
@@ -42463,7 +42491,7 @@ export default function App() {
                       <td className="py-1.5 pr-3 text-right">
                         <PoleCeny
                           aria-label={`Cena brutto: ${r.label}`}
-                          value={r.wartoscPola}
+                          value={r.wpisana}
                           placeholder={r.def ? String(r.def) : "0"}
                           title={r.def
                             ? `Cena domyślna: ${zl(r.def)} zł brutto. Wpisz swoją albo 0, żeby wyzerować pozycję.`

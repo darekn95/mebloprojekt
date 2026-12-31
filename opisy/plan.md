@@ -290,6 +290,8 @@ Gdy edycja pasa, pojedynczego obniżenia lub otworu jest otwarta (także szkic n
 po wpisaniu danych), „Zapisz plan” jest nieaktywne i pokazuje instrukcję zatwierdzenia albo
 porzucenia formularza. Wybranie innej ściany nie porzuca szkicu otworu.
 „Popraw obniżenie” oblicza położenie względem ściany obniżenia także przy odwrotnym obrysie.
+Szafka ustawiona osobno przy ścianie ma przypisanie do pokoju, ściany i strony. Przeniesienie jej do innego pokoju lub do ciągu usuwa to przypisanie. Cofnij przywraca poprzednie ustawienie. Zwykły powrót do pokoju albo odłączenie od ciągu pozostawia szafkę bez przypisanej ściany. Tworzenie wariantu i dołączanie pliku zachowują poprawne ustawienie w kopii. Program pomija odwołanie do innego pokoju w starym pliku, nawet gdy ten numer dostanie nowy pokój (A30).
+
 Przy usunięciu ciągu Plan usuwa jego kotwicę i wpis synchronizacji długości, nie tylko je ukrywa. Następny ciąg o tym samym identyfikatorze nie dziedziczy ściany, a Cofnij przywraca ciąg z jego właściwą kotwicą. Osierocone wpisy usuwa też wczytanie starego projektu (DR65-23).
 Pas dochodzący do wypukłego narożnika kończy się na sąsiedniej ścianie również przy skosie;
 rzut, 3D i test kolizji korzystają z tego samego obrysu pasa. Nadal blokujemy pas za głęboki

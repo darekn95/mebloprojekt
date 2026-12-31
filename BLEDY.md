@@ -18,6 +18,17 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2026-12-30 | A30-01 — `audyt-a30-plan-przenosiny` | Przeniesienie szafki do innego pokoju, także przy usuwaniu starego pokoju, zostawiało `planWolna`. Powrót przywracał dawną ścianę. Program usuwa przypisanie w tej samej zmianie, a Cofnij przywraca je razem z szafką. | `49ac539` |
+| 2026-12-30 | A30-02 — `audyt-a30-plan-przenosiny` | Po włączeniu szafki do ciągu i odłączeniu bez odświeżenia wracała dawna ściana. Odczyt zapisu ją usuwał. Teraz znika już podczas włączania do ciągu. | `49ac539` |
+| 2026-12-30 | A30-03 — `audyt-a30-plan-przenosiny` | Dołączenie starszego pliku mogło podpiąć szafkę do ściany po ponownym użyciu numeru pokoju. Import sprawdza powiązanie przed zmianą numerów. | `49ac539` |
+| 2026-12-27 | B27-01 — `audyt-b27-pomieszczenia` | Przy dołączeniu pliku z pustym pierwszym pokojem program dopisywał do zamówienia szafkę startową. Otwiera teraz pierwszy dołączony pokój z wyposażeniem. | `5097f66` |
+| 2026-12-27 | B27-02 — `audyt-b27-pomieszczenia` | Usunięcie aktywnego pokoju razem z meblami dodawało szafkę do pierwszego pustego pokoju mimo wyposażenia w innym. Program wybiera pozostały urządzony pokój. | `5097f66` |
+| 2026-12-27 | B27-03 — `audyt-b27-pomieszczenia` | Import przywracał zarezerwowany numer skasowanej szafki i zmieniał licznik zgodnie z obcym plikiem. Numery dla dołączanych szafek nadaje teraz projekt docelowy. | `5097f66` |
+| 2026-12-27 | B27-04 — `audyt-b27-pomieszczenia` | Przy tworzeniu pierwszej pary wariantów nazwa oryginału mogła powtórzyć nazwę istniejącego pomieszczenia. Zarówno oryginał, jak i kopia dostają wolny numer wariantu. | `5097f66` |
+| 2026-12-27 | A27-01 — `audyt-a27-ceny` | Po zniknięciu ostatniego okucia z danego wariantu jego cena trafiała na inny model. Program rozpoznaje współczesne klucze także po zmianie drzwi lub nóżek. | `e3a1424` |
+| 2026-12-27 | A27-02 — `audyt-a27-ceny` | Pole ceny okucia było puste, choć wycena uwzględniała stawkę ze starego pliku. Pole i suma używają teraz tej samej wartości. | `e3a1424` |
+| 2026-12-27 | A27-03 — `audyt-a27-ceny` | Po skasowaniu ceny okucia, ABS lub płyty wracała dawna stawka, także po zmianie nazwy płyty. Jawnie puste pole przywraca domyślną cenę tej pozycji. | `e3a1424` |
+| 2026-12-27 | A27-04 — `audyt-a27-kawalki` | Przy ponownym dołączeniu łączonych wcześniej projektów rozkrój dostawał fikcyjne kawałki. Program uwzględnia wszystkie kolejne numery nadane przy kolizjach, dane materiału, wymiary i liczbę sztuk. | `e3a1424` |
 | 2026-12-24 | C24-01 — `audyt-c24-import-plyt` | Powtórne dołączenie po zmianie nazwy podwajało zapas. Zapamiętanie źródła płyty przywraca jeden kawałek i zakup brakującego arkusza. | `4207f73` |
 | 2026-12-24 | C24-02 — `audyt-c24-import-plyt` | Kolizja z drugą nazwą w pliku łączyła różne kody i zapasy. Program rezerwuje nazwy z pliku i przypisuje każdą dotychczasową płytę najwyżej raz. | `4207f73` |
 | 2026-12-24 | C24-03 — `audyt-c24-import-plyt` | Kod usuniętej płyty przechodził na nową. Usuwanie czyści wpis Kornera, import omija stare zajęte identyfikatory. | `4207f73` |

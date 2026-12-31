@@ -103,6 +103,8 @@ Formatki, Rozkrój na płycie, Produkty do zamówienia i Wycena — po jednej ka
 
 W wycenie z wczytanego projektu cena musi być skończoną, nieujemną liczbą. Niepoprawny zapis nie oznacza, że pozycję świadomie wyzerowano: stosowana jest właściwa cena zapasowa lub domyślna, a przy ich braku widnieje „Bez ceny”. Poprawne wpisane 0 nadal oznacza celowy brak kosztu.
 
+**Ceny ze starszych projektów (A27).** Po zmianie ostatnich drzwi w projekcie cena poprzedniego wariantu pozostaje przypisana do niego. Powrót do niego przywraca wpisaną kwotę. Jednoznaczna stawka ze starego opisu okucia jest widoczna w polu. Wyczyszczenie stawki okucia, konkretnej szerokości ABS albo płyty zapisuje `null` i przywraca cenę domyślną, także po zmianie nazwy płyty. Pozostałe szerokości ABS nadal mogą korzystać z dawnej wspólnej stawki.
+
 ## Zamówienia i zmiany od zamówienia (ulepszenie 18, 2026-12-17)
 
 Darek 2026-12-16: „18 do zrobienia fajny pomysł” (propozycja GPT „Różnice między wersjami PDF i listy części”, `DECYZJE.md`).

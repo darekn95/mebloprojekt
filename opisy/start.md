@@ -26,6 +26,8 @@ komputerze, tablecie, a nawet telefonie”. Strona ma się pokazać jak najszybc
   `it.nr` szafkom bez numeru; `nrSzafekMax` idzie w zapisie, pliku i „Wyślij do Claude” (`kornerZapis`), a `loadProject`
   przepuszcza oba pola. Zasady — `opisy/formatki.md`, „Numery formatek i naklejki”.
 
+**Dołączanie i usuwanie pomieszczeń (B27).** Po dołączeniu pliku program otwiera pierwsze z dołączonych pomieszczeń, w którym są szafki. Kolejność pokoi ma pierwszeństwo przed kolejnością szafek w pliku. Po usunięciu aktywnego pomieszczenia wraz z wyposażeniem otwiera pierwsze pozostałe pomieszczenie z szafką. Gdy w całym projekcie zabrakło szafek, program nadal tworzy jedną szafkę startową. Przy przeniesieniu wyposażenia otwiera wskazany pokój docelowy.
+
 ## 2. Co ustawiasz ręcznie
 
 Nic.
