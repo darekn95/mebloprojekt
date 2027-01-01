@@ -66,7 +66,7 @@ Karta „Rozkrój” (układ formatek na arkuszach) i przycisk „Zestawienie PD
 - **Odpad arkusza**: arkusz płyty wykorzystany poniżej 15% przy kilku arkuszach — ostrzeżenie „duży odpad, po niewielkiej zmianie wszystko może się zmieścić na N − 1”.
 - **Ostrzeżenia rozkroju** są też w Uwagach („Rozkrój — <płyta>: …”) — **osobnym blokiem „Cały projekt — rozkrój płyt”** (`data-el="uwagi-rozkroj"`, 2026-11-24: „powtarza się przy każdej szafce — wystarczy raz, w projekcie”), nie wśród ostrzeżeń zaznaczonej szafki. W liczniku ostrzeżeń u góry liczą się raz; ✓ odhacza je dla całego projektu (`project.przeczytane`, po tekście). Ostrzeżenia i podpowiedzi szafki odhacza ✓ tylko w tej szafce
 (`item.przeczytane`) — zapis w projekcie, nie w przeglądarce, więc to samo zdanie w innej szafce albo w innym projekcie zostaje
-nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii Cofnij. Audyt projektu (`testy/audytprojektu.mjs`) wypisuje je raz na pomieszczenie.
+nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii Cofnij. Autozapis, plik i „Wyślij do Claude” zachowują także przeczytane ostrzeżenia całego projektu (A01-06). Audyt projektu (`testy/audytprojektu.mjs`) wypisuje je raz na pomieszczenie.
 
 ## Skąd liczby
 
@@ -86,7 +86,7 @@ nieprzeczytane (audyt GPT N212, 2026-12-05); odhaczenie nie wchodzi do historii 
 
 W karcie „Płyty” przy kolorach płyty jest kwadrat „+”: płyta spoza wzornika (np. Egger na zamówienie) z własną nazwą, grubością, wymiarem arkusza (domyślnie 2800 × 2070), ceną za arkusz i kolorem na rysunkach. Lista jest w projekcie (`project.plyty`), pod wzornikiem w osobnym rzędzie „Własne płyty” (ramka przerywana, znak „W”). Szafka wskazuje płytę (`mat[k].plyta`) — rozkrój układa jej formatki na jej arkuszu (okrawanym jak zwykły, po 19,4 mm z każdej strony), wycena bierze jej cenę. Zmiana płyty (✎) przechodzi do wszystkich szafek z nią; kolor z wzornika, własny kolor, nazwa albo grubość wpisane ręcznie odpinają szafkę od płyty; usunięcie płyty z listy zostawia szafkom jej nazwę i kolor.
 
-**Powtórne dołączenie pliku (C24).** Po automatycznym nadaniu nazwy, np. „Dąb (3)”, program zapisuje w `zPliku` pierwotną nazwę i identyfikator płyty. Przy następnym imporcie sprawdza też kolor, grubość, format i zgodność kodów. Każdą dotychczasową płytę można przypisać tylko raz w jednym imporcie. Kolejne szafki powstają normalnie, a kawałek już obecny w zapasie pozostaje w jednej sztuce. Ręczna zmiana nazwy usuwa powiązanie ze źródłem. Program nie scala wstecz istniejących pozycji na podstawie samego dopisku „(2)”.
+**Powtórne dołączenie pliku (C24).** Po automatycznym nadaniu nazwy, np. „Dąb (3)”, program zapisuje w `zPliku` pierwotną nazwę i identyfikator płyty. Przy następnym imporcie porównuje pierwotne dane po obu stronach, również gdy dołączasz połączony projekt do oryginału. Kolejna automatyczna zmiana nazwy zachowuje pierwsze źródło (A01-02). Nadal sprawdza kolor, grubość, format i zgodność kodów. Każdą dotychczasową płytę można przypisać tylko raz w jednym imporcie. Kolejne szafki powstają normalnie, a kawałek już obecny w zapasie pozostaje w jednej sztuce. Ręczna zmiana nazwy usuwa powiązanie ze źródłem. Program nie scala wstecz istniejących pozycji na podstawie samego dopisku „(2)”.
 
 ## Własne kawałki płyty (2026-10-24)
 

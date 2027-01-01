@@ -35,7 +35,8 @@ zamówienia: „Cały projekt” albo „To pomieszczenie”.
     „Razem (niepełne)” (N264);
   - cena okucia zapisuje się pod kluczem wariantu (`kluczOkucia`) — nie przechodzi na inny wariant tego samego produktu (N234);
   - usunięcie własnej płyty usuwa jej ręczną cenę przypisaną do ID i wpis Kornera. Przy dołączeniu do starszego projektu program omija ID zajęte przez takie pozostałości. Ceny innych materiałów oraz usług pozostają bez zmian (C24);
-  - cena własnej płyty — pod jej identyfikatorem (`plytaw:<id>`), zapasowo pod starą nazwą; zmiana nazwy płyty jej nie gubi (N235);
+  - program przypisuje ręczną cenę do materiału. Dopisanie grubości lub koloru w wycenie po dołączeniu pokoju nie zmienia stawki. Blaty z arkuszy 600 i 1200 mm zachowują osobne ceny (A01-01).
+  - własna płyta zachowuje cenę pod identyfikatorem (`plytaw:<id>`, N235). Przy odczycie starszego pliku program przenosi rozpoznaną cenę spod nazwy i usuwa stary wpis. Cena 0 zł i celowo wyczyszczone pole mają pierwszeństwo. Po usunięciu płyty nowa o tej samej nazwie nie dziedziczy tej stawki (A01-03).
   - **arkusze płyty** — liczba z rozkroju, cena wg materiału: biała 223,10 zł, w kolorze 240 zł (2800 × 2100 × 18), HDF 70 zł;
   - **formatowanie płyty** — stała stawka z cennika Korner Go (`KORNER_FORMATOWANIE`: KORUSLFOR0011, 42,00 zł netto / 51,66 zł brutto
     za arkusz), bez pola do zmiany — w wycenie stawka i kwota (decyzja użytkownika 2026-12-06, audyt GPT N237);

@@ -18,6 +18,12 @@ Pełny przebieg testów: `SLOWNIK.md`, sekcja 8. Suity padające tak samo na czy
 
 | Data | Suita / miejsce | Przyczyna | Commit |
 |---|---|---|---|
+| 2027-01-01 | A01-01 — `audyt-a01-regresje` | Po dopisaniu grubości i koloru do etykiety znikały ceny arkuszy. Cena jest teraz przypisana do materiału i formatu blatu. | `a55a5d2` |
+| 2027-01-01 | A01-02 — `audyt-a01-regresje` | Dołączenie połączonego pliku do oryginału powielało zapas. Import porównuje pochodzenie po obu stronach. | `a55a5d2` |
+| 2027-01-01 | A01-03 — `audyt-a01-regresje` | Po usunięciu własnej płyty zostawała cena pod nazwą. Odczyt przenosi ją na identyfikator i usuwa rozpoznany dawny wpis. | `a55a5d2` |
+| 2027-01-01 | A01-04 — `audyt-a01-regresje` | Kopia L przenosiła Ustalenia do nowego rogu. Oba rodzaje kopii pomijają wpisy oryginału. | `a55a5d2` |
+| 2027-01-01 | A01-05 — `audyt-a01-regresje` | Duplikat zwykłej szafki odziedziczał odhaczone uwagi. Nowa szafka ma je nieprzeczytane. | `a55a5d2` |
+| 2027-01-01 | A01-06 — `audyt-a01-regresje` | Zapis pomijał przeczytane uwagi projektu. Autozapis, plik i przekazanie do Claude uwzględniają je teraz razem z uwagami szafek. | `a55a5d2` |
 | 2026-12-30 | A30-01 — `audyt-a30-plan-przenosiny` | Przeniesienie szafki do innego pokoju, także przy usuwaniu starego pokoju, zostawiało `planWolna`. Powrót przywracał dawną ścianę. Program usuwa przypisanie w tej samej zmianie, a Cofnij przywraca je razem z szafką. | `49ac539` |
 | 2026-12-30 | A30-02 — `audyt-a30-plan-przenosiny` | Po włączeniu szafki do ciągu i odłączeniu bez odświeżenia wracała dawna ściana. Odczyt zapisu ją usuwał. Teraz znika już podczas włączania do ciągu. | `49ac539` |
 | 2026-12-30 | A30-03 — `audyt-a30-plan-przenosiny` | Dołączenie starszego pliku mogło podpiąć szafkę do ściany po ponownym użyciu numeru pokoju. Import sprawdza powiązanie przed zmianą numerów. | `49ac539` |
