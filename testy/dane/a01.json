@@ -1,0 +1,1182 @@
+{
+  "01a-Regal": {
+    "wersja": 2,
+    "name": "Regał",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Regał",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ]
+        },
+        "mat": {
+          "board": {
+            "name": "Laminat",
+            "color": "#abcdef",
+            "decor": "Sosna",
+            "thickness": 18
+          },
+          "back": {
+            "name": "HDF",
+            "color": "#333333",
+            "thickness": 3
+          }
+        }
+      }
+    ],
+    "prices": {
+      "plyta:HDF": 137,
+      "plyta:Laminat Sosna": 399
+    }
+  },
+  "01b-Biuro": {
+    "wersja": 2,
+    "name": "Biuro",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Biurko",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ]
+        },
+        "mat": {
+          "board": {
+            "name": "Laminat",
+            "color": "#abcdef",
+            "decor": "Sosna",
+            "thickness": 25
+          },
+          "back": {
+            "name": "HDF",
+            "color": "#ffffff",
+            "thickness": 3
+          }
+        }
+      }
+    ]
+  },
+  "02b-Dab22": {
+    "wersja": 2,
+    "name": "02b-Dab22",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Szafa B",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ]
+        },
+        "mat": {
+          "board": {
+            "name": "Dąb",
+            "color": "#333333",
+            "thickness": 22,
+            "plyta": "b"
+          }
+        }
+      }
+    ],
+    "plyty": [
+      {
+        "id": "b",
+        "nazwa": "Dąb",
+        "grubosc": 22,
+        "kolor": "#333333",
+        "cena": 220,
+        "arkusz": {
+          "w": 2800,
+          "h": 2070
+        }
+      }
+    ],
+    "prices": {},
+    "korner": {
+      "plyta:b": {
+        "kod": "KB",
+        "obrzeze": "OB"
+      }
+    },
+    "resztki": [
+      {
+        "id": "rk123",
+        "w": 1800,
+        "h": 1200,
+        "qty": 1,
+        "matLabel": "Dąb",
+        "matId": "plyta:b"
+      }
+    ]
+  },
+  "02c-Polaczone": {
+    "wersja": 2,
+    "name": "02a-Dab18",
+    "prices": {},
+    "plyty": [
+      {
+        "id": "a",
+        "nazwa": "Dąb",
+        "kolor": "#333333",
+        "grubosc": 18,
+        "arkusz": {
+          "w": 2800,
+          "h": 2070
+        },
+        "cena": 180,
+        "cenaJawna": true
+      },
+      {
+        "id": "b",
+        "nazwa": "Dąb (2)",
+        "kolor": "#333333",
+        "grubosc": 22,
+        "arkusz": {
+          "w": 2800,
+          "h": 2070
+        },
+        "cena": 220,
+        "zPliku": {
+          "id": "b",
+          "nazwa": "Dąb"
+        },
+        "cenaJawna": true
+      }
+    ],
+    "resztki": [
+      {
+        "id": "rk123",
+        "matLabel": "Dąb (2)",
+        "matId": "plyta:b",
+        "w": 1800,
+        "h": 1200,
+        "qty": 1
+      }
+    ],
+    "korner": {
+      "plyta:b": {
+        "kod": "KB",
+        "obrzeze": "OB"
+      }
+    },
+    "nrSzafekMax": 2,
+    "rooms": [
+      {
+        "id": "p1",
+        "name": "Pomieszczenie 1"
+      },
+      {
+        "id": "p2",
+        "name": "02b-Dab22"
+      }
+    ],
+    "items": [
+      {
+        "cab": {
+          "version": 6,
+          "name": "Szafa A",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "bottomMode": "between",
+          "topMode": "between",
+          "depthIncludesBack": false,
+          "depthIncludesFront": false,
+          "back": "hdf",
+          "backPos": "inside",
+          "backBoardMat": "shelf",
+          "backGroove": {
+            "on": false,
+            "offset": 3,
+            "depth": 16,
+            "play": 1,
+            "wreg": true
+          },
+          "frontMode": "overlay",
+          "gaps": {
+            "edge": 2,
+            "between": 2,
+            "top": 3,
+            "bottom": 3,
+            "inset": 2,
+            "divOverlay": 7,
+            "overBottom": 15,
+            "overTop": 15,
+            "underRail": 5
+          },
+          "maxGap": 5,
+          "handleOut": 20,
+          "shelfExtraSetback": 0,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": false,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "top": {
+            "mode": "wieniec",
+            "widthMode": "outside",
+            "overL": 0,
+            "overR": 0,
+            "overFront": 0,
+            "overBack": 0
+          },
+          "topFiller": {
+            "on": false,
+            "height": 100
+          },
+          "extraParts": [],
+          "note": "",
+          "frontSameAsBoard": true,
+          "shelfSameAsBoard": true,
+          "openAngle": 90,
+          "hinge": "auto",
+          "legs": {
+            "on": false,
+            "height": 100,
+            "color": "#3f3f46",
+            "shape": "box",
+            "count": null
+          },
+          "corner": {
+            "on": false,
+            "arm": 600,
+            "doors": "wsporniki",
+            "bracket": "krotsze",
+            "post": {
+              "on": true,
+              "w": 150
+            },
+            "side": "auto",
+            "backBoard": false,
+            "bracketW": null,
+            "railW": {
+              "przod": null,
+              "tyl": null
+            }
+          },
+          "shelfMount": "pins",
+          "shelfPin": {
+            "dFront": 50,
+            "dBack": 50
+          },
+          "pinDatum": "panel",
+          "hangers": "auto",
+          "hangerMode": "haczyki",
+          "grainMatters": false,
+          "sloje": {},
+          "slojeNiew": false,
+          "slojeFronty": null,
+          "texture": false,
+          "textureDir": "v",
+          "realColors": false,
+          "cutout": {
+            "on": false,
+            "w": 100,
+            "d": 100,
+            "fullHeight": true,
+            "levelIndex": 0,
+            "mask": true,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "cutoutR": {
+            "on": false,
+            "w": 100,
+            "d": 100,
+            "fullHeight": true,
+            "levelIndex": 0,
+            "mask": true,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "obstacles": [],
+          "obstacle": {
+            "on": false,
+            "w": 80,
+            "d": 80,
+            "h": 0,
+            "side": "right",
+            "fromSide": 0,
+            "fromBack": 0,
+            "fromBottom": 0,
+            "fullHeight": true,
+            "mask": false,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "edgeOverrides": {}
+        },
+        "mat": {
+          "board": {
+            "name": "Dąb",
+            "thickness": 18,
+            "color": "#333333",
+            "plyta": "a",
+            "decor": "Dąb",
+            "arkusz": {
+              "w": 2800,
+              "h": 2070
+            }
+          },
+          "front": {
+            "name": "Płyta",
+            "thickness": 18,
+            "color": "#c2a880"
+          },
+          "shelf": {
+            "name": "Płyta",
+            "thickness": 18,
+            "color": "#d0bb96"
+          },
+          "back": {
+            "name": "HDF",
+            "thickness": 3,
+            "color": "#d8c3a0"
+          },
+          "mirror": {
+            "name": "Lustro",
+            "thickness": 4,
+            "color": "#c3d0d6"
+          },
+          "worktop": {
+            "name": "Blat roboczy",
+            "thickness": 38,
+            "color": "#8d7b68",
+            "depth": 600
+          }
+        },
+        "runId": null,
+        "roomId": "p1",
+        "offset": 0,
+        "wallGap": null,
+        "nr": 1
+      },
+      {
+        "cab": {
+          "version": 6,
+          "name": "Szafa B",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "bottomMode": "between",
+          "topMode": "between",
+          "depthIncludesBack": false,
+          "depthIncludesFront": false,
+          "back": "hdf",
+          "backPos": "inside",
+          "backBoardMat": "shelf",
+          "backGroove": {
+            "on": false,
+            "offset": 3,
+            "depth": 16,
+            "play": 1,
+            "wreg": true
+          },
+          "frontMode": "overlay",
+          "gaps": {
+            "edge": 2,
+            "between": 2,
+            "top": 3,
+            "bottom": 3,
+            "inset": 2,
+            "divOverlay": 7,
+            "overBottom": 15,
+            "overTop": 15,
+            "underRail": 5
+          },
+          "maxGap": 5,
+          "handleOut": 20,
+          "shelfExtraSetback": 0,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": false,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "top": {
+            "mode": "wieniec",
+            "widthMode": "outside",
+            "overL": 0,
+            "overR": 0,
+            "overFront": 0,
+            "overBack": 0
+          },
+          "topFiller": {
+            "on": false,
+            "height": 100
+          },
+          "extraParts": [],
+          "note": "",
+          "frontSameAsBoard": true,
+          "shelfSameAsBoard": true,
+          "openAngle": 90,
+          "hinge": "auto",
+          "legs": {
+            "on": false,
+            "height": 100,
+            "color": "#3f3f46",
+            "shape": "box",
+            "count": null
+          },
+          "corner": {
+            "on": false,
+            "arm": 600,
+            "doors": "wsporniki",
+            "bracket": "krotsze",
+            "post": {
+              "on": true,
+              "w": 150
+            },
+            "side": "auto",
+            "backBoard": false,
+            "bracketW": null,
+            "railW": {
+              "przod": null,
+              "tyl": null
+            }
+          },
+          "shelfMount": "pins",
+          "shelfPin": {
+            "dFront": 50,
+            "dBack": 50
+          },
+          "pinDatum": "panel",
+          "hangers": "auto",
+          "hangerMode": "haczyki",
+          "grainMatters": false,
+          "sloje": {},
+          "slojeNiew": false,
+          "slojeFronty": null,
+          "texture": false,
+          "textureDir": "v",
+          "realColors": false,
+          "cutout": {
+            "on": false,
+            "w": 100,
+            "d": 100,
+            "fullHeight": true,
+            "levelIndex": 0,
+            "mask": true,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "cutoutR": {
+            "on": false,
+            "w": 100,
+            "d": 100,
+            "fullHeight": true,
+            "levelIndex": 0,
+            "mask": true,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "obstacles": [],
+          "obstacle": {
+            "on": false,
+            "w": 80,
+            "d": 80,
+            "h": 0,
+            "side": "right",
+            "fromSide": 0,
+            "fromBack": 0,
+            "fromBottom": 0,
+            "fullHeight": true,
+            "mask": false,
+            "maskType": "auto",
+            "maskFront": "over"
+          },
+          "edgeOverrides": {}
+        },
+        "mat": {
+          "board": {
+            "name": "Dąb (2)",
+            "thickness": 22,
+            "color": "#333333",
+            "plyta": "b",
+            "decor": "Dąb (2)",
+            "arkusz": {
+              "w": 2800,
+              "h": 2070
+            }
+          },
+          "front": {
+            "name": "Płyta",
+            "thickness": 18,
+            "color": "#c2a880"
+          },
+          "shelf": {
+            "name": "Płyta",
+            "thickness": 18,
+            "color": "#d0bb96"
+          },
+          "back": {
+            "name": "HDF",
+            "thickness": 3,
+            "color": "#d8c3a0"
+          },
+          "mirror": {
+            "name": "Lustro",
+            "thickness": 4,
+            "color": "#c3d0d6"
+          },
+          "worktop": {
+            "name": "Blat roboczy",
+            "thickness": 38,
+            "color": "#8d7b68",
+            "depth": 600
+          }
+        },
+        "runId": null,
+        "roomId": "p2",
+        "offset": 0,
+        "wallGap": null,
+        "nr": 2
+      }
+    ],
+    "runs": [],
+    "active": 1
+  },
+  "03a-Grafit-stary": {
+    "wersja": 2,
+    "name": "03a-Grafit-stary",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Szafa M",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ]
+        },
+        "mat": {
+          "board": {
+            "name": "Grafit QA",
+            "color": "#333333",
+            "thickness": 22,
+            "plyta": "m"
+          }
+        }
+      }
+    ],
+    "plyty": [
+      {
+        "id": "m",
+        "nazwa": "Grafit QA",
+        "grubosc": 22,
+        "kolor": "#333333",
+        "cena": 220,
+        "arkusz": {
+          "w": 2800,
+          "h": 2070
+        }
+      }
+    ],
+    "prices": {
+      "plyta:Grafit QA": 555
+    },
+    "korner": {},
+    "resztki": []
+  },
+  "03b-Grafit-nowy": {
+    "wersja": 2,
+    "name": "03b-Grafit-nowy",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Szafa X",
+          "W": 550,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ]
+        },
+        "mat": {
+          "board": {
+            "name": "Grafit QA",
+            "color": "#ff0000",
+            "thickness": 22,
+            "plyta": "x"
+          }
+        }
+      }
+    ],
+    "plyty": [
+      {
+        "id": "x",
+        "nazwa": "Grafit QA",
+        "grubosc": 22,
+        "kolor": "#ff0000",
+        "cena": 234,
+        "arkusz": {
+          "w": 2800,
+          "h": 2070
+        }
+      }
+    ],
+    "prices": {},
+    "korner": {},
+    "resztki": []
+  },
+  "04-Naroznik": {
+    "wersja": 2,
+    "name": "Rura przy ścianie 2",
+    "active": 1,
+    "items": [
+      {
+        "cab": {
+          "name": "A1",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "legs": {
+            "on": true,
+            "height": 100
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "L",
+          "W": 1050,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "legs": {
+            "on": true,
+            "height": 100
+          },
+          "corner": {
+            "on": true,
+            "arm": 500,
+            "doors": "wsporniki"
+          },
+          "ustalenia": [
+            {
+              "id": "przewod",
+              "tekst": "Wycięcie na rurę tylko przy ścianie 2",
+              "data": "2026-12-30T12:00:00Z"
+            }
+          ]
+        },
+        "runId": "c2"
+      },
+      {
+        "cab": {
+          "name": "B2",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "legs": {
+            "on": true,
+            "height": 100
+          }
+        },
+        "runId": "c2"
+      },
+      {
+        "cab": {
+          "name": "C3",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          },
+          "legs": {
+            "on": true,
+            "height": 100
+          }
+        },
+        "runId": "c3"
+      }
+    ],
+    "runs": [
+      {
+        "id": "c1",
+        "name": "Ściana 1",
+        "wallW": null,
+        "gap": 0,
+        "mountY": 0,
+        "H": 720,
+        "D": 560,
+        "plinth": {
+          "on": true,
+          "height": 100,
+          "mode": "under",
+          "setback": 0
+        },
+        "worktop": true,
+        "corner": null
+      },
+      {
+        "id": "c2",
+        "name": "Ściana 2",
+        "wallW": null,
+        "gap": 0,
+        "mountY": 0,
+        "H": 720,
+        "D": 560,
+        "plinth": {
+          "on": true,
+          "height": 100,
+          "mode": "under",
+          "setback": 0
+        },
+        "worktop": true,
+        "corner": {
+          "of": "c1",
+          "at": "end",
+          "owner": "self",
+          "clear": 0
+        }
+      },
+      {
+        "id": "c3",
+        "name": "Ściana 3",
+        "wallW": null,
+        "gap": 0,
+        "mountY": 0,
+        "H": 720,
+        "D": 560,
+        "plinth": {
+          "on": true,
+          "height": 100,
+          "mode": "under",
+          "setback": 0
+        },
+        "worktop": true,
+        "corner": {
+          "of": "c2",
+          "at": "end",
+          "owner": "self",
+          "clear": 0
+        }
+      }
+    ]
+  },
+  "05-Luz": {
+    "wersja": 2,
+    "name": "Luz pomiędzy drzwiami",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "Oryginał",
+          "W": 800,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 2,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "gaps": {
+            "edge": 2,
+            "between": 1,
+            "top": 3,
+            "bottom": 3,
+            "inset": 2,
+            "divOverlay": 7
+          }
+        }
+      }
+    ]
+  },
+  "06-Blat": {
+    "wersja": 2,
+    "name": "Blat 4200",
+    "active": 0,
+    "items": [
+      {
+        "cab": {
+          "name": "K1",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K2",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K3",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K4",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K5",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K6",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      },
+      {
+        "cab": {
+          "name": "K7",
+          "W": 600,
+          "H": 720,
+          "D": 560,
+          "levels": [
+            {
+              "h": null,
+              "cols": [
+                {
+                  "kind": "doors",
+                  "doors": 1,
+                  "w": null,
+                  "shelfTargets": [null]
+                }
+              ]
+            }
+          ],
+          "plinth": {
+            "on": true,
+            "height": 100,
+            "mode": "under",
+            "setback": 0
+          }
+        },
+        "runId": "c1"
+      }
+    ],
+    "runs": [
+      {
+        "id": "c1",
+        "name": "Ściana 1",
+        "wallW": null,
+        "gap": 0,
+        "mountY": 0,
+        "H": 720,
+        "D": 560,
+        "plinth": {
+          "on": true,
+          "height": 100,
+          "mode": "under",
+          "setback": 0
+        },
+        "worktop": true,
+        "corner": null
+      }
+    ]
+  }
+}

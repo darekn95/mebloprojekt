@@ -3651,6 +3651,47 @@ const grupaCiagow = (runs, id) => {
   return out;
 };
 
+const poprawnaCena = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+// A01-01/03. Etykieta zależy od pozostałych płyt w projekcie. Cena należy do
+// materiału, a dla blatu również do szerokości arkusza (600 bez dopisku).
+const kluczCenyPlyty = (id, label) => !id ? "plyta:" + label : id.startsWith("plyta:") ? "plytaw:" + id.slice(6)
+  : "material:" + JSON.stringify([id, label.slice(bezArkusza(label).length)]);
+// Przenieś stare ceny raz, przed dołączeniem pliku lub zmianą nazwy. Nie zostawiaj
+// drugiego wpisu pod nazwą, którą może później dostać inna płyta.
+const przeniesCenyPlyt = (prices, items, plyty, ambig) => {
+  const stare = Object.keys(prices).filter((k) => k.startsWith("plyta:"));
+  if (!stare.length) return;
+  const etykiety = new Map(), dawne = new Map();
+  const dodaj = (map, label, id) => {
+    if (!map.has(label)) map.set(label, new Set());
+    map.get(label).add(id);
+  };
+  for (const it of items) for (const [k, m] of Object.entries(it.mat || {})) {
+    if (!m || m.lakier) continue;
+    const id = tozsamoscPlyty(m);
+    dodaj(etykiety, matLabelOf(m, k, ambig), id);
+    dodaj(dawne, matLabelOf(m, k), id);
+  }
+  // Także własna płyta odłożona na liście, obecnie bez szafki (N235).
+  for (const q of plyty) {
+    dodaj(dawne, q.nazwa, "plyta:" + q.id);
+    dodaj(dawne, q.nazwa + " " + q.grubosc, "plyta:" + q.id);
+  }
+  // Obecna etykieta ma pierwszeństwo przed dawnym skrótem.
+  for (const map of [etykiety, dawne]) for (const from of stare) {
+    const label = from.slice(6), base = bezArkusza(label);
+    if (prices[from] === undefined || (map === dawne && etykiety.has(base))) continue;
+    const ids = map.get(base);
+    if (!ids) continue;
+    // Przy zbiegu własnej i zwykłej płyty stary klucz obsługiwał tylko zwykłą.
+    const wybor = ids.size === 1 ? [...ids] : [...ids].filter((id) => !id.startsWith("plyta:"));
+    if (wybor.length !== 1) continue;
+    const to = kluczCenyPlyty(wybor[0], label);
+    if (prices[to] !== null && poprawnaCena(prices[to]) === null) prices[to] = prices[from];
+    delete prices[from];
+  }
+};
+
 /* Odhaczone („przeczytane”) ostrzezenia i podpowiedzi: przy szafce (`item.przeczytane`) i przy projekcie (`project.przeczytane` — uwagi
    rozkroju calego projektu). Dawniej jedna lista tekstow w przegladarce: odhaczenie w jednej szafce chowalo to samo zdanie w innych
    i w kazdym innym projekcie (audyt GPT N212). */
@@ -3799,6 +3840,7 @@ const loadProject = (d) => {
   /* kawalek zapisany bez tozsamosci plyty (sprzed N94) — dostaje ja z materialu, ktory przy
      wczytaniu ma te sama etykiete */
   const ambigL = ambiguousThickness(items.map((it) => it.mat), items.map((it) => matyUzyte(it.cab, it.mat)));
+  przeniesCenyPlyt(prices, items, plyty, ambigL);
   const tozZEtykiety = (lbl) => {
     for (const it of items) for (const [k, m] of Object.entries(it.mat || {})) if (m && matLabelOf(m, k, ambigL) === lbl) return tozsamoscPlyty(m);
     return null;
@@ -3833,6 +3875,7 @@ const loadProject = (d) => {
 };
 // do zapisu projektu (plik, pamiec przegladarki, „Wyslij do Claude”) — kody Kornera tylko, gdy sa
 const kornerZapis = (project) => ({ ...(project.korner && Object.keys(project.korner).length ? { korner: project.korner } : {}),
+  ...przeczytaneZ(project), // A01-06: wspólne uwagi rozkroju także w pliku i autozapisie
   // ulepszenie 19: najwyzszy nadany numer szafki — numer usunietej nie wraca po wczytaniu
   ...(nrSzafkiOk(project.nrSzafekMax) ? { nrSzafekMax: project.nrSzafekMax } : {}),
   // ulepszenie 18: zapisane zamowienia (lista formatek i okuc z data) — do porownania z projektem
@@ -4274,8 +4317,13 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     const kq = kImp[`plyta:${q.id}`];
     const zgodna = (x) => !przypisane.has(x.id) && zgodneDanePlyty(x, q) && !kornerSprzeczne(kCur[`plyta:${x.id}`], kq);
     const jest = poprzednie.find((x) => x.id === q.id);
+    // A01-02. Połączony plik może być po dowolnej stronie importu.
+    const skad = q.zPliku || q;
     const taka = (jest && jest.nazwa === q.nazwa && zgodna(jest) && jest)
-      || poprzednie.find((x) => x.zPliku?.id === q.id && x.zPliku.nazwa === q.nazwa && zgodna(x))
+      || poprzednie.find((x) => {
+        const z = x.zPliku || x;
+        return z.id === skad.id && z.nazwa === skad.nazwa && zgodna(x);
+      })
       || poprzednie.find((x) => x.nazwa === q.nazwa && zgodna(x));
     if (taka) { przypisane.add(taka.id); mapP.set(q.id, taka); return; }
     let id = q.id;
@@ -4287,7 +4335,7 @@ const dolaczJakoPomieszczenia = (cur, imp, uwagi = []) => {
     }
     const nazwa = plyty.some((x) => x.nazwa === q.nazwa)
       ? wolnaNazwa(q.nazwa, [...plyty.map((x) => x.nazwa), ...nazwyPliku]) : q.nazwa;
-    const pl = { ...q, id, nazwa, ...(nazwa !== q.nazwa ? { zPliku: { id: q.id, nazwa: q.nazwa } } : {}) };
+    const pl = { ...q, id, nazwa, ...(nazwa !== q.nazwa && !q.zPliku ? { zPliku: { id: q.id, nazwa: q.nazwa } } : {}) };
     plyty.push(pl);
     mapP.set(q.id, pl);
     const rozn = jest ? roznicaPlyt(jest, q) : [];
@@ -27553,18 +27601,26 @@ const wolneRogiL = (project, i) => {
   });
   return out;
 };
+// A01-04/05. „Duplikuj” tworzy nową szafkę. Ustalenia dotyczą miejsca
+// (Darek 2026-12-21), a przeczytanie uwagi dotyczy tylko oryginału (N212).
+const kopiaSzafki = (src) => {
+  const copy = JSON.parse(JSON.stringify(src));
+  delete copy.planWolna;
+  delete copy.cab.ustalenia;
+  delete copy.przeczytane;
+  return copy;
+};
 // kopia szafki w L na koncu ciagu przy wolnym rogu (oryginal bez zmian); nazwa „(kopia)” jak przy zwyklej kopii
 const kopiaLDoRogu = (p, i, rog) => {
   const src = p.items[i], run = (p.runs || []).find((r) => r.id === rog.runId);
   if (!src || !run) return p;
-  const copy = JSON.parse(JSON.stringify(src));
+  const copy = kopiaSzafki(src);
   const base = (src.cab.name || "Szafka").replace(/\s*\(kopia( \d+)?\)$/, "");
   let name = `${base} (kopia)`;
   for (let n = 2; p.items.some((x) => x.cab.name === name); n++) name = `${base} (kopia ${n})`;
   const lista = runItems(p, run.id);
   const h = wysokoscWienca(p.items, run);
   const nowa = { ...copy, runId: run.id, roomId: roomOfRun(p, run), offset: 0, cab: wedlugCiagu({ ...copy.cab, name }, copy.mat, run, h) };
-  delete nowa.przeczytane;
   // na poczatek ciagu — przed jego pierwsza szafka; na koniec — za ostatnia (pusty ciag — na koniec listy)
   const gdzie = !lista.length ? p.items.length : rog.przyStarcie ? lista[0].i : lista[lista.length - 1].i + 1;
   const items = [...p.items.slice(0, gdzie), nowa, ...p.items.slice(gdzie)];
@@ -37962,12 +38018,7 @@ export default function App() {
       grubosc: Math.round(gr ?? 18),
       arkusz: { w: Math.round(aw ?? PLYTA_WLASNA_ARKUSZ.w), h: Math.round(ah ?? PLYTA_WLASNA_ARKUSZ.h) },
       cena: ce ?? 0, ...(ce !== null ? { cenaJawna: true } : {}) };
-    // cena z wyceny wpisana pod stara nazwa plyty przechodzi pod jej identyfikator (zmiana nazwy nie zmienia ceny, N235)
     setProject((p) => ({ ...p,
-      prices: (() => { const pr = { ...(p.prices || {}) }, kId = `plytaw:${id}`;
-        if (stara && pr[kId] === undefined) { const k = [`plyta:${stara.nazwa}`, `plyta:${stara.nazwa} ${stara.grubosc}`].find((x) => typeof pr[x] === "number");
-          if (k) pr[kId] = pr[k]; }
-        return pr; })(),
       plyty: [...(p.plyty || []).filter((q) => q.id !== id), pl],
       items: p.items.map((it, i) => {
         let m2 = it.mat, zm = false;
@@ -38228,10 +38279,7 @@ export default function App() {
   const duplicateZwykla = useCallback((i) => setProject((p) => {
     const src = p.items[i];
     if (!src || bezKopiiL(src)) return p;
-    const copy = JSON.parse(JSON.stringify(src));
-    delete copy.planWolna; // kopia nie staje na tej samej szafce w planie
-    // Ustalenia dotyczą miejsca szafki (np. rura za nią), nie jej budowy — kopia startuje bez nich (Darek 2026-12-21: „Nie kopiuj Ustaleń”).
-    delete copy.cab.ustalenia;
+    const copy = kopiaSzafki(src);
     const base = (src.cab.name || "Szafka").replace(/\s*\(kopia( \d+)?\)$/, "");
     let name = `${base} (kopia)`;
     for (let n = 2; p.items.some((it) => it.cab.name === name); n++) name = `${base} (kopia ${n})`;
@@ -41451,7 +41499,6 @@ export default function App() {
     return new Set(wszystkie.map(kluczOkucia));
   }, [project, projZam, projectHardware]); // eslint-disable-line react-hooks/exhaustive-deps
   // wpisana cena wygrywa; puste pole znaczy „weź domyślną", a 0 zeruje pozycję
-  const poprawnaCena = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
   // N29: stary klucz zawiera tylko nazwę i opis. Klucze bez opisu lub z dodatkowym
   // separatorem oraz same warianty handlowe pozostają współczesne nawet po usunięciu
   // ostatniej szafki z danym okuciem (A27). Nie przenoś ich ceny na inny wariant.
@@ -41500,17 +41547,15 @@ export default function App() {
 
   // Rozkrój rozdziela tożsamości materiałów nawet wtedy, gdy ich nazwy na ekranie są równe.
   const indeksPlytWyceny = (pro, etykiety) => {
-    const byIdLabel = new Map(), idsByLabel = new Map();
+    const byIdLabel = new Map();
     pro.items.forEach((it) => {
       Object.entries(it.mat || {}).forEach(([key, v]) => {
         if (!v) return;
         const label = matLabelOf(v, key, etykiety), id = tozsamoscPlyty(v);
         byIdLabel.set(JSON.stringify([id, label]), { color: v.color, key, plyta: v.plyta || null });
-        if (!idsByLabel.has(label)) idsByLabel.set(label, new Set());
-        idsByLabel.get(label).add(id);
       });
     });
-    return { byIdLabel, idsByLabel };
+    return byIdLabel;
   };
   const matWyceny = useMemo(() => indeksPlytWyceny(projNazwZam, ambigZam), [projNazwZam, ambigZam]);
   const matWycenySzafki = useMemo(() => projEdycji === projNazwZam
@@ -41544,14 +41589,12 @@ export default function App() {
     if (planGroups)
       planGroups.forEach((g) => {
         const matLabel = g.matLabel, base = bezArkusza(matLabel), id = g.matIds?.[0];
-        const fromMat = matWyceny.byIdLabel.get(JSON.stringify([id, base]));
+        const fromMat = matWyceny.get(JSON.stringify([id, base]));
         const ownId = id?.startsWith("plyta:") ? id.slice(6) : fromMat?.plyta;
         const info = ownId ? { ...fromMat, plyta: ownId } : g.blat ? { ...fromMat, key: "worktop" } : fromMat;
-        const stary = "plyta:" + matLabel, key = ownId ? `plytaw:${ownId}` : stary;
-        const jednoznaczna = matWyceny.idsByLabel.get(base)?.size === 1;
+        const key = kluczCenyPlyty(id, matLabel);
         add({ key, rowId: JSON.stringify(["plyta", g.matIds, matLabel, g.arkusz]), label: matLabel,
-          qty: g.kupic ?? g.sheets.length, unit: "ark.", def: boardDefault(matLabel, info),
-          ...(ownId && jednoznaczna ? { zapas: stary } : {}) });
+          qty: g.kupic ?? g.sheets.length, unit: "ark.", def: boardDefault(matLabel, info) });
       });
     // Własne kawałki też idą pod piłę, ale nie są zakupem.
     const sheetsTotal = planGroups ? planGroups.reduce((a, g) => a + (g.kupic ?? g.sheets.length), 0) + wlasneKawalki : 0;
